@@ -1,0 +1,75 @@
+name: Market Munafa Pulse Desk (Corp Actions, FII/DII, Wraps & Gold/Macro)
+
+on:
+  schedule:
+    # 1. Pre-Market Outlook: 8:35 AM IST (Mon-Fri) = 03:05 UTC
+    - cron: "5 3 * * 1-5"
+    # 2. Corporate Actions (Dividend/Bonus/Split/Buyback): 12:45 PM IST (Mon-Fri) = 07:15 UTC
+    - cron: "15 7 * * 1-5"
+    # 3. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
+    - cron: "40 10 * * 1-5"
+    # 4. FII/DII + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
+    - cron: "20 13 * * 1-5"
+    # 5. Gold, Silver & Macro Update: 8:15 PM IST (Mon-Sat) = 14:45 UTC
+    - cron: "45 14 * * 1-6"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Select Desk Mode"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - pre_market
+          - corporate_actions
+          - closing_wrap
+          - fii_bulk
+          - gold_silver_macro
+
+permissions:
+  contents: write
+
+jobs:
+  run-pulse-desk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: |
+          pip install --upgrade pip
+          pip install requests curl_cffi pillow google-genai openai
+
+      - name: Run Market Pulse Desk Bot
+        env:
+          PULSE_MODE: ${{ github.event.inputs.mode || 'auto' }}
+          WEB_GH_TOKEN: ${{ secrets.WEB_GH_TOKEN }}
+          WEB_REPO: sr9429743686/marketmunafa-web
+          SITE_BASE_URL: https://marketmunafa.com
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PUBLISH_LANGS: en,gu,hi,ta,te
+        run: python market_pulse_bot.py --mode "$PULSE_MODE"
+
+      - name: Save Bot State & History
+        if: always()
+        run: |
+          git config user.name "Market Munafa Bot"
+          git config user.email "bot@marketmunafa.com"
+          git add market_pulse_seen.sqlite3 .market_pulse_state.json .gemini_quota_state.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update market pulse desk state"
+            git push
+          fi
