@@ -1,0 +1,400 @@
+{
+  "date": "2026-12-12",
+  "desks": {
+    "gold_silver_macro": {
+      "writing_style": "QA_BRIEFING",
+      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/gold-silver-rates-crude-usd-inr-macro-update-2026-12-12.jpg",
+      "slug": "gold-silver-rates-crude-usd-inr-macro-update-2026-12-12",
+      "published_packs": {
+        "en": {
+          "desk": "Gold, Silver, Crude Oil & Macro Update",
+          "date": "12 Dec 2026",
+          "gift_nifty_evening": null,
+          "commodities_and_fx": [
+            {
+              "name": "Gold Futures (COMEX USD/oz)",
+              "symbol": "GC=F",
+              "price": 3743.7,
+              "price_str": "3,743.70",
+              "change": -41.1,
+              "change_str": "-41.10",
+              "pct": -1.09,
+              "pct_str": "-1.09%"
+            },
+            {
+              "name": "Silver Futures (COMEX USD/oz)",
+              "symbol": "SI=F",
+              "price": 43.68,
+              "price_str": "43.68",
+              "change": -0.95,
+              "change_str": "-0.95",
+              "pct": -2.13,
+              "pct_str": "-2.13%"
+            },
+            {
+              "name": "Brent Crude Oil (USD/bbl)",
+              "symbol": "BZ=F",
+              "price": 83.04,
+              "price_str": "83.04",
+              "change": -6.85,
+              "change_str": "-6.85",
+              "pct": -7.62,
+              "pct_str": "-7.62%"
+            },
+            {
+              "name": "WTI Crude Oil (USD/bbl)",
+              "symbol": "CL=F",
+              "price": 77.2,
+              "price_str": "77.20",
+              "change": -4.39,
+              "change_str": "-4.39",
+              "pct": -5.38,
+              "pct_str": "-5.38%"
+            },
+            {
+              "name": "USD / INR Spot",
+              "symbol": "INR=X",
+              "price": 92.42,
+              "price_str": "92.42",
+              "change": -0.55,
+              "change_str": "-0.55",
+              "pct": -0.59,
+              "pct_str": "-0.59%"
+            },
+            {
+              "name": "US Dollar Index (DXY)",
+              "symbol": "DX-Y.NYB",
+              "price": 105.49,
+              "price_str": "105.49",
+              "change": 0.85,
+              "change_str": "+0.85",
+              "pct": 0.82,
+              "pct_str": "+0.82%"
+            },
+            {
+              "name": "US 10-Year Yield (%)",
+              "symbol": "^TNX",
+              "price": 4.88,
+              "price_str": "4.88",
+              "change": -0.12,
+              "change_str": "-0.12",
+              "pct": -2.42,
+              "pct_str": "-2.42%"
+            }
+          ],
+          "implied_india_parity_ex_duty_gst": {
+            "gold_24k_10g_parity_inr": 111239.0,
+            "silver_1kg_parity_inr": 129789.0
+          },
+          "regulatory_and_macro_circulars": [
+            {
+              "source": "SEBI",
+              "title": "Final Order in respect of Oro Financial Consultants Private Limited",
+              "date": "11 Dec, 2026 +05"
+            },
+            {
+              "source": "SEBI",
+              "title": "Appeal No. 7184 of 2026 filed by Sahundala",
+              "date": "11 Dec, 2026 +05"
+            },
+            {
+              "source": "SEBI",
+              "title": "Appeal No. 7183 of 2026 filed by Sristi Nimodia",
+              "date": "11 Dec, 2026 +05"
+            },
+            {
+              "source": "SEBI",
+              "title": "Appeal No. 7182 of 2026 filed by Surajit Rout",
+              "date": "11 Dec, 2026 +05"
+            },
+            {
+              "source": "NSE Circular",
+              "title": "Settlement Calendar for Buyback Offer under Tender Offer scheme by Sukhjit Starch & Chemicals Limited",
+              "date": "Fri, 11 Dec 2026"
+            },
+            {
+              "source": "NSE Circular",
+              "title": "Listing of further issues of securities",
+              "date": "Fri, 11 Dec 2026"
+            }
+          ],
+          "seo_title": "Gold and Crude Oil Prices Drop Sharply on 12 Dec 2026",
+          "meta_description": "Gold slips to 3,743.70 USD and Brent crude drops 7.62 percent as global markets react to currency and bond yield shifts on 12 Dec 2026.",
+          "lead": "Welcome to the Market Munafa desk update for 12 Dec 2026. Global commodity markets faced heavy selling pressure today as gold, silver, and crude oil recorded sharp declines. Gold Futures on COMEX dropped by 41.10 USD to settle at 3,743.70 USD per ounce. Meanwhile, Brent Crude Oil tumbled by 7.62 percent to close at 83.04 USD per barrel amid shifting macroeconomic data.",
+          "highlights": [
+            "Gold Futures on COMEX fell 1.09 percent to close at 3,743.70 USD per ounce.",
+            "Silver Futures dropped 2.13 percent to 43.68 USD per ounce on heavy selling.",
+            "Brent Crude Oil plunged 7.62 percent to 83.04 USD per barrel today.",
+            "USD to INR spot exchange rate stood at 92.42 with a 0.59 percent drop."
+          ],
+          "sections": [
+            {
+              "heading": "Why are gold and silver prices falling sharply today?",
+              "body": "Gold and silver prices declined significantly as COMEX gold fell by 1.09 percent to 3,743.70 USD. Silver followed the downward trend by losing 2.13 percent to settle at 43.68 USD per ounce.\n\nFor Indian retail investors tracking international reference values, the international spot price multiplied by the USD to INR reference parity yields an ex duty and GST calculation. This specific parity gives 111,239.0 INR for 24k gold per 10 grams and 129,789.0 INR for one kilogram of silver. Please note this figure is an international spot reference calculation and does not represent local jeweller or official MCX closing rates."
+            },
+            {
+              "heading": "What caused the massive crash in crude oil prices?",
+              "body": "Crude oil markets recorded steep losses across major global benchmarks on the 12 Dec 2026 trading session. Brent Crude Oil crashed by 7.62 percent to reach 83.04 USD per barrel.\n\nWTI Crude Oil also faced strong selling momentum by dropping 5.38 percent to close at 77.20 USD per barrel. This sudden drop reflects broader shifts in energy demand and global macroeconomic conditions impacting commodities."
+            },
+            {
+              "heading": "How are the US dollar and currency markets performing?",
+              "body": "The US Dollar Index climbed higher by 0.82 percent to reach 105.49 today. This strength in the greenback put downward pressure on dollar denominated bullion and energy assets.\n\nThe USD to INR spot rate stood at 92.42, marking a decrease of 0.55 or 0.59 percent. Simultaneously, the US 10-Year Treasury Yield eased by 2.42 percent to trade at 4.88 percent."
+            }
+          ],
+          "faqs": [
+            {
+              "q": "What is the exact closing price of COMEX gold today?",
+              "a": "Gold Futures on COMEX closed at 3,743.70 USD per ounce, recording a decrease of 41.10 USD."
+            },
+            {
+              "q": "How much did Brent crude oil drop in the latest session?",
+              "a": "Brent Crude Oil fell by 7.62 percent or 6.85 USD to settle at 83.04 USD per barrel."
+            },
+            {
+              "q": "What is the current USD to INR exchange rate?",
+              "a": "The USD to INR spot exchange rate is currently trading at 92.42, down by 0.59 percent."
+            }
+          ],
+          "thumb_headline": "Gold and Crude Prices Crash",
+          "thumb_badge": "COMMODITY CRASH"
+        },
+        "gu": {
+          "seo_title": "માર્કેટ મુનાફા: સોના-ચાંદી અને ક્રૂડ ઓઈલમાં મોટો ઘટાડો, જાણો 12 ડિસેમ્બર 2026ના બજારના આંકડા",
+          "meta_description": "12 ડિસેમ્બર 2026ના રોજ સોનું 3,743.70 ડોલર અને ક્રૂડ ઓઈલ 83.04 ડોલર પર બંધ થયું. માર્કેટ મુનાફા પર જાણો તમામ કોમોડિટી અને મેક્રો અપડેટ્સ.",
+          "lead": "નમસ્કાર મિત્રો, હું સચિન પટેલ. માર્કેટ મુનાફાની આ વિશેષ કોમોડિટી ડેસ્ક અપડેટમાં આજે 12 ડિસેમ્બર 2026ના રોજ વૈશ્વિક બજારના મહત્વના આંકડા લઈને આવ્યો છું. આજે સોના અને ચાંદીમાં ઘટાડો નોંધાયો છે, જ્યારે ક્રૂડ ઓઈલના ભાવમાં મોટો ઘટાડો જોવા મળ્યો છે. ચાલો ચા પીતા-પીતા સમજીએ કે આજના આ આંકડા આપણા રોકાણ પર કેવી અસર કરશે.",
+          "highlights": [
+            "Gold Futures (COMEX USD/oz) 3,743.70 ના સ્તરે અને ચાંદી 43.68 ડોલર પર બંધ થઈ.",
+            "Brent Crude Oil 83.04 ડોલર પ્રતિ બેરલ પર પહોંચીને 7.62 ટકાનો તીવ્ર ઘટાડો દર્શાવે છે.",
+            "USD / INR Spot 92.42 ના સ્તરે છે અને DXY ઇન્ડેક્સ 105.49 પર ટ્રેડ કરી રહ્યો છે.",
+            "આંતરરાષ્ટ્રીય સ્પોટ કિંમત અને USD/INR ના આધારે સોનાની અંદાજિત ગોલ્ડ પેરિટી 1,11,239 રૂપિયા પ્રતિ 10 ગ્રામ છે."
+          ],
+          "sections": [
+            {
+              "heading": "સોના-ચાંદીના ભાવમાં કેમ ઘટાડો થયો અને આંતરરાષ્ટ્રીય માર્કેટમાં શું સ્થિતિ છે?",
+              "body": "આજે કોમોડિટી બજારમાં કિંમતી ધાતુઓ પર દબાણ જોવા મળ્યું છે. Gold Futures (COMEX USD/oz) 3,743.70 ડોલર પર બંધ થયા છે, જેમાં 41.10 ડોલરનો ઘટાડો થયો છે.\n\nઆ ઘટાડો 1.09 ટકા જેટલો થાય છે. Silver Futures (COMEX USD/oz) પણ 43.68 ડોલરના ભાવે બંધ રહીને 0.95 ડોલર એટલે કે 2.13 ટકા ઘટ્યા છે.\n\nઆંતરરાષ્ટ્રીય સ્પોટ કિંમત અને વર્તમાન વિનિમય દરના આધારે ગણતરી કરીએ તો સોનાની ઇન્ટરનેશનલ રેફરન્સ પેરિટી 1,11,239 રૂપિયા પ્રતિ 10 ગ્રામ થાય છે. ધ્યાનમાં રાખો કે આ આંકડો માત્ર આંતરરાષ્ટ્રીય સ્પોટ અને USD/INR ના આધારે એક સંદર્ભ પેરિટી છે, જેમાં સ્થાનિક ડ્યુટી કે GST સામેલ નથી.\n\nતે જ રીતે ચાંદીની 1 કિલોગ્રામની અંદાજિત પેરિટી 1,29,789 રૂપિયા થાય છે. રોકાણકારોએ આ વૈશ્વિક આંકડા ધ્યાનમાં રાખીને જ પોતાના નિર્ણયો લેવા જોઈએ."
+            },
+            {
+              "heading": "ક્રૂડ ઓઈલના ભાવમાં અચાનક આટલો મોટો ઘટાડો કેમ આવ્યો?",
+              "body": "ઊર્જા બજારમાંથી આજે ખૂબ જ મોટા સમાચાર સામે આવ્યા છે. Brent Crude Oil (USD/bbl) 83.04 ડોલરના સ્તરે આવી ગયું છે, જેમાં એક જ દિવસમાં 6.85 ડોલરનો જબરદસ્ત ઘટાડો થયો છે.\n\nઆ ઘટાડો ટકાવારીની દ્રષ્ટિએ 7.62 ટકા જેટલો મોટો છે. બીજી તરફ WTI Crude Oil (USD/bbl) 77.20 ડોલર પર બંધ થયું છે, જેમાં 4.39 ડોલર એટલે કે 5.38 ટકાનો ઘટાડો નોંધાયો છે.\n\nઆટલો મોટો ઘટાડો ક્રૂડ ઓઈલ ટ્રેડર્સ માટે ચિંતાનો વિષય બન્યો છે. વૈશ્વિક માંગ અને મેક્રો પરિબળોને કારણે આ તેજી ઓસરી રહી છે.\n\nઆપણા દેશ માટે આયાત ખર્ચ ઘટી શકે છે, પરંતુ કોમોડિટી રોકાણકારોએ સાવચેતી રાખવી અનિવાર્ય છે."
+            },
+            {
+              "heading": "કરન્સી માર્કેટ અને મેક્રો મોરચે ડૉલર ઇન્ડેક્સ અને બોન્ડ યીલ્ડની શું સ્થિતિ છે?",
+              "body": "મેક્રો ઇકોનોમિક મોરચે આજે ચલણ અને બોન્ડ બજારમાં મિશ્ર હિલચાલ જોવા મળી છે. USD / INR Spot 92.42 ના સ્તરે ટ્રેડ થઈ રહ્યો છે, જેમાં 0.55 નો ઘટાડો થયો છે.\n\nબીજી તરફ US Dollar Index (DXY) વધીને 105.49 પર પહોંચ્યો છે, જે 0.85 અથવા 0.82 ટકાની મજબૂતાઈ દર્શાવે છે. US 10-Year Yield (%) 4.88 ટકા પર છે, જેમાં 0.12 નો ઘટાડો નોંધાયો છે.\n\nSEBI અને NSE તરફથી પણ કેટલાક નિયમનકારી પરિપત્રો જારી કરવામાં આવ્યા છે. SEBI દ્વારા ઓરો ફાઇનાન્શિયલ કન્સલ્ટન્ટ્સ પ્રાઇવેટ લિમિટેડ અંગે અંતિમ આદેશ આપવામાં આવ્યો છે.\n\nસાથે જ સુખજીત સ્ટાર્ચ એન્ડ કેમિકલ્સ લિમિટેડના બાયબેક માટે સેટલમેન્ટ કેલેન્ડર પણ જાહેર થયું છે."
+            }
+          ],
+          "faqs": [
+            {
+              "q": "આજે સોના અને ચાંદીના વૈશ્વિક ભાવમાં કેટલો ઘટાડો થયો?",
+              "a": "આજે Gold Futures 3,743.70 ડોલર પર બંધ થઈને 1.09 ટકા ઘટ્યા છે, જ્યારે Silver Futures 43.68 ડોલર પર બંધ થઈને 2.13 ટકા ઘટ્યા છે."
+            },
+            {
+              "q": "બ્રેન્ટ ક્રૂડ ઓઈલના ભાવમાં આજે કેટલો ફેરફાર જોવા મળ્યો?",
+              "a": "બ્રેન્ટ ક્રૂડ ઓઈલ 83.04 ડોલર પ્રતિ બેરલ પર બંધ થયું છે, જેમાં એક જ દિવસમાં 7.62 ટકાનો મોટો ઘટાડો નોંધાયો છે."
+            },
+            {
+              "q": "ડોલર ઇન્ડેક્સ અને USD / INR સ્પોટની સ્થિતિ કેવી છે?",
+              "a": "ડોલર ઇન્ડેક્સ વધીને 105.49 પર પહોંચ્યો છે, જ્યારે USD / INR સ્પોટ 92.42 ના સ્તરે ટ્રેડ થઈ રહ્યો છે."
+            }
+          ],
+          "telegram_note": "12 ડિસેમ્બર 2026ના રોજ સોનું 3,743 ડોલર અને બ્રેન્ટ ક્રૂડ 83.04 ડોલર પર ભારે ઘટાડા સાથે બંધ થયા છે. તમામ મહત્વપૂર્ણ કોમોડિટી અને મેક્રો અપડેટ્સ માટે માર્કેટ મુનાફા વાંચતા રહો."
+        },
+        "hi": {
+          "desk": "Gold, Silver, Crude Oil & Macro Update",
+          "date": "12 Dec 2026",
+          "gift_nifty_evening": null,
+          "commodities_and_fx": [
+            {
+              "name": "Gold Futures (COMEX USD/oz)",
+              "symbol": "GC=F",
+              "price": 3743.7,
+              "price_str": "3,743.70",
+              "change": -41.1,
+              "change_str": "-41.10",
+              "pct": -1.09,
+              "pct_str": "-1.09%"
+            },
+            {
+              "name": "Silver Futures (COMEX USD/oz)",
+              "symbol": "SI=F",
+              "price": 43.68,
+              "price_str": "43.68",
+              "change": -0.95,
+              "change_str": "-0.95",
+              "pct": -2.13,
+              "pct_str": "-2.13%"
+            },
+            {
+              "name": "Brent Crude Oil (USD/bbl)",
+              "symbol": "BZ=F",
+              "price": 83.04,
+              "price_str": "83.04",
+              "change": -6.85,
+              "change_str": "-6.85",
+              "pct": -7.62,
+              "pct_str": "-7.62%"
+            },
+            {
+              "name": "WTI Crude Oil (USD/bbl)",
+              "symbol": "CL=F",
+              "price": 77.2,
+              "price_str": "77.20",
+              "change": -4.39,
+              "change_str": "-4.39",
+              "pct": -5.38,
+              "pct_str": "-5.38%"
+            },
+            {
+              "name": "USD / INR Spot",
+              "symbol": "INR=X",
+              "price": 92.42,
+              "price_str": "92.42",
+              "change": -0.55,
+              "change_str": "-0.55",
+              "pct": -0.59,
+              "pct_str": "-0.59%"
+            },
+            {
+              "name": "US Dollar Index (DXY)",
+              "symbol": "DX-Y.NYB",
+              "price": 105.49,
+              "price_str": "105.49",
+              "change": 0.85,
+              "change_str": "+0.85",
+              "pct": 0.82,
+              "pct_str": "+0.82%"
+            },
+            {
+              "name": "US 10-Year Yield (%)",
+              "symbol": "^TNX",
+              "price": 4.88,
+              "price_str": "4.88",
+              "change": -0.12,
+              "change_str": "-0.12",
+              "pct": -2.42,
+              "pct_str": "-2.42%"
+            }
+          ],
+          "implied_india_parity_ex_duty_gst": {
+            "gold_24k_10g_parity_inr": 111239.0,
+            "silver_1kg_parity_inr": 129789.0
+          },
+          "regulatory_and_macro_circulars": [
+            {
+              "source": "SEBI",
+              "title": "Final Order in respect of Oro Financial Consultants Private Limited",
+              "date": "11 Dec, 2026 +05"
+            },
+            {
+              "source": "SEBI",
+              "title": "Appeal No. 7184 of 2026 filed by Sahundala",
+              "date": "11 Dec, 2026 +05"
+            },
+            {
+              "source": "SEBI",
+              "title": "Appeal No. 7183 of 2026 filed by Sristi Nimodia",
+              "date": "11 Dec, 2026 +05"
+            },
+            {
+              "source": "SEBI",
+              "title": "Appeal No. 7182 of 2026 filed by Surajit Rout",
+              "date": "11 Dec, 2026 +05"
+            },
+            {
+              "source": "NSE Circular",
+              "title": "Settlement Calendar for Buyback Offer under Tender Offer scheme by Sukhjit Starch & Chemicals Limited",
+              "date": "Fri, 11 Dec 2026"
+            },
+            {
+              "source": "NSE Circular",
+              "title": "Listing of further issues of securities",
+              "date": "Fri, 11 Dec 2026"
+            }
+          ],
+          "seo_title": "कमोडिटी मार्केट अपडेट: गोल्ड, सिल्वर और क्रूड ऑयल में बड़ी गिरावट",
+          "meta_description": "12 Dec 2026 के मार्केट मुनाफ़ा अपडेट में जानिए गोल्ड, सिल्वर, क्रूड ऑयल और USD/INR के ताजा आंकड़े और वैश्विक बाजार की पूरी चाल।",
+          "lead": "नमस्कार, मैं सचिन Patel, Market Munafa से। आज 12 Dec 2026 के कारोबारी सत्र में कमोडिटी बाजार में बड़ी हलचल देखने को मिली है। COMEX पर गोल्ड 3,743.70 डॉलर और सिल्वर 43.68 डॉलर पर आ गया है, जबकि क्रूड ऑयल में भारी गिरावट दर्ज की गई है।",
+          "highlights": [
+            "Gold Futures (COMEX) में 41.10 डॉलर की गिरावट के साथ 3,743.70 डॉलर पर कारोबार हुआ।",
+            "Silver Futures (COMEX) 2.13% टूटकर 43.68 डॉलर के स्तर पर बंद हुआ।",
+            "Brent Crude Oil 7.62% लुढ़ककर 83.04 डॉलर प्रति बैरल पर आ गया।",
+            "USD / INR Spot रेट 92.42 पर और US Dollar Index 105.49 पर दर्ज किया गया।"
+          ],
+          "sections": [
+            {
+              "heading": "क्या सोने और चांदी की कीमतों में आई कमजोरी से निवेशकों को डरना चाहिए?",
+              "body": "आज के सत्र में COMEX पर Gold Futures 3,743.70 डॉलर पर ट्रेड कर रहा है, जिसमें 41.10 डॉलर या 1.09 प्रतिशत की गिरावट आई है। अंतरराष्ट्रीय स्तर पर इस कीमती धातु में बिकवाली का सीधा असर निवेशकों की धारणा पर पड़ रहा है।\n\nसिल्वर फ्यूचर्स में भी 2.13 प्रतिशत की तेज कमजोरी देखी गई है और यह 43.68 डॉलर पर आ गया है। वैश्विक बाजार के इन उतार-चढ़ाव के बीच अंतरराष्ट्रीय स्पॉट कीमतों और USD/INR को आधार मानकर निकाली गई इंटरनेशनल स्पॉट रेफरेंस पैरिटी के अनुसार, बिना लोकल ड्यूटी और GST के गोल्ड 24K (10 ग्राम) की सांकेतिक वैल्यू 111,239.0 रुपये और सिल्वर (1 किलोग्राम) की वैल्यू 129,789.0 रुपये बैठती है।"
+            },
+            {
+              "heading": "क्रूड ऑयल में अचानक इतनी बड़ी गिरावट क्यों दर्ज की गई है?",
+              "body": "कच्चे तेल के बाजार में आज भारी बिकवाली देखने को मिली है जिससे पेट्रोल-डीजल की खपत वाले बाजारों में चर्चा तेज है। Brent Crude Oil 6.85 डॉलर यानी 7.62 प्रतिशत लुढ़ककर 83.04 डॉलर प्रति बैरल के स्तर पर आ गया है।\n\nइसी तरह WTI Crude Oil भी 4.39 डॉलर की सुस्ती के साथ 77.20 डॉलर प्रति बैरल पर ट्रेड कर रहा है। तेल की कीमतों में आई इस बड़ी सुस्ती से वैश्विक ऊर्जा बाजार में सप्लाई और डिमांड के समीकरण तेजी से बदल रहे हैं।"
+            },
+            {
+              "heading": "करेंसी मार्केट और अमेरिकी बॉन्ड यील्ड में आज क्या आंकड़े सामने आए हैं?",
+              "body": "विदेशी मुद्रा बाजार में आज अमेरिकी डॉलर इंडेक्स (DXY) 105.49 के स्तर पर है, जिसमें 0.85 की बढ़त दर्ज की गई है। इसके मुकाबले USD / INR Spot रेट 92.42 पर चल रहा है जिसमें 0.55 की नरमी आई है।\n\nदूसरी ओर अमेरिकी अर्थव्यवस्था के मोर्चे पर US 10-Year Yield 4.88 प्रतिशत पर पहुंच गई है, जिसमें 0.12 प्रतिशत की गिरावट आई है। मैक्रो स्तर पर ये सभी आंकड़े वैश्विक स्तर पर ब्याज दरों और मुद्रा की चाल को स्पष्ट रूप से दर्शा रहे हैं।"
+            }
+          ],
+          "faqs": [
+            {
+              "q": "आज COMEX पर गोल्ड और सिल्वर का भाव क्या चल रहा है?",
+              "a": "आज COMEX पर गोल्ड फ्यूचर्स 3,743.70 डॉलर और सिल्वर फ्यूचर्स 43.68 डॉलर पर ट्रेड कर रहा है। दोनों में आज बिकवाली का दबाव देखा गया है।"
+            },
+            {
+              "q": "ब्रेंट क्रूड ऑयल में आज कितनी बड़ी गिरावट आई है?",
+              "a": "ब्रेंट क्रूड ऑयल में 7.62 प्रतिशत यानी 6.85 डॉलर की भारी गिरावट आई है और यह 83.04 डॉलर प्रति बैरल पर आ गया है।"
+            },
+            {
+              "q": "USD/INR स्पॉट का आज का रेट क्या है?",
+              "a": "आज USD/INR स्पॉट रेट 92.42 पर है, जिसमें 0.55 की नरमी दर्ज की गई है।"
+            }
+          ]
+        },
+        "ta": {
+          "seo_title": "தங்கம் வெள்ளி மற்றும் கச்சா எண்ணெய் விலை நிலவரம்",
+          "meta_description": "12 Dec 2026 நிலவரப்படி தங்கம் வெள்ளி கச்சா எண்ணெய் விலை சரிவு மற்றும் முக்கிய பொருளாதார தரவுகளை அறியுங்கள்",
+          "lead": "வணக்கம் முதலீட்டாளர்களே. 12 Dec 2026 நிலவரப்படி சர்வதேச சந்தையில் தங்கம் விலை 3743.70 USD ஆகவும், வெள்ளி விலை 43.68 USD ஆகவும் சரிந்து வர்த்தகமாகின்றன. கச்சா எண்ணெய் மற்றும் நாணய சந்தை நிலவரங்களின் முழுமையான மேலோட்டத்தை மார்க்கெட் முனாஃபா ஆசிரியர் சச்சின் படேல் வழங்குகிறார்.",
+          "highlights": [
+            "COMEX தங்கம் விலை 3,743.70 USD ஆகவும், வெள்ளி விலை 43.68 USD ஆகவும் சரிவு கண்டுள்ளது.",
+            "Brent கச்சா எண்ணெய் 83.04 USD ஆகவும், WTI கச்சா எண்ணெய் 77.20 USD ஆகவும் சரிந்துள்ளன.",
+            "USD / INR Spot மதிப்பு 92.42 ஆகவும், US 10-Year Yield 4.88% ஆகவும் பதிவாகியுள்ளது.",
+            "சர்வதேச குறிப்பு சமமதிப்பின்படி தங்கத்தின் இந்திய சமமதிப்பு ரூ. 111,239 ஆக உள்ளது."
+          ],
+          "sections": [
+            {
+              "heading": "தங்கம் மற்றும் வெள்ளி விலையில் திடீர் சரிவு ஏற்படுவதற்கான காரணங்கள் என்ன",
+              "body": "சர்வதேச COMEX சந்தையில் தங்கம் விலை 41.10 USD குறைந்து 3,743.70 USD என்ற அளவில் உள்ளது. இது ஒட்டுமொத்தமாக 1.09% சரிவைக் குறிக்கிறது.\n\nவெள்ளி விலை 0.95 USD சரிந்து 43.68 USD ஆக வர்த்தகமாகிறது. இதன் மூலம் வெள்ளி 2.13% வீழ்ச்சியை சந்தித்துள்ளது.\n\nசர்வதேச குறிப்பு சமமதிப்பு விலையின்படி, இந்தியாவில் இறக்குமதி வரி மற்றும் ஜிஎஸ்டி தவிர்த்து 24 காரட் தங்கம் 10 கிராமுக்கு ரூ. 111,239 ஆக கணக்கிடப்பட்டுள்ளது. இதேபோல் 1 கிலோ வெள்ளி சமமதிப்பு ரூ. 129,789 ஆக உள்ளது."
+            },
+            {
+              "heading": "கச்சா எண்ணெய் விலையில் ஏன் இந்த அளவுக்கு வீழ்ச்சி காணப்படுகிறது",
+              "body": "சர்வதேச சந்தையில் Brent கச்சா எண்ணெய் விலை 6.85 USD சரிந்து 83.04 USD ஆக வர்த்தகமாகிறது. இது ஒரே நாளில் 7.62% வீழ்ச்சியாகும்.\n\nWTI கச்சா எண்ணெய் விலை 4.39 USD குறைந்து 77.20 USD என்ற விலையில் உள்ளது. இது 5.38% சரிவைக் காட்டுகிறது.\n\nஇந்த திடீர் விலை சரிவு உலகளாவிய எரிபொருள் தேவைகள் மற்றும் பொருளாதார மாற்றங்களை பிரதிபலிக்கிறது. முதலீட்டாளர்கள் இந்த எரிசக்தி சந்தை மாற்றங்களை உன்னிப்பாக கவனித்து வருகின்றனர்."
+            },
+            {
+              "heading": "நாணய மற்றும் பத்திர சந்தைகளில் இன்றைய நிலவரம் எப்படி உள்ளது",
+              "body": "USD / INR Spot நாணய ஜோடி 92.42 என்ற மதிப்பில் 0.55 குறைந்து வர்த்தகமாகிறது. US Dollar Index (DXY) மதிப்பு 105.49 ஆக உயர்ந்துள்ளது.\n\nஅமெரிக்க 10 ஆண்டு பத்திர மீட்டுத்தொகை 4.88% ஆக குறைந்துள்ளது. இது பத்திர சந்தையில் ஏற்பட்டுள்ள சிறிய மாற்றங்களை வெளிப்படுத்துகிறது.\n\nSEBI மற்றும் NSE தரப்பில் வெளியிடப்பட்ட புதிய ஒழுங்குமுறை சுற்றறிக்கைகள் மற்றும் நிறுவன அறிவிப்புகள் சந்தை இயக்கங்களை முறைப்படுத்துகின்றன."
+            }
+          ],
+          "faqs": [
+            {
+              "q": "COMEX தங்கம் மற்றும் வெள்ளி விலைகளின் இன்றைய நிலவரம் என்ன",
+              "a": "COMEX தங்கம் 3,743.70 USD ஆகவும், வெள்ளி 43.68 USD ஆகவும் சரிந்துள்ளன."
+            },
+            {
+              "q": "கச்சா எண்ணெய் விலை எவ்வளவு சரிந்துள்ளது",
+              "a": "Brent கச்சா எண்ணெய் 83.04 USD ஆகவும், WTI கச்சா எண்ணெய் 77.20 USD ஆகவும் குறைந்துள்ளன."
+            },
+            {
+              "q": "USD / INR Spot நாணயத்தின் விலை என்ன",
+              "a": "USD / INR Spot நாணய மதிப்பு 92.42 ஆக வர்த்தகமாகிறது."
+            }
+          ]
+        }
+      },
+      "published_times": {
+        "en": "2026-12-12T21:20:36+05:30",
+        "gu": "2026-12-12T21:20:52+05:30",
+        "hi": "2026-12-12T21:21:06+05:30",
+        "ta": "2026-12-12T21:21:20+05:30"
+      },
+      "telegram_sent": true
+    }
+  }
+}
