@@ -1115,6 +1115,184 @@ def collect_gold_silver_macro_data():
 
 
 # ==========================================
+# 4B. GOOGLE TRENDS INDIA + 5-LANGUAGE KEYWORD ENGINE
+# ==========================================
+UNSAFE_TREND_TERMS = (
+    "target", "buy call", "sell call", "prediction", "multibagger", "forecast",
+    "jackpot", "sure shot", "tomorrow prediction", "2027 target", "2028 target",
+    "2030", "future price", "upper circuit", "tips", "telegram channel",
+)
+
+MODE_FINANCE_TREND_MATCH = {
+    "pre_market": ("nifty", "sensex", "gift nifty", "bank nifty", "share market", "stock market", "us market", "nasdaq", "dow", "crude", "rbi", "fed"),
+    "corporate_actions": ("dividend", "bonus", "split", "buyback", "record date", "ex date", "share", "stock", "nse", "bse"),
+    "closing_wrap": ("nifty", "sensex", "bank nifty", "share market", "stock market", "gainers", "losers", "market crash", "market rally", "it stocks", "psu"),
+    "fii_bulk": ("fii", "dii", "bulk deal", "block deal", "nifty", "sensex", "share market", "stock", "nse", "bse", "insider"),
+    "gold_silver_macro": ("gold", "silver", "mcx", "crude", "oil", "dollar", "rupee", "inr", "rbi", "fed", "inflation", "cpi", "gdp", "bullion", "sona", "chandi"),
+}
+
+MODE_SUGGEST_SEEDS = {
+    "pre_market": {
+        "en": ["gift nifty today", "nifty 50 outlook today", "stock market today india", "sensex today news"],
+        "gu": ["આજનું શેરબજાર", "નિફ્ટી 50 આજે", "ગિફ્ટ નિફ્ટી"],
+        "hi": ["आज का शेयर बाजार", "गिफ्ट निफ्टी आज", "निफ्टी 50 लेवल्स"],
+        "ta": ["இன்றைய பங்குச்சந்தை", "நிஃப்டி 50 இன்று"],
+        "te": ["నేటి స్టాక్ మార్కెట్", "నిఫ్టీ 50 ఈరోజు"],
+    },
+    "corporate_actions": {
+        "en": ["dividend stocks this week india", "bonus share news today", "stock split news india", "buyback stocks india"],
+        "gu": ["ડિવિડન્ડ શેર", "બોનસ શેર ન્યૂઝ", "સ્ટોક સ્પ્લિટ"],
+        "hi": ["डिविडेंड शेयर न्यूज़", "बोनस शेयर आज", "स्टॉक स्प्लिट न्यूज़"],
+        "ta": ["டிவிடெண்ட் பங்குகள்", "போனஸ் பங்கு செய்திகள்"],
+        "te": ["డివిడెండ్ షేర్లు", "బోనస్ షేర్ వార్తలు"],
+    },
+    "closing_wrap": {
+        "en": ["nifty 50 closing today", "sensex today closing", "top gainers today nse", "share market closing news"],
+        "gu": ["શેરબજાર બંધ આજે", "સેન્સેક્સ નિફ્ટી આજે", "આજના ટોપ ગેઇનર્સ"],
+        "hi": ["शेयर बाजार बंद आज", "सेंसेक्स निफ्टी क्लोजिंग", "आज के टॉप गेनर्स"],
+        "ta": ["பங்குச்சந்தை நிலவரம் இன்று", "சென்செக்ஸ் நிஃப்டி இன்று"],
+        "te": ["స్టాక్ మార్కెట్ క్లోజింగ్", "సెన్సెక్స్ నిఫ్టీ ఈరోజు"],
+    },
+    "fii_bulk": {
+        "en": ["fii dii data today", "nse bulk deals today", "block deals today india", "fii buying selling today"],
+        "gu": ["FII DII ડેટા આજે", "બલ્ક ડીલ શેરબજાર"],
+        "hi": ["FII DII डेटा आज", "बल्क डील शेयर बाजार"],
+        "ta": ["FII DII தரவு இன்று", "பங்குச்சந்தை பல்க் டீல்"],
+        "te": ["FII DII డేటా ఈరోజు", "బల్క్ డీల్స్ స్టాక్ మార్కెట్"],
+    },
+    "gold_silver_macro": {
+        "en": ["gold rate today india", "silver rate today india", "crude oil price today", "usd to inr today"],
+        "gu": ["આજનો સોનાનો ભાવ", "ચાંદીનો ભાવ આજે", "ડોલર ભાવ આજે"],
+        "hi": ["आज सोने का भाव", "चांदी का भाव आज", "कच्चे तेल का भाव"],
+        "ta": ["இன்றைய தங்கம் விலை", "வெள்ளி விலை இன்று"],
+        "te": ["ఈరోజు బంగారం ధర", "వెండి ధర ఈరోజు"],
+    },
+}
+
+
+def _is_safe_keyword(q_text):
+    low = str(q_text or "").strip().lower()
+    if len(low) < 3 or len(low) > 85:
+        return False
+    return not any(u in low for u in UNSAFE_TREND_TERMS)
+
+
+def _extract_context_entities(mode, ctx):
+    """Extracts live stock/company names from today's desk context to query Google Trends & Suggest."""
+    entities = []
+    if mode == "corporate_actions":
+        for a in (ctx.get("actions") or [])[:4]:
+            c = str(a.get("company") or "").strip()
+            if len(c) >= 3:
+                entities.append(c)
+    elif mode == "fii_bulk":
+        for d in (ctx.get("large_deals") or [])[:4]:
+            s = str(d.get("symbol") or "").strip()
+            if len(s) >= 2:
+                entities.append(s)
+    elif mode == "closing_wrap":
+        for g in (ctx.get("top_gainers") or [])[:2] + (ctx.get("top_losers") or [])[:2]:
+            s = str(g.get("symbol") or "").strip()
+            if len(s) >= 2:
+                entities.append(s)
+    return list(dict.fromkeys(entities))[:4]
+
+
+def fetch_google_trends_and_keywords(mode, ctx):
+    """
+    Fetches live Google Trends India Daily RSS + localized Google Suggest (gl=in) keywords
+    across EN, GU, HI, TA, TE so each post gets fresh trending angles & high-CTR search keywords
+    (strictly filtered for Google News & SEBI policy safety).
+    """
+    trends_india = []
+    seen_tr = set()
+    match_terms = list(MODE_FINANCE_TREND_MATCH.get(mode, ("nifty", "sensex", "stock market", "gold")))
+    ctx_entities = _extract_context_entities(mode, ctx)
+    entity_lows = [e.lower() for e in ctx_entities if len(e) >= 3]
+
+    # 1. Google Trends India Daily Trending Searches RSS
+    r_tr = http_get("https://trends.google.com/trending/rss?geo=IN", timeout=8)
+    if r_tr and getattr(r_tr, "content", None):
+        try:
+            root = ET.fromstring(r_tr.content)
+            for item in root.findall(".//item"):
+                t_el = item.find("title")
+                if t_el is None or not t_el.text:
+                    continue
+                t_txt = " ".join(t_el.text.split()).strip()
+                t_low = t_txt.lower()
+                if not _is_safe_keyword(t_txt) or t_low in seen_tr:
+                    continue
+                if any(k in t_low for k in match_terms) or any(e in t_low for e in entity_lows):
+                    seen_tr.add(t_low)
+                    trends_india.append(t_txt)
+                if len(trends_india) >= 8:
+                    break
+        except Exception as exc:
+            log.warning("Google Trends RSS parse warning: %s", exc)
+
+    # 2. Localized Google Suggest (India) keywords per active language
+    keywords_by_lang = {lc: [] for lc in ALL_SUPPORTED_LANGS}
+    mode_seeds = MODE_SUGGEST_SEEDS.get(mode) or MODE_SUGGEST_SEEDS["pre_market"]
+
+    # Dynamic seed refinement based on live market direction / entities
+    en_seeds = list(mode_seeds.get("en", []))
+    if mode == "closing_wrap":
+        nifty_q = next((x for x in (ctx.get("domestic_indices") or []) if "nifty 50" in str(x.get("name", "")).lower()), None)
+        if nifty_q and float(nifty_q.get("change", 0)) < 0:
+            en_seeds.append("why stock market fell today india")
+        elif nifty_q and float(nifty_q.get("change", 0)) > 0:
+            en_seeds.append("why stock market up today india")
+    for ent in ctx_entities[:2]:
+        if mode == "corporate_actions":
+            en_seeds.append(f"{ent} dividend bonus news")
+        elif mode == "fii_bulk":
+            en_seeds.append(f"{ent} bulk deal news")
+        elif mode == "closing_wrap":
+            en_seeds.append(f"{ent} share news today")
+
+    for lc in ACTIVE_LANGS:
+        seeds = en_seeds if lc == "en" else list(mode_seeds.get(lc, []))
+        seen_k = set()
+        out_k = []
+        for seed in seeds[:5]:
+            ac_url = (
+                "https://suggestqueries.google.com/complete/search"
+                f"?client=firefox&gl=in&hl={lc}&q={urllib.parse.quote(seed)}"
+            )
+            resp = http_get(ac_url, timeout=6)
+            if not resp:
+                continue
+            try:
+                payload = resp.json()
+                sugg = payload[1] if isinstance(payload, list) and len(payload) > 1 else []
+                for s in sugg[:3]:
+                    s_clean = " ".join(str(s or "").split()).strip()
+                    if _is_safe_keyword(s_clean) and s_clean.lower() not in seen_k:
+                        seen_k.add(s_clean.lower())
+                        out_k.append(s_clean)
+            except Exception:
+                continue
+        # Fallback to clean seeds if Suggest returns empty
+        if not out_k:
+            out_k = [s for s in seeds if _is_safe_keyword(s)][:4]
+        keywords_by_lang[lc] = out_k[:8]
+
+    top_seo_keywords = list(dict.fromkeys(trends_india[:4] + keywords_by_lang.get("en", [])[:6]))[:10]
+    log.info(
+        "📈 Google Trends India (%d hits): %s | EN Keywords: %s",
+        len(trends_india),
+        ", ".join(trends_india[:4]) or "Using live Suggest keywords",
+        ", ".join(keywords_by_lang.get("en", [])[:4]),
+    )
+    return {
+        "google_trends_india": trends_india[:8],
+        "keywords_by_lang": keywords_by_lang,
+        "top_seo_keywords": top_seo_keywords,
+    }
+
+
+# ==========================================
 # 5. AI ENGINE & 200/200 QUALITY GATE (5 LANGUAGES)
 # ==========================================
 def _invoke_gemini(active_key, model_name, prompt, temperature):
@@ -1298,11 +1476,16 @@ def run_python_gate(pack, lang_code, context_data):
     return score, failures
 
 
-def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg):
+def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bundle=None):
     lname = LANG_UI[lang_code]["name"]
     voice_key = f"{lang_code}_voice"
     voice_rule = fmt_cfg.get(voice_key) or fmt_cfg["en_voice"]
     today_str = context_data.get("date") or get_ist_now().strftime("%d %b %Y")
+    tb = trends_bundle or {}
+    live_trends = tb.get("google_trends_india") or []
+    lang_kws = (tb.get("keywords_by_lang") or {}).get(lang_code) or tb.get("top_seo_keywords") or []
+    trends_str = ", ".join(live_trends[:5]) if live_trends else "No breaking finance spike on Trends RSS — lead with strongest verified figure below."
+    kws_str = ", ".join(lang_kws[:7]) if lang_kws else context_data.get("desk", "Indian Stock Market")
 
     lang_script_rule = (
         "Write in plain, crisp Indian English (440-560 words total across lead, highlights, 3 sections, and 3 FAQs)."
@@ -1330,6 +1513,10 @@ STRICT HUMAN-JOURNALISM & ZERO-ERROR RULES:
 3. ZERO AI FILLER & ZERO FAKE QUOTES: NEVER use "moreover,", "furthermore,", "additionally,", "notably,", "in conclusion", "looking ahead,", "delve into", "testament to", "game-changer", "cautious optimism", "market participants", "analysts say", "experts believe", or "sources say".
 4. 0% NUMERIC HALLUCINATION: Use ONLY exact numbers present in the VERIFIED LIVE DATA below. Never invent share prices, MCX rates, target prices, or buy/sell tips. Zero markdown (** or ##).
 5. Note for Gold/Silver: If `implied_india_parity_ex_duty_gst` is shown, clearly call it an international spot × USD/INR reference parity (excluding local duties/GST) — never claim it is an official jeweller/MCX closing price.
+6. GOOGLE TRENDS & LIVE SEO KEYWORDS (ORGANIC TRAFFIC BOOST — ZERO KEYWORD STUFFING):
+   - Live Google Trends India Cues: {trends_str}
+   - High-Intent {lname} Search Keywords (Google Suggest India): {kws_str}
+   - Use these live search signals to pick the freshest human angle and weave the top 2-3 relevant keywords naturally into `seo_title`, `meta_description`, 1-2 section headings, and directly answer what people are searching for inside the 3 FAQs — strictly natural, zero robotic repetition, zero unverified claims.
 
 VERIFIED LIVE DATA ({today_str}):
 {json.dumps(context_data, ensure_ascii=False)}
@@ -1349,7 +1536,8 @@ Return ONLY valid JSON:
     {{"q": "Natural reader question 1 in {lname}?", "a": "Direct 2-sentence factual answer."}},
     {{"q": "Natural reader question 2 in {lname}?", "a": "Direct 2-sentence factual answer."}},
     {{"q": "Natural reader question 3 in {lname}?", "a": "Direct 2-sentence factual answer."}}
-  ]{extra_en_keys}{extra_gu_key}
+  ],
+  "seo_keywords": ["5 to 7 clean, high-intent search keywords in {lname} matching today's article"]{extra_en_keys}{extra_gu_key}
 }}
 """
     cur = None
@@ -1505,7 +1693,7 @@ def _paras_html(text):
     return "".join(f"<p style='margin-bottom:14px;line-height:1.82;'>{html.escape(c)}</p>" for c in chunks)
 
 
-def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs):
+def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None):
     ui = LANG_UI[lang_code]
     iso_date = ist_now.isoformat(timespec="seconds")
     disp_time = ist_now.strftime("%B %d, %Y, %I:%M %p IST")
@@ -1574,12 +1762,26 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
             rel_li += f"<li style='margin-bottom:6px;'><a href='{html.escape(ru, quote=True)}' style='color:#1d4ed8;font-weight:600;'>{html.escape(rt)}</a></li>"
     static_li = "".join(f"<li style='margin-bottom:6px;'><a href='{SITE_BASE_URL}{p}' style='color:#047857;font-weight:700;'>{html.escape(t)}</a></li>" for p, t in ui["links"])
 
+    tb = trends_bundle or {}
+    merged_kws = []
+    for k_item in (
+        list(pack.get("seo_keywords") or [])
+        + list((tb.get("keywords_by_lang") or {}).get(lang_code) or [])
+        + list(tb.get("google_trends_india") or [])
+    ):
+        ks = " ".join(str(k_item or "").split()).strip()
+        if ks and _is_safe_keyword(ks) and ks.lower() not in {x.lower() for x in merged_kws}:
+            merged_kws.append(ks)
+        if len(merged_kws) >= 10:
+            break
+
     schema_json = json.dumps([
         {
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             "headline": title[:110],
             "description": meta_desc,
+            "keywords": ", ".join(merged_kws) if merged_kws else "Indian Stock Market, NSE, BSE, Market Munafa",
             "articleSection": "Indian Stock Market",
             "inLanguage": ui["in_lang"],
             "isAccessibleForFree": True,
@@ -1748,6 +1950,9 @@ def run_desk(mode):
     desk_state["writing_style"] = fmt_cfg["id"]
     log.info("🎨 Human Format Selected: %s (%s)", fmt_cfg["id"], fmt_cfg["name"])
 
+    trends_bundle = desk_state.get("trends_bundle") or fetch_google_trends_and_keywords(mode, ctx)
+    desk_state["trends_bundle"] = trends_bundle
+
     meta = DESK_META[mode]
     custom_slug = desk_state.get("slug") or f"{meta['slug_prefix']}-{today_key}"
     tables_html = build_desk_tables_html(mode, ctx)
@@ -1761,7 +1966,7 @@ def run_desk(mode):
             break
 
         try:
-            pack = draft_and_verify_language(lc, mode, ctx, fmt_cfg)
+            pack = draft_and_verify_language(lc, mode, ctx, fmt_cfg, trends_bundle=trends_bundle)
         except DailyGeminiQuotaExhausted:
             break
         except Exception as exc:
@@ -1797,7 +2002,7 @@ def run_desk(mode):
                     p_dt = datetime.fromisoformat(published_times[c])
                 except Exception:
                     pass
-            body_html, m_desc = build_article_body_html(c, published_packs[c], tables_html, recent_posts, fmt_cfg, p_dt, ready_langs)
+            body_html, m_desc = build_article_body_html(c, published_packs[c], tables_html, recent_posts, fmt_cfg, p_dt, ready_langs, trends_bundle=trends_bundle)
             lang_payloads[c] = {
                 "title": str(published_packs[c]["seo_title"]).strip()[:115],
                 "body_html": body_html,
