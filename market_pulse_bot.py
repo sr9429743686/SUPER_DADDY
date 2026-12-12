@@ -1,12 +1,14 @@
 """
 market_pulse_bot.py — All-in-One Automated Financial Newsroom Bot
 =================================================================
-Covers 4 Automated Desks (5 Scheduled Runs) for marketmunafa.com:
-  1. `pre_market`        — Pre-Market Outlook (Global cues, US/Asia, Crude, USD/INR, NSE/BSE overnight filings)
+Covers 6 Automated Desks for marketmunafa.com:
+  1. `pre_market`        — Pre-Market Outlook (GIFT Nifty, Global cues, US/Asia, Crude, USD/INR, NSE/BSE overnight filings)
   2. `corporate_actions` — Dividend, Bonus, Stock Split, Buyback & Board Meetings (Official NSE/BSE/SEBI RSS Feeds)
   3. `closing_wrap`      — Market Closing Bell Wrap (Nifty, Sensex, Bank Nifty, Sectoral Pulse, Top Gainers/Losers)
-  4. `fii_bulk`          — FII/DII Cash Market Flows + NSE Bulk/Block Deals + BSE Insider Disclosures
-  5. `gold_silver_macro` — Gold, Silver, Crude Oil, USD/INR, DXY & SEBI/NSE Macro Circulars
+  4. `ipo_desk`              — Daily IPO Live Subscription, Allotment Status Links & Guide, Upcoming/Recent IPOs & Official PDF Filings
+  5. `ipo_allotment_chances` — Post-Close IPO Allotment Probability Calculation (100% Python-Verified Retail, sNII, bNII & QIB Odds)
+  6. `fii_bulk`              — FII/DII Cash Market Flows + NSE Bulk/Block Deals + BSE Insider Disclosures
+  7. `gold_silver_macro`     — Gold, Silver, Crude Oil, USD/INR, DXY, GIFT Nifty Evening & SEBI/NSE Macro Circulars
 
 Features:
   - 5 Distinct Human Writing Styles & Page Layouts (rotates automatically — never feels like an AI template)
@@ -19,7 +21,9 @@ Features:
 import argparse
 import hashlib
 import html
+import io
 import json
+import math
 import logging
 import os
 import re
@@ -34,6 +38,13 @@ from datetime import datetime, timedelta, timezone
 warnings.filterwarnings("ignore")
 
 import requests
+try:
+    from pypdf import PdfReader as _PdfReader
+except ImportError:
+    try:
+        from PyPDF2 import PdfReader as _PdfReader
+    except ImportError:
+        _PdfReader = None
 try:
     from curl_cffi import requests as c_requests
 except ImportError:
@@ -131,11 +142,23 @@ OFFICIAL_FEEDS = {
     "sebi_rss": "https://www.sebi.gov.in/sebirss.xml",
 }
 
+OFFICIAL_IPO_PORTALS = [
+    ("BSE IPO Allotment Status", "https://www.bseindia.com/investors/appli_check.aspx"),
+    ("NSE IPO Bid & Allotment Verification", "https://www.nseindia.com/invest/check-trades-bids-verify-ipo-bids"),
+    ("KFin Technologies (Registrar)", "https://ipostatus.kfintech.com/"),
+    ("MUFG Intime / Link Intime (Registrar)", "https://in.mpms.mufg.com/Initial_Offer/public-issues.html"),
+    ("Bigshare Services (Registrar)", "https://ipo.bigshareonline.com/IPO_Status.html"),
+    ("Skyline Financial (Registrar)", "https://www.skylinerta.com/ipo.php"),
+    ("Cameo Corporate Services (Registrar)", "https://ipo.cameoindia.com/"),
+]
+
 ALLOWED_MARKET_LATIN_RE = re.compile(
     r"\b(nifty|sensex|bank|nse|bse|sebi|fii|fpi|dii|mcx|comex|brent|wti|dxy|usdinr|usd|inr|"
     r"vix|gift|dow|nasdaq|s&p|nikkei|hang|seng|gold|silver|crude|oil|macro|rbi|fed|cpi|gdp|"
     r"dividend|bonus|split|buyback|ex[\s-]*date|record[\s-]*date|ratio|bulk|block|deal|deals|"
     r"insider|gainers?|losers?|large|mid|small|cap|it|auto|pharma|metal|fmcg|realty|energy|"
+    r"ipo|ipos|drhp|rhp|qib|nii|snii|bnii|rii|hni|retail|allotment|subscription|listing|sme|emerge|"
+    r"mainboard|anchor|lot|ofs|pan|upi|asba|demat|kfintech|mufg|intime|bigshare|skyline|cameo|pdf|"
     r"cmp|ltp|pe|roe|roce|yoy|qoq|cr|rs|oz|kg|gm|10g|ist|am|pm|fy\d{2}|q[1-4]|"
     r"jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|limited|ltd|india|industries|corp)\b",
     flags=re.I,
@@ -1114,6 +1137,609 @@ def collect_gold_silver_macro_data():
     }
 
 
+def extract_pdf_snippet(pdf_url, max_pages=3, max_chars=1600):
+    """Downloads an official BSE/NSE/SEBI PDF notice and extracts a clean factual text excerpt."""
+    if not pdf_url or _PdfReader is None:
+        return ""
+    if not str(pdf_url).lower().split("?")[0].endswith(".pdf"):
+        return ""
+    resp = http_get(pdf_url, timeout=16)
+    if not resp or not getattr(resp, "content", None):
+        return ""
+    if resp.content[:4] != b"%PDF":
+        return ""
+    try:
+        reader = _PdfReader(io.BytesIO(resp.content))
+        parts = []
+        for page in reader.pages[:max_pages]:
+            txt = (page.extract_text() or "").strip()
+            if txt:
+                parts.append(txt)
+        cleaned = " ".join(" ".join(parts).split())
+        return cleaned[:max_chars]
+    except Exception as exc:
+        log.warning("IPO PDF extract warning (%s): %s", pdf_url[:65], exc)
+        return ""
+
+
+def _parse_upper_price(price_band_str):
+    """Extracts the upper cut-off price from strings like '₹400 - ₹422' or '422'."""
+    nums = [float(x.replace(",", "")) for x in re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", str(price_band_str or ""))]
+    valid = [n for n in nums if n > 0]
+    return max(valid) if valid else 0.0
+
+
+def _parse_nse_date_safe(date_str):
+    s = " ".join(str(date_str or "").replace(",", " ").split()).strip()
+    if not s or s in ("-", "TBA", "N/A"):
+        return None
+    for fmt in ("%d-%b-%Y", "%d %b %Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%Y", "%d-%B-%Y", "%d %B %Y"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except Exception:
+            continue
+    return None
+
+
+def _fetch_nse_ipo_detail_breakdown(nse_sess, nse_hdrs, symbol, series="EQ"):
+    """
+    Fetches category-wise IPO subscription (QIB, NII, sNII, bNII, Retail, Total),
+    exact application counts (if exposed by NSE), lot size, and registrar from NSE.
+    """
+    out = {
+        "qib": "-", "nii": "-", "snii": "-", "bnii": "-", "retail": "-", "total": "-",
+        "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
+        "retail_offered": 0, "retail_apps": 0, "snii_offered": 0, "snii_apps": 0, "bnii_offered": 0, "bnii_apps": 0,
+        "lot_size": 0, "registrar": "",
+    }
+    if not symbol:
+        return out
+    try:
+        url = f"https://www.nseindia.com/api/ipo-detail?symbol={urllib.parse.quote(symbol)}&series={urllib.parse.quote(series or 'EQ')}"
+        r = nse_sess.get(url, headers=nse_hdrs, timeout=12)
+        if r.status_code != 200:
+            return out
+        data = r.json() or {}
+        issue_info = data.get("issueInfo") or {}
+        if isinstance(issue_info, dict):
+            reg = str(issue_info.get("registrar") or issue_info.get("registrarName") or "").strip()
+            if reg:
+                out["registrar"] = reg[:55]
+            lot_raw = issue_info.get("minOrderQuantity") or issue_info.get("marketLot") or issue_info.get("lotSize") or issue_info.get("bidLot")
+            if lot_raw:
+                lot_i = int(_parse_num_safe(lot_raw))
+                if lot_i > 0:
+                    out["lot_size"] = lot_i
+
+        bid_rows = []
+        for k in ("activeCat", "bidDetails", "subscriptionDetails"):
+            v = data.get(k)
+            if isinstance(v, list):
+                bid_rows.extend(v)
+            elif isinstance(v, dict):
+                for sub_v in v.values():
+                    if isinstance(sub_v, list):
+                        bid_rows.extend(sub_v)
+
+        for row in bid_rows:
+            if not isinstance(row, dict):
+                continue
+            cat = str(row.get("category") or row.get("srNo") or row.get("investorCategory") or "").lower()
+            times_val = row.get("noOfTime") or row.get("times") or row.get("subscription") or row.get("noOfTimeOfTotalMeantForTheCategory")
+            offered_i = int(_parse_num_safe(row.get("noOfSharesOffered") or row.get("sharesOffered") or 0))
+            apps_i = int(_parse_num_safe(row.get("noOfApplication") or row.get("noOfApplications") or row.get("totalApplications") or 0))
+            t_num = _parse_num_safe(times_val) if times_val is not None and str(times_val).strip() not in ("", "-", "N/A") else 0.0
+            t_disp = f"{t_num:.2f}x" if t_num > 0 else "-"
+
+            if "qualified" in cat or "qib" in cat:
+                if t_num > 0:
+                    out["qib"], out["qib_num"] = t_disp, round(t_num, 2)
+            elif "small" in cat or "snii" in cat or "2 lakh" in cat or "below 10" in cat or "upto 10" in cat:
+                if t_num > 0:
+                    out["snii"], out["snii_num"] = t_disp, round(t_num, 2)
+                if offered_i > 0:
+                    out["snii_offered"] = offered_i
+                if apps_i > 0:
+                    out["snii_apps"] = apps_i
+            elif "big" in cat or "bnii" in cat or "above 10" in cat or "more than 10" in cat:
+                if t_num > 0:
+                    out["bnii"], out["bnii_num"] = t_disp, round(t_num, 2)
+                if offered_i > 0:
+                    out["bnii_offered"] = offered_i
+                if apps_i > 0:
+                    out["bnii_apps"] = apps_i
+            elif "non-institutional" in cat or "non institutional" in cat or "nii" in cat:
+                if out["nii_num"] == 0.0 and t_num > 0:
+                    out["nii"], out["nii_num"] = t_disp, round(t_num, 2)
+            elif "retail" in cat or "rii" in cat:
+                if t_num > 0:
+                    out["retail"], out["retail_num"] = t_disp, round(t_num, 2)
+                if offered_i > 0:
+                    out["retail_offered"] = offered_i
+                if apps_i > 0:
+                    out["retail_apps"] = apps_i
+            elif "total" in cat:
+                if t_num > 0:
+                    out["total"], out["total_num"] = t_disp, round(t_num, 2)
+    except Exception:
+        pass
+    return out
+
+
+def compute_ipo_allotment_probabilities(ipo_item):
+    """
+    100% Deterministic Python SEBI-Compliant IPO Allotment Probability Calculator.
+    ZERO AI arithmetic — every percentage, odds ratio, and lot factor is computed in Python
+    strictly from verified NSE/BSE subscription data and SEBI's T+3 lottery/proportionate rules.
+    """
+    segment = str(ipo_item.get("segment") or "Mainboard")
+    lot_size = int(ipo_item.get("lot_size") or 0)
+    upper_price = _parse_upper_price(ipo_item.get("price_band", ""))
+    lot_value = round(lot_size * upper_price, 2) if (lot_size > 0 and upper_price > 0) else 0.0
+
+    retail_num = float(ipo_item.get("retail_num") or 0.0)
+    retail_offered = int(ipo_item.get("retail_offered") or 0)
+    retail_apps = int(ipo_item.get("retail_apps") or 0)
+    snii_num = float(ipo_item.get("snii_num") or 0.0)
+    bnii_num = float(ipo_item.get("bnii_num") or 0.0)
+    nii_num = float(ipo_item.get("nii_num") or 0.0)
+    qib_num = float(ipo_item.get("qib_num") or 0.0)
+
+    res = {
+        "lot_size": lot_size if lot_size > 0 else None,
+        "upper_price_inr": upper_price if upper_price > 0 else None,
+        "min_retail_investment_inr": lot_value if lot_value > 0 else None,
+        "retail": None,
+        "snii": None,
+        "bnii": None,
+        "nii_combined": None,
+        "qib": None,
+        "formula_notes": [],
+    }
+
+    # 1. Retail Individual Investor (RII — Lottery basis if oversubscribed, 1 lot per allottee)
+    if retail_num > 0:
+        if retail_num <= 1.0:
+            res["retail"] = {
+                "subscription": f"{retail_num:.2f}x",
+                "chance_pct": 100.0,
+                "chance_str": "100.00%",
+                "odds_ratio": "1 in 1 (Full Allotment for valid bids)",
+                "basis": "Undersubscribed / Fully Covered (<= 1.00x)",
+            }
+        elif retail_offered > 0 and lot_size > 0 and retail_apps > 0:
+            max_allottees = int(retail_offered // lot_size)
+            if max_allottees > 0:
+                if retail_apps <= max_allottees:
+                    pct, one_in = 100.0, 1.0
+                    odds_txt = "1 in 1 (All valid applicants covered)"
+                else:
+                    pct = round((max_allottees / retail_apps) * 100.0, 2)
+                    one_in = round(retail_apps / max_allottees, 2)
+                    odds_txt = f"1 in {one_in:.2f} applicants"
+                res["retail"] = {
+                    "subscription": f"{retail_num:.2f}x",
+                    "max_allottees": max_allottees,
+                    "valid_applications": retail_apps,
+                    "chance_pct": pct,
+                    "chance_str": f"{pct:.2f}%",
+                    "odds_ratio": odds_txt,
+                    "basis": "Exact Application-Wise (Max Retail Lots / Total Applications)",
+                }
+                res["formula_notes"].append(
+                    f"Retail Exact Calculation: {max_allottees:,} available 1-lot allotments / {retail_apps:,} applications = {pct:.2f}% ({odds_txt})."
+                )
+        if res["retail"] is None:
+            pct = round(100.0 / retail_num, 2)
+            res["retail"] = {
+                "subscription": f"{retail_num:.2f}x",
+                "chance_pct": pct,
+                "chance_str": f"{pct:.2f}%",
+                "odds_ratio": f"1 in {retail_num:.2f} (1-lot share-wise baseline)",
+                "basis": "Share-Wise 1-Lot Baseline (100 / Retail Sub; actual application-wise chance may be slightly higher if multi-lot bids exist)",
+            }
+            res["formula_notes"].append(
+                f"Retail Share-Wise Baseline: 100 / {retail_num:.2f}x = {pct:.2f}% (1 in {retail_num:.2f} assuming 1-lot bids; actual application-wise odds may improve if investors bid for multiple lots)."
+            )
+
+    # 2. sNII (₹2 Lakh to ₹10 Lakh — Mainboard Lottery)
+    if snii_num > 0:
+        if snii_num <= 1.0:
+            res["snii"] = {
+                "subscription": f"{snii_num:.2f}x",
+                "chance_pct": 100.0,
+                "chance_str": "100.00%",
+                "odds_ratio": "1 in 1 (Full Allotment for valid bids)",
+                "basis": "Undersubscribed / Fully Covered",
+            }
+        else:
+            pct = round(100.0 / snii_num, 2)
+            res["snii"] = {
+                "subscription": f"{snii_num:.2f}x",
+                "chance_pct": pct,
+                "chance_str": f"{pct:.2f}%",
+                "odds_ratio": f"1 in {snii_num:.2f} (min ₹2L+ bid basis)",
+                "basis": "SEBI Mainboard sNII Lottery Baseline (100 / sNII Sub)",
+            }
+            res["formula_notes"].append(f"sNII (₹2L-₹10L) Calculation: 100 / {snii_num:.2f}x = {pct:.2f}% (1 in {snii_num:.2f}).")
+
+    # 3. bNII (Above ₹10 Lakh — Mainboard SEBI Lottery where min allotment is >₹2L lot block)
+    if bnii_num > 0:
+        if bnii_num <= 1.0:
+            res["bnii"] = {
+                "subscription": f"{bnii_num:.2f}x",
+                "chance_pct": 100.0,
+                "chance_str": "100.00%",
+                "odds_ratio": "1 in 1 (Full Allotment for valid bids)",
+                "basis": "Undersubscribed / Fully Covered",
+            }
+        elif segment == "Mainboard" and lot_value > 0:
+            min_allot_lots = math.ceil(200001.0 / lot_value)
+            min_bid_lots = math.ceil(1000001.0 / lot_value)
+            lot_factor = round(min_bid_lots / min_allot_lots, 4)
+            eff_sub = round(bnii_num / lot_factor, 2)
+            if eff_sub <= 1.0:
+                pct = 100.0
+                odds_txt = "1 in 1 (Min 1 bNII lot block covered)"
+            else:
+                pct = round(100.0 / eff_sub, 2)
+                odds_txt = f"1 in {eff_sub:.2f} (min ₹10L+ bids)"
+            res["bnii"] = {
+                "subscription": f"{bnii_num:.2f}x",
+                "min_bid_lots": min_bid_lots,
+                "min_allot_lots": min_allot_lots,
+                "effective_sub": f"{eff_sub:.2f}x",
+                "chance_pct": pct,
+                "chance_str": f"{pct:.2f}%",
+                "odds_ratio": odds_txt,
+                "basis": f"SEBI Mainboard bNII Lottery ({min_bid_lots} bid lots / {min_allot_lots} allot lots factor)",
+            }
+            res["formula_notes"].append(
+                f"bNII (>₹10L) SEBI Rule: Min bid = {min_bid_lots} lots vs min allotment = {min_allot_lots} lots ({lot_factor:.2f}x factor); effective sub = {bnii_num:.2f} / {lot_factor:.2f} = {eff_sub:.2f}x -> {pct:.2f}% chance."
+            )
+        else:
+            pct = round(100.0 / bnii_num, 2)
+            res["bnii"] = {
+                "subscription": f"{bnii_num:.2f}x",
+                "chance_pct": pct,
+                "chance_str": f"{pct:.2f}%",
+                "odds_ratio": f"1 in {bnii_num:.2f} (share-wise basis)",
+                "basis": "Share-Wise Basis (exact lot size unavailable)",
+            }
+
+    # 4. Combined NII fallback when NSE does not split sNII / bNII separately
+    if nii_num > 0 and not res["snii"] and not res["bnii"]:
+        if nii_num <= 1.0:
+            res["nii_combined"] = {
+                "subscription": f"{nii_num:.2f}x",
+                "chance_pct": 100.0,
+                "chance_str": "100.00%",
+                "odds_ratio": "1 in 1 (Full Allotment for valid bids)",
+                "basis": "Undersubscribed / Fully Covered",
+            }
+        else:
+            pct = round(100.0 / nii_num, 2)
+            res["nii_combined"] = {
+                "subscription": f"{nii_num:.2f}x",
+                "chance_pct": pct,
+                "chance_str": f"{pct:.2f}%",
+                "odds_ratio": f"1 in {nii_num:.2f} (share-wise combined NII)",
+                "basis": "Share-Wise Combined NII Baseline (100 / NII Sub)",
+            }
+
+    # 5. QIB (Proportionate allocation)
+    if qib_num > 0:
+        pct = 100.0 if qib_num <= 1.0 else round(100.0 / qib_num, 2)
+        res["qib"] = {
+            "subscription": f"{qib_num:.2f}x",
+            "chance_pct": pct,
+            "chance_str": f"{pct:.2f}%",
+            "odds_ratio": "100% (Full)" if qib_num <= 1.0 else f"{pct:.2f}% proportionate share allocation",
+            "basis": "Proportionate Basis (SEBI QIB Rule)",
+        }
+
+    return res
+
+
+def collect_ipo_allotment_chances_data():
+    """
+    Runs after 5:00 PM IST IPO closing window to detect IPOs whose subscription window
+    just closed (today or last 2 days before allotment) and computes 100% Python-verified
+    Retail, sNII, bNII & QIB allotment probability tables.
+    Returns empty `closed_ipos` if no IPO closed recently (so bot skips with 0 API calls).
+    """
+    nse_sess, nse_hdrs = create_nse_session()
+    ipo_hdrs = dict(nse_hdrs)
+    ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
+    today_date = get_ist_now().date()
+
+    candidates = []
+    seen_syms = set()
+    for ep in ("https://www.nseindia.com/api/ipo-current-issue", "https://www.nseindia.com/api/ipo-past-issues"):
+        try:
+            r = nse_sess.get(ep, headers=ipo_hdrs, timeout=15)
+            if r.status_code != 200:
+                continue
+            payload = r.json()
+            rows = payload if isinstance(payload, list) else (payload.get("data", []) if isinstance(payload, dict) else [])
+            for row in rows[:20]:
+                if not isinstance(row, dict):
+                    continue
+                sym = str(row.get("symbol") or "").strip()
+                comp = str(row.get("companyName") or row.get("company") or sym).strip()
+                sec_type = str(row.get("series") or row.get("securityType") or "EQ").upper()
+                if not comp or not sym or sym in seen_syms or any(b in sec_type for b in ("DEBT", "NCD", "BOND")):
+                    continue
+                end_str = str(row.get("issueEndDate") or row.get("ipoEndDate") or "").strip()
+                end_dt = _parse_nse_date_safe(end_str)
+                # Pick ONLY IPOs whose closing date is today or within the last 2 days (post-close pre-allotment window)
+                if end_dt is None:
+                    continue
+                days_since_close = (today_date - end_dt).days
+                if not (0 <= days_since_close <= 2):
+                    continue
+                seen_syms.add(sym)
+                series_clean = "SME" if "SME" in sec_type else "EQ"
+                detail = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, series_clean)
+                sub_fallback = _parse_num_safe(row.get("noOfTime") or row.get("subscription") or 0)
+                total_num = detail["total_num"] or round(sub_fallback, 2)
+                if total_num <= 0 and detail["retail_num"] <= 0:
+                    continue
+                item = {
+                    "company": comp[:52],
+                    "symbol": sym,
+                    "segment": "SME" if series_clean == "SME" else "Mainboard",
+                    "price_band": str(row.get("issuePrice") or row.get("priceRange") or "-").strip(),
+                    "open_date": str(row.get("issueStartDate") or row.get("ipoStartDate") or "-").strip(),
+                    "close_date": end_str,
+                    "listing_date": str(row.get("listingDate") or "As per SEBI T+3").strip(),
+                    "registrar": detail["registrar"] or "Check Official Exchange / RHP",
+                    "lot_size": detail["lot_size"],
+                    "qib_sub": detail["qib"],
+                    "snii_sub": detail["snii"],
+                    "bnii_sub": detail["bnii"],
+                    "nii_sub": detail["nii"],
+                    "retail_sub": detail["retail"],
+                    "total_sub": f"{total_num:.2f}x" if total_num > 0 else detail["total"],
+                    "qib_num": detail["qib_num"],
+                    "snii_num": detail["snii_num"],
+                    "bnii_num": detail["bnii_num"],
+                    "nii_num": detail["nii_num"],
+                    "retail_num": detail["retail_num"],
+                    "total_num": total_num,
+                    "retail_offered": detail["retail_offered"],
+                    "retail_apps": detail["retail_apps"],
+                }
+                item["allotment_math"] = compute_ipo_allotment_probabilities(item)
+                candidates.append(item)
+        except Exception as exc:
+            log.warning("Closed IPO scan warning (%s): %s", ep, exc)
+
+    return {
+        "desk": "IPO Allotment Chances & Final Subscription Calculation (Post-Close)",
+        "date": get_ist_now().strftime("%d %b %Y"),
+        "closed_ipos": candidates[:6],
+        "official_allotment_portals": [{"name": n, "url": u} for n, u in OFFICIAL_IPO_PORTALS],
+        "sebi_t3_timeline_rule": "Under SEBI's T+3 rule, Basis of Allotment is finalised on T+1 (next working day after close), UPI mandate unblocking/refunds & Demat share credit happen on T+2, and listing takes place on T+3.",
+        "accuracy_disclaimer": "Allotment probability percentages are mathematically derived from official NSE/BSE closing subscription figures. Final allotment odds may vary slightly after registrars remove rejected/duplicate PAN applications and process multi-lot retail bids.",
+    }
+
+
+def collect_ipo_desk_data():
+    """
+    Collects complete official IPO Desk intelligence from NSE, BSE & SEBI:
+      1. Active/Open IPOs with daily live subscription figures (QIB, NII, Retail, Total)
+      2. Upcoming IPOs & Recently Closed IPOs (for Allotment Status & Listing tracking)
+      3. Official BSE/NSE/SEBI IPO PDF Notices (Basis of Allotment, Listing Notice, Anchor Book, DRHP/RHP)
+      4. Official Direct Links to check IPO Allotment Status (BSE, NSE, KFinTech, MUFG Intime, Bigshare, Skyline, Cameo)
+    """
+    nse_sess, nse_hdrs = create_nse_session()
+    ipo_hdrs = dict(nse_hdrs)
+    ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
+
+    active_ipos = []
+    try:
+        r = nse_sess.get("https://www.nseindia.com/api/ipo-current-issue", headers=ipo_hdrs, timeout=15)
+        if r.status_code == 200:
+            rows = r.json() if isinstance(r.json(), list) else (r.json() or {}).get("data", [])
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                sym = str(row.get("symbol") or "").strip()
+                comp = str(row.get("companyName") or sym).strip()
+                series = str(row.get("series") or "EQ").strip().upper()
+                if not comp or series in ("DEBT", "NCD", "BOND"):
+                    continue
+                price_band = str(row.get("issuePrice") or row.get("priceRange") or "-").strip()
+                start_dt = str(row.get("issueStartDate") or "-").strip()
+                end_dt = str(row.get("issueEndDate") or "-").strip()
+                sub_raw = row.get("noOfTime") or row.get("subscription") or ""
+                total_sub = f"{_parse_num_safe(sub_raw):.2f}x" if str(sub_raw).strip() not in ("", "-", "0") else "-"
+                detail = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, series)
+                if detail["total"] != "-":
+                    total_sub = detail["total"]
+                _item_tmp = {
+                    "company": comp[:52],
+                    "symbol": sym,
+                    "segment": "SME" if series == "SME" else "Mainboard",
+                    "price_band": price_band,
+                    "dates": f"{start_dt} to {end_dt}",
+                    "lot_size": detail["lot_size"],
+                    "qib_sub": detail["qib"],
+                    "nii_sub": detail["nii"],
+                    "snii_sub": detail["snii"],
+                    "bnii_sub": detail["bnii"],
+                    "retail_sub": detail["retail"],
+                    "total_sub": total_sub,
+                    "qib_num": detail["qib_num"],
+                    "nii_num": detail["nii_num"],
+                    "snii_num": detail["snii_num"],
+                    "bnii_num": detail["bnii_num"],
+                    "retail_num": detail["retail_num"],
+                    "retail_offered": detail["retail_offered"],
+                    "retail_apps": detail["retail_apps"],
+                    "registrar": detail["registrar"] or "Check Official RHP/Exchange",
+                    "status": str(row.get("status") or "Open").strip(),
+                }
+                _prob = compute_ipo_allotment_probabilities(_item_tmp)
+                _item_tmp["retail_allotment_chance"] = (_prob["retail"] or {}).get("chance_str", "-")
+                _item_tmp["allotment_math"] = _prob
+                active_ipos.append(_item_tmp)
+                if len(active_ipos) >= 10:
+                    break
+        if active_ipos:
+            log.info("✅ Fetched %d active NSE IPOs with live subscription figures.", len(active_ipos))
+    except Exception as exc:
+        log.warning("NSE active IPO API warning: %s", exc)
+
+    upcoming_ipos = []
+    try:
+        r_up = nse_sess.get("https://www.nseindia.com/api/all-upcoming-issues?category=ipo", headers=ipo_hdrs, timeout=15)
+        if r_up.status_code == 200:
+            rows = r_up.json() if isinstance(r_up.json(), list) else (r_up.json() or {}).get("data", [])
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                comp = str(row.get("companyName") or row.get("symbol") or "").strip()
+                series = str(row.get("series") or "EQ").strip().upper()
+                if not comp or series in ("DEBT", "NCD", "BOND"):
+                    continue
+                upcoming_ipos.append({
+                    "company": comp[:52],
+                    "symbol": str(row.get("symbol") or "").strip(),
+                    "segment": "SME" if series == "SME" else "Mainboard",
+                    "price_band": str(row.get("issuePrice") or row.get("priceRange") or "TBA").strip(),
+                    "dates": f"{row.get('issueStartDate') or 'TBA'} to {row.get('issueEndDate') or 'TBA'}",
+                    "issue_size": str(row.get("issueSize") or "-").strip(),
+                    "status": str(row.get("status") or "Upcoming").strip(),
+                })
+                if len(upcoming_ipos) >= 8:
+                    break
+    except Exception as exc:
+        log.warning("NSE upcoming IPO API warning: %s", exc)
+
+    recent_allotment_ipos = []
+    try:
+        r_past = nse_sess.get("https://www.nseindia.com/api/ipo-past-issues", headers=ipo_hdrs, timeout=15)
+        if r_past.status_code == 200:
+            payload = r_past.json()
+            rows = payload if isinstance(payload, list) else (payload.get("data", []) if isinstance(payload, dict) else [])
+            for row in rows[:15]:
+                if not isinstance(row, dict):
+                    continue
+                comp = str(row.get("company") or row.get("companyName") or row.get("symbol") or "").strip()
+                sec_type = str(row.get("securityType") or row.get("series") or "EQ").upper()
+                if not comp or any(b in sec_type for b in ("DEBT", "NCD", "BOND")):
+                    continue
+                recent_allotment_ipos.append({
+                    "company": comp[:52],
+                    "symbol": str(row.get("symbol") or "").strip(),
+                    "segment": "SME" if "SME" in sec_type else "Mainboard",
+                    "close_date": str(row.get("ipoEndDate") or row.get("issueEndDate") or "-").strip(),
+                    "listing_date": str(row.get("listingDate") or "-").strip(),
+                    "price_band": str(row.get("priceRange") or row.get("issuePrice") or "-").strip(),
+                })
+                if len(recent_allotment_ipos) >= 8:
+                    break
+    except Exception as exc:
+        log.warning("NSE past IPO API warning: %s", exc)
+
+    # Scan official BSE / NSE / SEBI feeds + BSE JSON API for IPO PDFs (Basis of Allotment, Listing, DRHP/RHP, Anchor Book)
+    ipo_kw_re = re.compile(
+        r"\b(ipo|initial\s+public\s+offer|basis\s+of\s+allotment|allotment\s+of\s+equity|"
+        r"drhp|rhp|draft\s+red\s+herring|red\s+herring|anchor\s+investor|listing\s+of\s+equity\s+shares|"
+        r"public\s+issue|price\s+band|pre-issue\s+advertisement|sme\s+ipo)\b",
+        flags=re.I,
+    )
+    skip_ipo_re = re.compile(r"\b(esop|esos|warrants?|preferential|ncd|debenture|mutual\s+fund|nav\s+as\s+on)\b", flags=re.I)
+
+    official_ipo_filings = []
+    seen_titles = set()
+    pdf_reads_done = 0
+
+    # A. BSE Corporate Announcements JSON API (provides direct AttachLive PDF URLs!)
+    today_ymd = get_ist_now().strftime("%Y%m%d")
+    prev_ymd = (get_ist_now() - timedelta(days=2)).strftime("%Y%m%d")
+    bse_api_url = (
+        f"https://api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w"
+        f"?pageno=1&strCat=-1&strPrevDate={prev_ymd}&strScrip=&strSearch=P&strToDate={today_ymd}&strType=C&subcategory=-1"
+    )
+    r_bse = http_get(bse_api_url, timeout=14)
+    if r_bse:
+        try:
+            for item in (r_bse.json() or {}).get("Table", [])[:60]:
+                comp = str(item.get("SLONGNAME") or "").strip()
+                sub = str(item.get("NEWSSUB") or item.get("HEADLINE") or "").strip()
+                attach = str(item.get("ATTACHMENTNAME") or "").strip()
+                dt_s = str(item.get("NEWS_DT") or item.get("DT_TM") or "").strip()[:16]
+                blob = f"{comp} {sub}"
+                if not sub or skip_ipo_re.search(blob) or not ipo_kw_re.search(blob):
+                    continue
+                tk = re.sub(r"[^a-z0-9]", "", blob.lower())[:36]
+                if tk in seen_titles:
+                    continue
+                seen_titles.add(tk)
+                pdf_link = f"https://www.bseindia.com/xml-data/corpfiling/AttachLive/{attach}" if attach.lower().endswith(".pdf") else ""
+                pdf_excerpt = ""
+                if pdf_link and pdf_reads_done < 3:
+                    pdf_excerpt = extract_pdf_snippet(pdf_link, max_pages=2, max_chars=1200)
+                    if pdf_excerpt:
+                        pdf_reads_done += 1
+                official_ipo_filings.append({
+                    "source": "BSE IPO PDF Filing" if pdf_link else "BSE Filing",
+                    "title": f"{comp} — {sub}"[:180] if comp else sub[:180],
+                    "date": dt_s or get_ist_now().strftime("%d %b %Y"),
+                    "link": pdf_link,
+                    "pdf_excerpt": pdf_excerpt,
+                })
+                if len(official_ipo_filings) >= 6:
+                    break
+        except Exception as exc:
+            log.warning("BSE IPO API scan warning: %s", exc)
+
+    # B. Official BSE Notices, NSE Announcements & SEBI RSS (DRHP/RHP/Listing/Allotment PDFs)
+    for tag, feed_u in [
+        ("SEBI IPO Filing", OFFICIAL_FEEDS["sebi_rss"]),
+        ("BSE Listing Notice", OFFICIAL_FEEDS["bse_notices"]),
+        ("NSE IPO Notice", OFFICIAL_FEEDS["nse_announcements"]),
+        ("BSE Announcement", OFFICIAL_FEEDS["bse_announcements"]),
+    ]:
+        for it in fetch_rss_items(feed_u, tag, limit=30):
+            blob = f"{it['title']} {it['description']}"
+            if skip_ipo_re.search(blob) or not ipo_kw_re.search(blob):
+                continue
+            tk = re.sub(r"[^a-z0-9]", "", it["title"].lower())[:36]
+            if tk in seen_titles:
+                continue
+            seen_titles.add(tk)
+            lnk = it.get("link") or ""
+            pdf_excerpt = ""
+            if lnk.lower().split("?")[0].endswith(".pdf") and pdf_reads_done < 4:
+                pdf_excerpt = extract_pdf_snippet(lnk, max_pages=2, max_chars=1200)
+                if pdf_excerpt:
+                    pdf_reads_done += 1
+            official_ipo_filings.append({
+                "source": tag,
+                "title": it["title"][:180],
+                "date": it["pub_date"][:16] or get_ist_now().strftime("%d %b %Y"),
+                "link": lnk,
+                "pdf_excerpt": pdf_excerpt,
+            })
+            if len(official_ipo_filings) >= 12:
+                break
+
+    return {
+        "desk": "Daily IPO Desk: Live Subscription, Allotment Status Links & Official Exchange Filings",
+        "date": get_ist_now().strftime("%d %b %Y"),
+        "active_ipos_live_subscription": active_ipos,
+        "upcoming_ipos": upcoming_ipos,
+        "recent_ipos_allotment_and_listing": recent_allotment_ipos,
+        "official_ipo_pdf_filings_and_news": official_ipo_filings[:10],
+        "official_allotment_portals": [{"name": n, "url": u} for n, u in OFFICIAL_IPO_PORTALS],
+        "sebi_t3_timeline_rule": "Under SEBI's T+3 IPO timeline, Basis of Allotment is typically finalised by T+1 (next working day after close), UPI/ASBA refunds & Demat credit happen by T+2, and listing takes place on T+3.",
+    }
+
+
 # ==========================================
 # 4B. GOOGLE TRENDS INDIA + 5-LANGUAGE KEYWORD ENGINE
 # ==========================================
@@ -1129,6 +1755,8 @@ MODE_FINANCE_TREND_MATCH = {
     "closing_wrap": ("nifty", "sensex", "bank nifty", "share market", "stock market", "gainers", "losers", "market crash", "market rally", "it stocks", "psu"),
     "fii_bulk": ("fii", "dii", "bulk deal", "block deal", "nifty", "sensex", "share market", "stock", "nse", "bse", "insider"),
     "gold_silver_macro": ("gold", "silver", "mcx", "crude", "oil", "dollar", "rupee", "inr", "rbi", "fed", "inflation", "cpi", "gdp", "bullion", "sona", "chandi"),
+    "ipo_desk": ("ipo", "allotment", "subscription", "listing", "drhp", "rhp", "kfintech", "mufg", "link intime", "bigshare", "sme ipo", "mainboard", "share"),
+    "ipo_allotment_chances": ("ipo", "allotment", "chance", "chances", "probability", "subscription", "basis of allotment", "kfintech", "mufg", "link intime", "bigshare"),
 }
 
 MODE_SUGGEST_SEEDS = {
@@ -1167,6 +1795,20 @@ MODE_SUGGEST_SEEDS = {
         "ta": ["இன்றைய தங்கம் விலை", "வெள்ளி விலை இன்று"],
         "te": ["ఈరోజు బంగారం ధర", "వెండి ధర ఈరోజు"],
     },
+    "ipo_desk": {
+        "en": ["ipo allotment status today", "ipo subscription status live", "upcoming ipo india", "how to check ipo allotment on bse nse"],
+        "gu": ["આજનો IPO સબસ્ક્રિપ્શન", "IPO અલોટમેન્ટ સ્ટેટસ કેવી રીતે ચેક કરવું", "આવનારા IPO 2026"],
+        "hi": ["आज का IPO सब्सक्रिप्शन", "IPO अलॉटमेंट स्टेटस कैसे चेक करें", "अपकमिंग IPO इंडिया"],
+        "ta": ["இன்றைய IPO நிலவரம்", "IPO ஒதுக்கீடு நிலை பார்க்க"],
+        "te": ["ఈరోజు IPO సబ్‌స్క్రిప్షన్", "IPO అలాట్‌మెంట్ స్టేటస్ చెక్"],
+    },
+    "ipo_allotment_chances": {
+        "en": ["ipo allotment chances calculation", "ipo allotment probability retail hni", "ipo final subscription status today", "how to check ipo allotment status"],
+        "gu": ["IPO લાગવાના ચાન્સ કેટલા", "IPO અલોટમેન્ટ ગણતરી", "IPO અલોટમેન્ટ સ્ટેટસ કેવી રીતે ચેક કરવું"],
+        "hi": ["IPO मिलने के चांस कितने हैं", "IPO अलॉटमेंट कैलकुलेशन", "IPO फाइनल सब्सक्रिप्शन डेटा"],
+        "ta": ["IPO கிடைக்கும் வாய்ப்பு எவ்வளவு", "IPO ஒதுக்கீடு கணக்கீடு"],
+        "te": ["IPO వచ్చే ఛాన్స్ ఎంత", "IPO అలాట్‌మెంట్ లెక్కింపు"],
+    },
 }
 
 
@@ -1195,6 +1837,18 @@ def _extract_context_entities(mode, ctx):
             s = str(g.get("symbol") or "").strip()
             if len(s) >= 2:
                 entities.append(s)
+    elif mode == "ipo_desk":
+        for ipo in (ctx.get("active_ipos_live_subscription") or [])[:2] + (ctx.get("recent_ipos_allotment_and_listing") or [])[:2]:
+            c = str(ipo.get("company") or ipo.get("symbol") or "").strip()
+            c_clean = re.sub(r"\b(limited|ltd|india|industries|private|pvt)\b", "", c, flags=re.I).strip()
+            if len(c_clean) >= 3:
+                entities.append(c_clean)
+    elif mode == "ipo_allotment_chances":
+        for ipo in (ctx.get("closed_ipos") or [])[:4]:
+            c = str(ipo.get("company") or ipo.get("symbol") or "").strip()
+            c_clean = re.sub(r"\b(limited|ltd|india|industries|private|pvt)\b", "", c, flags=re.I).strip()
+            if len(c_clean) >= 3:
+                entities.append(c_clean)
     return list(dict.fromkeys(entities))[:4]
 
 
@@ -1250,6 +1904,10 @@ def fetch_google_trends_and_keywords(mode, ctx):
             en_seeds.append(f"{ent} bulk deal news")
         elif mode == "closing_wrap":
             en_seeds.append(f"{ent} share news today")
+        elif mode == "ipo_desk":
+            en_seeds.append(f"{ent} ipo subscription allotment status")
+        elif mode == "ipo_allotment_chances":
+            en_seeds.append(f"{ent} ipo allotment chances")
 
     for lc in ACTIVE_LANGS:
         seeds = en_seeds if lc == "en" else list(mode_seeds.get(lc, []))
@@ -1396,23 +2054,35 @@ def flatten_pack(pack):
 
 
 def verify_numbers_against_context(pack, context_data, lang_code):
-    """Ensures zero invented ₹/USD figures not present in live fetched context."""
+    """
+    0% NUMERIC ERROR GUARD:
+    1) Ensures zero invented ₹/Rs. figures not present in live fetched context.
+    2) For IPO desks (`ipo_allotment_chances` / `ipo_desk`), ALSO verifies EVERY percentage (%)
+       and subscription multiplier (e.g., 3.42x) strictly matches Python-calculated numbers!
+    """
     errs = []
     flat = flatten_pack(pack)
     ctx_nc = json.dumps(context_data or {}, ensure_ascii=False).replace(",", "")
     valid_nums = set()
+    valid_floats = []
     for m in re.findall(r"\d+(?:\.\d+)?", ctx_nc):
         valid_nums.add(m)
         valid_nums.add(m.split(".")[0])
         try:
             fv = float(m)
+            valid_floats.append(fv)
             valid_nums.add(str(int(round(fv))))
             valid_nums.add(f"{fv:.1f}".rstrip("0").rstrip("."))
+            valid_nums.add(f"{fv:.2f}".rstrip("0").rstrip("."))
         except Exception:
             pass
+
+    # 1. Rupee / Rs. exact figure check (allow standard SEBI ₹2 lakh / ₹10 lakh threshold references in IPO posts)
+    is_ipo_ctx = bool((context_data or {}).get("closed_ipos") or (context_data or {}).get("active_ipos_live_subscription"))
+    sebi_std_rupees = {"2", "10", "200000", "1000000"} if is_ipo_ctx else set()
     for m in re.finditer(r"(?:₹|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]+)?)", flat, flags=re.I):
         raw_r = m.group(1).replace(",", "")
-        if raw_r in valid_nums or raw_r.split(".")[0] in valid_nums:
+        if raw_r in valid_nums or raw_r.split(".")[0] in valid_nums or raw_r in sebi_std_rupees:
             continue
         try:
             if str(int(round(float(raw_r)))) in valid_nums:
@@ -1421,6 +2091,54 @@ def verify_numbers_against_context(pack, context_data, lang_code):
             pass
         errs.append(f"UNVERIFIED FIGURE ({lang_code}): '₹{m.group(1)}' is not in the live fetched data. Use ONLY exact verified figures.")
         break
+
+    # 2. Strict 0.00-Error Percentage (%) & Subscription Multiplier (x) check for IPO Calculation posts
+    if is_ipo_ctx:
+        # Build dedicated pools of exact Python-computed percentages & subscription multipliers
+        ipo_list = list((context_data or {}).get("closed_ipos") or []) + list((context_data or {}).get("active_ipos_live_subscription") or [])
+        valid_pcts = {100.0}
+        valid_subs = set()
+        for ipo in ipo_list:
+            for k in ("qib_num", "snii_num", "bnii_num", "nii_num", "retail_num", "total_num"):
+                v = float(ipo.get(k) or 0)
+                if v > 0:
+                    valid_subs.add(round(v, 2))
+            am = ipo.get("allotment_math") or {}
+            for ck in ("retail", "snii", "bnii", "nii_combined", "qib"):
+                blk = am.get(ck) or {}
+                if blk.get("chance_pct") is not None:
+                    valid_pcts.add(round(float(blk["chance_pct"]), 2))
+                if blk.get("effective_sub"):
+                    ev = _parse_num_safe(blk["effective_sub"])
+                    if ev > 0:
+                        valid_subs.add(round(ev, 2))
+            for note in (am.get("formula_notes") or []):
+                for nm in re.findall(r"(\d+(?:\.\d+)?)\s*x\b", str(note), flags=re.I):
+                    valid_subs.add(round(float(nm), 2))
+
+        for m in re.finditer(r"(\d+(?:\.\d+)?)\s*%", flat):
+            p_raw = m.group(1)
+            try:
+                pv = float(p_raw)
+            except Exception:
+                continue
+            # Allow exact 2-decimal match (<= 0.005) or rounded 1-decimal/int display ONLY if exact match exists
+            if any(abs(pv - vp) <= 0.005 for vp in valid_pcts):
+                continue
+            errs.append(f"UNVERIFIED PERCENTAGE ({lang_code}): '{p_raw}%' does NOT match any Python-verified IPO probability figure. Copy exact 2-decimal percentages verbatim.")
+            break
+
+        for m in re.finditer(r"(\d+(?:\.\d+)?)\s*x\b", flat, flags=re.I):
+            x_raw = m.group(1)
+            try:
+                xv = float(x_raw)
+            except Exception:
+                continue
+            if any(abs(xv - vs) <= 0.005 for vs in valid_subs):
+                continue
+            errs.append(f"UNVERIFIED SUBSCRIPTION ({lang_code}): '{x_raw}x' does NOT match official NSE/BSE subscription data. Use ONLY exact 2-decimal figures.")
+            break
+
     return errs
 
 
@@ -1512,7 +2230,10 @@ STRICT HUMAN-JOURNALISM & ZERO-ERROR RULES:
 2. SOUND 100% HUMAN: Mix short 8-12 word sentences with medium 16-22 word sentences. Keep every paragraph 2-3 sentences (use \\n\\n between paragraphs inside `body`).
 3. ZERO AI FILLER & ZERO FAKE QUOTES: NEVER use "moreover,", "furthermore,", "additionally,", "notably,", "in conclusion", "looking ahead,", "delve into", "testament to", "game-changer", "cautious optimism", "market participants", "analysts say", "experts believe", or "sources say".
 4. 0% NUMERIC HALLUCINATION: Use ONLY exact numbers present in the VERIFIED LIVE DATA below. Never invent share prices, MCX rates, target prices, or buy/sell tips. Zero markdown (** or ##).
-5. Note for Gold/Silver: If `implied_india_parity_ex_duty_gst` is shown, clearly call it an international spot × USD/INR reference parity (excluding local duties/GST) — never claim it is an official jeweller/MCX closing price.
+5. Note for Gold/Silver & IPO Desk:
+   - For Gold/Silver: If `implied_india_parity_ex_duty_gst` is shown, clearly call it an international spot × USD/INR reference parity (excluding local duties/GST) — never claim it is an official jeweller/MCX closing price.
+   - For IPO Desk (`ipo_desk`): Report ONLY official NSE/BSE subscription figures (QIB, NII, Retail, Total), price bands, open/close dates, official PDF highlights, and clearly explain how retail investors can verify their IPO allotment status on BSE, NSE, and official registrars (KFinTech, MUFG Intime, Bigshare, Skyline, Cameo) using PAN/Application Number under SEBI's T+3 timeline. NEVER invent unofficial Grey Market Premium (GMP) numbers or listing-gain predictions!
+   - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
 6. GOOGLE TRENDS & LIVE SEO KEYWORDS (ORGANIC TRAFFIC BOOST — ZERO KEYWORD STUFFING):
    - Live Google Trends India Cues: {trends_str}
    - High-Intent {lname} Search Keywords (Google Suggest India): {kws_str}
@@ -1601,7 +2322,78 @@ def _table_wrap(title, headers, rows_html):
     """
 
 
-def build_desk_tables_html(mode, ctx):
+def _build_ipo_allotment_guide_html(lang_code="en"):
+    cfg = {
+        "gu": (
+            "IPO અલોટમેન્ટ સ્ટેટસ કેવી રીતે ચેક કરવું? (સત્તાવાર BSE, NSE અને રજિસ્ટ્રાર લિંક્સ)",
+            [
+                "<strong>BSE પર ચેક કરો:</strong> નીચેની BSE લિંક ખોલો → Issue Type માં <em>Equity</em> પસંદ કરો → IPO નું નામ પસંદ કરો → તમારો <strong>PAN</strong> અથવા Application Number નાખી Search દબાવો.",
+                "<strong>NSE પર ચેક કરો:</strong> NSE Bid Verification પેજ ખોલો → <em>Equity &amp; SME IPO bid details</em> પસંદ કરો → કંપનીનું નામ, PAN અને Application Number નાખી Submit કરો.",
+                "<strong>રજિસ્ટ્રાર (KFinTech / MUFG Intime / Bigshare) પર:</strong> જે-તે IPO ના સત્તાવાર રજિસ્ટ્રારની લિંક ખોલી IPO નામ અને PAN/Demat ID નાખતાં તરત અલોટમેન્ટ સ્ટેટસ દેખાશે.",
+                "<strong>SEBI T+3 નિયમ:</strong> IPO બંધ થયાના બીજા કામકાજના દિવસે (T+1) અલોટમેન્ટ ફાઇનલ થાય છે, T+2 પર રિફંડ/શેર ક્રેડિટ અને T+3 પર લિસ્ટિંગ થાય છે."
+            ],
+            "સત્તાવાર અલોટમેન્ટ ચેક પોર્ટલ્સ (Direct Official Links):"
+        ),
+        "hi": (
+            "IPO अलॉटमेंट स्टेटस कैसे चेक करें? (आधिकारिक BSE, NSE और रजिस्ट्रार लिंक)",
+            [
+                "<strong>BSE पर चेक करें:</strong> नीचे दिए गए BSE लिंक पर जाएं → Issue Type में <em>Equity</em> चुनें → IPO का नाम चुनें → अपना <strong>PAN</strong> या Application Number डालकर Search पर क्लिक करें।",
+                "<strong>NSE पर चेक करें:</strong> NSE Bid Verification लिंक खोलें → <em>Equity &amp; SME IPO bid details</em> चुनें → सिंबल, PAN और Application Number डालकर Submit करें।",
+                "<strong>रजिस्ट्रार (KFinTech / MUFG Intime / Bigshare) पर:</strong> संबंधित रजिस्ट्रार पोर्टल पर जाकर IPO का नाम और PAN/DP ID दर्ज करें।",
+                "<strong>SEBI T+3 नियम:</strong> इश्यू बंद होने के बाद T+1 दिन अलॉटमेंट फाइनल होता है, T+2 पर रिफंड/डीमैट क्रेडिट और T+3 पर लिस्टिंग होती है।"
+            ],
+            "आधिकारिक अलॉटमेंट चेक पोर्टल (Direct Official Links):"
+        ),
+        "ta": (
+            "IPO ஒதுக்கீடு நிலையை (Allotment Status) எப்படி சரிபார்ப்பது?",
+            [
+                "<strong>BSE தளம்:</strong> கீழே உள்ள BSE இணைப்பைத் திறந்து, <em>Equity</em> மற்றும் IPO பெயரைத் தேர்ந்தெடுத்து, உங்கள் <strong>PAN</strong> அல்லது விண்ணப்ப எண்ணை உள்ளிட்டு Search அழுத்தவும்.",
+                "<strong>NSE தளம்:</strong> NSE IPO Bid Verification பக்கத்தில் <em>Equity &amp; SME IPO</em> தேர்வு செய்து PAN மற்றும் Application Number வழங்கவும்.",
+                "<strong>பதிவாளர் தளம் (KFinTech / MUFG Intime / Bigshare):</strong> அதிகாரப்பூர்வ பதிவாளர் இணைப்பில் IPO பெயர் மற்றும் PAN மூலம் உடனே அறியலாம்.",
+                "<strong>SEBI T+3 விதி:</strong> T+1 நாளில் ஒதுக்கீடு இறுதி செய்யப்பட்டு, T+2 நாளில் பங்கு வரவு/பணம் திரும்பப் பெறுதல் மற்றும் T+3 நாளில் பட்டியலிடப்படும்."
+            ],
+            "அதிகாரப்பூர்வ ஒதுக்கீடு சரிபார்ப்பு இணைப்புகள்:"
+        ),
+        "te": (
+            "IPO అలాట్‌మెంట్ స్టేటస్ (Allotment Status) ఎలా చెక్ చేయాలి?",
+            [
+                "<strong>BSE పోర్టల్:</strong> క్రింది BSE లింక్ తెరిచి, Issue Type లో <em>Equity</em> మరియు IPO పేరు ఎంచుకుని, మీ <strong>PAN</strong> లేదా Application Number నమోదు చేసి Search నొక్కండి.",
+                "<strong>NSE పోర్టల్:</strong> NSE Bid Verification పేజీలో <em>Equity &amp; SME IPO</em> ఎంచుకుని PAN మరియు Application Number తో స్థితిని చూడండి.",
+                "<strong>రిజిస్ట్రార్ పోర్టల్ (KFinTech / MUFG Intime / Bigshare):</strong> అధికారిక రిజిస్ట్రార్ లింక్‌లో IPO పేరు మరియు PAN ద్వారా తక్షణమే తెలుసుకోవచ్చు.",
+                "<strong>SEBI T+3 నియమం:</strong> T+1 రోజున అలాట్‌మెంట్ ఖరారు, T+2 రోజున రిఫండ్/డీమ్యాట్ క్రెడిట్ మరియు T+3 రోజున లిస్టింగ్ జరుగుతుంది."
+            ],
+            "అధికారిక అలాట్‌మెంట్ చెక్ పోర్టల్స్:"
+        ),
+        "en": (
+            "How to Check IPO Allotment Status Online (Official BSE, NSE & Registrar Links)",
+            [
+                "<strong>Check on BSE:</strong> Open the official BSE allotment link below &rarr; select Issue Type <em>Equity</em> &rarr; choose the IPO name &rarr; enter your <strong>PAN</strong> or Application Number and click Search.",
+                "<strong>Check on NSE:</strong> Open the NSE Bid Verification page &rarr; pick <em>Equity &amp; SME IPO bid details</em> &rarr; choose the symbol and enter PAN &amp; Application Number.",
+                "<strong>Check on Registrar (KFinTech / MUFG Intime / Bigshare):</strong> Visit the issue's official registrar portal below, select the IPO name, and search using PAN, Application No., or DP/Client ID.",
+                "<strong>SEBI T+3 Timeline:</strong> Basis of Allotment is normally finalised on T+1 (next working day after close), UPI/ASBA mandate release &amp; Demat credit occur by T+2, and listing happens on T+3."
+            ],
+            "Direct Official IPO Allotment Portals:"
+        ),
+    }
+    title, steps, link_hdr = cfg.get(lang_code, cfg["en"])
+    steps_html = "".join(f"<li style='margin-bottom:7px;line-height:1.68;'>{s}</li>" for s in steps)
+    portals_html = "".join(
+        f"<a href='{html.escape(u, quote=True)}' target='_blank' rel='nofollow noopener' "
+        f"style='display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#1d4ed8;font-weight:700;font-size:12.8px;text-decoration:none;'>"
+        f"{html.escape(n)} &#8599;</a>"
+        for n, u in OFFICIAL_IPO_PORTALS
+    )
+    return f'''
+    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #047857;border-radius:8px;padding:16px 18px;margin:20px 0;">
+      <h2 style="margin:0 0 10px 0;font-size:18px;color:#0f172a;">{html.escape(title)}</h2>
+      <ol style="margin:0 0 14px 20px;font-size:14.2px;color:#1e293b;">{steps_html}</ol>
+      <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">{html.escape(link_hdr)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:2px;">{portals_html}</div>
+    </div>
+    '''
+
+
+def build_desk_tables_html(mode, ctx, lang_code="en"):
     blocks = []
     if mode == "corporate_actions":
         rows = "".join(
@@ -1684,6 +2476,98 @@ def build_desk_tables_html(mode, ctx):
             for q in (ctx.get("commodities_and_fx") or [])
         )
         blocks.append(_table_wrap(f"Gold, Silver, Crude & Currency Tracker — {ctx.get('date')}", ["Asset / Indicator", "Latest Level", "Move"], c_rows))
+
+    elif mode == "ipo_desk":
+        if ctx.get("active_ipos_live_subscription"):
+            a_rows = "".join(
+                f"<tr style='border-bottom:1px solid #e2e8f0;'>"
+                f"<td style='padding:8px;font-weight:700;'>{html.escape(i['company'])} <span style='font-size:11px;color:#64748b;'>({html.escape(i['segment'])})</span></td>"
+                f"<td style='padding:8px;white-space:nowrap;'>{html.escape(i['price_band'])}</td>"
+                f"<td style='padding:8px;font-size:12.5px;'>{html.escape(i['dates'])}</td>"
+                f"<td style='padding:8px;'>{html.escape(i['qib_sub'])} / {html.escape(i['nii_sub'])} / {html.escape(i['retail_sub'])}</td>"
+                f"<td style='padding:8px;font-weight:800;color:#047857;'>{html.escape(i['total_sub'])}</td>"
+                f"<td style='padding:8px;font-weight:700;color:#1d4ed8;'>{html.escape(i.get('retail_allotment_chance', '-'))}</td></tr>"
+                for i in ctx["active_ipos_live_subscription"]
+            )
+            blocks.append(_table_wrap(
+                f"Live IPO Daily Subscription & Retail Allotment Odds (NSE/BSE) — {ctx.get('date')}",
+                ["IPO Name", "Price Band", "Open – Close", "QIB / NII / Retail", "Total Sub", "Retail Chance*"],
+                a_rows,
+            ))
+
+        if ctx.get("upcoming_ipos"):
+            u_rows = "".join(
+                f"<tr style='border-bottom:1px solid #e2e8f0;'>"
+                f"<td style='padding:8px;font-weight:700;'>{html.escape(i['company'])} ({html.escape(i['segment'])})</td>"
+                f"<td style='padding:8px;'>{html.escape(i['price_band'])}</td>"
+                f"<td style='padding:8px;'>{html.escape(i['dates'])}</td>"
+                f"<td style='padding:8px;color:#1d4ed8;font-weight:700;'>{html.escape(i['status'])}</td></tr>"
+                for i in ctx["upcoming_ipos"]
+            )
+            blocks.append(_table_wrap(f"Upcoming IPO Calendar — {ctx.get('date')}", ["Company", "Price Band", "Issue Dates", "Status"], u_rows))
+
+        if ctx.get("recent_ipos_allotment_and_listing"):
+            r_rows = "".join(
+                f"<tr style='border-bottom:1px solid #e2e8f0;'>"
+                f"<td style='padding:8px;font-weight:700;'>{html.escape(i['company'])} ({html.escape(i['segment'])})</td>"
+                f"<td style='padding:8px;'>{html.escape(i['price_band'])}</td>"
+                f"<td style='padding:8px;'>{html.escape(i['close_date'])}</td>"
+                f"<td style='padding:8px;font-weight:700;color:#047857;'>{html.escape(i['listing_date'])}</td></tr>"
+                for i in ctx["recent_ipos_allotment_and_listing"]
+            )
+            blocks.append(_table_wrap("Recently Closed IPOs (Allotment & Listing Tracker)", ["Company", "Price Band", "Closed On", "Listing Date"], r_rows))
+
+        if ctx.get("official_ipo_pdf_filings_and_news"):
+            f_rows = "".join(
+                f"<tr style='border-bottom:1px solid #e2e8f0;'>"
+                f"<td style='padding:8px;font-weight:600;'>{html.escape(f['title'])}</td>"
+                f"<td style='padding:8px;font-size:12px;color:#64748b;white-space:nowrap;'>{html.escape(f['source'])} ({html.escape(f['date'])})</td>"
+                f"<td style='padding:8px;white-space:nowrap;'>{f'<a href={chr(34)}{html.escape(f[chr(108)+chr(105)+chr(110)+chr(107)], quote=True)}{chr(34)} target={chr(34)}_blank{chr(34)} rel={chr(34)}nofollow noopener{chr(34)} style={chr(34)}color:#b91c1c;font-weight:700;{chr(34)}>PDF / Notice &#8599;</a>' if f.get('link') else '-'}</td></tr>"
+                for f in ctx["official_ipo_pdf_filings_and_news"][:8]
+            )
+            blocks.append(_table_wrap("Official BSE / NSE / SEBI IPO Notices & PDF Filings", ["Disclosure / Filing", "Source & Date", "Document"], f_rows))
+
+        blocks.append(_build_ipo_allotment_guide_html(lang_code))
+
+    elif mode == "ipo_allotment_chances":
+        for ipo in (ctx.get("closed_ipos") or []):
+            am = ipo.get("allotment_math") or {}
+            cat_rows = []
+            for label, key in [
+                ("Retail (RII, up to ₹2L)", "retail"),
+                ("Small NII / sHNI (₹2L–₹10L)", "snii"),
+                ("Big NII / bHNI (Above ₹10L)", "bnii"),
+                ("NII (Combined)", "nii_combined"),
+                ("QIB (Institutional)", "qib"),
+            ]:
+                blk = am.get(key)
+                if not blk:
+                    continue
+                cat_rows.append(
+                    f"<tr style='border-bottom:1px solid #e2e8f0;'>"
+                    f"<td style='padding:8px;font-weight:700;'>{html.escape(label)}</td>"
+                    f"<td style='padding:8px;font-weight:700;'>{html.escape(blk['subscription'])}</td>"
+                    f"<td style='padding:8px;font-weight:800;color:#047857;'>{html.escape(blk['chance_str'])}</td>"
+                    f"<td style='padding:8px;font-weight:600;color:#1d4ed8;'>{html.escape(blk['odds_ratio'])}</td>"
+                    f"<td style='padding:8px;font-size:12px;color:#475569;'>{html.escape(blk['basis'])}</td></tr>"
+                )
+            hdr_sub = (
+                f"{ipo['company']} — Final Allotment Probability Table "
+                f"(Closed: {ipo['close_date']} | Price: {ipo['price_band']} | Total Sub: {ipo['total_sub']})"
+            )
+            blocks.append(_table_wrap(
+                hdr_sub,
+                ["Category", "Final Sub", "Allotment Chance", "Odds Ratio", "SEBI Calculation Basis"],
+                "".join(cat_rows),
+            ))
+            if am.get("formula_notes"):
+                f_li = "".join(f"<li style='margin-bottom:5px;'>{html.escape(n)}</li>" for n in am["formula_notes"])
+                blocks.append(
+                    f"<div style='background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:6px;padding:12px 15px;margin:10px 0 18px 0;font-size:13.5px;color:#78350f;'>"
+                    f"<strong>Verified Step-by-Step Math ({html.escape(ipo['company'])}):</strong>"
+                    f"<ul style='margin:6px 0 0 18px;'>{f_li}</ul></div>"
+                )
+        blocks.append(_build_ipo_allotment_guide_html(lang_code))
 
     return "\n".join(blocks)
 
@@ -1879,6 +2763,20 @@ DESK_META = {
         "thumb_badge": "GOLD, SILVER & MACRO",
         "thumb_kw": "Gold Silver Bullion Rates India Macro",
     },
+    "ipo_desk": {
+        "slug_prefix": "ipo-live-subscription-allotment-status-news-india",
+        "labels": ["IPO", "MARKET NEWS"],
+        "thumb_comp": "IPO Live Subscription",
+        "thumb_badge": "IPO SUBSCRIPTION & ALLOTMENT",
+        "thumb_kw": "Bombay Stock Exchange Mumbai IPO Listing Dalal Street",
+    },
+    "ipo_allotment_chances": {
+        "slug_prefix": "ipo-allotment-chances-probability-calculation-retail-hni",
+        "labels": ["IPO", "MARKET NEWS"],
+        "thumb_comp": "IPO Allotment Chances",
+        "thumb_badge": "IPO ALLOTMENT ODDS • SEBI MATH",
+        "thumb_kw": "Bombay Stock Exchange Mumbai IPO Allotment Status Calculator",
+    },
 }
 
 
@@ -1889,8 +2787,12 @@ def auto_detect_mode():
         return "pre_market"
     if mins < 15 * 60:
         return "corporate_actions"
-    if mins < 17 * 60 + 30:
+    if mins < 16 * 60 + 50:
         return "closing_wrap"
+    if mins < 17 * 60 + 35:
+        return "ipo_desk"
+    if mins < 18 * 60 + 30:
+        return "ipo_allotment_chances"
     if mins < 19 * 60 + 45:
         return "fii_bulk"
     return "gold_silver_macro"
@@ -1942,6 +2844,21 @@ def run_desk(mode):
         if not ctx.get("commodities_and_fx"):
             log.warning("⚠️ Commodity/FX quotes unavailable — skipping.")
             return
+    elif mode == "ipo_desk":
+        ctx = collect_ipo_desk_data()
+        if not (
+            ctx.get("active_ipos_live_subscription")
+            or ctx.get("upcoming_ipos")
+            or ctx.get("recent_ipos_allotment_and_listing")
+            or ctx.get("official_ipo_pdf_filings_and_news")
+        ):
+            log.info("ℹ️ No active/upcoming IPOs or official IPO filings found today — skipping.")
+            return
+    elif mode == "ipo_allotment_chances":
+        ctx = collect_ipo_allotment_chances_data()
+        if not ctx.get("closed_ipos"):
+            log.info("ℹ️ No IPO closed today/recently with final NSE subscription data — skipping with 0 API calls.")
+            return
     else:
         raise ValueError(f"Unknown mode: {mode}")
 
@@ -1955,7 +2872,7 @@ def run_desk(mode):
 
     meta = DESK_META[mode]
     custom_slug = desk_state.get("slug") or f"{meta['slug_prefix']}-{today_key}"
-    tables_html = build_desk_tables_html(mode, ctx)
+    tables_by_lang = {c_lc: build_desk_tables_html(mode, ctx, lang_code=c_lc) for c_lc in ACTIVE_LANGS}
 
     for lc in pending:
         if lc != "en" and "en" not in published_packs:
@@ -2002,7 +2919,7 @@ def run_desk(mode):
                     p_dt = datetime.fromisoformat(published_times[c])
                 except Exception:
                     pass
-            body_html, m_desc = build_article_body_html(c, published_packs[c], tables_html, recent_posts, fmt_cfg, p_dt, ready_langs, trends_bundle=trends_bundle)
+            body_html, m_desc = build_article_body_html(c, published_packs[c], tables_by_lang.get(c, ''), recent_posts, fmt_cfg, p_dt, ready_langs, trends_bundle=trends_bundle)
             lang_payloads[c] = {
                 "title": str(published_packs[c]["seo_title"]).strip()[:115],
                 "body_html": body_html,
@@ -2050,7 +2967,7 @@ def main():
     parser = argparse.ArgumentParser(description="Market Munafa Automated Newsroom Pulse Bot")
     parser.add_argument(
         "--mode",
-        choices=["auto", "pre_market", "corporate_actions", "closing_wrap", "fii_bulk", "gold_silver_macro"],
+        choices=["auto", "pre_market", "corporate_actions", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
         default=os.getenv("PULSE_MODE", "auto"),
     )
     args = parser.parse_args()
