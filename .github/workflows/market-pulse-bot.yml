@@ -1,4 +1,4 @@
-name: Market Munafa Pulse Desk (Corp Actions, FII/DII, Wraps & Gold/Macro)
+name: Market Munafa Pulse Desk (IPO, Corp Actions, FII/DII, Wraps & Gold/Macro)
 
 on:
   schedule:
@@ -8,9 +8,13 @@ on:
     - cron: "15 7 * * 1-5"
     # 3. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
     - cron: "40 10 * * 1-5"
-    # 4. FII/DII + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
+    # 4. Daily IPO Desk (Live Subscription, Allotment Links & PDF Filings): 5:15 PM IST (Mon-Fri) = 11:45 UTC
+    - cron: "45 11 * * 1-5"
+    # 5. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Fri) = 12:15 UTC
+    - cron: "15 12 * * 1-5"
+    # 6. FII/DII + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
     - cron: "20 13 * * 1-5"
-    # 5. Gold, Silver & Macro Update: 8:15 PM IST (Mon-Sat) = 14:45 UTC
+    # 7. Gold, Silver & Macro Update: 8:15 PM IST (Mon-Sat) = 14:45 UTC
     - cron: "45 14 * * 1-6"
   workflow_dispatch:
     inputs:
@@ -24,6 +28,8 @@ on:
           - pre_market
           - corporate_actions
           - closing_wrap
+          - ipo_desk
+          - ipo_allotment_chances
           - fii_bulk
           - gold_silver_macro
 
@@ -45,7 +51,7 @@ jobs:
       - name: Install Dependencies
         run: |
           pip install --upgrade pip
-          pip install requests curl_cffi pillow google-genai openai
+          pip install requests curl_cffi pillow pypdf google-genai openai
 
       - name: Run Market Pulse Desk Bot
         env:
