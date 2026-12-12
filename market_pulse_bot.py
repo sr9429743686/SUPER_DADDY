@@ -2371,14 +2371,16 @@ CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
 def _table_wrap(title, headers, rows_html):
     if not rows_html:
         return ""
-    ths = "".join(f"<th style='padding:9px 8px;text-align:left;background:#f8fafc;border-bottom:2px solid #cbd5e1;font-size:13px;'>{html.escape(h)}</th>" for h in headers)
+    ths = "".join(f"<th style='padding:10px 11px;text-align:left;background:#111827;color:#ffffff;border:1px solid #334155;font-size:13px;white-space:nowrap;'>{html.escape(h)}</th>" for h in headers)
     return f"""
-    <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin:18px 0;overflow-x:auto;">
-      <h2 style="margin:0 0 10px 0;font-size:17.5px;color:#0f172a;border-left:4px solid #b91c1c;padding-left:10px;">{html.escape(title)}</h2>
-      <table style="width:100%;border-collapse:collapse;font-size:13.2px;">
-        <thead><tr>{ths}</tr></thead>
-        <tbody>{rows_html}</tbody>
-      </table>
+    <div style="margin:20px 0;">
+      <h2 style="margin:0 0 10px 0;font-size:18px;color:#111827;border-left:4px solid #b91c1c;padding-left:10px;">{html.escape(title)}</h2>
+      <div class="mm-table-wrap" style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;">
+        <table style="width:100%;min-width:460px;border-collapse:collapse;font-size:13.8px;">
+          <thead><tr>{ths}</tr></thead>
+          <tbody>{rows_html}</tbody>
+        </table>
+      </div>
     </div>
     """
 
@@ -2445,7 +2447,7 @@ def _build_ipo_allotment_guide_html(lang_code="en"):
         for n, u in OFFICIAL_IPO_PORTALS
     )
     return f'''
-    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #047857;border-radius:8px;padding:16px 18px;margin:20px 0;">
+    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #b91c1c;border-radius:8px;padding:16px 18px;margin:20px 0;">
       <h2 style="margin:0 0 10px 0;font-size:18px;color:#0f172a;">{html.escape(title)}</h2>
       <ol style="margin:0 0 14px 20px;font-size:14.2px;color:#1e293b;">{steps_html}</ol>
       <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">{html.escape(link_hdr)}</div>
@@ -2624,7 +2626,7 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
             if am.get("formula_notes"):
                 f_li = "".join(f"<li style='margin-bottom:5px;'>{html.escape(n)}</li>" for n in am["formula_notes"])
                 blocks.append(
-                    f"<div style='background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:6px;padding:12px 15px;margin:10px 0 18px 0;font-size:13.5px;color:#78350f;'>"
+                    f"<div style='background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #b91c1c;border-radius:6px;padding:12px 15px;margin:10px 0 18px 0;font-size:13.5px;color:#78350f;'>"
                     f"<strong>Verified Step-by-Step Math ({html.escape(ipo['company'])}):</strong>"
                     f"<ul style='margin:6px 0 0 18px;'>{f_li}</ul></div>"
                 )
@@ -2668,7 +2670,7 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
 
     lead_box = f'<p style="font-size:16px;line-height:1.82;background:#f8fafc;padding:15px 18px;border-radius:6px;border:1px solid #e2e8f0;border-left:4px solid #b91c1c;margin-bottom:18px;"><strong>{html.escape(sum_lbl)}:</strong> {html.escape(str(pack.get("lead", "")))}</p>'
     hi_li = "".join(f"<li style='margin-bottom:8px;line-height:1.7;'>{html.escape(str(x))}</li>" for x in (pack.get("highlights") or []))
-    hi_box = f'<div style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid #047857;border-radius:6px;padding:15px 18px;margin-bottom:20px;"><h2 style="margin:0 0 10px 0;font-size:18px;">{html.escape(hi_lbl)}</h2><ul style="margin:0;padding-left:20px;">{hi_li}</ul></div>'
+    hi_box = f'<div style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid #b91c1c;border-radius:6px;padding:15px 18px;margin-bottom:20px;"><h2 style="margin:0 0 10px 0;font-size:18px;">{html.escape(hi_lbl)}</h2><ul style="margin:0;padding-left:20px;">{hi_li}</ul></div>'
     sec_html = "".join(
         f'<h2 style="font-size:19.5px;margin:24px 0 10px 0;border-left:4px solid #b91c1c;padding-left:10px;line-height:1.38;">{html.escape(str(s.get("heading", "")))}</h2>{_paras_html(s.get("body", ""))}'
         for s in (pack.get("sections") or [])
@@ -2681,7 +2683,7 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
         if q and a:
             faq_cards += f'<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:13px 15px;margin-bottom:10px;"><h3 style="margin:0 0 6px 0;font-size:15.5px;">{ui["q_prefix"]} {html.escape(q)}</h3><p style="margin:0;font-size:14.5px;line-height:1.7;">{html.escape(a)}</p></div>'
             faq_schema_items.append({"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}})
-    faq_box = f'<div style="margin:24px 0;"><h2 style="font-size:19px;margin-bottom:12px;border-left:4px solid #047857;padding-left:10px;">{html.escape(faq_lbl)}</h2>{faq_cards}</div>' if faq_cards else ""
+    faq_box = f'<div style="margin:24px 0;"><h2 style="font-size:19px;margin-bottom:12px;border-left:4px solid #b91c1c;padding-left:10px;">{html.escape(faq_lbl)}</h2>{faq_cards}</div>' if faq_cards else ""
 
     # 5 અલગ-અલગ ફોર્મેટ મુજબ પેજ લેઆઉટ ક્રમ
     st = fmt_cfg["id"]
