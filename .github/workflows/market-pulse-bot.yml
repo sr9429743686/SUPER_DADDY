@@ -16,8 +16,8 @@ on:
     - cron: "15 12 * * 1-6"
     # 6. FII/DII + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
     - cron: "20 13 * * 1-5"
-    # 7. Gold, Silver, Crude & Global Markets Update: 8:15 PM IST (Daily Mon-Sun) = 14:45 UTC
-    - cron: "45 14 * * *"
+    # 7. Gold, Silver, Crude & Global Markets Update: 8:15 PM IST (Mon-Fri ONLY — COMEX/MCX closed Sat-Sun) = 14:45 UTC
+    - cron: "45 14 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
