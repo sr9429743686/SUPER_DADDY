@@ -105,7 +105,7 @@ OPENROUTER_KEYS = [
 DB_PATH = os.getenv("PULSE_DB_PATH", "market_pulse_seen.sqlite3")
 STATE_CACHE_FILE = os.getenv("PULSE_STATE_CACHE", ".market_pulse_state.json")
 POST_TO_WEBSITE = os.getenv("POST_TO_WEBSITE", "true").lower() == "true"
-MAX_UPCOMING_IPO_POSTS_PER_RUN = max(1, min(8, int(os.getenv("MAX_UPCOMING_IPO_POSTS_PER_RUN", "4"))))
+MAX_UPCOMING_IPO_POSTS_PER_RUN = max(1, min(12, int(os.getenv("MAX_UPCOMING_IPO_POSTS_PER_RUN", "8"))))
 SEND_TO_TELEGRAM = os.getenv("SEND_TO_TELEGRAM", "true").lower() == "true"
 
 REQUIRED_TOTAL_SCORE = 200
@@ -1561,6 +1561,8 @@ def extract_ipo_rhp_intelligence(pdf_url, max_scan_pages=50):
         "balance_sheet_details": "",
         "debt_and_risk_factors": "",
         "company_website": "",
+        "registrar_name": "",
+        "lot_size": 0,
         "cover_summary": "",
     }
     if not pdf_url or _PdfReader is None:
@@ -1601,6 +1603,29 @@ def extract_ipo_rhp_intelligence(pdf_url, max_scan_pages=50):
                 cover_parts.append(clean_txt[:700])
             if idx < 18 and not out["company_website"]:
                 out["company_website"] = _extract_company_website_from_text(clean_txt)
+            if idx < 12 and not out["registrar_name"]:
+                reg_m = re.search(
+                    r"\b(Bigshare\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+                    r"KFin\s+Technologies(?:\s+Limited|\s+Ltd\.?)?|"
+                    r"MUFG\s+Intime(?:\s+India)?(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+                    r"Link\s+Intime(?:\s+India)?(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+                    r"Skyline\s+Financial\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+                    r"Cameo\s+Corporate\s+Services(?:\s+Limited|\s+Ltd\.?)?|"
+                    r"Maashitla\s+Securities(?:\s+Private\s+Limited)?|"
+                    r"Purva\s+Sharegistry(?:\s+India)?(?:\s+Private\s+Limited)?|"
+                    r"Mas\s+Services\s+Limited|"
+                    r"Accurate\s+Securities(?:\s+and\s+Registry)?)\b",
+                    clean_txt,
+                    flags=re.I,
+                )
+                if reg_m:
+                    out["registrar_name"] = reg_m.group(1).strip()
+            if idx < 15 and not out["lot_size"]:
+                lot_m = re.search(r"(?:minimum\s+(?:of|bid\s+lot\s+of)|market\s+lot\s+(?:size\s+)?of|in\s+multiples\s+of)\s+([0-9,]{2,6})\s+equity\s+shares", low)
+                if lot_m:
+                    lv = int(_parse_num_safe(lot_m.group(1)))
+                    if 1 <= lv <= 20000:
+                        out["lot_size"] = lv
 
             # 1. Company History, Incorporation Year & Core Business
             if len(buckets["company_history_and_business"]) < 2 and re.search(
@@ -2056,6 +2081,82 @@ def _match_specific_registrar_portal(registrar_name):
     return None
 
 
+def _format_ipo_issue_size(raw_size, price_band):
+    """
+    Converts raw NSE share count like '3750000' + price band 'Rs.184 to Rs.194' into
+    clean human-readable '37,50,000 Equity Shares (₹69.00 – ₹72.75 Cr)'!
+    """
+    s = str(raw_size or "").strip()
+    if not s or s in ("-", "TBA", "N/A"):
+        return "-"
+    if re.search(r"\b(cr|crore|lakh|lakhs)\b|₹", s, flags=re.I):
+        return s
+    shares = int(_parse_num_safe(s))
+    if shares <= 0:
+        return s
+    sh_str = str(shares)
+    if len(sh_str) > 3:
+        last3 = sh_str[-3:]
+        rest = sh_str[:-3]
+        parts = []
+        while len(rest) > 2:
+            parts.insert(0, rest[-2:])
+            rest = rest[:-2]
+        if rest:
+            parts.insert(0, rest)
+        sh_disp = ",".join(parts) + "," + last3
+    else:
+        sh_disp = sh_str
+
+    nums = [float(x.replace(",", "")) for x in re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", str(price_band or "")) if float(x.replace(",", "")) > 0]
+    if len(nums) >= 2:
+        lo_cr = round((shares * min(nums)) / 1e7, 2)
+        hi_cr = round((shares * max(nums)) / 1e7, 2)
+        return f"{sh_disp} Equity Shares (₹{lo_cr:,.2f} – ₹{hi_cr:,.2f} Cr)"
+    elif len(nums) == 1:
+        val_cr = round((shares * nums[0]) / 1e7, 2)
+        return f"{sh_disp} Equity Shares (₹{val_cr:,.2f} Cr)"
+    return f"{sh_disp} Equity Shares"
+
+
+def _discover_official_company_website(company_name):
+    """
+    100% First-Party Official Domain Auto-Discovery:
+    When NSE/SEBI doesn't provide `company_website` in JSON (common for SME IPOs like Dasra Healthcare),
+    cleanly probes the company's own official domain candidates (e.g., dasrahealthcare.com, .in, .co.in)
+    and verifies the live homepage HTML actually belongs to this company (rejecting parked/for-sale pages).
+    ZERO third-party news websites!
+    """
+    raw = re.sub(r"\b(limited|ltd|private|pvt|public|india|inc|corp|corporation)\b", "", str(company_name or ""), flags=re.I)
+    words = [w.lower() for w in re.findall(r"[a-zA-Z0-9]+", raw) if len(w) >= 2]
+    if not words:
+        return ""
+    joined = "".join(words[:3])
+    joined2 = "".join(words[:2]) if len(words) >= 2 else ""
+    hyphen = "-".join(words[:2]) if len(words) >= 2 else ""
+    slugs = list(dict.fromkeys([x for x in (joined, joined2, hyphen) if 4 <= len(x) <= 32]))
+
+    parked_re = re.compile(
+        r"\b(domain\s+is\s+for\s+sale|buy\s+this\s+domain|sedoparking|godaddy\s+domain|hugedomains|dan\.com|afternic|parked\s+free|coming\s+soon\s+page)\b",
+        flags=re.I,
+    )
+    first_word = words[0]
+    for sl in slugs[:2]:
+        for tld in (".com", ".in", ".co.in"):
+            cand_url = f"https://{sl}{tld}"
+            resp = http_get(cand_url, timeout=6)
+            if not resp or not getattr(resp, "text", None) or len(resp.text) < 400:
+                continue
+            txt_low = strip_html(resp.text[:18000]).lower()
+            if parked_re.search(txt_low):
+                continue
+            if first_word in txt_low and (len(words) == 1 or words[1] in txt_low or "limited" in txt_low or "hospital" in txt_low or "industries" in txt_low or "investor" in txt_low or "drhp" in txt_low):
+                final_u = str(getattr(resp, "url", cand_url) or cand_url).rstrip("/")
+                log.info("🌐 Auto-discovered verified official company website for '%s': %s", company_name, final_u)
+                return final_u
+    return ""
+
+
 def _extract_company_website_from_text(text):
     """Finds an official company website URL inside an official RHP/BSE/NSE filing snippet (excluding exchange/registrar domains)."""
     skip_doms = (
@@ -2181,10 +2282,15 @@ def _fetch_official_company_site_profile(company_url):
 
     # Pick up to 6 balanced first-party sub-pages (1-2 Investor/IPO, 1-2 Board, 1 About, 1 Products)
     crawl_queue = []
-    for bk, cap in [("ipo", 1), ("investors", 2), ("board", 1), ("about", 1), ("products", 1)]:
+    for bk, cap in [("ipo", 2), ("investors", 2), ("board", 1), ("about", 1), ("products", 1)]:
         for u in page_buckets[bk][:cap]:
             if u not in crawl_queue:
                 crawl_queue.append(u)
+    if not page_buckets["ipo"] and not page_buckets["investors"]:
+        for common_p in ("/investors", "/investor-relations", "/ipo", "/drhp", "/about-us"):
+            cu = urllib.parse.urljoin(company_url.rstrip("/") + "/", common_p.lstrip("/"))
+            if cu not in crawl_queue:
+                crawl_queue.append(cu)
 
     history_sents = []
     biz_sents = []
@@ -2631,7 +2737,10 @@ def collect_ipo_desk_data():
         comp_site = ipo.get("company_website") or rhp_intel.get("company_website") or ""
         if not comp_site and pdf_snippets:
             comp_site = _extract_company_website_from_text(" ".join(pdf_snippets))
+        if not comp_site:
+            comp_site = _discover_official_company_website(ipo["company"])
         site_profile = _fetch_official_company_site_profile(comp_site) if comp_site else {}
+        ipo["issue_size"] = _format_ipo_issue_size(ipo.get("issue_size"), ipo.get("price_band"))
 
         # If company's own official website hosts the DRHP/RHP PDF and we didn't have one yet, scan it now!
         if not rhp_intel.get("three_year_financials") and site_profile.get("company_hosted_rhp_pdf"):
@@ -2678,6 +2787,125 @@ def _extract_company_from_sebi_drhp_title(title):
     t = re.sub(r"\s*[-–—:|]\s*(?:draft\s+red\s+herring\s+prospectus|red\s+herring\s+prospectus|drhp|rhp|addendum|corrigendum|final\s+observations?|offer\s+document).*$", "", t, flags=re.I).strip()
     t = re.sub(r"^(?:drhp|rhp|draft\s+red\s+herring\s+prospectus|red\s+herring\s+prospectus)\s*(?:of|for|-|:)?\s*", "", t, flags=re.I).strip()
     return t[:60]
+
+
+def _fetch_bse_official_public_issues(today_date):
+    """
+    100% OFFICIAL BSE Public Issues / IPO Calendar Fetcher (bseindia.com ONLY):
+    Fetches Current & Forthcoming Mainboard + BSE SME IPOs directly from BSE's official portal:
+      1) BSE Public Issues JSON API (`api.bseindia.com/BseIndiaAPI/api/GetPublicIssue/w`)
+      2) Official BSE Public Issues HTML page (`bseindia.com/markets/publicissues/ipoissues?expandable=4&id=1&Type=p`)
+    Captures BSE-exclusive SME & Mainboard IPOs that do NOT appear on NSE!
+    """
+    out = []
+    seen = set()
+
+    def _push_bse_row(comp, open_s, close_s, price_s, size_s, is_sme, status_lbl, rhp_u=""):
+        comp_c = " ".join(str(comp or "").split()).strip()
+        if len(comp_c) < 3:
+            return
+        if re.search(r"\b(ncd|bond|debenture|sovereign\s+gold|sgb|rights\s+issue|offer\s+for\s+sale\s+-\s+ofs)\b", comp_c, flags=re.I):
+            return
+        nk = re.sub(r"[^a-z0-9]", "", comp_c.lower())[:24]
+        if nk in seen:
+            return
+        c_dt = _parse_nse_date_safe(close_s)
+        if c_dt and c_dt < today_date:
+            return
+        seen.add(nk)
+        pb_c = " ".join(str(price_s or "To Be Announced").split()).strip() or "To Be Announced"
+        op_c = " ".join(str(open_s or "TBA").split()).strip() or "TBA"
+        cl_c = " ".join(str(close_s or "TBA").split()).strip() or "TBA"
+        seg = "SME" if is_sme else "Mainboard"
+        stage_lbl = (
+            f"Upcoming {seg} IPO (BSE — Opens {op_c})"
+            if op_c.upper() not in ("TBA", "-", "N/A")
+            else f"Upcoming {seg} IPO (BSE Official Calendar)"
+        )
+        o_dt = _parse_nse_date_safe(op_c)
+        prio = 60 if not is_sme else 50
+        if pb_c.upper() not in ("TBA", "-", "N/A", "TO BE ANNOUNCED"):
+            prio += 25
+        if o_dt is not None:
+            days_away = (o_dt - today_date).days
+            if 0 <= days_away <= 7:
+                prio += 30
+            elif 8 <= days_away <= 21:
+                prio += 15
+        out.append({
+            "company": comp_c[:58],
+            "symbol": "",
+            "segment": seg,
+            "stage": stage_lbl,
+            "price_band": pb_c,
+            "issue_size": str(size_s or "-").strip(),
+            "open_date": op_c,
+            "close_date": cl_c,
+            "dates": f"{op_c} to {cl_c}" if op_c != "TBA" else "Upcoming (Dates TBA)",
+            "lot_size": 0,
+            "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
+            "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
+            "registrar": "Check Official DRHP / RHP",
+            "lead_managers": "",
+            "rhp_url": rhp_u if str(rhp_u or "").lower().endswith(".pdf") else "",
+            "company_website": "",
+            "status": status_lbl or "Upcoming",
+            "priority_score": prio,
+            "source_origin": "BSE Official Public Issues Portal",
+        })
+
+    # A. Official BSE Public Issues JSON API (Type: P = Public/IPO, Forthcoming & Current)
+    bse_json_eps = [
+        ("https://api.bseindia.com/BseIndiaAPI/api/GetPublicIssue/w?Type=P&Status=F", "Forthcoming"),
+        ("https://api.bseindia.com/BseIndiaAPI/api/GetPublicIssue/w?Type=P&Status=L", "Open"),
+    ]
+    for api_u, st_lbl in bse_json_eps:
+        r = http_get(api_u, timeout=12)
+        if not r:
+            continue
+        try:
+            payload = r.json()
+            rows = payload if isinstance(payload, list) else (payload.get("Table") or payload.get("data") or [])
+            for row in rows[:25]:
+                if not isinstance(row, dict):
+                    continue
+                comp = row.get("SecurityName") or row.get("CompanyName") or row.get("IssueName") or row.get("SCRIP_NAME") or ""
+                itype = str(row.get("IssueType") or row.get("Category") or row.get("Segment") or "").upper()
+                if any(b in itype for b in ("DEBT", "NCD", "BOND", "RIGHTS")):
+                    continue
+                is_sme = ("SME" in itype or "SME" in str(comp).upper())
+                op_s = row.get("StartDate") or row.get("IssueStartDate") or row.get("OpenDate") or "TBA"
+                cl_s = row.get("EndDate") or row.get("IssueEndDate") or row.get("CloseDate") or "TBA"
+                pb_s = row.get("PriceBand") or row.get("OfferPrice") or row.get("IssuePrice") or "To Be Announced"
+                sz_s = row.get("IssueSize") or row.get("TotalShares") or "-"
+                rhp_u = row.get("RHPUrl") or row.get("ProspectusUrl") or ""
+                _push_bse_row(comp, op_s, cl_s, pb_s, sz_s, is_sme, st_lbl, rhp_u)
+        except Exception as exc:
+            log.warning("BSE Public Issues JSON parse warning (%s): %s", st_lbl, exc)
+
+    # B. Official BSE Public Issues HTML page fallback (exact URL shared: ipoissues?expandable=4&id=1&Type=p)
+    if not out:
+        r_html = http_get("https://www.bseindia.com/markets/publicissues/ipoissues?expandable=4&id=1&Type=p", timeout=14)
+        if r_html and getattr(r_html, "text", None):
+            for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", r_html.text, flags=re.I | re.S):
+                cells = [" ".join(html.unescape(strip_html(c)).split()).strip() for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)]
+                if len(cells) < 4:
+                    continue
+                comp = cells[0]
+                if len(comp) < 4 or comp.lower() in ("security name", "company name", "name of company"):
+                    continue
+                row_blob = " ".join(cells).upper()
+                if any(b in row_blob for b in ("NCD", "DEBT", "BOND", "RIGHTS ISSUE")):
+                    continue
+                is_sme = ("SME" in row_blob)
+                op_s = cells[1] if len(cells) > 1 else "TBA"
+                cl_s = cells[2] if len(cells) > 2 else "TBA"
+                pb_s = cells[3] if len(cells) > 3 else "To Be Announced"
+                _push_bse_row(comp, op_s, cl_s, pb_s, "-", is_sme, "Upcoming")
+
+    if out:
+        log.info("✅ Fetched %d official BSE Public Issues (Mainboard & BSE SME).", len(out))
+    return out
 
 
 def collect_upcoming_ipo_review_batch(max_items=None):
@@ -2782,6 +3010,10 @@ def collect_upcoming_ipo_review_batch(max_items=None):
     except Exception as exc:
         log.warning("NSE upcoming IPO scan warning: %s", exc)
 
+    # 1B. Official BSE Public Issues Portal (Mainboard & BSE SME — catches BSE-exclusive IPOs!)
+    for bse_item in _fetch_bse_official_public_issues(today_date):
+        _add_cand(bse_item)
+
     # 2. Official SEBI DRHP / RHP Filings RSS (Mainboard & SME months ahead!)
     sebi_drhp_re = re.compile(r"\b(drhp|rhp|draft\s+red\s+herring|red\s+herring|offer\s+document|public\s+issue)\b", flags=re.I)
     sebi_skip_re = re.compile(r"\b(mutual\s+fund|ncd|debenture|reit|invit|rights\s+issue|buyback|open\s+offer|adjudication|order\s+in\s+the\s+matter)\b", flags=re.I)
@@ -2854,63 +3086,40 @@ def collect_upcoming_ipo_review_batch(max_items=None):
             c["google_trends_spike"] = True
 
     candidates.sort(key=lambda x: x.get("priority_score", 0), reverse=True)
+    names_only_list = [
+        {"company": str(c.get("company") or "").strip(), "segment": str(c.get("segment") or "IPO").strip()}
+        for c in candidates if str(c.get("company") or "").strip()
+    ]
     batch_picks = candidates[:limit_n]
-    log.info("📋 Advance Upcoming IPO Queue (%d unseen found -> processing top %d this run): %s", len(candidates), len(batch_picks), ", ".join(x["company"] for x in batch_picks))
+    log.info(
+        "📋 Upcoming IPO Names Queue (%d unseen found -> taking %d names this run): %s",
+        len(candidates),
+        len(batch_picks),
+        ", ".join(x["company"] for x in batch_picks),
+    )
 
     contexts = []
     for chosen in batch_picks:
-        comp_docs = _match_company_official_ipo_docs(chosen["company"], chosen.get("symbol", ""), all_official_filings)
-        rhp_url = chosen.get("rhp_url") or ""
+        comp_name = str(chosen["company"]).strip()
+        seg_name = str(chosen.get("segment") or "IPO").strip()
+        c_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_name, flags=re.I).strip() or comp_name
+        slug_base = re.sub(r"[^a-z0-9]+", "-", f"upcoming-{c_clean}-ipo-list".lower()).strip("-")[:58]
+        desk_title = f"Upcoming {seg_name} IPO Name: {c_clean}"
 
-        sebi_page = chosen.get("sebi_filing_url") or ""
-        if not rhp_url and sebi_page and "sebi.gov.in" in sebi_page.lower():
-            r_sebi = http_get(sebi_page, timeout=12)
-            if r_sebi and getattr(r_sebi, "text", None):
-                m_pdf = re.search(r'["\'](https?://[^"\']+\.pdf(?:\?[^"\']*)?|/sebi_data/attachdocs/[^"\']+\.pdf)["\']', r_sebi.text, flags=re.I)
-                if m_pdf:
-                    rhp_url = urllib.parse.urljoin(sebi_page, m_pdf.group(1))
-                    chosen["rhp_url"] = rhp_url
-
-        if not rhp_url:
-            for d in comp_docs:
-                if (d.get("link") or "").lower().split("?")[0].endswith(".pdf"):
-                    rhp_url = d["link"]
-                    chosen["rhp_url"] = rhp_url
-                    break
-
-        rhp_intel = extract_ipo_rhp_intelligence(rhp_url, max_scan_pages=45) if rhp_url else {}
-        comp_site = chosen.get("company_website") or rhp_intel.get("company_website") or ""
-        site_profile = _fetch_official_company_site_profile(comp_site) if comp_site else {}
-
-        if not rhp_intel.get("three_year_financials") and site_profile.get("company_hosted_rhp_pdf"):
-            hosted_pdf = site_profile["company_hosted_rhp_pdf"]
-            rhp_intel = extract_ipo_rhp_intelligence(hosted_pdf, max_scan_pages=45)
-            if not chosen.get("rhp_url"):
-                chosen["rhp_url"] = hosted_pdf
-
-        reg_portal = _match_specific_registrar_portal(chosen.get("registrar", ""))
-        chosen["company_official_pdfs"] = comp_docs
-        chosen["rhp_deep_intelligence"] = {k: v for k, v in rhp_intel.items() if v}
-        chosen["company_website"] = comp_site
-        chosen["company_website_financial_profile"] = site_profile
-        chosen["direct_registrar_portal"] = {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None
-
-        c_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", chosen["company"], flags=re.I).strip()
-        slug_base = re.sub(r"[^a-z0-9]+", "-", f"{c_clean}-upcoming-ipo-review-financials-debt-risks".lower()).strip("-")[:60]
-        desk_title = f"{c_clean} Upcoming {chosen['segment']} IPO Deep-Dive: 3-Year Financials, Debt, Objects & Risks"
-
-        log.info(
-            "🚀 Prepared Upcoming IPO Deep-Dive: %s (%s) | RHP PDF=%s | Website=%s",
-            chosen["company"], chosen["segment"], "YES" if chosen.get("rhp_url") else "NO", comp_site or "None",
-        )
+        # Keep payload strictly focused on the upcoming IPO name & segment (no extra unrequested details)
+        name_only_item = {
+            "company": comp_name,
+            "segment": seg_name,
+            "stage": f"Upcoming {seg_name} IPO",
+        }
         contexts.append({
             "desk": desk_title,
             "date": ist_now.strftime("%d %b %Y"),
-            "focus_mode": f"UPCOMING_{chosen['segment'].upper()}_ADVANCE_REVIEW",
+            "focus_mode": "UPCOMING_IPO_NAMES_ONLY",
             "custom_slug_prefix": slug_base,
-            "focused_ipos": [chosen],
-            "sebi_t3_timeline_rule": "Once bidding opens and closes, SEBI's T+3 rule sets Basis of Allotment on T+1, Demat credit/refunds on T+2, and listing on T+3.",
-            "gmp_policy_note": "Grey Market Premium (GMP) is unofficial and unregulated. Focus on audited 3-year revenue/profit trends, total debt, Fresh Issue vs OFS structure, and DRHP/RHP risk factors.",
+            "focused_ipos": [name_only_item],
+            "all_upcoming_ipo_names": names_only_list[:20],
+            "names_only_instruction": "Mention ONLY the upcoming IPO name and segment from `focused_ipos` (`company` and `segment`). Do NOT include price band, issue size, dates, lot size, financials, balance sheet, debt, registrar, or GMP details.",
         })
     return contexts
 
@@ -4087,12 +4296,7 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
        (b) Company Business Model & Official Financial Profile strictly from `official_pdf_financial_excerpt` and `company_website_financial_profile` (mentioning Revenue, Profit, business verticals, or Objects of Issue ONLY if printed in the data — NEVER invent financial numbers!).
        (c) Official Demand vs. Unofficial GMP Reality: Address what investors searching for GMP/review want to know by analysing verified QIB/NII/Retail subscription strength and transparently stating that GMP is unofficial/unregulated (NEVER invent a ₹ GMP figure or listing-gain prediction!).
        (d) Exact Allotment Date (SEBI T+3), Basis of Allotment PDF (if present in `allotment_pdf_url` / `company_official_pdfs`), and how to check allotment on BSE, NSE & this specific IPO's registrar (`direct_registrar_portal`).
-   - For Advance Upcoming IPO Deep-Dive (`upcoming_ipo_review` — BOTH Mainboard & SME): Write a sharp, 100% human-written Google Discover PRE-LAUNCH DEEP-DIVE strictly on the 1 company in `focused_ipos` using ONLY verified data from `rhp_deep_intelligence` and `company_website_financial_profile` (Company's own official website + DRHP/RHP):
-       1) **Company History & Core Business (કંપની ક્યારથી ચાલે છે અને શેનો ધંધો કરે છે):** Clearly state when the company was incorporated/founded, its core business, products/services, plants, and client base from `company_history_and_business`, `incorporation_and_history`, and `business_model_and_products`.
-       2) **Latest Board Meeting Decisions & Why the IPO? (બોર્ડ મીટિંગના નિર્ણયો અને IPO લાવવાનો ઉદ્દેશ્ય):** Report what was decided in the recent Board Meeting / EGM (`board_decisions`, `latest_board_meetings_and_decisions`), Fresh Issue vs Offer for Sale (OFS), % stake offered/diluted (`issue_structure_and_dilution`), and the exact reasons the company is raising money (`objects_of_issue`, `ipo_purpose_from_website` — debt repayment, capex, working capital).
-       3) **3-Year Results & Full Balance Sheet Breakdown (છેલ્લા 3 વર્ષના રિઝલ્ટ અને બેલેન્સશીટ):** Analyse multi-year Revenue, EBITDA, PAT AND full Balance Sheet health — Total Assets, Net Worth, Reserves & Surplus, Total Borrowings/Debt, Trade Receivables, and Cash Flow — strictly from `three_year_financials`, `balance_sheet_details`, and `balance_sheet_and_financials_from_website`. NEVER invent a rupee number; if any line item is absent, transparently refer readers to the official DRHP/RHP/Website PDF links in the table.
-       4) **Pre-IPO Problems, Debt Pressure & Risk Factors:** Honestly point out borrowings, litigations, client concentration, working-capital strain, or negative cash flows from `debt_and_risk_factors`.
-       5) **Google Trends & Honest GMP Note:** Answer what readers searching for upcoming IPO review/dates/GMP look for — neutrally explain GMP is unofficial/unregulated and highlight verified DRHP/website numbers instead. ZERO buy/apply/avoid advice!
+   - For Upcoming IPO Name-Only Mode (`upcoming_ipo_review` when `focus_mode == "UPCOMING_IPO_NAMES_ONLY"`): Write a crisp, 100% human-written Google Discover/News post strictly about the upcoming IPO name in `focused_ipos` (`company` and `segment`). Focus ONLY on naming the upcoming IPO and noting that it is in the upcoming IPO queue — do NOT invent or mention price bands, issue sizes, opening/closing dates, lot sizes, financials, balance sheet numbers, debt, registrars, or GMP! Also do NOT invent rupee (`₹` / `Rs.`) figures.
    - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
    - For Banking & RBI Desk (`banking_rbi`): Write directly for ordinary Indian bank customers, home-loan borrowers, FD depositors, credit-card users, and banking-stock readers in warm, crystal-clear human language. Focus ONLY on the top verified stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. Explain clearly what actually changes for a customer, borrower, cardholder, or employee (e.g., RBI notice/penalty, repo/MCLR/home-loan/FD rate move, credit card charge or benefit change, bank merger, MD/CEO change, NPA shift, staff wage update, or loan waiver). NEVER invent interest rates, card cashback percentages, or unverified offers not present in the VERIFIED LIVE DATA. Mention the exact bank name (e.g., RBI, SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank, IDFC FIRST Bank, Axis Bank, Kotak Bank, Gujarat Gramin Bank) and tell readers to verify final terms on the official bank/RBI website!
 6. GOOGLE TRENDS & LIVE SEO KEYWORDS (ORGANIC TRAFFIC BOOST — ZERO KEYWORD STUFFING):
@@ -4395,6 +4599,21 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
             )
             blocks.append(_table_wrap(f"Global Stock Markets Snapshot — {ctx.get('date')}", ["Global Index", "Last Level", "Move"], gm_rows))
 
+    elif mode == "upcoming_ipo_review" and ctx.get("focus_mode") == "UPCOMING_IPO_NAMES_ONLY":
+        focused = ctx.get("focused_ipos") or []
+        name_rows = "".join(
+            f"<tr style='border-bottom:1px solid #e2e8f0;'>"
+            f"<td style='padding:9px 11px;font-weight:700;'>{html.escape(str(ipo.get('company') or ''))}</td>"
+            f"<td style='padding:9px 11px;color:#334155;'>{html.escape(str(ipo.get('segment') or 'IPO'))}</td></tr>"
+            for ipo in focused
+        )
+        if name_rows:
+            blocks.append(_table_wrap(
+                f"Upcoming IPO Name — {ctx.get('date')}",
+                ["Upcoming IPO Name", "Segment"],
+                name_rows,
+            ))
+
     elif mode in ("ipo_desk", "upcoming_ipo_review"):
         focused = ctx.get("focused_ipos") or []
         for ipo in focused:
@@ -4505,7 +4724,8 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
             if dr and dr.get("url") and dr["url"] not in {u for _, u in reg_links}:
                 reg_links.append((dr["name"], dr["url"]))
         if len(reg_links) == 2:
-            blocks.append(_build_ipo_allotment_guide_html(lang_code))
+            if mode != "upcoming_ipo_review":
+                blocks.append(_build_ipo_allotment_guide_html(lang_code))
         else:
             pills = "".join(
                 f"<a href='{html.escape(u, quote=True)}' target='_blank' rel='nofollow noopener' "
@@ -4693,14 +4913,23 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
         arranged = f"{lead_box}{hi_box}{sec_html}{tables_html}{faq_box}"
 
     rel_li = ""
-    for rp in (related_posts or [])[:3]:
+    cur_t_norm = re.sub(r"[^a-z0-9]+", "", title.lower())[:48]
+    added_rel = 0
+    for rp in (related_posts or [])[:12]:
         loc = (rp.get("langs") or {}).get(lang_code) if isinstance(rp.get("langs"), dict) else {}
         ru = (loc.get("url") if isinstance(loc, dict) else None) or rp.get("url", "")
         rt = (loc.get("title") if isinstance(loc, dict) else None) or rp.get("title", "")
+        if not ru or not rt:
+            continue
+        rt_norm = re.sub(r"[^a-z0-9]+", "", str(rt).lower())[:48]
+        if cur_t_norm and rt_norm and (cur_t_norm == rt_norm or cur_t_norm in rt_norm or rt_norm in cur_t_norm):
+            continue
         if ru.startswith("/"):
             ru = f"{SITE_BASE_URL}{ru}"
-        if ru and rt:
-            rel_li += f"<li style='margin-bottom:6px;'><a href='{html.escape(ru, quote=True)}' style='color:#b91c1c;font-weight:700;text-decoration:none;'>{html.escape(rt)}</a></li>"
+        rel_li += f"<li style='margin-bottom:6px;'><a href='{html.escape(ru, quote=True)}' style='color:#b91c1c;font-weight:700;text-decoration:none;'>{html.escape(rt)}</a></li>"
+        added_rel += 1
+        if added_rel >= 3:
+            break
     static_li = "".join(f"<li style='margin-bottom:6px;'><a href='{SITE_BASE_URL}{p}' style='color:#b91c1c;font-weight:700;text-decoration:none;'>{html.escape(t)}</a></li>" for p, t in ui["links"])
 
     tb = trends_bundle or {}
