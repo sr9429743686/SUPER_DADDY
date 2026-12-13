@@ -1,11 +1,13 @@
 {
   "used_ids": [
     "canvas:ipo_listing:93",
-    "canvas:pharma_health:9"
+    "canvas:pharma_health:9",
+    "canvas:infra_epc:92"
   ],
   "used_queries": [
     "investor smartphone stock market chart",
-    "biotech laboratory scientist research"
+    "biotech laboratory scientist research",
+    "steel manufacturing factory industrial"
   ],
-  "updated_at": "2026-12-13T19:08:02+05:30"
+  "updated_at": "2026-12-13T21:16:47+05:30"
 }
