@@ -1261,16 +1261,35 @@ def collect_gold_silver_macro_data():
         for it in fetch_rss_items(url, tag, limit=4):
             macro_circulars.append({"source": tag, "title": it["title"], "date": it["pub_date"][:16]})
 
+    global_specs = [
+        ("^GSPC", "S&P 500 (US)"),
+        ("^IXIC", "Nasdaq Composite (US)"),
+        ("^DJI", "Dow Jones (US)"),
+        ("^N225", "Nikkei 225 (Japan)"),
+        ("^HSI", "Hang Seng (Hong Kong)"),
+        ("^FTSE", "FTSE 100 (UK)"),
+    ]
+    global_markets = [q for sym, lbl in global_specs if (q := fetch_yahoo_quote(sym, lbl))]
+
     nifty_spot = fetch_yahoo_quote("^NSEI", "Nifty 50")
     gift_eve = fetch_gift_nifty_quote(nifty_ref_price=(nifty_spot["price"] if nifty_spot else None))
     if gift_eve:
         rows.append(gift_eve)
 
+    ist_now = get_ist_now()
+    is_wknd = ist_now.weekday() in (5, 6)
+    desk_title = (
+        "Weekend Gold, Silver, Crude & Global Markets Update"
+        if is_wknd else
+        "Gold, Silver, Crude Oil & Global Macro Update"
+    )
     return {
-        "desk": "Gold, Silver, Crude Oil & Macro Update",
-        "date": get_ist_now().strftime("%d %b %Y"),
+        "desk": desk_title,
+        "date": ist_now.strftime("%d %b %Y"),
+        "is_weekend_edition": is_wknd,
         "gift_nifty_evening": gift_eve,
         "commodities_and_fx": rows,
+        "global_markets": global_markets,
         "implied_india_parity_ex_duty_gst": implied_india,
         "regulatory_and_macro_circulars": macro_circulars[:6],
     }
@@ -2993,6 +3012,14 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
             for q in (ctx.get("commodities_and_fx") or [])
         )
         blocks.append(_table_wrap(f"Gold, Silver, Crude & Currency Tracker — {ctx.get('date')}", ["Asset / Indicator", "Latest Level", "Move"], c_rows))
+        if ctx.get("global_markets"):
+            gm_rows = "".join(
+                f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>{html.escape(q['name'])}</td>"
+                f"<td style='padding:8px;font-weight:600;'>{html.escape(q['price_str'])}</td>"
+                f"<td style='padding:8px;font-weight:700;color:{'#15803d' if q['change'] >= 0 else '#b91c1c'};'>{html.escape(q['change_str'])} ({html.escape(q['pct_str'])})</td></tr>"
+                for q in ctx["global_markets"]
+            )
+            blocks.append(_table_wrap(f"Global Stock Markets Snapshot — {ctx.get('date')}", ["Global Index", "Last Level", "Move"], gm_rows))
 
     elif mode == "ipo_desk":
         if ctx.get("active_ipos_live_subscription"):
@@ -3368,15 +3395,20 @@ DESK_META = {
 # ==========================================
 # 7A. WEEKEND (SAT/SUN) & NSE/BSE TRADING HOLIDAY GUARD
 # ==========================================
-MARKET_CLOSED_ON_WEEKEND_MODES = {
+# માત્ર ભારતીય શેરબજારના લાઈવ ટ્રેડિંગ સેશન (સોમ–શુક્ર) પર આધારિત 3 ડેસ્ક જ રજા/શનિ-રવિ બંધ રહેશે.
+# NSE/BSE કોર્પોરેટ ફાઈલિંગ્સ (corporate_actions), બેન્ક/RBI (banking_rbi), IPO ડેસ્ક અને ગોલ્ડ/સિલ્વર/ગ્લોબલ માર્કેટ (gold_silver_macro) શનિ-રવિ પણ ચાલશે!
+TRADING_DAY_ONLY_MODES = {
     "pre_market",
-    "corporate_actions",
     "closing_wrap",
-    "ipo_desk",
-    "ipo_allotment_chances",
     "fii_bulk",
-    "gold_silver_macro",
 }
+
+WEEKEND_ACTIVE_MODES = (
+    "corporate_actions",
+    "banking_rbi",
+    "ipo_desk",
+    "gold_silver_macro",
+)
 
 FIXED_INDIA_MARKET_HOLIDAYS_MMDD = {
     "01-26": "Republic Day",
@@ -3388,18 +3420,18 @@ FIXED_INDIA_MARKET_HOLIDAYS_MMDD = {
 
 def check_indian_market_holiday(ist_dt=None):
     """
-    Returns (is_closed: bool, reason: str) for NSE/BSE Equity Market:
-      1) Saturday (weekday == 5) -> Closed
-      2) Sunday   (weekday == 6) -> Closed
+    Returns (is_closed: bool, reason: str) for NSE/BSE Live Equity Trading Session:
+      1) Saturday (weekday == 5) -> Live Equity Trading Closed
+      2) Sunday   (weekday == 6) -> Live Equity Trading Closed
       3) Fixed National Holidays (26 Jan, 15 Aug, 2 Oct, 25 Dec) -> Closed
       4) Live Official NSE Trading Holiday Master (CM segment) -> Closed
     """
     dt = ist_dt or get_ist_now()
     wd = dt.weekday()
     if wd == 5:
-        return True, "Saturday (શનિવાર — NSE/BSE શેરબજાર બંધ)"
+        return True, "Saturday (શનિવાર — લાઈવ NSE/BSE ટ્રેડિંગ સેશન બંધ)"
     if wd == 6:
-        return True, "Sunday (રવિવાર — NSE/BSE શેરબજાર બંધ)"
+        return True, "Sunday (રવિવાર — લાઈવ NSE/BSE ટ્રેડિંગ સેશન બંધ)"
 
     mmdd = dt.strftime("%m-%d")
     if mmdd in FIXED_INDIA_MARKET_HOLIDAYS_MMDD:
@@ -3429,15 +3461,16 @@ def check_indian_market_holiday(ist_dt=None):
 
 
 def is_mode_blocked_today(mode, ist_dt=None, force_run=False):
-    """Checks whether the requested desk mode should be blocked today (Sat/Sun/NSE Holiday)."""
+    """
+    Blocks ONLY live Indian trading-session desks (pre_market, closing_wrap, fii_bulk)
+    on Saturday, Sunday & NSE/BSE holidays.
+    Allows corporate_actions, banking_rbi, ipo_desk, ipo_allotment_chances & gold_silver_macro
+    all 7 days whenever verified data/news is present!
+    """
     if force_run or os.getenv("FORCE_RUN", "false").lower() == "true":
         return False, ""
     dt = ist_dt or get_ist_now()
-    if mode == "banking_rbi":
-        if dt.weekday() == 6:
-            return True, "Sunday (રવિવાર — RBI અને તમામ બેન્કો બંધ છે)"
-        return False, ""
-    if mode in MARKET_CLOSED_ON_WEEKEND_MODES:
+    if mode in TRADING_DAY_ONLY_MODES:
         return check_indian_market_holiday(dt)
     return False, ""
 
@@ -3447,14 +3480,16 @@ def auto_detect_mode(ist_dt=None):
     wd = ist.weekday()
     mins = ist.hour * 60 + ist.minute
 
-    # રવિવારે કોઈ પણ માર્કેટ કે બેન્ક ડેસ્ક ઓટોમેટિક નહીં ચાલે
-    if wd == 6:
-        return None
-    # શનિવારે શેરબજાર બંધ હોવાથી માત્ર બપોરે banking_rbi સ્લોટમાં જ ચાલશે; pre_market/closing_wrap ક્યારેય નહીં
-    if wd == 5:
-        if 13 * 60 + 45 <= mins < 15 * 60 + 30:
+    # શનિવાર અને રવિવારે લાઈવ ટ્રેડિંગ (pre_market / closing_wrap / fii_bulk) બદલે
+    # NSE/BSE ફાઈલિંગ્સ, બેન્ક/RBI ન્યૂઝ, IPO અપડેટ્સ અને ગોલ્ડ/ગ્લોબલ માર્કેટ ડેસ્ક ઓટોમેટિક ચાલશે!
+    if wd in (5, 6):
+        if mins < 13 * 60 + 45:
+            return "corporate_actions"
+        if mins < 16 * 60 + 45:
             return "banking_rbi"
-        return None
+        if mins < 18 * 60 + 15:
+            return "ipo_desk"
+        return "gold_silver_macro"
 
     if mins < 10 * 60:
         return "pre_market"
@@ -3479,15 +3514,15 @@ def run_desk(mode, force_run=False):
 
     blocked, reason = is_mode_blocked_today(mode, ist_dt=ist_now, force_run=force_run)
     if blocked:
-        log.info("🛑 Market/Bank Holiday Guard: Skipping [%s] on %s — %s (0 API calls).", mode.upper(), ist_now.strftime("%A, %d %b %Y"), reason)
-        return
+        log.info("🛑 Live-Session Holiday Guard: Skipping [%s] on %s — %s (0 API calls).", mode.upper(), ist_now.strftime("%A, %d %b %Y"), reason)
+        return False
 
     today_key = ist_now.strftime("%Y-%m-%d")
     desk_key = f"{today_key}|{mode}"
 
     if is_desk_complete_in_db(desk_key):
         log.info("✅ Desk '%s' for %s is already published in all languages — skipping.", mode, today_key)
-        return
+        return False
 
     if not GEMINI_LIMITER.can_call(2):
         log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
@@ -3514,7 +3549,7 @@ def run_desk(mode, force_run=False):
         ctx = collect_corporate_actions_data()
         if not ctx.get("actions"):
             log.info("ℹ️ No verified Dividend/Bonus/Split/Buyback actions found in feeds right now — skipping.")
-            return
+            return False
     elif mode == "fii_bulk":
         ctx = collect_fii_bulk_data()
         if not ctx.get("fii_dii") and not ctx.get("large_deals"):
@@ -3534,7 +3569,7 @@ def run_desk(mode, force_run=False):
             or ctx.get("official_ipo_pdf_filings_and_news")
         ):
             log.info("ℹ️ No active/upcoming IPOs or official IPO filings found today — skipping.")
-            return
+            return False
     elif mode == "ipo_allotment_chances":
         ctx = collect_ipo_allotment_chances_data()
         if not ctx.get("closed_ipos"):
@@ -3544,7 +3579,7 @@ def run_desk(mode, force_run=False):
         ctx = collect_banking_rbi_data()
         if not ctx.get("total_verified_updates"):
             log.info("ℹ️ No high-impact official RBI or Indian Bank announcements passed the quality filter today — skipping with 0 API calls.")
-            return
+            return False
     else:
         raise ValueError(f"Unknown mode: {mode}")
 
@@ -3656,6 +3691,7 @@ def run_desk(mode, force_run=False):
             if all(c in ready_langs for c in ACTIVE_LANGS):
                 mark_desk_complete_in_db(desk_key, mode, custom_slug, lang_payloads["en"]["title"], live_url)
                 log.info("🎉 ALL %d LANGUAGES COMPLETE for [%s] (%s)!", len(ACTIVE_LANGS), mode.upper(), today_key)
+    return True
 
 
 def main():
@@ -3668,16 +3704,22 @@ def main():
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Override weekend/holiday guard (for manual testing only)",
+        help="Override live-session holiday guard (for manual testing only)",
     )
     args = parser.parse_args()
     ist_now = get_ist_now()
     mode = auto_detect_mode(ist_now) if args.mode == "auto" else args.mode
-    if not mode:
-        log.info("🛑 Weekend Market Guard: આજે %s છે — ભારતીય શેરબજાર બંધ હોવાથી પોસ્ટ સ્કિપ કરી (0 API calls).", ist_now.strftime("%A, %d %b %Y %I:%M %p IST"))
-        return
     log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
-    run_desk(mode, force_run=args.force)
+    ran = run_desk(mode, force_run=args.force)
+
+    # શનિ-રવિ auto મોડમાં જો પહેલા સ્લોટમાં (દા.ત. corporate_actions) કોઈ નવી ફાઈલિંગ ન મળે,
+    # તો તરત જ આગળના વિકેન્ડ ડેસ્ક (banking_rbi -> gold_silver_macro -> ipo_desk) ચેક કરીને 1 ઉપયોગી પોસ્ટ પબ્લિશ કરશે
+    if not ran and args.mode == "auto" and ist_now.weekday() in (5, 6):
+        fallback_order = [m for m in ("banking_rbi", "gold_silver_macro", "ipo_desk", "corporate_actions") if m != mode]
+        for fb_mode in fallback_order:
+            log.info("🔄 Weekend Auto-Fallback: Trying [%s] desk...", fb_mode.upper())
+            if run_desk(fb_mode, force_run=args.force):
+                break
 
 
 if __name__ == "__main__":
