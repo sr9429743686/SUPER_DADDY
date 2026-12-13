@@ -4,20 +4,20 @@ on:
   schedule:
     # 1. Pre-Market Outlook: 8:35 AM IST (Mon-Fri) = 03:05 UTC
     - cron: "5 3 * * 1-5"
-    # 2. Corporate Actions (Dividend/Bonus/Split/Buyback): 12:45 PM IST (Mon-Fri) = 07:15 UTC
-    - cron: "15 7 * * 1-5"
-    # 2B. RBI & Indian Banks Official Desk (Repo, Home Loan, Credit Cards, Mergers, NPA): 2:15 PM IST (Mon-Sat) = 08:45 UTC
-    - cron: "45 8 * * 1-6"
+    # 2. Corporate Actions & Weekend Board Filings (NSE/BSE): 12:45 PM IST (Daily Mon-Sun) = 07:15 UTC
+    - cron: "15 7 * * *"
+    # 2B. RBI & Indian Banks Official Desk (Repo, Home Loan, Credit Cards, Mergers, NPA): 2:15 PM IST (Daily Mon-Sun) = 08:45 UTC
+    - cron: "45 8 * * *"
     # 3. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
     - cron: "40 10 * * 1-5"
-    # 4. Daily IPO Desk (Live Subscription, Allotment Links & PDF Filings): 5:15 PM IST (Mon-Fri) = 11:45 UTC
-    - cron: "45 11 * * 1-5"
-    # 5. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Fri) = 12:15 UTC
-    - cron: "15 12 * * 1-5"
+    # 4. Daily IPO Desk (Subscription, Allotment Links & Weekend Filings): 5:15 PM IST (Daily Mon-Sun) = 11:45 UTC
+    - cron: "45 11 * * *"
+    # 5. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Sat) = 12:15 UTC
+    - cron: "15 12 * * 1-6"
     # 6. FII/DII + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
     - cron: "20 13 * * 1-5"
-    # 7. Gold, Silver & Macro Update: 8:15 PM IST (Mon-Fri) = 14:45 UTC
-    - cron: "45 14 * * 1-5"
+    # 7. Gold, Silver, Crude & Global Markets Update: 8:15 PM IST (Daily Mon-Sun) = 14:45 UTC
+    - cron: "45 14 * * *"
   workflow_dispatch:
     inputs:
       mode:
