@@ -1,9 +1,11 @@
 {
   "used_ids": [
-    "canvas:ipo_listing:93"
+    "canvas:ipo_listing:93",
+    "canvas:pharma_health:9"
   ],
   "used_queries": [
-    "investor smartphone stock market chart"
+    "investor smartphone stock market chart",
+    "biotech laboratory scientist research"
   ],
-  "updated_at": "2026-12-13T18:48:33+05:30"
+  "updated_at": "2026-12-13T19:08:02+05:30"
 }
