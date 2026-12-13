@@ -16,8 +16,8 @@ on:
     - cron: "15 12 * * 1-5"
     # 6. FII/DII + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
     - cron: "20 13 * * 1-5"
-    # 7. Gold, Silver & Macro Update: 8:15 PM IST (Mon-Sat) = 14:45 UTC
-    - cron: "45 14 * * 1-6"
+    # 7. Gold, Silver & Macro Update: 8:15 PM IST (Mon-Fri) = 14:45 UTC
+    - cron: "45 14 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
