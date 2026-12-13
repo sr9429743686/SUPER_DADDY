@@ -1,7 +1,7 @@
 """
 market_pulse_bot.py — All-in-One Automated Financial Newsroom Bot
 =================================================================
-Covers 6 Automated Desks for marketmunafa.com:
+Covers 8 Automated Desks for marketmunafa.com:
   1. `pre_market`        — Pre-Market Outlook (GIFT Nifty, Global cues, US/Asia, Crude, USD/INR, NSE/BSE overnight filings)
   2. `corporate_actions` — Dividend, Bonus, Stock Split, Buyback & Board Meetings (Official NSE/BSE/SEBI RSS Feeds)
   3. `closing_wrap`      — Market Closing Bell Wrap (Nifty, Sensex, Bank Nifty, Sectoral Pulse, Top Gainers/Losers)
@@ -9,6 +9,7 @@ Covers 6 Automated Desks for marketmunafa.com:
   5. `ipo_allotment_chances` — Post-Close IPO Allotment Probability Calculation (100% Python-Verified Retail, sNII, bNII & QIB Odds)
   6. `fii_bulk`              — FII/DII Cash Market Flows + NSE Bulk/Block Deals + BSE Insider Disclosures
   7. `gold_silver_macro`     — Gold, Silver, Crude Oil, USD/INR, DXY, GIFT Nifty Evening & SEBI/NSE Macro Circulars
+  8. `banking_rbi`           — RBI Official Notices/Repo Rate & Major/Regional Indian Bank Announcements (HDFC, ICICI, SBI, BoB, PNB, Union, Indian, IDFC, Central, Axis, Kotak, Gujarat Gramin Bank)
 
 Features:
   - 5 Distinct Human Writing Styles & Page Layouts (rotates automatically — never feels like an AI template)
@@ -19,6 +20,7 @@ Features:
 """
 
 import argparse
+import difflib
 import hashlib
 import html
 import io
@@ -140,6 +142,10 @@ OFFICIAL_FEEDS = {
     "bse_annual_reports": "https://www.bseindia.com/Data/XML/AnnualReportFeed.aspx",
     "nse_brsr": "https://nsearchives.nseindia.com/content/RSS/brsr.xml",
     "sebi_rss": "https://www.sebi.gov.in/sebirss.xml",
+    "rbi_press": "https://rbi.org.in/pressreleases_rss.xml",
+    "rbi_notifications": "https://rbi.org.in/notifications_rss.xml",
+    "rbi_speeches": "https://rbi.org.in/speeches_rss.xml",
+    "pib_finance": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
 }
 
 OFFICIAL_IPO_PORTALS = [
@@ -152,6 +158,104 @@ OFFICIAL_IPO_PORTALS = [
     ("Cameo Corporate Services (Registrar)", "https://ipo.cameoindia.com/"),
 ]
 
+
+OFFICIAL_BANK_PORTALS = [
+    ("Reserve Bank of India (RBI)", "https://www.rbi.org.in/"),
+    ("State Bank of India (SBI)", "https://sbi.co.in/"),
+    ("HDFC Bank", "https://www.hdfcbank.com/"),
+    ("ICICI Bank", "https://www.icicibank.com/"),
+    ("Bank of Baroda (BoB)", "https://www.bankofbaroda.in/"),
+    ("Punjab National Bank (PNB)", "https://www.pnbindia.in/"),
+    ("Union Bank of India", "https://www.unionbankofindia.co.in/"),
+    ("Indian Bank", "https://www.indianbank.in/"),
+    ("Central Bank of India", "https://www.centralbankofindia.co.in/"),
+    ("IDFC FIRST Bank", "https://www.idfcfirstbank.com/"),
+    ("Axis Bank", "https://www.axisbank.com/"),
+    ("Kotak Mahindra Bank", "https://www.kotak.com/"),
+    ("Baroda Gujarat Gramin Bank", "https://www.bggb.in/"),
+    ("Saurashtra Gramin Bank", "https://www.sgbrrb.org/"),
+]
+
+# Priority & All Indian Banks Catalog: (Display Name, Priority Tier 1/2, Regex Aliases)
+TRACKED_BANKS = [
+    ("RBI (Reserve Bank of India)", 1, r"\b(rbi|reserve\s+bank\s+of\s+india|reserve\s+bank|mpc|monetary\s+policy\s+committee)\b"),
+    ("SBI (State Bank of India)", 1, r"\b(sbi|state\s+bank\s+of\s+india|sbi\s+card|sbin)\b"),
+    ("HDFC Bank", 1, r"\b(hdfc\s+bank|hdfcbank|hdfc\s+credit\s+card)\b"),
+    ("ICICI Bank", 1, r"\b(icici\s+bank|icicibank|icici\s+credit\s+card)\b"),
+    ("Union Bank of India", 1, r"\b(union\s+bank\s+of\s+india|union\s+bank|unionbank)\b"),
+    ("Indian Bank", 1, r"\b(indian\s+bank|indianb)\b"),
+    ("IDFC FIRST Bank", 1, r"\b(idfc\s+first\s+bank|idfc\s+first|idfc\s+bank|idfcfirstb)\b"),
+    ("Bank of Baroda (BoB)", 1, r"\b(bank\s+of\s+baroda|bankbaroda|bob\s+bank|bobcard)\b"),
+    ("Central Bank of India", 1, r"\b(central\s+bank\s+of\s+india|central\s+bank|centralbk)\b"),
+    ("Punjab National Bank (PNB)", 1, r"\b(punjab\s+national\s+bank|pnb\s+bank|\bpnb\b)\b"),
+    ("Axis Bank", 1, r"\b(axis\s+bank|axisbank)\b"),
+    ("Kotak Mahindra Bank", 1, r"\b(kotak\s+mahindra\s+bank|kotak\s+bank|kotakbank)\b"),
+    ("Gujarat Gramin Bank", 1, r"\b(gujarat\s+gramin\s+bank|baroda\s+gujarat\s+gramin|saurashtra\s+gramin\s+bank|bggb|sgbrrb)\b"),
+    # Tier 2: Other PSU, Private, Small Finance & Regional Rural Banks
+    ("Canara Bank", 2, r"\b(canara\s+bank|canbk)\b"),
+    ("Bank of India", 2, r"\b(bank\s+of\s+india|bankindia)\b"),
+    ("Indian Overseas Bank (IOB)", 2, r"\b(indian\s+overseas\s+bank|\biob\b)\b"),
+    ("UCO Bank", 2, r"\b(uco\s+bank|ucobank)\b"),
+    ("Bank of Maharashtra", 2, r"\b(bank\s+of\s+maharashtra|mahabank)\b"),
+    ("Punjab & Sind Bank", 2, r"\b(punjab\s*(?:&|and)\s*sind\s+bank|\bpsb\b)\b"),
+    ("IndusInd Bank", 2, r"\b(indusind\s+bank|indusindbk)\b"),
+    ("Yes Bank", 2, r"\b(yes\s+bank|yesbank)\b"),
+    ("Federal Bank", 2, r"\b(federal\s+bank|federalbnk)\b"),
+    ("RBL Bank", 2, r"\b(rbl\s+bank|rblbank)\b"),
+    ("Bandhan Bank", 2, r"\b(bandhan\s+bank|bandhanbnk)\b"),
+    ("IDBI Bank", 2, r"\b(idbi\s+bank|\bidbi\b)\b"),
+    ("AU Small Finance Bank", 2, r"\b(au\s+small\s+finance\s+bank|au\s+bank|aubank)\b"),
+    ("Ujjivan Small Finance Bank", 2, r"\b(ujjivan\s+small\s+finance|ujjivansfb)\b"),
+    ("Equitas Small Finance Bank", 2, r"\b(equitas\s+small\s+finance|equitasbnk)\b"),
+    ("Suryoday Small Finance Bank", 2, r"\b(suryoday\s+small\s+finance|suryoday)\b"),
+    ("South Indian Bank", 2, r"\b(south\s+indian\s+bank|southbank)\b"),
+    ("Karnataka Bank", 2, r"\b(karnataka\s+bank|ktkbank)\b"),
+    ("Karur Vysya Bank", 2, r"\b(karur\s+vysya\s+bank|\bkvb\b)\b"),
+    ("City Union Bank", 2, r"\b(city\s+union\s+bank|\bcub\b)\b"),
+    ("Jammu & Kashmir Bank", 2, r"\b(jammu\s*(?:&|and)\s*kashmir\s+bank|j&k\s+bank|jkbk)\b"),
+    ("Tamilnad Mercantile Bank", 2, r"\b(tamilnad\s+mercantile\s+bank|\btmb\b)\b"),
+    ("DCB Bank", 2, r"\b(dcb\s+bank|dcbbank)\b"),
+    ("CSB Bank", 2, r"\b(csb\s+bank|csbbank)\b"),
+    ("Regional Rural / Co-op Banks", 2, r"\b(gramin\s+bank|regional\s+rural\s+bank|rrb|co-?operative\s+bank|psu\s+banks?|public\s+sector\s+banks?|private\s+banks?)\b"),
+]
+
+BANKING_JUNK_RE = re.compile(
+    r"\b(loss\s+of\s+share|duplicate\s+share|trading\s+window|regulation\s+74\(5\)|re-?lodgement|"
+    r"change\s+of\s+address|scrutinizer|postal\s+ballot|nav\s+as\s+on|analyst\s+meet|investor\s+meet|"
+    r"investor\s+presentation|audio\s+recording|transcript\s+of|newspaper\s+publication|compliance\s+certificate|"
+    r"reconciliation\s+of\s+share\s+capital|certificate\s+under\s+reg|record\s+date\s+for\s+(?:payment\s+of\s+)?interest\s+on|"
+    r"timely\s+payment\s+of\s+interest|redemption\s+of\s+ncd|redemption\s+of\s+bonds|allotment\s+of\s+equity\s+shares\s+under\s+esop|"
+    r"esos|esop\s+allotment|intimation\s+of\s+schedule|share\s+price\s+target|buy\s+or\s+sell|multibagger|"
+    r"stock\s+tip|prediction|horoscope|cricket|ipl\s+match|bollywood|weather\s+forecast|lottery)\b",
+    flags=re.I,
+)
+
+# Weighted High-Impact Banking Topics: (Bucket Key, Display Category, Weight, Regex)
+BANKING_TOPIC_RULES = [
+    ("rbi_and_govt", "RBI Repo / MPC / Policy", 46,
+     r"\b(repo\s+rate|reverse\s+repo|mpc|monetary\s+policy|crr|slr|sdf|msf|standing\s+deposit|rbi\s+governor|policy\s+rate|basis\s+points|bps\s+cut|bps\s+hike)\b"),
+    ("rbi_and_govt", "RBI Notice / Directive / Penalty", 44,
+     r"\b(rbi\s+(?:imposes?|slaps?|levies?|fines?|penalty|penalises?|bars?|bans?|restricts?|cancels?|directive|notice|circular|guidelines?|master\s+direction|orders?|warns?|directions?)|monetary\s+penalty|prompt\s+corrective\s+action|supervisory\s+action|licence\s+cancel|license\s+cancel)\b"),
+    ("rbi_and_govt", "Govt / Finance Ministry Banking Directive", 38,
+     r"\b(finance\s+ministry|ministry\s+of\s+finance|dfs|department\s+of\s+financial\s+services|government\s+(?:directs?|directive|notifies?|approves?|scheme|order)\s+.*bank|jan\s+dhan|mudra\s+loan|kisan\s+credit\s+card|pm\s+svanidhi|deposit\s+insurance|dicgc)\b"),
+    ("governance_and_major", "Bank Merger / Acquisition", 44,
+     r"\b(bank\s+merger|merger\s+of\s+.*bank|amalgamation|stake\s+sale\s+in\s+.*bank|privatisation|privatization|acquires?\s+.*bank|acquisition\s+of\s+.*bank|regional\s+rural\s+bank\s+merger|one\s+state\s+one\s+rrb)\b"),
+    ("governance_and_major", "Loan Waiver / Debt Relief / OTS", 42,
+     r"\b(loan\s+waiver|debt\s+waiver|farm\s+loan\s+waiver|karj\s+mafi|one[- ]time\s+settlement|ots\s+scheme|bad\s+loan\s+write[- ]?off|debt\s+relief)\b"),
+    ("rates_loans_cards", "Home Loan / MCLR / Interest Rate", 40,
+     r"\b(home\s+loan|housing\s+loan|mclr|eblr|rllr|repo[- ]linked|lending\s+rate|fd\s+rate|fixed\s+deposit\s+rate|fd\s+interest|savings\s+account\s+interest|interest\s+rate\s+(?:hike|cut|revision|revised|hiked|slashed|reduced|raised)|emi\s+(?:cut|drop|hike|relief|cheaper|costlier)|car\s+loan|personal\s+loan\s+rate|education\s+loan)\b"),
+    ("rates_loans_cards", "Credit Card Rules, Charges & Benefits", 38,
+     r"\b(credit\s+card|debit\s+card|lounge\s+access|reward\s+points?|card\s+devaluation|credit\s+card\s+(?:charges?|fees?|rate|interest|offer|cashback|benefits?|rules?|new\s+rules?|limit|surcharge)|cashback\s+card|rupay\s+credit\s+card|forex\s+markup|annual\s+fee\s+waiver|fuel\s+surcharge)\b"),
+    ("governance_and_major", "MD / CEO / Top Leadership Change", 36,
+     r"\b(md\s*(?:&|and)\s*ceo|managing\s+director|chief\s+executive\s+officer|whole[- ]time\s+director|executive\s+director|chairperson|chairman|re-?appointment\s+of\s+md|new\s+ceo|new\s+md|resigns?\s+as\s+(?:md|ceo)|steps?\s+down|appointed\s+as\s+(?:md|ceo|chairman))\b"),
+    ("governance_and_major", "NPA / Asset Quality Update", 35,
+     r"\b(gnpa|nnpa|gross\s+npa|net\s+npa|non[- ]performing\s+assets?|asset\s+quality|slippages?|bad\s+loans?|stressed\s+assets?|provisioning\s+coverage|pcr|npa\s+(?:falls?|rises?|drops?|jumps?|improves?|declines?|ratio))\b"),
+    ("governance_and_major", "Bank Staff Salary / Wage / HR", 34,
+     r"\b(bank\s+(?:staff|employees?|officers?|union|workers?)|wage\s+revision|bipartite\s+settlement|salary\s+(?:hike|revision|cut|increase|reduction)|dearness\s+allowance|da\s+hike|5[- ]day\s+(?:work\s+)?week|five[- ]day\s+banking|bank\s+strike|pension\s+revision|bonus\s+for\s+bank)\b"),
+    ("rates_loans_cards", "New Bank Launch / Customer Offer", 30,
+     r"\b(launches?\s+.*(?:card|account|loan|upi|app|deposit|scheme|facility|offer)|festive\s+offer|zero\s+balance|processing\s+fee\s+waiver|special\s+fd|cashback\s+offer|upi\s+(?:limit|new\s+rule|feature|auto-?pay)|digital\s+rupee|cbdc|atm\s+(?:charges?|fee|withdrawal|rule)|minimum\s+balance|kyc\s+(?:rule|update|deadline|norm))\b"),
+]
+
 ALLOWED_MARKET_LATIN_RE = re.compile(
     r"\b(nifty|sensex|bank|nse|bse|sebi|fii|fpi|dii|mcx|comex|brent|wti|dxy|usdinr|usd|inr|"
     r"vix|gift|dow|nasdaq|s&p|nikkei|hang|seng|gold|silver|crude|oil|macro|rbi|fed|cpi|gdp|"
@@ -160,6 +264,8 @@ ALLOWED_MARKET_LATIN_RE = re.compile(
     r"ipo|ipos|drhp|rhp|qib|nii|snii|bnii|rii|hni|retail|allotment|subscription|listing|sme|emerge|"
     r"mainboard|anchor|lot|ofs|pan|upi|asba|demat|kfintech|mufg|intime|bigshare|skyline|cameo|pdf|"
     r"cmp|ltp|pe|roe|roce|yoy|qoq|cr|rs|oz|kg|gm|10g|ist|am|pm|fy\d{2}|q[1-4]|"
+    r"mpc|repo|crr|slr|sdf|msf|mclr|eblr|rllr|npa|gnpa|nnpa|pcr|emi|fd|rd|kyc|ots|bps|dfs|pib|rrb|psu|cbdc|atm|neft|rtgs|imps|rupay|visa|mastercard|"
+    r"sbi|hdfc|icici|pnb|bob|idfc|first|axis|kotak|union|central|indian|canara|indusind|federal|bandhan|rbl|idbi|uco|iob|gramin|bggb|sgb|md|ceo|hr|da|card|cards|credit|debit|loan|loans|home|offer|offers|lounge|cashback|bank|banks|banking|"
     r"jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|limited|ltd|india|industries|corp)\b",
     flags=re.I,
 )
@@ -1773,6 +1879,300 @@ def collect_ipo_desk_data():
     }
 
 
+
+# ==========================================
+# 4A-BANK. BANKING, RBI, LOANS & CREDIT CARD OFFICIAL DESK COLLECTOR
+# ==========================================
+def _detect_banks_in_text(text):
+    hits = []
+    best_tier = 3
+    for disp_name, tier, pat in TRACKED_BANKS:
+        if re.search(pat, text, flags=re.I):
+            hits.append(disp_name)
+            best_tier = min(best_tier, tier)
+    return hits, best_tier
+
+
+def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_str="", is_official_primary=False):
+    """
+    Deterministic quality scorer & junk filter:
+    Returns None for routine/spam/low-value items; returns a rich scored dict for high-impact banking news.
+    """
+    t_clean = " ".join(str(title or "").split()).strip()
+    s_clean = " ".join(str(summary or "").split()).strip()
+    if len(t_clean) < 18:
+        return None
+    blob = f"{t_clean} {s_clean}"
+
+    # 1. Hard Junk / Routine Exchange Paperwork Filter
+    if BANKING_JUNK_RE.search(blob):
+        return None
+
+    # 2. Detect Banks & RBI
+    banks, best_tier = _detect_banks_in_text(blob)
+    is_rbi_source = "rbi" in source_tag.lower() or "rbi.org.in" in (link or "").lower()
+    if is_rbi_source and "RBI (Reserve Bank of India)" not in banks:
+        banks.insert(0, "RBI (Reserve Bank of India)")
+        best_tier = 1
+
+    # Must reference at least one bank, RBI, or Indian banking system term
+    if not banks:
+        return None
+
+    # 3. Match High-Impact Topic Rules
+    best_bucket = ""
+    best_cat = ""
+    best_weight = 0
+    matched_topics = 0
+    for bucket, cat_lbl, weight, pat in BANKING_TOPIC_RULES:
+        if re.search(pat, blob, flags=re.I):
+            matched_topics += 1
+            if weight > best_weight:
+                best_weight = weight
+                best_bucket = bucket
+                best_cat = cat_lbl
+
+    # For official RBI Press Releases / Notifications, allow important customer/banking releases even if regex missed a rare phrasing
+    if best_weight == 0:
+        if is_rbi_source and re.search(
+            r"\b(bank|banks|banking|nbfc|credit|loan|deposit|upi|payment|rupee|forex|reserve|money\s+market|customer|lending|penalty|direction|guideline|policy|rate|currency|g-sec)\b",
+            blob,
+            flags=re.I,
+        ):
+            best_bucket = "rbi_and_govt"
+            best_cat = "RBI Official Update"
+            best_weight = 34
+        else:
+            return None
+
+    score = best_weight
+    if matched_topics >= 2:
+        score += 8
+    if best_tier == 1:
+        score += 15
+    elif best_tier == 2:
+        score += 8
+    if is_official_primary or is_rbi_source or any(
+        dom in (link or "").lower()
+        for dom in (
+            "rbi.org.in", "pib.gov.in", "nseindia.com", "bseindia.com",
+            "sbi.co.in", "hdfcbank.com", "icicibank.com", "bankofbaroda.in",
+            "pnbindia.in", "unionbankofindia.co.in", "indianbank.in",
+            "idfcfirstbank.com", "centralbankofindia.co.in", "axisbank.com",
+            "kotak.com", "bggb.in", "sgbrrb.org",
+        )
+    ):
+        score += 15
+
+    # Penalize generic listicles or promotional spam
+    if re.search(r"\b(best\s+credit\s+cards?\s+to\s+buy|top\s+\d+\s+credit\s+cards?\s+in\s+20|apply\s+now|click\s+here|sponsored)\b", t_clean, flags=re.I):
+        score -= 22
+
+    # Minimum strict threshold: only top material news survives
+    if score < 40:
+        return None
+
+    primary_bank = banks[0]
+    short_detail = s_clean if (s_clean and s_clean.lower() not in t_clean.lower()) else ""
+    if len(short_detail) > 220:
+        short_detail = short_detail[:217].rsplit(" ", 1)[0] + "..."
+
+    return {
+        "bank": primary_bank,
+        "all_banks": banks[:3],
+        "bucket": best_bucket,
+        "category": best_cat,
+        "title": t_clean[:190],
+        "summary": short_detail,
+        "source": source_tag,
+        "date": str(pub_date_str or "")[:25],
+        "link": link or "",
+        "score": int(score),
+    }
+
+
+def _fetch_google_news_rss_items(query_str, source_tag, limit=16):
+    url = (
+        "https://news.google.com/rss/search"
+        f"?q={urllib.parse.quote(query_str)}&hl=en-IN&gl=IN&ceid=IN:en"
+    )
+    raw = fetch_rss_items(url, source_tag, limit=limit)
+    cleaned = []
+    for it in raw:
+        t = str(it.get("title") or "").strip()
+        # Strip trailing " - Publisher Name" for cleaner display & deduplication
+        pub_split = t.rsplit(" - ", 1)
+        clean_title = pub_split[0].strip() if len(pub_split) == 2 and len(pub_split[0]) > 20 else t
+        pub_name = pub_split[1].strip() if len(pub_split) == 2 else source_tag
+        desc_plain = re.sub(r"<[^>]+>", " ", str(it.get("desc") or ""))
+        desc_plain = " ".join(html.unescape(desc_plain).split()).strip()
+        cleaned.append({
+            "source": f"{source_tag} ({pub_name[:28]})" if pub_name and pub_name != source_tag else source_tag,
+            "title": clean_title,
+            "desc": desc_plain[:260],
+            "date": it.get("date", ""),
+            "link": it.get("link", ""),
+        })
+    return cleaned
+
+
+def collect_banking_rbi_data():
+    """
+    Collects, filters, scores, and deduplicates ONLY the highest-impact official Banking & RBI updates:
+      1. Official RBI Press Releases & Notifications RSS (repo rate, circulars, penalties, customer norms)
+      2. Official PIB (Ministry of Finance / DFS) RSS (govt directives, PSU bank decisions, mergers, waivers)
+      3. Official NSE & BSE Bank Filings RSS (MD/CEO changes, mergers, NPA/asset quality, rate revisions, launches)
+      4. Official Bank Website & Targeted Banking News RSS (HDFC, ICICI, SBI, Union, Indian, IDFC First, BoB,
+         Central Bank, PNB, Axis, Kotak, Gujarat Gramin Bank & other Indian banks — credit cards, home loans, FD rates, staff salary/wage, offers)
+      5. Live Bank Nifty, Nifty PSU Bank & Nifty Private Bank index snapshots for context
+    """
+    ist = get_ist_now()
+    candidates = []
+
+    # 1. Official RBI RSS Feeds (Primary Authority)
+    for tag, url in [
+        ("RBI Press Release", OFFICIAL_FEEDS["rbi_press"]),
+        ("RBI Notification", OFFICIAL_FEEDS["rbi_notifications"]),
+    ]:
+        for it in fetch_rss_items(url, tag, limit=25):
+            scored = _score_and_classify_banking_item(
+                it.get("title", ""), it.get("desc", ""), tag, it.get("link", ""), it.get("date", ""), is_official_primary=True
+            )
+            if scored:
+                candidates.append(scored)
+
+    # 2. Official PIB Ministry of Finance / Banking Directives
+    for it in fetch_rss_items(OFFICIAL_FEEDS["pib_finance"], "PIB Govt of India", limit=30):
+        scored = _score_and_classify_banking_item(
+            it.get("title", ""), it.get("desc", ""), "PIB Govt of India", it.get("link", ""), it.get("date", ""), is_official_primary=True
+        )
+        if scored:
+            candidates.append(scored)
+
+    # 3. Official NSE & BSE Corporate Filings (strictly filtered for Banks + High-Impact Events)
+    for tag, url in [
+        ("NSE Bank Filing", OFFICIAL_FEEDS["nse_announcements"]),
+        ("BSE Bank Filing", OFFICIAL_FEEDS["bse_announcements"]),
+        ("BSE Notice", OFFICIAL_FEEDS["bse_notices"]),
+    ]:
+        for it in fetch_rss_items(url, tag, limit=55):
+            scored = _score_and_classify_banking_item(
+                it.get("title", ""), it.get("desc", ""), tag, it.get("link", ""), it.get("date", ""), is_official_primary=True
+            )
+            if scored:
+                candidates.append(scored)
+
+    # 4. Official Bank Websites + Focused High-Impact Banking Feeds (last 3 days)
+    targeted_queries = [
+        ("Official Bank Site", "(site:rbi.org.in OR site:sbi.co.in OR site:hdfcbank.com OR site:icicibank.com OR site:bankofbaroda.in OR site:pnbindia.in OR site:unionbankofindia.co.in OR site:indianbank.in OR site:idfcfirstbank.com OR site:centralbankofindia.co.in OR site:axisbank.com OR site:kotak.com OR site:bggb.in) when:7d"),
+        ("RBI & Policy Update", '("RBI" OR "Reserve Bank of India") ("repo rate" OR "penalty" OR "notice" OR "directive" OR "circular" OR "credit card" OR "home loan") when:3d'),
+        ("Bank Rates & Cards", '("HDFC Bank" OR "ICICI Bank" OR "SBI" OR "Axis Bank" OR "Kotak Bank" OR "IDFC First Bank") ("credit card" OR "home loan" OR "FD rate" OR "MCLR" OR "interest rate" OR "lounge" OR "charges") when:3d'),
+        ("PSU & Gramin Banks", '("Bank of Baroda" OR "PNB" OR "Union Bank" OR "Indian Bank" OR "Central Bank of India" OR "Gujarat Gramin Bank" OR "Canara Bank") ("interest rate" OR "home loan" OR "FD" OR "merger" OR "MD CEO" OR "NPA" OR "salary" OR "loan waiver" OR "credit card") when:4d'),
+        ("Bank Merger & Staff", '("Indian banks" OR "PSU banks" OR "bank employees") ("merger" OR "wage revision" OR "salary hike" OR "5 day banking" OR "NPA" OR "loan waiver" OR "MD CEO") when:4d'),
+    ]
+    for src_tag, q_str in targeted_queries:
+        is_prim = (src_tag == "Official Bank Site")
+        for it in _fetch_google_news_rss_items(q_str, src_tag, limit=14):
+            scored = _score_and_classify_banking_item(
+                it.get("title", ""), it.get("desc", ""), it.get("source", src_tag), it.get("link", ""), it.get("date", ""), is_official_primary=is_prim
+            )
+            if scored:
+                candidates.append(scored)
+
+    # 5. Deduplicate similar stories & keep ONLY the best, highest-scoring material updates
+    candidates.sort(key=lambda x: x["score"], reverse=True)
+    selected = []
+    for cand in candidates:
+        norm_new = " ".join(re.findall(r"[a-z0-9]+", cand["title"].lower()))
+        is_dup = False
+        for kept in selected:
+            norm_old = " ".join(re.findall(r"[a-z0-9]+", kept["title"].lower()))
+            if difflib.SequenceMatcher(None, norm_new, norm_old).ratio() >= 0.56:
+                is_dup = True
+                break
+        if is_dup:
+            continue
+        selected.append(cand)
+        if len(selected) >= 12:
+            break
+
+    rbi_and_govt = [x for x in selected if x["bucket"] == "rbi_and_govt"][:5]
+    rates_loans_cards = [x for x in selected if x["bucket"] == "rates_loans_cards"][:5]
+    governance_and_major = [x for x in selected if x["bucket"] == "governance_and_major"][:5]
+
+    # 6. Banking Indices Live Context (Bank Nifty, Nifty PSU Bank, Nifty Private Bank)
+    bank_indices = []
+    for sym, lbl in [
+        ("^NSEBANK", "Bank Nifty"),
+        ("^CNXPSUBANK", "Nifty PSU Bank"),
+        ("NIFTY_PVT_BANK.NS", "Nifty Private Bank"),
+    ]:
+        q = fetch_yahoo_quote(sym, lbl)
+        if q:
+            bank_indices.append(q)
+
+    # Identify top highlighted banks & dominant theme for dynamic thumbnail & SEO
+    banks_in_focus = []
+    for item in selected:
+        for b in item.get("all_banks") or [item["bank"]]:
+            if b not in banks_in_focus:
+                banks_in_focus.append(b)
+    dominant_category = selected[0]["category"] if selected else "RBI & Indian Banking Updates"
+
+    log.info(
+        "🏦 Banking & RBI Desk collected %d top verified updates (RBI/Govt: %d | Rates/Loans/Cards: %d | Merger/CEO/NPA/Staff: %d)",
+        len(selected), len(rbi_and_govt), len(rates_loans_cards), len(governance_and_major),
+    )
+    return {
+        "desk": "RBI Official Directives, Bank Interest Rates, Credit Cards & Banking Announcements",
+        "date": ist.strftime("%d %b %Y"),
+        "snapshot_time_ist": ist.strftime("%I:%M %p IST"),
+        "dominant_topic": dominant_category,
+        "banks_in_focus": banks_in_focus[:8],
+        "banking_indices": bank_indices,
+        "rbi_and_govt_updates": rbi_and_govt,
+        "rates_loans_and_cards": rates_loans_cards,
+        "bank_announcements_and_governance": governance_and_major,
+        "total_verified_updates": len(selected),
+        "official_bank_portals": [{"name": n, "url": u} for n, u in OFFICIAL_BANK_PORTALS],
+    }
+
+
+def build_banking_thumbnail_meta(ctx, en_pack):
+    """
+    Dynamically tailors the 1280x720 real-photo editorial thumbnail to match today's #1 banking story:
+    RBI Repo/Notice, Credit Card Rules/Offers, Home Loan/FD Rates, or Bank Merger/MD-CEO/NPA.
+    """
+    top_banks = [b.split("(")[0].strip() for b in (ctx.get("banks_in_focus") or [])][:3]
+    dom = str(ctx.get("dominant_topic") or "").lower()
+
+    if "credit card" in dom or "offer" in dom:
+        thumb_kw = "Credit Card Payment Indian Banking Finance Bank Desk"
+        default_badge = "CREDIT CARDS & BANKING"
+        default_comp = " & ".join(top_banks[:2]) if top_banks else "Bank Credit Cards"
+    elif "home loan" in dom or "interest" in dom or "mclr" in dom:
+        thumb_kw = "Home Loan Interest Rate Mortgage Indian Banking Finance"
+        default_badge = "LOANS & INTEREST RATES"
+        default_comp = " & ".join(top_banks[:2]) if top_banks else "Home Loan & FD Rates"
+    elif "repo" in dom or "rbi" in dom or "govt" in dom:
+        thumb_kw = "Reserve Bank of India RBI Mumbai Banking Policy Finance"
+        default_badge = "RBI & BANKING UPDATES"
+        default_comp = "RBI & Indian Banks"
+    elif "merger" in dom or "ceo" in dom or "npa" in dom or "waiver" in dom or "staff" in dom:
+        thumb_kw = "Indian Banking Corporate Headquarters Reserve Bank Finance Mumbai"
+        default_badge = "BANKING DESK • OFFICIAL"
+        default_comp = " & ".join(top_banks[:2]) if top_banks else "Indian Banking Updates"
+    else:
+        thumb_kw = "Reserve Bank of India SBI HDFC ICICI Banking Finance"
+        default_badge = "RBI & BANKING DESK"
+        default_comp = " & ".join(top_banks[:2]) if top_banks else "RBI & Indian Banks"
+
+    comp_label = default_comp[:28]
+    badge = str((en_pack or {}).get("thumb_badge") or default_badge).strip()[:28]
+    sub_hl = str((en_pack or {}).get("thumb_headline") or ctx.get("dominant_topic") or "RBI & BANKING UPDATES").strip()
+    return comp_label, thumb_kw, badge, sub_hl
+
+
 # ==========================================
 # 4B. GOOGLE TRENDS INDIA + 5-LANGUAGE KEYWORD ENGINE
 # ==========================================
@@ -1790,6 +2190,7 @@ MODE_FINANCE_TREND_MATCH = {
     "gold_silver_macro": ("gold", "silver", "mcx", "crude", "oil", "dollar", "rupee", "inr", "rbi", "fed", "inflation", "cpi", "gdp", "bullion", "sona", "chandi"),
     "ipo_desk": ("ipo", "allotment", "subscription", "listing", "drhp", "rhp", "kfintech", "mufg", "link intime", "bigshare", "sme ipo", "mainboard", "share"),
     "ipo_allotment_chances": ("ipo", "allotment", "chance", "chances", "probability", "subscription", "basis of allotment", "kfintech", "mufg", "link intime", "bigshare"),
+    "banking_rbi": ("rbi", "repo rate", "home loan", "credit card", "hdfc bank", "icici bank", "sbi", "bank of baroda", "pnb", "union bank", "idfc first", "axis bank", "kotak", "fd rate", "bank merger", "npa", "loan waiver", "bank holiday", "bank salary"),
 }
 
 MODE_SUGGEST_SEEDS = {
@@ -1842,6 +2243,13 @@ MODE_SUGGEST_SEEDS = {
         "ta": ["IPO கிடைக்கும் வாய்ப்பு எவ்வளவு", "IPO ஒதுக்கீடு கணக்கீடு"],
         "te": ["IPO వచ్చే ఛాన్స్ ఎంత", "IPO అలాట్‌మెంట్ లెక్కింపు"],
     },
+    "banking_rbi": {
+        "en": ["rbi latest news today", "home loan interest rate india", "sbi hdfc icici credit card news", "bank fd interest rates india"],
+        "gu": ["RBI નવા નિયમો", "બેન્ક વ્યાજ દર", "હોમ લોન વ્યાજ દર", "ક્રેડિટ કાર્ડ ન્યૂઝ"],
+        "hi": ["RBI के नए नियम", "बैंक ब्याज दर आज", "होम लोन ब्याज दर", "क्रेडिट कार्ड नए नियम"],
+        "ta": ["RBI புதிய விதிகள்", "வங்கி வட்டி விகிதம்", "கிரெடிட் கார்டு செய்திகள்"],
+        "te": ["RBI కొత్త నిబంధనలు", "బ్యాంక్ వడ్డీ రేట్లు", "క్రెడిట్ కార్డ్ వార్తలు"],
+    },
 }
 
 
@@ -1882,6 +2290,11 @@ def _extract_context_entities(mode, ctx):
             c_clean = re.sub(r"\b(limited|ltd|india|industries|private|pvt)\b", "", c, flags=re.I).strip()
             if len(c_clean) >= 3:
                 entities.append(c_clean)
+    elif mode == "banking_rbi":
+        for b in (ctx.get("banks_in_focus") or [])[:4]:
+            b_clean = b.split("(")[0].strip()
+            if len(b_clean) >= 3:
+                entities.append(b_clean)
     return list(dict.fromkeys(entities))[:4]
 
 
@@ -2288,6 +2701,7 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
    - For Gold/Silver: If `implied_india_parity_ex_duty_gst` is shown, clearly call it an international spot × USD/INR reference parity (excluding local duties/GST) — never claim it is an official jeweller/MCX closing price.
    - For IPO Desk (`ipo_desk`): Report ONLY official NSE/BSE subscription figures (QIB, NII, Retail, Total), price bands, open/close dates, official PDF highlights, and clearly explain how retail investors can verify their IPO allotment status on BSE, NSE, and official registrars (KFinTech, MUFG Intime, Bigshare, Skyline, Cameo) using PAN/Application Number under SEBI's T+3 timeline. NEVER invent unofficial Grey Market Premium (GMP) numbers or listing-gain predictions!
    - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
+   - For Banking & RBI Desk (`banking_rbi`): Write directly for ordinary Indian bank customers, home-loan borrowers, FD depositors, credit-card users, and banking-stock readers in warm, crystal-clear human language. Focus ONLY on the top verified stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. Explain clearly what actually changes for a customer, borrower, cardholder, or employee (e.g., RBI notice/penalty, repo/MCLR/home-loan/FD rate move, credit card charge or benefit change, bank merger, MD/CEO change, NPA shift, staff wage update, or loan waiver). NEVER invent interest rates, card cashback percentages, or unverified offers not present in the VERIFIED LIVE DATA. Mention the exact bank name (e.g., RBI, SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank, IDFC FIRST Bank, Axis Bank, Kotak Bank, Gujarat Gramin Bank) and tell readers to verify final terms on the official bank/RBI website!
 6. GOOGLE TRENDS & LIVE SEO KEYWORDS (ORGANIC TRAFFIC BOOST — ZERO KEYWORD STUFFING):
    - Live Google Trends India Cues: {trends_str}
    - High-Intent {lname} Search Keywords (Google Suggest India): {kws_str}
@@ -2377,7 +2791,7 @@ def _table_wrap(title, headers, rows_html):
       <h2 style="margin:0 0 10px 0;font-size:18px;color:#111827;border-left:4px solid #b91c1c;padding-left:10px;">{html.escape(title)}</h2>
       <div class="mm-table-wrap" style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;">
         <table style="width:100%;min-width:460px;border-collapse:collapse;font-size:13.8px;">
-          <thead><tr>{ths}</tr></thead>
+          <thead><tr style="border-bottom:2.5px solid #b91c1c;">{ths}</tr></thead>
           <tbody>{rows_html}</tbody>
         </table>
       </div>
@@ -2442,7 +2856,7 @@ def _build_ipo_allotment_guide_html(lang_code="en"):
     steps_html = "".join(f"<li style='margin-bottom:7px;line-height:1.68;'>{s}</li>" for s in steps)
     portals_html = "".join(
         f"<a href='{html.escape(u, quote=True)}' target='_blank' rel='nofollow noopener' "
-        f"style='display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#1d4ed8;font-weight:700;font-size:12.8px;text-decoration:none;'>"
+        f"style='display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#b91c1c;font-weight:700;font-size:12.8px;text-decoration:none;'>"
         f"{html.escape(n)} &#8599;</a>"
         for n, u in OFFICIAL_IPO_PORTALS
     )
@@ -2454,6 +2868,46 @@ def _build_ipo_allotment_guide_html(lang_code="en"):
       <div style="display:flex;flex-wrap:wrap;gap:2px;">{portals_html}</div>
     </div>
     '''
+
+
+
+def _build_official_bank_portals_html(lang_code="en"):
+    cfg = {
+        "gu": (
+            "સત્તાવાર બેન્ક અને RBI વેબસાઈટ લિંક્સ (સીધી ચકાસણી કરો)",
+            "કોઈપણ લોન વ્યાજ દર, ક્રેડિટ કાર્ડ ફી/ઓફર, FD દર કે RBI નોટિસ અંગે નિર્ણય લેતા પહેલા સંબંધિત બેન્કની સત્તાવાર વેબસાઈટ પર ખાતરી કરો:",
+        ),
+        "hi": (
+            "आधिकारिक बैंक और RBI वेबसाइट लिंक (सीधी जांच करें)",
+            "किसी भी लोन ब्याज दर, क्रेडिट कार्ड शुल्क/ऑफर, FD दर या RBI नोटिस की अंतिम पुष्टि संबंधित बैंक की आधिकारिक वेबसाइट पर जरूर करें:",
+        ),
+        "ta": (
+            "அதிகாரப்பூர்வ வங்கி & RBI இணையதள இணைப்புகள்",
+            "வட்டி விகிதங்கள், கிரெடிட் கார்டு சலுகைகள், கடன்கள் மற்றும் RBI அறிவிப்புகளை சம்பந்தப்பட்ட வங்கியின் அதிகாரப்பூர்வ தளத்தில் சரிபார்க்கவும்:",
+        ),
+        "te": (
+            "అధికారిక బ్యాంక్ & RBI వెబ్‌సైట్ లింకులు",
+            "లోన్ వడ్డీ రేట్లు, క్రెడిట్ కార్డ్ ఆఫర్లు, FD రేట్లు మరియు RBI నోటీసులను సంబంధిత బ్యాంక్ అధికారిక వెబ్‌సైట్‌లో నేరుగా పరిశీలించండి:",
+        ),
+        "en": (
+            "Official RBI & Indian Bank Portals (Verify Directly)",
+            "Always confirm final loan interest rates, credit card charges/offers, FD slabs, and RBI circulars on the respective official portal:",
+        ),
+    }
+    title, desc = cfg.get(lang_code, cfg["en"])
+    pills = "".join(
+        f"<a href='{html.escape(u, quote=True)}' target='_blank' rel='nofollow noopener' "
+        f"style='display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;background:#ffffff;border:1px solid #fecaca;border-radius:6px;color:#b91c1c;font-weight:700;font-size:12.8px;text-decoration:none;'>"
+        f"{html.escape(n)} &#8599;</a>"
+        for n, u in OFFICIAL_BANK_PORTALS
+    )
+    return f"""
+    <div style="background:#fffafa;border:1px solid #fecaca;border-left:4px solid #b91c1c;border-radius:8px;padding:16px 18px;margin:20px 0;">
+      <h2 style="margin:0 0 8px 0;font-size:18px;color:#0f172a;">{html.escape(title)}</h2>
+      <p style="margin:0 0 12px 0;font-size:13.8px;color:#334155;line-height:1.6;">{html.escape(desc)}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:2px;">{pills}</div>
+    </div>
+    """
 
 
 def build_desk_tables_html(mode, ctx, lang_code="en"):
@@ -2632,6 +3086,66 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                 )
         blocks.append(_build_ipo_allotment_guide_html(lang_code))
 
+    elif mode == "banking_rbi":
+        # 1. Banking Sector Indices Snapshot
+        if ctx.get("banking_indices"):
+            idx_rows = "".join(
+                f"<tr style='border-bottom:1px solid #e2e8f0;'>"
+                f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;color:#0f172a;'>{html.escape(q['name'])}</td>"
+                f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;'>{html.escape(q['price_str'])}</td>"
+                f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;color:{'#15803d' if q['pct'] >= 0 else '#b91c1c'};'>{q['pct']:+.2f}%</td></tr>"
+                for q in ctx["banking_indices"]
+            )
+            blocks.append(_table_wrap(
+                "Indian Banking Indices Snapshot",
+                ["Index", "Level", "% Change"],
+                idx_rows,
+            ))
+
+        def _bank_news_rows(items_list):
+            out = []
+            for idx_r, it in enumerate(items_list):
+                bg = "#f8fafc" if idx_r % 2 == 1 else "#ffffff"
+                title_esc = html.escape(it["title"])
+                if it.get("link"):
+                    title_cell = (
+                        f"<a href='{html.escape(it['link'], quote=True)}' target='_blank' rel='nofollow noopener' "
+                        f"style='color:#b91c1c;font-weight:700;text-decoration:none;'>{title_esc} &#8599;</a>"
+                    )
+                else:
+                    title_cell = f"<strong>{title_esc}</strong>"
+                if it.get("summary"):
+                    title_cell += f"<div style='font-size:12.5px;color:#475569;margin-top:4px;line-height:1.5;'>{html.escape(it['summary'][:170])}</div>"
+                out.append(
+                    f"<tr style='background:{bg};border-bottom:1px solid #e2e8f0;'>"
+                    f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;color:#0f172a;white-space:nowrap;'>{html.escape(it['bank'])}</td>"
+                    f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;color:#b91c1c;white-space:nowrap;'>{html.escape(it['category'])}</td>"
+                    f"<td style='padding:9px 10px;border:1px solid #e2e8f0;'>{title_cell}</td>"
+                    f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-size:12.5px;color:#475569;white-space:nowrap;'>{html.escape(it['source'])}</td></tr>"
+                )
+            return "".join(out)
+
+        if ctx.get("rbi_and_govt_updates"):
+            blocks.append(_table_wrap(
+                "RBI Official Notices, Repo Rate & Government Directives",
+                ["Authority / Bank", "Category", "Verified Update", "Source"],
+                _bank_news_rows(ctx["rbi_and_govt_updates"]),
+            ))
+        if ctx.get("rates_loans_and_cards"):
+            blocks.append(_table_wrap(
+                "Home Loan, FD Interest Rates, Credit Cards & Customer Offers",
+                ["Bank", "Category", "Official Announcement", "Source"],
+                _bank_news_rows(ctx["rates_loans_and_cards"]),
+            ))
+        if ctx.get("bank_announcements_and_governance"):
+            blocks.append(_table_wrap(
+                "Bank Mergers, MD/CEO Changes, NPA, Staff & Loan Waiver Updates",
+                ["Bank", "Category", "Official Announcement", "Source"],
+                _bank_news_rows(ctx["bank_announcements_and_governance"]),
+            ))
+
+        blocks.append(_build_official_bank_portals_html(lang_code))
+
     return "\n".join(blocks)
 
 
@@ -2706,8 +3220,8 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
         if ru.startswith("/"):
             ru = f"{SITE_BASE_URL}{ru}"
         if ru and rt:
-            rel_li += f"<li style='margin-bottom:6px;'><a href='{html.escape(ru, quote=True)}' style='color:#1d4ed8;font-weight:600;'>{html.escape(rt)}</a></li>"
-    static_li = "".join(f"<li style='margin-bottom:6px;'><a href='{SITE_BASE_URL}{p}' style='color:#047857;font-weight:700;'>{html.escape(t)}</a></li>" for p, t in ui["links"])
+            rel_li += f"<li style='margin-bottom:6px;'><a href='{html.escape(ru, quote=True)}' style='color:#b91c1c;font-weight:700;text-decoration:none;'>{html.escape(rt)}</a></li>"
+    static_li = "".join(f"<li style='margin-bottom:6px;'><a href='{SITE_BASE_URL}{p}' style='color:#b91c1c;font-weight:700;text-decoration:none;'>{html.escape(t)}</a></li>" for p, t in ui["links"])
 
     tb = trends_bundle or {}
     merged_kws = []
@@ -2757,7 +3271,7 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
         {"".join(lang_links)}
       </nav>{pending_box}
       {arranged}
-      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:15px 18px;margin:22px 0;">
+      <div style="background:#fffafa;border:1px solid #fecaca;border-left:4px solid #b91c1c;border-radius:6px;padding:15px 18px;margin:22px 0;">
         <strong>{html.escape(ui['also_read'])}</strong>
         <ul style="margin:8px 0 0 0;padding-left:20px;line-height:1.75;">{rel_li}{static_li}</ul>
       </div>
@@ -2840,6 +3354,13 @@ DESK_META = {
         "thumb_badge": "IPO ALLOTMENT ODDS • SEBI MATH",
         "thumb_kw": "Bombay Stock Exchange Mumbai IPO Allotment Status Calculator",
     },
+    "banking_rbi": {
+        "slug_prefix": "rbi-banking-updates-loan-rates-credit-cards-india",
+        "labels": ["BANKING & RBI", "MARKET NEWS"],
+        "thumb_comp": "RBI & Indian Banks",
+        "thumb_badge": "RBI & BANKING UPDATES",
+        "thumb_kw": "Reserve Bank of India SBI HDFC ICICI Banking Finance Mumbai",
+    },
 }
 
 
@@ -2848,8 +3369,10 @@ def auto_detect_mode():
     mins = ist.hour * 60 + ist.minute
     if mins < 10 * 60:
         return "pre_market"
-    if mins < 15 * 60:
+    if mins < 13 * 60 + 45:
         return "corporate_actions"
+    if mins < 15 * 60 + 15:
+        return "banking_rbi"
     if mins < 16 * 60 + 50:
         return "closing_wrap"
     if mins < 17 * 60 + 35:
@@ -2922,6 +3445,11 @@ def run_desk(mode):
         if not ctx.get("closed_ipos"):
             log.info("ℹ️ No IPO closed today/recently with final NSE subscription data — skipping with 0 API calls.")
             return
+    elif mode == "banking_rbi":
+        ctx = collect_banking_rbi_data()
+        if not ctx.get("total_verified_updates"):
+            log.info("ℹ️ No high-impact official RBI or Indian Bank announcements passed the quality filter today — skipping with 0 API calls.")
+            return
     else:
         raise ValueError(f"Unknown mode: {mode}")
 
@@ -2965,13 +3493,22 @@ def run_desk(mode):
         local_thumb_path = None
         if not existing_thumb:
             en_p = published_packs["en"]
+            if mode == "banking_rbi":
+                t_comp, t_kw, t_badge, t_sub = build_banking_thumbnail_meta(ctx, en_p)
+                t_exch = "RBI / BANKS"
+            else:
+                t_comp = meta["thumb_comp"]
+                t_kw = meta["thumb_kw"]
+                t_badge = en_p.get("thumb_badge") or meta["thumb_badge"]
+                t_sub = en_p.get("thumb_headline") or ctx.get("desk", "")
+                t_exch = "NSE/BSE"
             local_thumb_path = create_editorial_news_thumbnail(
-                company_name=meta["thumb_comp"],
-                headline=meta["thumb_kw"],
-                badge_text=en_p.get("thumb_badge") or meta["thumb_badge"],
-                sub_info=en_p.get("thumb_headline") or ctx.get("desk", ""),
+                company_name=t_comp,
+                headline=t_kw,
+                badge_text=t_badge,
+                sub_info=t_sub,
                 slug_id=f"{mode}_{today_key}",
-                exchange="NSE/BSE",
+                exchange=t_exch,
             )
 
         lang_payloads = {}
@@ -3030,7 +3567,7 @@ def main():
     parser = argparse.ArgumentParser(description="Market Munafa Automated Newsroom Pulse Bot")
     parser.add_argument(
         "--mode",
-        choices=["auto", "pre_market", "corporate_actions", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
+        choices=["auto", "pre_market", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
         default=os.getenv("PULSE_MODE", "auto"),
     )
     args = parser.parse_args()
