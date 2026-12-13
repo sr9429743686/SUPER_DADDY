@@ -772,6 +772,19 @@ def mark_desk_complete_in_db(desk_key, mode, slug, title, live_url):
         conn.commit()
 
 
+def count_upcoming_reviews_published_today(today_key=None):
+    tk = today_key or get_ist_now().strftime("%Y-%m-%d")
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM pulse_posts WHERE mode = 'upcoming_ipo_review' AND posted_at LIKE ?",
+                (f"{tk}%",),
+            ).fetchone()
+            return int(row[0] or 0) if row else 0
+    except Exception:
+        return 0
+
+
 def load_pulse_state(today_key):
     fresh = {"date": today_key, "desks": {}}
     if not os.path.exists(STATE_CACHE_FILE):
@@ -5081,9 +5094,9 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
     kws_str = ", ".join(lang_kws[:7]) if lang_kws else context_data.get("desk", "Indian Stock Market")
 
     lang_script_rule = (
-        "Write in plain, crisp Indian English (440-560 words total across lead, highlights, 3 sections, and 3 FAQs)."
+        "Write in plain, crisp Indian English (400-560 words total across lead, highlights, sections, and FAQs)."
         if lang_code == "en" else
-        f"Write EVERY field (`seo_title`, `meta_description`, `lead`, `highlights`, all 3 section headings & bodies, and all 3 FAQs) in 100% PURE, natural contemporary {lname} script (like leading {lname} business newspapers). Keep numbers in English digits (0-9) and official stock/index symbols (Nifty 50, Sensex, FII, DII, NSE, BSE, SEBI, MCX, USD/INR) in English. NEVER translate word-for-word from English."
+        f"CRITICAL NATIVE SCRIPT RULE: Write EVERY field — ESPECIALLY `seo_title` AND `meta_description` — in 100% natural {lname} script (NOT English!). Even when company names or 'IPO' are in English, the rest of `seo_title` MUST be in {lname} script (minimum 15+ {lname} script characters, e.g. '<Company> IPO रिव्यू: बिजनेस, 3 साल के नतीजे और जोखिम' / '<Company> IPO રિવ્યૂ: ધંધો, 3 વર્ષના રિઝલ્ટ અને જોખમ'). Keep digits in English (0-9) and official symbols (Nifty 50, Sensex, NSE, BSE, SEBI, IPO) in English. NEVER leave `seo_title` in pure English!"
     )
     extra_en_keys = (
         ',\n  "thumb_headline": "Crisp 3-6 word factual English headline for thumbnail",\n  "thumb_badge": "2-3 word uppercase badge e.g. FII/DII FLOWS or CORPORATE ACTIONS"'
@@ -5180,7 +5193,7 @@ Return ONLY valid JSON:
 
     best_candidate = None
     best_total = -1
-    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal")
+    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "must be natural in native script", "full text too short or leaked into English")
 
     for rnd in range(1, MAX_AUDIT_ROUNDS + 1):
         py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
@@ -6089,17 +6102,25 @@ def auto_detect_mode(ist_dt=None):
     return "gold_silver_macro"
 
 
-def run_upcoming_ipo_batch(force_run=False):
+def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     """
-    Publishes INDIVIDUAL, DEDICATED 5-language Google Discover deep-dive posts for ALL unseen
-    Upcoming Mainboard & SME IPOs (up to MAX_UPCOMING_IPO_POSTS_PER_RUN per run) — NEVER mixing
-    multiple companies into one cluttered post and NEVER stopping at just 1 IPO per day!
+    Publishes INDIVIDUAL, DEDICATED 5-language deep-dive IPO review posts for unseen
+    Upcoming & Open Mainboard/SME IPOs — NO time-window restriction and NO day-cache block!
+    Runs up to `MAX_UPCOMING_IPO_POSTS_PER_RUN` (default 5) reviews per day.
     """
     init_db()
+    today_key = get_ist_now().strftime("%Y-%m-%d")
+    already_today = count_upcoming_reviews_published_today(today_key)
+    daily_cap = max(1, int(max_items_override or MAX_UPCOMING_IPO_POSTS_PER_RUN))
+    remaining_slots = daily_cap if force_run else max(0, daily_cap - already_today)
+    if remaining_slots <= 0:
+        log.info("✅ Today's %d/%d Upcoming IPO Reviews are already published — skipping (0 API calls).", already_today, daily_cap)
+        return False
     if not GEMINI_LIMITER.can_call(2):
         log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
         return False
-    batch_ctxs = collect_upcoming_ipo_review_batch(max_items=MAX_UPCOMING_IPO_POSTS_PER_RUN)
+    log.info("🔍 Starting Upcoming IPO Review Batch (Done today: %d/%d | Remaining target: %d)...", already_today, daily_cap, remaining_slots)
+    batch_ctxs = collect_upcoming_ipo_review_batch(max_items=remaining_slots)
     if not batch_ctxs:
         log.info("ℹ️ No unseen Upcoming Mainboard/SME IPOs left to review right now (0 API calls).")
         return False
@@ -6305,8 +6326,9 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                     local_thumb_path=local_thumb_path or "",
                 )
                 desk_state["telegram_sent"] = True
-                state["desks"][state_slot] = desk_state
-                save_pulse_state(state)
+                if use_day_cache:
+                    state["desks"][state_slot] = desk_state
+                    save_pulse_state(state)
 
             if all(c in ready_langs for c in ACTIVE_LANGS):
                 mark_desk_complete_in_db(desk_key, mode, custom_slug, lang_payloads["en"]["title"], live_url)
@@ -6349,10 +6371,21 @@ def main():
     log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
     ran = run_desk(mode, force_run=args.force)
 
+    # NO TIME-LIMIT RULE FOR UPCOMING IPO REVIEWS:
+    # In `auto` mode (any day Mon–Sun, any time of day/night), ALWAYS check `upcoming_ipo_review`
+    # until today's 5 daily IPO reviews are completed!
+    if args.mode == "auto" and mode != "upcoming_ipo_review":
+        today_key_m = ist_now.strftime("%Y-%m-%d")
+        done_up = count_upcoming_reviews_published_today(today_key_m)
+        if done_up < MAX_UPCOMING_IPO_POSTS_PER_RUN:
+            log.info("🚀 Anytime Upcoming IPO Review Check (%d/%d done today) — scanning all IPO sources now...", done_up, MAX_UPCOMING_IPO_POSTS_PER_RUN)
+            if run_desk("upcoming_ipo_review", force_run=args.force):
+                ran = True
+
     # શનિ-રવિ auto મોડમાં ગોલ્ડ/ગ્લોબલ માર્કેટ બંધ હોવાથી માત્ર સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે;
-    # જો ત્રણેયમાં કોઈ નવા તાજા સત્તાવાર સમાચાર ન હોય, તો ખાલી/વાસી પોસ્ટ મૂકવાને બદલે 0 API કોલ્સ સાથે શાંતિથી બંધ થશે!
+    # જો કોઈ નવા તાજા સત્તાવાર સમાચાર ન હોય, તો ખાલી/વાસી પોસ્ટ મૂકવાને બદલે 0 API કોલ્સ સાથે શાંતિથી બંધ થશે!
     if not ran and args.mode == "auto" and ist_now.weekday() in (5, 6):
-        fallback_order = [m for m in ("upcoming_ipo_review", "banking_rbi", "corporate_actions", "ipo_desk") if m != mode]
+        fallback_order = [m for m in ("banking_rbi", "corporate_actions", "ipo_desk") if m != mode]
         published_any = False
         for fb_mode in fallback_order:
             log.info("🔄 Weekend Fresh-News Check: Scanning [%s] desk...", fb_mode.upper())
