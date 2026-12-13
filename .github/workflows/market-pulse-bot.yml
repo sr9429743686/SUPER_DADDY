@@ -51,7 +51,7 @@ concurrency:
 jobs:
   run-pulse-desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -83,7 +83,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PUBLISH_LANGS: en,gu,hi,ta,te
-          MAX_UPCOMING_IPO_POSTS_PER_RUN: "4"
+          MAX_UPCOMING_IPO_POSTS_PER_RUN: "5"
         run: python -u market_pulse_bot.py --mode "$PULSE_MODE"
 
       - name: Save Bot State & History
