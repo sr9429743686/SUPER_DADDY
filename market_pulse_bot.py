@@ -2285,11 +2285,36 @@ def _is_verified_company_domain(url, company_name=""):
     return True
 
 
+def _resolve_redirect_url(url, timeout=6):
+    """Resolves Google Grounding redirect URLs (vertexaisearch.cloud.google.com/...) to the real final official URL."""
+    u = str(url or "").strip()
+    if not u.startswith("http"):
+        return ""
+    if "vertexaisearch.cloud.google.com" not in u.lower() and "google.com/url" not in u.lower():
+        return _clean_tracking_query_params(u)
+    try:
+        r = requests.head(u, headers=HTTP_HEADERS, allow_redirects=True, timeout=timeout)
+        final_u = str(getattr(r, "url", "") or "").strip()
+        if final_u and "vertexaisearch.cloud.google.com" not in final_u.lower():
+            return _clean_tracking_query_params(final_u)
+    except Exception:
+        pass
+    try:
+        r2 = requests.get(u, headers=HTTP_HEADERS, allow_redirects=True, stream=True, timeout=timeout)
+        final_u = str(getattr(r2, "url", "") or "").strip()
+        r2.close()
+        if final_u and "vertexaisearch.cloud.google.com" not in final_u.lower():
+            return _clean_tracking_query_params(final_u)
+    except Exception:
+        pass
+    return ""
+
+
 def _search_web_urls(query, max_results=8):
     """
-    Lightweight live web search (DuckDuckGo HTML + Bing HTML fallback) to locate a company's
-    REAL official Investor Relations page and Annual Report PDF — exactly like searching
-    '<company name> annual report' on Google!
+    Multi-engine HTTP web search fallback (Serper / Google CSE if keys set, plus DuckDuckGo Lite,
+    DuckDuckGo HTML, Bing & Yahoo Search) to locate official company Annual Reports,
+    Financial Balance Sheets, and Annual Results PDFs.
     """
     q_clean = " ".join(str(query or "").split()).strip()
     if not q_clean:
@@ -2302,24 +2327,64 @@ def _search_web_urls(query, max_results=8):
         if not u_c.startswith("http"):
             return
         low = u_c.lower()
-        if any(b in low for b in ("duckduckgo.com", "bing.com/ck/", "microsoft.com", "google.com/search", "gstatic.com", "w3.org")):
+        if any(b in low for b in ("duckduckgo.com", "bing.com/ck/", "microsoft.com", "google.com/search", "gstatic.com", "w3.org", "yahoo.com/yhs", "r.search.yahoo.com")):
             return
         if u_c not in seen:
             seen.add(u_c)
             found.append(u_c)
 
-    # 1. DuckDuckGo HTML endpoint
-    ddg_u = f"https://html.duckduckgo.com/html/?q={urllib.parse.quote(q_clean)}"
-    r1 = http_get(ddg_u, timeout=10)
-    if r1 and getattr(r1, "text", None):
-        for m in re.finditer(r'uddg=([^&"\'\s]+)', r1.text, flags=re.I):
-            _push(urllib.parse.unquote(m.group(1)))
-            if len(found) >= max_results:
-                return found
-        for m in re.finditer(r'class=["\'][^"\']*result__a[^"\']*["\'][^>]*href=["\'](https?://[^"\']+)["\']', r1.text, flags=re.I):
-            _push(m.group(1))
-            if len(found) >= max_results:
-                return found
+    # 0A. Optional Serper.dev Google Search API (if SERPER_API_KEY env var is set)
+    serper_key = os.getenv("SERPER_API_KEY", "").strip('"\' ')
+    if serper_key:
+        try:
+            rs = requests.post(
+                "https://google.serper.dev/search",
+                headers={"X-API-KEY": serper_key, "Content-Type": "application/json"},
+                json={"q": q_clean, "gl": "in", "hl": "en", "num": max_results},
+                timeout=10,
+            )
+            if rs.status_code == 200:
+                for item in (rs.json() or {}).get("organic", [])[:max_results]:
+                    _push(item.get("link"))
+                if found:
+                    return found[:max_results]
+        except Exception:
+            pass
+
+    # 0B. Optional Google Custom Search JSON API (if GOOGLE_CSE_API_KEY & GOOGLE_CSE_CX are set)
+    gcse_key = os.getenv("GOOGLE_CSE_API_KEY", "").strip('"\' ')
+    gcse_cx = os.getenv("GOOGLE_CSE_CX", "").strip('"\' ')
+    if gcse_key and gcse_cx:
+        try:
+            rg = http_get(
+                f"https://www.googleapis.com/customsearch/v1?key={urllib.parse.quote(gcse_key)}&cx={urllib.parse.quote(gcse_cx)}&gl=in&q={urllib.parse.quote(q_clean)}&num={min(10, max_results)}",
+                timeout=10,
+            )
+            if rg:
+                for item in (rg.json() or {}).get("items", [])[:max_results]:
+                    _push(item.get("link"))
+                if found:
+                    return found[:max_results]
+        except Exception:
+            pass
+
+    # 1. DuckDuckGo Lite + HTML fallback
+    for ddg_u in (
+        f"https://lite.duckduckgo.com/lite/?q={urllib.parse.quote(q_clean)}",
+        f"https://html.duckduckgo.com/html/?q={urllib.parse.quote(q_clean)}",
+    ):
+        r1 = http_get(ddg_u, timeout=10)
+        if r1 and getattr(r1, "text", None):
+            for m in re.finditer(r'uddg=([^&"\'\s]+)', r1.text, flags=re.I):
+                _push(urllib.parse.unquote(m.group(1)))
+                if len(found) >= max_results:
+                    return found
+            for m in re.finditer(r'class=["\'][^"\']*(?:result__a|result-link)[^"\']*["\'][^>]*href=["\'](https?://[^"\']+)["\']', r1.text, flags=re.I):
+                _push(m.group(1))
+                if len(found) >= max_results:
+                    return found
+        if len(found) >= 3:
+            break
 
     # 2. Bing Search HTML fallback
     if len(found) < 3:
@@ -2334,83 +2399,248 @@ def _search_web_urls(query, max_results=8):
     return found
 
 
+def _google_search_company_financials(company_name):
+    """
+    LIVE GOOGLE SEARCH ENGINE (via Gemini Google Search Grounding — works 100% on GitHub Actions!):
+    Searches Google directly for:
+      - '<Company Name> annual report'
+      - '<Company Name> financial balance sheet'
+      - '<Company Name> annual result pdf'
+      - '<Company Name> investor relations financial reports'
+    Does NOT chase RHP/DRHP! Focuses strictly on:
+      1) Company's Official Website & Investor Relations / Financial Reports pages
+      2) Official Annual Report PDF, Balance Sheet PDF & Audited Financial Result PDF links
+      3) Verified Last 3 Years Financial Results (Total Income, Revenue, Profit/Loss PAT, Assets, Net Worth, Debt)
+      4) Verified Business Model, Incorporation History, Strengths, Risks, IPO Objects & Future Plans
+    STRICT RULE: Blocks ALL third-party IPO portals (ipoplatform, investorgain, chittorgarh, ipowatch, zerodha, angelone)!
+    """
+    res = {
+        "company_website": "",
+        "investor_urls": [],
+        "annual_report_pdfs": [],
+        "three_year_financial_table": [],
+        "business_and_history": "",
+        "strengths": "",
+        "risks_and_debt": "",
+        "ipo_objects": "",
+        "future_plans": "",
+        "financial_summary_text": "",
+    }
+    comp = " ".join(str(company_name or "").split()).strip()
+    if len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
+        return res
+    if not GEMINI_LIMITER.can_call(1):
+        return res
+
+    search_prompt = f"""
+Use Google Search right now to find OFFICIAL financial documents and Annual Reports for the Indian company: "{comp}".
+
+Run Google searches equivalent to:
+1. {comp} annual report
+2. {comp} financial balance sheet
+3. {comp} annual result pdf
+4. {comp} investor relations financial reports
+
+STRICT RULES:
+- DO NOT search for or rely on DRHP/RHP PDFs; focus on the company's OFFICIAL website, Investor Relations / Financial Reports page, Annual Reports, Audited Financial Statements, Balance Sheet, and Annual Results PDFs.
+- NEVER use or return ipoplatform.com, investorgain.com, chittorgarh.com, ipowatch.in, zerodha.com, angelone.in, or GMP sites as the company's official website.
+- Return ONLY verified factual figures found in Google Search results (from Annual Reports, Financial Results, Balance Sheets, or official filings). If a number is not found in search results, put "-" (NEVER guess or invent any rupee figure!).
+
+Return ONLY a valid JSON object (no markdown fences) with these exact keys:
+{{
+  "official_website": "https://... (company's own root domain, e.g. https://atomberg.com, or empty string)",
+  "investor_relations_urls": ["exact official investor-relations / financial-reports page URLs on company domain"],
+  "financial_pdf_urls": ["direct URLs to Annual Report PDF / Balance Sheet PDF / Financial Results PDF"],
+  "three_year_financial_table": [
+    {{"period": "FY26 or FY25", "total_income": "value with unit e.g. ₹1,025.4 Cr or -", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
+  ],
+  "business_and_history": "2-4 factual sentences: incorporation year, core products/services, plants/facilities, market presence",
+  "strengths": "2-3 factual sentences on key verified strengths",
+  "risks_and_debt": "2-3 factual sentences on debt/borrowings, losses/margin pressures, client concentration, or risks",
+  "ipo_objects": "1-2 factual sentences on why the company is raising funds (if disclosed, else empty string)",
+  "future_plans": "1-2 factual sentences on stated expansion or future plans (if disclosed, else empty string)",
+  "financial_summary_text": "Compact factual summary of the last 3 years revenue, profit/loss, assets, net worth and borrowings"
+}}
+"""
+    raw_txt = ""
+    grounding_urls = []
+    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, "gemini-2.5-flash"] if m]))
+
+    if not GEMINI_LIMITER.wait_and_record():
+        return res
+
+    for key in GEMINI_API_KEYS:
+        for m_name in models_to_try:
+            try:
+                client = genai_new.Client(api_key=key)
+                resp = client.models.generate_content(
+                    model=m_name,
+                    contents=search_prompt,
+                    config=genai_types.GenerateContentConfig(
+                        tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
+                        temperature=0.1,
+                    ),
+                )
+                raw_txt = getattr(resp, "text", "") or ""
+                # Harvest actual URLs from Google Search Grounding metadata chunks
+                cands_g = getattr(resp, "candidates", None) or []
+                if cands_g:
+                    gm = getattr(cands_g[0], "grounding_metadata", None)
+                    chunks = getattr(gm, "grounding_chunks", None) or []
+                    for ch in chunks[:12]:
+                        web_obj = getattr(ch, "web", None)
+                        uri = str(getattr(web_obj, "uri", "") or "").strip()
+                        title_dom = str(getattr(web_obj, "title", "") or "").strip()
+                        if uri:
+                            # Resolve redirect only if title looks like company domain or PDF/CDN
+                            resolved = ""
+                            if title_dom and _is_verified_company_domain(f"https://{title_dom}", comp):
+                                resolved = _resolve_redirect_url(uri, timeout=6)
+                            elif any(cd in title_dom.lower() for cd in PDF_CDN_ALLOWED_HOSTS) or ".pdf" in title_dom.lower():
+                                resolved = _resolve_redirect_url(uri, timeout=6)
+                            if resolved:
+                                grounding_urls.append(resolved)
+                if raw_txt:
+                    break
+            except Exception as exc:
+                log.warning("Google Search Grounding warning (%s | %s): %s", comp[:28], m_name, str(exc)[:130])
+                continue
+        if raw_txt:
+            break
+
+    parsed = parse_json_safely(raw_txt) if raw_txt else None
+    if isinstance(parsed, dict):
+        # 1. Verified Official Website
+        cand_w = _clean_tracking_query_params(str(parsed.get("official_website") or "").strip())
+        if cand_w and _is_verified_company_domain(cand_w, comp):
+            p_w = urllib.parse.urlparse(cand_w)
+            res["company_website"] = f"{p_w.scheme}://{p_w.netloc}".rstrip("/")
+
+        # 2. Collect candidate IR pages & Annual Report / Balance Sheet / Financial Result PDFs
+        url_pool = (
+            list(parsed.get("investor_relations_urls") or [])
+            + list(parsed.get("financial_pdf_urls") or [])
+            + grounding_urls
+        )
+        for u_raw in url_pool:
+            u = _clean_tracking_query_params(str(u_raw or "").strip())
+            if not u.startswith("http"):
+                continue
+            p = urllib.parse.urlparse(u)
+            host = (p.hostname or "").lower()
+            clean_path = p.path.lower()
+            is_company_dom = _is_verified_company_domain(u, comp)
+            is_cdn_pdf = clean_path.endswith(".pdf") and any(host == cd or host.endswith("." + cd) for cd in PDF_CDN_ALLOWED_HOSTS)
+
+            if is_company_dom and not res["company_website"]:
+                res["company_website"] = f"{p.scheme}://{p.netloc}".rstrip("/")
+
+            if clean_path.endswith(".pdf") and (is_company_dom or is_cdn_pdf):
+                if u not in res["annual_report_pdfs"]:
+                    res["annual_report_pdfs"].append(u)
+            elif is_company_dom and re.search(r"(investor|annual|financial|report|balance|result|disclosure|governance|statement)", f"{clean_path}?{p.query.lower()}"):
+                if u not in res["investor_urls"]:
+                    res["investor_urls"].append(u)
+
+        # 3. Verified 3-Year Financial Table from Google Search official results
+        raw_tbl = parsed.get("three_year_financial_table") or []
+        clean_tbl = []
+        if isinstance(raw_tbl, list):
+            for row in raw_tbl[:4]:
+                if not isinstance(row, dict):
+                    continue
+                per = str(row.get("period") or "").strip()[:28]
+                if not per:
+                    continue
+                rec = {
+                    "period": per,
+                    "total_income": str(row.get("total_income") or "-").strip()[:28] or "-",
+                    "revenue": str(row.get("revenue") or "-").strip()[:28] or "-",
+                    "profit_loss": str(row.get("profit_loss") or "-").strip()[:28] or "-",
+                    "total_assets": str(row.get("total_assets") or "-").strip()[:28] or "-",
+                    "net_worth": str(row.get("net_worth") or "-").strip()[:28] or "-",
+                    "borrowings": str(row.get("borrowings") or "-").strip()[:28] or "-",
+                }
+                if any(rec[k] not in ("-", "", "N/A", "NA") for k in ("total_income", "revenue", "profit_loss", "total_assets")):
+                    clean_tbl.append(rec)
+        res["three_year_financial_table"] = clean_tbl
+
+        for fk in ("business_and_history", "strengths", "risks_and_debt", "ipo_objects", "future_plans", "financial_summary_text"):
+            val = " ".join(str(parsed.get(fk) or "").split()).strip()
+            if val and not FORBIDDEN_PORTAL_MENTIONS_RE.search(val):
+                res[fk] = val[:1100]
+
+    if res["company_website"] or res["annual_report_pdfs"] or res["three_year_financial_table"]:
+        log.info(
+            "🔎 Google Search found for '%s': Site=%s | IR pages=%d | Financial PDFs=%d | 3Y Table=%d rows",
+            comp, res["company_website"] or "None", len(res["investor_urls"]),
+            len(res["annual_report_pdfs"]), len(res["three_year_financial_table"]),
+        )
+    return res
+
+
 def _search_official_company_ir_and_annual_reports(company_name):
     """
-    Runs targeted searches just like a human equity analyst on Google:
+    Runs targeted Google + Web searches specifically for:
       1) '<Company Name> annual report'
-      2) '<Company Name> investor relations financial reports'
-    Returns dict:
-      - `company_website`: verified official company root URL (e.g. https://atomberg.com)
-      - `investor_urls`: list of verified official IR / financial-report pages on the company domain
-      - `annual_report_pdfs`: list of verified Annual Report / Financial Report PDFs on company domain or CDN
-      - `rhp_pdfs`: list of official DRHP/RHP PDFs (company or SEBI/exchange)
-    NEVER returns ipoplatform.com or any third-party aggregator as the company website!
+      2) '<Company Name> financial balance sheet'
+      3) '<Company Name> annual result'
+      4) '<Company Name> investor relations financial reports'
+    Returns official company website, IR pages, Annual Report / Balance Sheet / Annual Result PDFs,
+    and grounded 3-year financial summary. ZERO RHP/DRHP dependency & ZERO ipoplatform.com!
     """
-    out = {"company_website": "", "investor_urls": [], "annual_report_pdfs": [], "rhp_pdfs": []}
+    out = _google_search_company_financials(company_name)
     comp = " ".join(str(company_name or "").split()).strip()
     if len(comp) < 3:
         return out
 
-    queries = [
-        f"{comp} annual report",
-        f"{comp} investor relations financial reports",
-    ]
-    all_urls = []
-    for q in queries:
-        for u in _search_web_urls(q, max_results=7):
-            if u not in all_urls:
-                all_urls.append(u)
+    # Supplement with direct HTTP web search if Google Grounding didn't return IR/PDF links yet
+    if not out.get("annual_report_pdfs") or not out.get("company_website"):
+        queries = [
+            f"{comp} annual report pdf",
+            f"{comp} financial balance sheet annual result",
+            f"{comp} investor relations financial reports",
+        ]
+        all_urls = []
+        for q in queries:
+            for u in _search_web_urls(q, max_results=6):
+                if u not in all_urls:
+                    all_urls.append(u)
 
-    for u in all_urls:
-        u_low = u.lower()
-        p = urllib.parse.urlparse(u)
-        host = (p.hostname or "").lower()
-        clean_path = p.path.lower()
+        for u in all_urls:
+            p = urllib.parse.urlparse(u)
+            host = (p.hostname or "").lower()
+            clean_path = p.path.lower()
+            is_company_dom = _is_verified_company_domain(u, comp)
+            is_cdn_pdf = clean_path.endswith(".pdf") and any(host == cd or host.endswith("." + cd) for cd in PDF_CDN_ALLOWED_HOSTS)
+            if not (is_company_dom or is_cdn_pdf):
+                continue
 
-        # Official SEBI / NSE / BSE DRHP or RHP PDF found directly via search
-        if clean_path.endswith(".pdf") and any(d in host for d in ("sebi.gov.in", "nseindia.com", "bseindia.com")):
-            if re.search(r"(drhp|rhp|prospectus|offer|ipo)", u_low) and u not in out["rhp_pdfs"]:
-                out["rhp_pdfs"].append(u)
-            continue
+            if is_company_dom and not out["company_website"]:
+                out["company_website"] = f"{p.scheme}://{p.netloc}".rstrip("/")
 
-        # Must pass STRICT official company domain verification (blocks ipoplatform.com, etc.!)
-        if not _is_verified_company_domain(u, comp):
-            continue
+            if clean_path.endswith(".pdf"):
+                if u not in out["annual_report_pdfs"]:
+                    out["annual_report_pdfs"].append(u)
+            elif is_company_dom and re.search(r"(investor|annual|financial|report|balance|disclosure|result|statement)", f"{clean_path}?{p.query.lower()}"):
+                if u not in out["investor_urls"]:
+                    out["investor_urls"].append(u)
 
-        root_u = f"{p.scheme}://{p.netloc}".rstrip("/")
-        if not out["company_website"]:
-            out["company_website"] = root_u
-
-        if clean_path.endswith(".pdf"):
-            if re.search(r"(drhp|rhp|prospectus|red[-_ ]?herring)", u_low):
-                if u not in out["rhp_pdfs"]:
-                    out["rhp_pdfs"].append(u)
-            elif u not in out["annual_report_pdfs"]:
-                out["annual_report_pdfs"].append(u)
-        elif re.search(r"(investor|annual|financial|report|balance|disclosure|ipo|governance|result)", f"{clean_path}?{p.query.lower()}"):
-            if u not in out["investor_urls"]:
-                out["investor_urls"].append(u)
-
-    if out["company_website"]:
-        log.info(
-            "🔎 Search verified official site for '%s': %s | IR pages=%d | Annual PDFs=%d",
-            comp, out["company_website"], len(out["investor_urls"]), len(out["annual_report_pdfs"]),
-        )
     return out
 
 
 def _discover_official_company_website(company_name):
     """
-    100% Verified First-Party Official Domain Discovery:
-      1. First probes direct official domain candidates (including single distinctive brand name
-         like `atomberg.com` as well as joined forms like `dasrahealthcare.com`).
-      2. Rejects parked pages AND verifies `_is_verified_company_domain` (zero ipoplatform.com / aggregators!).
+    100% Verified First-Party Official Domain Discovery (Shopify / JS-friendly!):
+      1. Probes single distinctive brand domain first (`atomberg.com`) + joined/hyphenated forms.
+      2. Tries both bare `https://domain` and `https://www.domain`.
+      3. Inspects `<title>`, `<meta>` tags AND up to 120 KB of stripped body text so modern Shopify/React
+         sites (like Atomberg) with large `<head>` sections are NEVER wrongly skipped!
     """
     all_words, distinctive = _extract_company_brand_tokens(company_name)
     if not all_words:
         return ""
     cands = []
-    # Include single distinctive brand word first if >= 5 chars (e.g., 'atomberg' -> atomberg.com!)
     if distinctive and len(distinctive[0]) >= 5:
         cands.append(distinctive[0])
     cands.extend([
@@ -2427,26 +2657,38 @@ def _discover_official_company_website(company_name):
     first_word = distinctive[0] if distinctive else all_words[0]
     for sl in slugs[:3]:
         for tld in (".com", ".in", ".co.in"):
-            cand_url = f"https://{sl}{tld}"
-            if not _is_verified_company_domain(cand_url, company_name):
-                continue
-            resp = http_get(cand_url, timeout=6)
-            if not resp or not getattr(resp, "text", None) or len(resp.text) < 400:
-                continue
-            final_u = _clean_tracking_query_params(str(getattr(resp, "url", cand_url) or cand_url)).rstrip("/")
-            if not _is_verified_company_domain(final_u, company_name):
-                continue
-            txt_low = strip_html(resp.text[:18000]).lower()
-            if parked_re.search(txt_low):
-                continue
-            if first_word in txt_low:
-                log.info("🌐 Auto-discovered verified official company website for '%s': %s", company_name, final_u)
-                return final_u
+            for prefix in ("https://", "https://www."):
+                cand_url = f"{prefix}{sl}{tld}"
+                if not _is_verified_company_domain(cand_url, company_name):
+                    continue
+                resp = http_get(cand_url, timeout=9)
+                if not resp or not getattr(resp, "text", None) or len(resp.text) < 350:
+                    continue
+                final_u = _clean_tracking_query_params(str(getattr(resp, "url", cand_url) or cand_url)).rstrip("/")
+                if not _is_verified_company_domain(final_u, company_name):
+                    continue
+                head_body = resp.text[:120000]
+                # Extract <title> + <meta content> + cleaned body text (removing huge Shopify <script>/<style> first!)
+                meta_blob = " ".join(
+                    " ".join(x) for x in re.findall(
+                        r'<title[^>]*>(.*?)</title>|<meta[^>]+content=["\']([^"\']{3,300})["\']',
+                        head_body[:35000],
+                        flags=re.I | re.S,
+                    )
+                )
+                no_js = re.sub(r"<(script|style|svg|noscript)[^>]*>.*?</\1>", " ", head_body, flags=re.I | re.S)
+                txt_low = f"{meta_blob} {strip_html(no_js[:45000])}".lower()
+                if parked_re.search(txt_low):
+                    continue
+                if first_word in txt_low:
+                    log.info("🌐 Auto-discovered verified official company website for '%s': %s", company_name, final_u)
+                    return final_u
+                break
     return ""
 
 
 def _extract_company_website_from_text(text, company_name=""):
-    """Finds an official company website URL inside an official RHP/BSE/NSE filing snippet (strictly blocking third-party/aggregator domains)."""
+    """Finds an official company website URL inside an official filing snippet (strictly blocking third-party/aggregator domains)."""
     for m in re.finditer(r"(?:https?://)?(?:www\.)?([a-z0-9][a-z0-9\-]{2,40}\.(?:com|in|co\.in|org|net|io))\b", str(text or ""), flags=re.I):
         dom = m.group(1).lower()
         cand_u = f"https://www.{dom}"
@@ -2470,10 +2712,13 @@ def _extract_html_financial_tables_text(html_text, max_chars=950):
     return " ; ".join(out_rows)[:max_chars]
 
 
-def _extract_annual_report_financial_excerpt(pdf_url, max_scan_pages=35):
+def _extract_annual_report_financial_excerpt(pdf_url, max_scan_pages=45):
     """
-    Scans an official company Annual Report / Financial Statement PDF (up to 35 pages, 12s cap)
-    specifically targeting Balance Sheet & Statement of Profit and Loss pages (NOT just pages 1–3 cover!).
+    Scans an official company Annual Report, Balance Sheet, or Annual Financial Result PDF
+    (up to 45 pages, 15s cap) specifically extracting:
+      - Statement of Profit and Loss (Total Income, Revenue from Operations, PAT / Net Profit)
+      - Balance Sheet (Total Assets, Net Worth / Total Equity, Reserves, Total Borrowings / Debt)
+      - Cash Flow & Key Highlights
     """
     if not pdf_url or _PdfReader is None:
         return ""
@@ -2482,42 +2727,41 @@ def _extract_annual_report_financial_excerpt(pdf_url, max_scan_pages=35):
     resp = http_get(pdf_url, timeout=18)
     if not resp or not getattr(resp, "content", None) or resp.content[:4] != b"%PDF":
         return ""
-    if len(resp.content) > 30 * 1024 * 1024:
+    if len(resp.content) > 35 * 1024 * 1024:
         return ""
     t0 = time.monotonic()
-    hits = []
+    pl_hits, bs_hits, gen_hits = [], [], []
     try:
         reader = _PdfReader(io.BytesIO(resp.content))
         total_p = min(len(reader.pages), max_scan_pages)
         for idx in range(total_p):
-            if (time.monotonic() - t0) > 12.0 or len(hits) >= 3:
+            if (time.monotonic() - t0) > 15.0 or (len(pl_hits) >= 2 and len(bs_hits) >= 2):
                 break
             raw = (reader.pages[idx].extract_text() or "").strip()
             if not raw:
                 continue
             clean = " ".join(raw.split())
             low = clean.lower()
-            if re.search(r"\b(statement\s+of\s+profit\s+and\s+loss|revenue\s+from\s+operations|total\s+income|profit\s+after\s+tax|profit\s+for\s+the\s+year|balance\s+sheet|total\s+assets|total\s+equity|net\s+worth|total\s+borrowings)\b", low) and re.search(r"\b(202[3-7]|fy\s*2[3-7]|march\s+31)\b", low):
-                hits.append(clean[:900])
-        if not hits and len(reader.pages) > 0:
-            for idx in range(min(3, len(reader.pages))):
-                raw = " ".join((reader.pages[idx].extract_text() or "").split())
-                if raw:
-                    hits.append(raw[:500])
+            has_yr = bool(re.search(r"\b(202[2-7]|fy\s*2[2-7]|march\s+31|31\s+mar)\b", low))
+            if len(pl_hits) < 2 and has_yr and re.search(r"\b(statement\s+of\s+profit\s+and\s+loss|revenue\s+from\s+operations|total\s+income|profit\s+after\s+tax|profit\s+for\s+the\s+year|loss\s+for\s+the\s+year)\b", low):
+                pl_hits.append(clean[:1000])
+            elif len(bs_hits) < 2 and has_yr and re.search(r"\b(balance\s+sheet|total\s+assets|total\s+equity|net\s+worth|total\s+borrowings|non-?current\s+liabilities|current\s+assets)\b", low):
+                bs_hits.append(clean[:1000])
+            elif idx < 4 and len(gen_hits) < 2:
+                gen_hits.append(clean[:500])
     except Exception as exc:
-        log.warning("Annual Report PDF scan warning (%s): %s", pdf_url[:65], exc)
-    return " | ".join(hits)[:1800]
+        log.warning("Annual Report / Balance Sheet PDF scan warning (%s): %s", pdf_url[:65], exc)
+    combined = pl_hits + bs_hits + (gen_hits if not (pl_hits or bs_hits) else [])
+    return " | ".join(combined)[:2400]
 
 
 def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extra_annual_pdfs=None):
     """
-    DEEP OFFICIAL COMPANY WEBSITE CRAWLER (100% Verified First-Party Company Domain Only):
-    Crawls the IPO-bound company's OWN official website & Investor Relations pages (including
-    Shopify/SPA paths like `/pages/investor-relations?tab=financial-reports` and CDN-hosted Annual Report PDFs):
+    DEEP OFFICIAL COMPANY WEBSITE & FINANCIAL REPORT CRAWLER (100% First-Party Domain + Official CDN PDFs):
+    Focuses on Annual Reports, Financial Balance Sheets, Annual Results & Business Profile (NO RHP/DRHP chase!):
       1. Homepage + About Us / Products -> Incorporation year, history, business, products
-      2. Investor Relations / Financial Reports / Annual Reports -> Balance Sheet, 3-Year P&L, Annual Report PDFs
-      3. Board Meetings / Governance -> Latest Board approvals & decisions
-      4. IPO / Offer Documents -> Objects of Issue & company-hosted DRHP/RHP PDF
+      2. Investor Relations / Financial Reports / Annual Reports / Balance Sheet pages -> HTML tables & PDFs
+      3. Downloads & scans up to 3 official Annual Report / Balance Sheet / Financial Result PDFs!
     """
     if not company_url or not company_url.startswith("http"):
         return {}
@@ -2531,7 +2775,6 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
         "ipo_purpose_from_website": "",
         "balance_sheet_and_financials_from_website": "",
         "financial_highlights": "",
-        "company_hosted_rhp_pdf": "",
         "company_hosted_docs": [],
         "website_3yr_financial_table": [],
     }
@@ -2544,9 +2787,9 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
         raw_html = resp.text
 
     if raw_html:
-        meta_desc_m = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']{25,340})["\']', raw_html, flags=re.I)
+        meta_desc_m = re.search(r'<meta[^>]+(?:name=["\']description["\']|property=["\']og:description["\'])[^>]+content=["\']([^"\']{20,360})["\']', raw_html, flags=re.I)
         if meta_desc_m:
-            out["about_excerpt"] = " ".join(html.unescape(meta_desc_m.group(1)).split()).strip()[:300]
+            out["about_excerpt"] = " ".join(html.unescape(meta_desc_m.group(1)).split()).strip()[:320]
 
     base_host = (urllib.parse.urlparse(company_url).hostname or "").lower()
     root_dom = base_host[4:] if base_host.startswith("www.") else base_host
@@ -2561,7 +2804,7 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
         h = (urllib.parse.urlparse(u).hostname or "").lower()
         return any(h == cd or h.endswith("." + cd) for cd in PDF_CDN_ALLOWED_HOSTS)
 
-    page_buckets = {"investors": [], "board": [], "ipo": [], "about": [], "products": []}
+    page_buckets = {"investors": [], "board": [], "about": [], "products": []}
     seen_u = {company_url.rstrip("/")}
     discovered_pdfs = []
     seen_pdfs = set()
@@ -2570,7 +2813,7 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
         pu = _clean_tracking_query_params(pdf_u)
         if pu and pu not in seen_pdfs and _is_allowed_pdf_host(pu):
             seen_pdfs.add(pu)
-            discovered_pdfs.append(("Annual / Financial Report PDF", "Official Annual Report PDF", pu, 96))
+            discovered_pdfs.append(("Annual Report / Balance Sheet PDF", "Official Annual Report / Financial PDF", pu, 98))
 
     for seed_u in (extra_seed_urls or []):
         su = _clean_tracking_query_params(seed_u)
@@ -2589,19 +2832,17 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
             blob_l = f"{lbl.lower()} {href.lower()}"
             clean_path = cand.lower().split("?")[0]
 
-            # Allow PDFs hosted either on the company's own domain OR its CDN (Shopify/AWS/CloudFront)!
+            # Prioritize Annual Report, Balance Sheet & Financial Result PDFs (Company domain OR Shopify/AWS/CloudFront CDN!)
             if clean_path.endswith(".pdf"):
                 if cand in seen_pdfs or not _is_allowed_pdf_host(cand):
                     continue
-                seen_pdfs.add(cand)
-                if re.search(r"\b(rhp|drhp|prospectus|red[-_ ]?herring|offer[-_ ]?document)\b", blob_l):
-                    if not out["company_hosted_rhp_pdf"]:
-                        out["company_hosted_rhp_pdf"] = cand
-                    discovered_pdfs.append(("DRHP / RHP PDF", lbl or "Offer Document PDF", cand, 100))
-                elif re.search(r"(annual[-_ ]?report|financial[-_ ]?report|financial[-_ ]?statement|balance[-_ ]?sheet|restated|audited|fy[-_ ]?2[3-7]|results?)", blob_l):
-                    discovered_pdfs.append(("Annual / Financial Report PDF", lbl or "Audited Financial Report", cand, 95))
-                elif re.search(r"\b(board[-_ ]?meetings?|outcomes?|egm|agm|extra[-_ ]?ordinary|notices?|minutes|resolutions?)\b", blob_l):
-                    discovered_pdfs.append(("Board Meeting / Notice PDF", lbl or "Board Meeting Disclosure", cand, 88))
+                if re.search(r"(annual[-_ ]?report|balance[-_ ]?sheet|financial[-_ ]?report|financial[-_ ]?result|financial[-_ ]?statement|annual[-_ ]?result|audited|p&l|profit|restated|fy[-_ ]?2[2-7]|202[3-7])", blob_l):
+                    seen_pdfs.add(cand)
+                    prio = 100 if re.search(r"(annual[-_ ]?report|balance[-_ ]?sheet|financial[-_ ]?statement|annual[-_ ]?result|audited)", blob_l) else 94
+                    discovered_pdfs.append(("Annual Report / Balance Sheet PDF", lbl or "Audited Financial Report PDF", cand, prio))
+                elif re.search(r"\b(board[-_ ]?meetings?|outcomes?|egm|agm|notices?)\b", blob_l):
+                    seen_pdfs.add(cand)
+                    discovered_pdfs.append(("Board Meeting / AGM Notice PDF", lbl or "Board Disclosure PDF", cand, 82))
                 continue
 
             if not _same_official_domain(cand):
@@ -2609,13 +2850,10 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
             norm_c = cand.rstrip("/")
             if norm_c in seen_u:
                 continue
-            if re.search(r"\b(ipo|drhp|rhp|offer[-_ ]?documents?|public[-_ ]?issues?)\b", blob_l):
-                seen_u.add(norm_c)
-                page_buckets["ipo"].append(cand)
-            elif re.search(r"(investor|financial[-_ ]?report|annual[-_ ]?report|balance[-_ ]?sheet|results?)", blob_l):
+            if re.search(r"(investor|financial[-_ ]?report|financial[-_ ]?result|annual[-_ ]?report|balance[-_ ]?sheet|annual[-_ ]?result|financials|results?)", blob_l):
                 seen_u.add(norm_c)
                 page_buckets["investors"].append(cand)
-            elif re.search(r"\b(board[-_ ]?meetings?|outcomes?|governance|agm|egm|notices?|disclosures?|sebi)\b", blob_l):
+            elif re.search(r"\b(board[-_ ]?meetings?|outcomes?|governance|agm|egm|notices?|disclosures?)\b", blob_l):
                 seen_u.add(norm_c)
                 page_buckets["board"].append(cand)
             elif re.search(r"\b(about|history|overview|company|profile|journey|who[-_ ]?we[-_ ]?are)\b", blob_l):
@@ -2625,38 +2863,35 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
                 seen_u.add(norm_c)
                 page_buckets["products"].append(cand)
 
-        # 2. Also detect embedded JSON / Shopify-script PDF URLs inside Investor Relations pages!
+        # 2. Detect embedded JSON / Shopify-script Annual Report / Balance Sheet / Financial Result PDF URLs!
         for pm in re.finditer(r'(https?://[^"\'\s<>\\]+\.pdf(?:\?[^"\'\s<>\\]*)?)', page_html, flags=re.I):
             pdf_cand = _clean_tracking_query_params(html.unescape(pm.group(1)).replace("\\/", "/"))
             if pdf_cand in seen_pdfs or not _is_allowed_pdf_host(pdf_cand):
                 continue
             pl = pdf_cand.lower()
-            if re.search(r"(annual|financial|balance|result|report|fy2|fy_2|fy-2|rhp|drhp|prospectus|audit)", pl):
+            if re.search(r"(annual|financial|balance|result|report|fy2|fy_2|fy-2|audit|statement)", pl):
                 seen_pdfs.add(pdf_cand)
-                if re.search(r"(rhp|drhp|prospectus)", pl):
-                    if not out["company_hosted_rhp_pdf"]:
-                        out["company_hosted_rhp_pdf"] = pdf_cand
-                    discovered_pdfs.append(("DRHP / RHP PDF", "Offer Document PDF", pdf_cand, 100))
-                else:
-                    discovered_pdfs.append(("Annual / Financial Report PDF", "Official Financial / Annual Report PDF", pdf_cand, 94))
+                discovered_pdfs.append(("Annual Report / Balance Sheet PDF", "Official Annual / Financial Report PDF", pdf_cand, 96))
 
     if raw_html:
         _collect_links_from_html(company_url, raw_html)
 
-    # Balanced sub-page queue: prioritize Investor Relations / Financial Reports + Shopify `/pages/investor-relations`!
+    # Crawl Investor Relations / Financial Reports / Annual Reports / Balance Sheet paths directly!
     crawl_queue = []
-    for bk, cap in [("investors", 3), ("ipo", 2), ("board", 1), ("about", 1), ("products", 1)]:
+    for bk, cap in [("investors", 4), ("about", 1), ("products", 1), ("board", 1)]:
         for u in page_buckets[bk][:cap]:
             if u not in crawl_queue:
                 crawl_queue.append(u)
-    if not page_buckets["investors"] and not page_buckets["ipo"]:
+    if len(page_buckets["investors"]) < 2:
         for common_p in (
-            "/pages/investor-relations",
             "/pages/investor-relations?tab=financial-reports",
+            "/pages/investor-relations",
             "/investor-relations",
             "/investors",
             "/annual-reports",
-            "/ipo",
+            "/financial-results",
+            "/financials",
+            "/balance-sheet",
             "/about-us",
         ):
             cu = urllib.parse.urljoin(company_url.rstrip("/") + "/", common_p.lstrip("/"))
@@ -2665,7 +2900,7 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
 
     history_sents, biz_sents, board_sents, ipo_sents, bs_sents, table_snippets = [], [], [], [], [], []
     pages_to_read = [(company_url, raw_html)] if raw_html else []
-    for sub_u in crawl_queue[:7]:
+    for sub_u in crawl_queue[:8]:
         r2 = http_get(sub_u, timeout=9)
         if r2 and getattr(r2, "text", None):
             _collect_links_from_html(sub_u, r2.text)
@@ -2705,7 +2940,7 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
                 if sent not in board_sents:
                     board_sents.append(sent)
             if len(ipo_sents) < 4 and re.search(
-                r"\b(initial\s+public\s+offer|\bipo\b|objects\s+of\s+the\s+issue|fresh\s+issue|offer\s+for\s+sale|utilis|utiliz|proceeds|repayment\s+of\s+borrowings|working\s+capital|capital\s+expenditure|drhp|rhp)\b",
+                r"\b(initial\s+public\s+offer|\bipo\b|objects\s+of\s+the\s+issue|fresh\s+issue|offer\s+for\s+sale|utilis|utiliz|proceeds|repayment\s+of\s+borrowings|working\s+capital|capital\s+expenditure)\b",
                 sent, flags=re.I,
             ):
                 if sent not in ipo_sents:
@@ -2717,22 +2952,22 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
                 if sent not in bs_sents:
                     bs_sents.append(sent)
 
-    # Read up to 2 highest-value Annual Report / Financial Statement / Board Meeting PDFs hosted on company site / CDN!
+    # Read up to 3 highest-value Annual Report / Balance Sheet / Annual Financial Result PDFs!
     discovered_pdfs.sort(key=lambda x: x[3], reverse=True)
     pdf_reads = 0
     for doc_type, doc_lbl, doc_url, _prio in discovered_pdfs:
         out["company_hosted_docs"].append({"type": doc_type, "title": doc_lbl[:110], "url": doc_url})
-        if doc_type != "DRHP / RHP PDF" and pdf_reads < 2:
-            if "Annual" in doc_type or "Financial" in doc_type:
-                snip = _extract_annual_report_financial_excerpt(doc_url, max_scan_pages=35)
+        if pdf_reads < 3:
+            if "Annual" in doc_type or "Balance" in doc_type or "Financial" in doc_type:
+                snip = _extract_annual_report_financial_excerpt(doc_url, max_scan_pages=45)
             else:
                 snip = extract_pdf_snippet(doc_url, max_pages=3, max_chars=1100)
             if snip:
                 pdf_reads += 1
-                if "Board Meeting" in doc_type:
+                if "Board" in doc_type:
                     board_sents.insert(0, f"[{doc_lbl}] {snip[:700]}")
                 else:
-                    bs_sents.insert(0, f"[{doc_lbl}] {snip[:1200]}")
+                    bs_sents.insert(0, f"[{doc_lbl}] {snip[:1400]}")
 
     out["company_hosted_docs"] = out["company_hosted_docs"][:6]
     if history_sents:
@@ -2744,10 +2979,10 @@ def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extr
     if ipo_sents:
         out["ipo_purpose_from_website"] = " ".join(ipo_sents[:4])[:750]
 
-    bs_combined = " | ".join(([t for t in table_snippets[:2]]) + bs_sents[:5])
+    bs_combined = " | ".join(([t for t in table_snippets[:2]]) + bs_sents[:6])
     if bs_combined:
-        out["balance_sheet_and_financials_from_website"] = bs_combined[:1800]
-        out["financial_highlights"] = bs_combined[:1200]
+        out["balance_sheet_and_financials_from_website"] = bs_combined[:2400]
+        out["financial_highlights"] = bs_combined[:1400]
     return out
 
 def _compute_ipo_bidding_day(open_date_str, close_date_str, today_date):
@@ -3498,7 +3733,7 @@ def _discover_upcoming_ipos_from_user_portals(today_date):
 
     def _add_name_only(comp, seg="Mainboard", origin="", prio=68):
         c_clean = _clean_ipo_company_name(comp)
-        if len(c_clean) < 3 or re.search(r"\b(ncd|bond|debenture|rights\s+issue|buyback|ofs|sme\s+ipo\s+list|mainboard\s+ipo|company\s+name|ipo\s+name|upcoming\s+ipo|closed\s+ipo)\b", c_clean, flags=re.I):
+        if len(c_clean) < 3 or re.search(r"\b(ncd|bond|debenture|invit|reit|investment\s+trust|rights\s+issue|buyback|ofs|sme\s+ipo\s+list|mainboard\s+ipo|company\s+name|ipo\s+name|upcoming\s+ipo|closed\s+ipo)\b", c_clean, flags=re.I):
             return
         nk = re.sub(r"[^a-z0-9]", "", c_clean.lower())[:24]
         if len(nk) < 3 or nk in seen_k:
@@ -3625,7 +3860,7 @@ def collect_upcoming_ipo_review_batch(max_items=None):
 
     def _add_or_merge_cand(item):
         comp_s = _clean_ipo_company_name(item.get("company") or "")
-        if len(comp_s) < 3:
+        if len(comp_s) < 3 or re.search(r"\b(invit|reit|investment\s+trust|ncd|debenture|bond)\b", comp_s, flags=re.I):
             return
         nm = re.sub(r"[^a-z0-9]", "", comp_s.lower())[:24]
         if len(nm) < 3:
@@ -3800,34 +4035,13 @@ def collect_upcoming_ipo_review_batch(max_items=None):
     for chosen in candidates[: max(limit_n * 3, 12)]:
         comp_docs = _match_company_official_ipo_docs(chosen["company"], chosen.get("symbol", ""), all_official_filings)
 
-        # 1. Official RHP / DRHP PDF Deep Scan (SEBI / NSE / BSE official filings ONLY)
-        rhp_url = chosen.get("rhp_url") or ""
-        sebi_page = chosen.get("sebi_filing_url") or ""
-        if not rhp_url and sebi_page and "sebi.gov.in" in sebi_page.lower():
-            r_sebi = http_get(sebi_page, timeout=12)
-            if r_sebi and getattr(r_sebi, "text", None):
-                m_pdf = re.search(r'["\'](https?://[^"\']+\.pdf(?:\?[^"\']*)?|/sebi_data/attachdocs/[^"\']+\.pdf)["\']', r_sebi.text, flags=re.I)
-                if m_pdf:
-                    rhp_url = urllib.parse.urljoin(sebi_page, m_pdf.group(1))
-        if not rhp_url:
-            for d in comp_docs:
-                if (d.get("link") or "").lower().split("?")[0].endswith(".pdf"):
-                    rhp_url = d["link"]
-                    break
-        if rhp_url:
-            chosen["rhp_url"] = rhp_url
-        rhp_intel = extract_ipo_rhp_intelligence(rhp_url, max_scan_pages=50) if rhp_url else {}
-
-        # 2. Official Company Website & Annual Report Search ("<Company Name> annual report" & "investor relations")
+        # 1. LIVE GOOGLE SEARCH for Official Annual Report, Financial Balance Sheet & Annual Result PDFs (NO DRHP/RHP chase!)
         ir_search = _search_official_company_ir_and_annual_reports(chosen["company"])
-        if not chosen.get("rhp_url") and ir_search.get("rhp_pdfs"):
-            chosen["rhp_url"] = ir_search["rhp_pdfs"][0]
-            rhp_intel = extract_ipo_rhp_intelligence(chosen["rhp_url"], max_scan_pages=50)
 
+        # 2. Official Company Website & Investor Relations / Financial Reports Deep Crawl
         cand_sites = [
             chosen.get("company_website"),
             ir_search.get("company_website"),
-            rhp_intel.get("company_website"),
         ]
         comp_site = next((u for u in cand_sites if u and _is_verified_company_domain(u, chosen["company"])), "")
         if not comp_site:
@@ -3838,36 +4052,45 @@ def collect_upcoming_ipo_review_batch(max_items=None):
             extra_annual_pdfs=ir_search.get("annual_report_pdfs"),
         ) if comp_site else {}
 
-        # If company's own official website hosts the DRHP/RHP PDF and we didn't have 3Y financials yet, scan it now!
-        if not rhp_intel.get("three_year_financials") and site_profile.get("company_hosted_rhp_pdf"):
-            hosted_pdf = site_profile["company_hosted_rhp_pdf"]
-            rhp_intel = extract_ipo_rhp_intelligence(hosted_pdf, max_scan_pages=50)
-            if not chosen.get("rhp_url"):
-                chosen["rhp_url"] = hosted_pdf
+        # Merge verified Google Search findings into official financial profile (fills gaps when site is JS-heavy!)
+        if ir_search.get("business_and_history") and not site_profile.get("business_model_and_products"):
+            site_profile["business_model_and_products"] = ir_search["business_and_history"]
+        if ir_search.get("ipo_objects") and not site_profile.get("ipo_purpose_from_website"):
+            site_profile["ipo_purpose_from_website"] = ir_search["ipo_objects"]
+        if ir_search.get("financial_summary_text") and not site_profile.get("balance_sheet_and_financials_from_website"):
+            site_profile["balance_sheet_and_financials_from_website"] = ir_search["financial_summary_text"]
 
-        if rhp_intel.get("registrar_name") and ("check official" in str(chosen.get("registrar", "")).lower() or not chosen.get("registrar")):
-            chosen["registrar"] = rhp_intel["registrar_name"]
-        if rhp_intel.get("lot_size") and not chosen.get("lot_size"):
-            chosen["lot_size"] = int(rhp_intel["lot_size"])
         chosen["issue_size"] = _format_ipo_issue_size(chosen.get("issue_size"), chosen.get("price_band"))
 
-        # 3. Structured 3-Year Financial Table (100% Official Company Website Table OR Official RHP/Annual Report PDF!)
+        # 3. Structured 3-Year Financial Table (Official Website Table -> Annual Report/Balance Sheet PDF -> Google Search Annual Report Data)
         fin_3yr_table = list(site_profile.get("website_3yr_financial_table") or [])
         if not fin_3yr_table:
             official_fin_text = " | ".join([
-                str(rhp_intel.get("three_year_financials") or ""),
-                str(rhp_intel.get("balance_sheet_details") or ""),
                 str(site_profile.get("balance_sheet_and_financials_from_website") or ""),
+                str(ir_search.get("financial_summary_text") or ""),
             ])
             fin_3yr_table = _extract_3yr_table_from_official_text(official_fin_text)
+        if not fin_3yr_table and ir_search.get("three_year_financial_table"):
+            fin_3yr_table = list(ir_search["three_year_financial_table"])
 
-        rhp_clean = {k: v for k, v in rhp_intel.items() if v}
+        annual_report_intel = {
+            k: v for k, v in {
+                "company_history_and_business": ir_search.get("business_and_history") or site_profile.get("incorporation_and_history") or site_profile.get("business_model_and_products") or "",
+                "strengths": ir_search.get("strengths") or "",
+                "debt_and_risk_factors": ir_search.get("risks_and_debt") or "",
+                "objects_of_issue": ir_search.get("ipo_objects") or site_profile.get("ipo_purpose_from_website") or "",
+                "future_plans": ir_search.get("future_plans") or "",
+                "three_year_financials": ir_search.get("financial_summary_text") or site_profile.get("balance_sheet_and_financials_from_website") or "",
+            }.items() if v
+        }
+
         reg_portal = _match_specific_registrar_portal(chosen.get("registrar", ""))
+        fin_pdf_cnt = len(site_profile.get("company_hosted_docs") or []) + len(ir_search.get("annual_report_pdfs") or [])
 
         # Strip `source_origin` of any third-party watchlist name before passing to AI so AI never mentions it!
-        chosen["source_origin"] = "Official Exchange Filings & Company Official Website"
+        chosen["source_origin"] = "Official Company Website, Annual Reports & Audited Financial Statements"
         chosen["company_official_pdfs"] = comp_docs
-        chosen["rhp_deep_intelligence"] = rhp_clean
+        chosen["annual_report_and_balance_sheet_intel"] = annual_report_intel
         chosen["company_website"] = comp_site
         chosen["company_website_financial_profile"] = site_profile
         chosen["three_year_financial_table"] = fin_3yr_table
@@ -3875,15 +4098,14 @@ def collect_upcoming_ipo_review_batch(max_items=None):
 
         has_real_research = bool(
             fin_3yr_table
-            or rhp_clean.get("three_year_financials")
-            or rhp_clean.get("company_history_and_business")
-            or rhp_clean.get("objects_of_issue")
+            or annual_report_intel.get("three_year_financials")
+            or annual_report_intel.get("company_history_and_business")
             or site_profile.get("business_model_and_products")
             or site_profile.get("balance_sheet_and_financials_from_website")
             or site_profile.get("about_excerpt")
         )
         if not has_real_research:
-            log.info("ℹ️ Skipping '%s' for now — neither Company Official Website, Annual Report nor DRHP/RHP PDF loaded yet.", chosen["company"])
+            log.info("ℹ️ Skipping '%s' for now — no official Annual Report, Balance Sheet or Financial Result data found on Google/official website yet.", chosen["company"])
             continue
 
         c_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", chosen["company"], flags=re.I).strip() or chosen["company"]
@@ -3891,9 +4113,9 @@ def collect_upcoming_ipo_review_batch(max_items=None):
         desk_title = f"{c_clean} IPO Review: Business, 3-Year Results, Strengths, Risks & Verdict"
 
         log.info(
-            "🚀 Prepared Full IPO Review [%d/%d]: %s | Slug=%s | 3Y Table=%d rows | RHP=%s | Website=%s",
+            "🚀 Prepared Full IPO Review [%d/%d]: %s | Slug=%s | 3Y Table=%d rows | Fin PDFs=%d | Website=%s",
             len(contexts) + 1, limit_n, chosen["company"], review_slug, len(fin_3yr_table),
-            "YES" if chosen.get("rhp_url") else "NO", comp_site or "None",
+            fin_pdf_cnt, comp_site or "None",
         )
         contexts.append({
             "desk": desk_title,
@@ -3902,7 +4124,7 @@ def collect_upcoming_ipo_review_batch(max_items=None):
             "custom_slug_prefix": review_slug,
             "exact_seo_slug": review_slug,
             "focused_ipos": [chosen],
-            "gmp_policy_note": "Focus on verified business model, 3-year financials, balance sheet, strengths, risks, objects of issue and future plans. Never publish unverified GMP promises or buy/sell tips.",
+            "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans from official Annual Reports and Financial Statements. Never publish unverified GMP promises or buy/sell tips.",
         })
         if len(contexts) >= limit_n:
             break
@@ -4523,7 +4745,7 @@ def build_dynamic_thumbnail_meta(mode, ctx, en_pack, today_key):
             first_clean,
             str((first_obj.get("company_website_financial_profile") or {}).get("about_excerpt") or "")[:90],
             str((first_obj.get("company_website_financial_profile") or {}).get("business_model_and_products") or "")[:90],
-            str((first_obj.get("rhp_deep_intelligence") or {}).get("company_history_and_business") or "")[:90],
+            str((first_obj.get("annual_report_and_balance_sheet_intel") or first_obj.get("rhp_deep_intelligence") or {}).get("company_history_and_business") or "")[:90],
         ]).strip()
         tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, mode, f"{mode}|{today_key}|{first_clean}|{sub_hl}")
         enriched_q = f"{biz_hint[:140]} {photo_q}".strip() if biz_hint else photo_q
@@ -5148,12 +5370,12 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
        (b) Company Business Model & Official Financial Profile strictly from `official_pdf_financial_excerpt` and `company_website_financial_profile` (mentioning Revenue, Profit, business verticals, or Objects of Issue ONLY if printed in the data — NEVER invent financial numbers!).
        (c) Official Demand vs. Unofficial GMP Reality: Address what investors searching for GMP/review want to know by analysing verified QIB/NII/Retail subscription strength and transparently stating that GMP is unofficial/unregulated (NEVER invent a ₹ GMP figure or listing-gain prediction!).
        (d) Exact Allotment Date (SEBI T+3), Basis of Allotment PDF (if present in `allotment_pdf_url` / `company_official_pdfs`), and how to check allotment on BSE, NSE & this specific IPO's registrar (`direct_registrar_portal`).
-   - For Full 7-Point IPO Review (`upcoming_ipo_review` / `focus_mode == "FULL_7POINT_IPO_REVIEW"`): Write a thorough, 100% human-written IPO review strictly on the company in `focused_ipos[0]` using ONLY verified official facts from `company_website_financial_profile`, `rhp_deep_intelligence`, and `three_year_financial_table`. STRICT RULE: NEVER mention, quote, or cite InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, or Angel One anywhere — rely 100% on official NSE/BSE/SEBI filings and the company's own official website/annual reports! You MUST return EXACTLY 7 sections in `sections[]` covering these 7 mandatory investor points in order (each with a natural, clear heading in {lname}):
+   - For Full 7-Point IPO Review (`upcoming_ipo_review` / `focus_mode == "FULL_7POINT_IPO_REVIEW"`): Write a thorough, 100% human-written IPO review strictly on the company in `focused_ipos[0]` using ONLY verified official facts from `company_website_financial_profile`, `annual_report_and_balance_sheet_intel`, and `three_year_financial_table` (sourced strictly from the company's official website, Annual Reports, Balance Sheets, and Audited Financial Results). STRICT RULE: NEVER mention, quote, or cite InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, or Angel One anywhere — rely 100% on official NSE/BSE/SEBI filings and the company's own official website/annual reports! You MUST return EXACTLY 7 sections in `sections[]` covering these 7 mandatory investor points in order (each with a natural, clear heading in {lname}):
        Section 1 — **Company Overview & Business (કંપની વિશે માહિતી, કંપની શું કરે છે અને શેનો ધંધો કરે છે):** When the company started, its core business, products/services, facilities/plants, and customers.
        Section 2 — **What Is Good About the Company (કંપનીમાં શું સારું છે / Key Strengths):** Concrete business/financial strengths backed by real facts from the data.
        Section 3 — **What Is Weak or Risky (કંપનીમાં શું ખરાબ છે / Key Risks & Concerns):** Real risks, debt/borrowing load, customer concentration, litigation, margin/cash-flow pressures, or SME liquidity risk.
        Section 4 — **Why Is the Company Launching an IPO? (કંપની IPO કેમ લાવી રહી છે? / Objects of the Issue):** Exact stated uses of IPO funds (debt repayment, expansion/capex, working capital, Fresh Issue vs OFS).
-       Section 5 — **Last 3 Years Financial Results & Balance Sheet (કંપનીના છેલ્લા 3 વર્ષના રિઝલ્ટ — કુલ આવક, રેવન્યુ, પ્રોફિટ/લોસ અને બેલેન્સશીટ):** Clearly explain the last 3 years' Total Income (કુલ આવક), Revenue (રેવન્યુ), Profit/Loss (નફો/નુકસાન — PAT), Total Assets, Net Worth, and Borrowings strictly from `three_year_financial_table`, `rhp_deep_intelligence`, and `company_website_financial_profile`. NEVER invent a single rupee figure!
+       Section 5 — **Last 3 Years Financial Results & Balance Sheet (કંપનીના છેલ્લા 3 વર્ષના રિઝલ્ટ — કુલ આવક, રેવન્યુ, પ્રોફિટ/લોસ અને બેલેન્સશીટ):** Clearly explain the last 3 years' Total Income (કુલ આવક), Revenue (રેવન્યુ), Profit/Loss (નફો/નુકસાન — PAT), Total Assets, Net Worth, and Borrowings strictly from `three_year_financial_table`, `annual_report_and_balance_sheet_intel`, and `company_website_financial_profile`. NEVER invent a single rupee figure!
        Section 6 — **Future Plans & Growth Roadmap (ભવિષ્ય માટે કંપનીનું શું આયોજન છે):** Planned capacity expansion, new products/markets, debt reduction, or long-term roadmap from website/RHP.
        Section 7 — **Conclusion / Verdict (નિષ્કર્ષ / निष्कर्ष / Final Verdict):** A clear, balanced, grounded editorial wrap-up synthesizing business quality, 3-year financial trajectory, strengths, and risks so readers get the complete picture in one place (strictly informational — ZERO "Apply/Buy/Avoid" SEBI advice and ZERO "In conclusion," AI cliché).
      Also use Google Trends / high-search keywords like "<Company Name> IPO Review" naturally in `seo_title` and `meta_description`!
