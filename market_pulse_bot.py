@@ -630,7 +630,85 @@ def init_db():
                 seen_at TEXT
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS desk_seen_items (
+                desk TEXT,
+                item_hash TEXT,
+                title TEXT,
+                seen_at TEXT,
+                PRIMARY KEY (desk, item_hash)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS used_thumb_themes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                mode TEXT,
+                theme_key TEXT,
+                used_at TEXT
+            )
+        """)
         conn.commit()
+
+
+def _desk_item_hash(title, extra=""):
+    norm = re.sub(r"[^a-z0-9]+", "", str(title or "").lower())[:72]
+    ext = re.sub(r"[^a-z0-9]+", "", str(extra or "").lower())[:40]
+    return hashlib.md5(f"{norm}|{ext}".encode("utf-8")).hexdigest()
+
+
+def is_desk_item_seen(desk, title, extra=""):
+    h = _desk_item_hash(title, extra)
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            return conn.execute(
+                "SELECT 1 FROM desk_seen_items WHERE desk = ? AND item_hash = ?",
+                (desk, h),
+            ).fetchone() is not None
+    except Exception:
+        return False
+
+
+def mark_desk_items_seen(desk, items_pairs):
+    if not items_pairs:
+        return
+    now_iso = get_ist_now().isoformat(timespec="seconds")
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            for title, extra in items_pairs:
+                h = _desk_item_hash(title, extra)
+                conn.execute(
+                    "INSERT OR IGNORE INTO desk_seen_items(desk, item_hash, title, seen_at) VALUES(?, ?, ?, ?)",
+                    (desk, h, str(title or "")[:190], now_iso),
+                )
+            conn.commit()
+    except Exception as exc:
+        log.warning("desk_seen_items save warning (%s): %s", desk, exc)
+
+
+def get_recent_thumb_themes(mode, limit=4):
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            rows = conn.execute(
+                "SELECT theme_key FROM used_thumb_themes WHERE mode = ? ORDER BY id DESC LIMIT ?",
+                (mode, limit),
+            ).fetchall()
+            return [r[0] for r in rows if r and r[0]]
+    except Exception:
+        return []
+
+
+def record_thumb_theme(mode, theme_key):
+    if not theme_key:
+        return
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            conn.execute(
+                "INSERT INTO used_thumb_themes(mode, theme_key, used_at) VALUES(?, ?, ?)",
+                (mode, str(theme_key), get_ist_now().isoformat(timespec="seconds")),
+            )
+            conn.commit()
+    except Exception as exc:
+        log.warning("used_thumb_themes save warning: %s", exc)
 
 
 def _banking_item_hash(title, link):
@@ -864,7 +942,11 @@ def fetch_rss_items(feed_url, source_tag, limit=40):
     return items
 
 
-def fetch_yahoo_quote(symbol, label):
+def fetch_yahoo_quote(symbol, label, max_stale_hours=20.0):
+    """
+    Fetches live quote from Yahoo Finance AND inspects `regularMarketTime` so we know
+    EXACTLY whether this specific market actually traded recently or is CLOSED / ON HOLIDAY!
+    """
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol, safe='^.=')}?interval=1d&range=5d"
     resp = http_get(url, timeout=10)
     if not resp:
@@ -881,6 +963,22 @@ def fetch_yahoo_quote(symbol, label):
             return None
         chg = price - prev
         pct = (chg / prev) * 100.0 if prev > 0 else 0.0
+
+        timestamps = [int(t) for t in (res.get("timestamp") or []) if t]
+        mkt_ts = int(meta.get("regularMarketTime") or (timestamps[-1] if timestamps else 0))
+        now_utc = datetime.now(timezone.utc)
+        last_trade_ist_str = ""
+        last_trade_date = ""
+        age_hours = 999.0
+        is_live_fresh = False
+        if mkt_ts > 0:
+            trade_utc = datetime.fromtimestamp(mkt_ts, tz=timezone.utc)
+            trade_ist = trade_utc.astimezone(IST_TZ)
+            age_hours = max(0.0, (now_utc - trade_utc).total_seconds() / 3600.0)
+            last_trade_ist_str = trade_ist.strftime("%d %b %Y, %I:%M %p IST")
+            last_trade_date = trade_ist.strftime("%Y-%m-%d")
+            is_live_fresh = age_hours <= float(max_stale_hours)
+
         return {
             "name": label,
             "symbol": symbol,
@@ -890,6 +988,11 @@ def fetch_yahoo_quote(symbol, label):
             "change_str": f"{chg:+.2f}",
             "pct": round(pct, 2),
             "pct_str": f"{pct:+.2f}%",
+            "last_trade_ts": mkt_ts,
+            "last_trade_ist": last_trade_ist_str,
+            "last_trade_date": last_trade_date,
+            "age_hours": round(age_hours, 2),
+            "is_live_fresh": is_live_fresh,
         }
     except Exception:
         return None
@@ -990,7 +1093,12 @@ def collect_corporate_actions_data():
     categorized = {"Dividend": [], "Bonus": [], "Stock Split": [], "Buyback": [], "Other": []}
     seen_keys = set()
 
+    is_weekend_now = get_ist_now().weekday() in (5, 6)
+    max_age_ca = 1 if is_weekend_now else 2
+
     for it in raw_items:
+        if not _is_recent_pub_date(it.get("pub_date", ""), max_age_days=max_age_ca):
+            continue
         blob = f"{it['title']} {it['description']}"
         if skip_re.search(blob):
             continue
@@ -1011,6 +1119,8 @@ def collect_corporate_actions_data():
         comp = re.split(r"\s[-–—:|]\s", it["title"], maxsplit=1)[0].strip()[:44]
         dedup_k = f"{atype}|{re.sub(r'[^a-z0-9]', '', comp.lower())[:16]}"
         if dedup_k in seen_keys or len(comp) < 2:
+            continue
+        if is_desk_item_seen("corporate_actions", it["title"], it.get("link", "")):
             continue
         seen_keys.add(dedup_k)
 
@@ -1150,6 +1260,7 @@ def collect_market_wrap_data(is_pre_market=True):
     gift_nifty = fetch_gift_nifty_quote(nifty_ref_price=nifty_ref) if is_pre_market else None
 
     global_cues = []
+    closed_global_markets = []
     if is_pre_market:
         if gift_nifty:
             global_cues.append(gift_nifty)
@@ -1161,9 +1272,13 @@ def collect_market_wrap_data(is_pre_market=True):
             ("BZ=F", "Brent Crude (USD/bbl)"),
             ("GC=F", "Gold Spot (USD/oz)"),
         ]:
-            q = fetch_yahoo_quote(sym, lbl)
-            if q:
+            q = fetch_yahoo_quote(sym, lbl, max_stale_hours=24.0)
+            if not q:
+                continue
+            if q.get("is_live_fresh"):
                 global_cues.append(q)
+            else:
+                closed_global_markets.append(f"{lbl} (Closed / Holiday — last traded {q.get('last_trade_ist') or 'earlier'})")
 
     gainers, losers, sectors = [], [], []
     if not is_pre_market:
@@ -1214,13 +1329,23 @@ def collect_market_wrap_data(is_pre_market=True):
             if len(corp_news) >= 8:
                 break
 
+    today_iso = get_ist_now().strftime("%Y-%m-%d")
+    nifty_q = next((x for x in domestic if x.get("symbol") == "^NSEI"), None)
+    market_traded_today = True
+    if not is_pre_market and nifty_q and nifty_q.get("last_trade_date"):
+        market_traded_today = (nifty_q["last_trade_date"] == today_iso)
+        if not market_traded_today:
+            log.info("🛑 Closing Wrap Live-Trade Guard: Nifty 50 last traded on %s (not today %s — Indian Market Holiday).", nifty_q["last_trade_date"], today_iso)
+
     return {
         "desk": "Pre-Market Outlook & Global Cues" if is_pre_market else "Market Closing Bell Wrap",
         "sub_mode": "pre_market" if is_pre_market else "closing_wrap",
         "date": get_ist_now().strftime("%d %b %Y"),
+        "market_traded_today": market_traded_today,
         "gift_nifty": gift_nifty,
         "domestic_indices": domestic,
         "global_cues": global_cues,
+        "closed_global_markets": closed_global_markets,
         "top_gainers": gainers,
         "top_losers": losers,
         "sectoral_indices": sectors,
@@ -1228,8 +1353,53 @@ def collect_market_wrap_data(is_pre_market=True):
     }
 
 
+def is_comex_global_bullion_open(ist_dt=None):
+    """
+    Human-like live check for International Bullion (COMEX Gold/Silver), Crude & Global Markets:
+      - COMEX/NYMEX/Forex close early Saturday morning (~03:30 AM IST) and stay CLOSED
+        all Saturday & all Sunday until Monday ~03:30 AM IST.
+      - MCX India is also CLOSED on Saturday & Sunday.
+      - Global Holidays: 1 Jan (New Year's Day), 25 Dec (Christmas).
+    Returns (is_open: bool, reason: str).
+    """
+    dt = ist_dt or get_ist_now()
+    wd = dt.weekday()  # Mon=0 .. Sat=5, Sun=6
+    mins = dt.hour * 60 + dt.minute
+
+    if wd == 5 and mins >= 4 * 60:
+        return False, "Saturday (શનિવાર — MCX અને આંતરરાષ્ટ્રીય COMEX ગોલ્ડ/સિલ્વર/ગ્લોબલ માર્કેટ બંધ છે)"
+    if wd == 6:
+        return False, "Sunday (રવિવાર — MCX અને આંતરરાષ્ટ્રીય COMEX ગોલ્ડ/સિલ્વર/ગ્લોબલ માર્કેટ બંધ છે)"
+    if wd == 0 and mins < 4 * 60:
+        return False, "Early Monday before COMEX reopen (ગોલ્ડ/સિલ્વર માર્કેટ હજુ ખુલ્યું નથી)"
+
+    mmdd = dt.strftime("%m-%d")
+    if mmdd == "01-01":
+        return False, "New Year's Day (1 Jan — Global Bullion & Equity Markets Closed)"
+    if mmdd == "12-25":
+        return False, "Christmas (25 Dec — Global Bullion & Equity Markets Closed)"
+
+    return True, ""
+
+
 def collect_gold_silver_macro_data():
-    """Fetches live Gold, Silver, Crude Oil, USD/INR, Dollar Index, US 10Y Yield + SEBI/NSE macro circulars."""
+    """
+    Fetches live Gold, Silver, Crude Oil, USD/INR, DXY, US 10Y Yield & Global Stock Markets —
+    ONLY after verifying each individual market is ACTUALLY OPEN / TRADED TODAY (zero stale weekend/holiday data!).
+    """
+    ist_now = get_ist_now()
+    bullion_open, closed_reason = is_comex_global_bullion_open(ist_now)
+    if not bullion_open:
+        log.info("🛑 Gold/Silver/Global Market Guard: %s — skipping with 0 API calls.", closed_reason)
+        return {
+            "desk": "Gold, Silver, Crude Oil & Global Macro Update",
+            "date": ist_now.strftime("%d %b %Y"),
+            "bullion_market_open": False,
+            "skip_reason": closed_reason,
+            "commodities_and_fx": [],
+            "global_markets": [],
+        }
+
     specs = [
         ("GC=F", "Gold Futures (COMEX USD/oz)"),
         ("SI=F", "Silver Futures (COMEX USD/oz)"),
@@ -1241,11 +1411,32 @@ def collect_gold_silver_macro_data():
     ]
     quotes = {}
     rows = []
+    closed_or_holiday_markets = []
+
     for sym, lbl in specs:
-        q = fetch_yahoo_quote(sym, lbl)
-        if q:
+        q = fetch_yahoo_quote(sym, lbl, max_stale_hours=18.0)
+        if not q:
+            continue
+        if q.get("is_live_fresh"):
             quotes[sym] = q
             rows.append(q)
+        else:
+            closed_or_holiday_markets.append(f"{lbl} (Closed / Holiday — last traded {q.get('last_trade_ist') or 'earlier'})")
+
+    # HARD LIVE-DATA GUARD: If BOTH COMEX Gold & Silver are stale/closed (e.g., US Good Friday / Thanksgiving / Holiday),
+    # DO NOT publish a fake/stale Gold & Silver post!
+    if "GC=F" not in quotes and "SI=F" not in quotes:
+        reason = "COMEX Gold & Silver quotes are stale/closed (Holiday detected via regularMarketTime)"
+        log.info("🛑 Gold/Silver Live-Trade Guard: %s — skipping with 0 API calls.", reason)
+        return {
+            "desk": "Gold, Silver, Crude Oil & Global Macro Update",
+            "date": ist_now.strftime("%d %b %Y"),
+            "bullion_market_open": False,
+            "skip_reason": reason,
+            "commodities_and_fx": [],
+            "global_markets": [],
+            "closed_or_holiday_markets": closed_or_holiday_markets,
+        }
 
     # Transparent implied domestic bullion parity (1 troy oz = 31.1035g)
     implied_india = {}
@@ -1259,8 +1450,10 @@ def collect_gold_silver_macro_data():
     macro_circulars = []
     for tag, url in [("SEBI", OFFICIAL_FEEDS["sebi_rss"]), ("NSE Circular", OFFICIAL_FEEDS["nse_circulars"])]:
         for it in fetch_rss_items(url, tag, limit=4):
-            macro_circulars.append({"source": tag, "title": it["title"], "date": it["pub_date"][:16]})
+            if _is_recent_pub_date(it.get("pub_date", ""), max_age_days=2):
+                macro_circulars.append({"source": tag, "title": it["title"], "date": it["pub_date"][:16]})
 
+    # Per-exchange freshness check for Global Stock Markets (ONLY include markets that actually traded in last 24h!)
     global_specs = [
         ("^GSPC", "S&P 500 (US)"),
         ("^IXIC", "Nasdaq Composite (US)"),
@@ -1269,31 +1462,35 @@ def collect_gold_silver_macro_data():
         ("^HSI", "Hang Seng (Hong Kong)"),
         ("^FTSE", "FTSE 100 (UK)"),
     ]
-    global_markets = [q for sym, lbl in global_specs if (q := fetch_yahoo_quote(sym, lbl))]
+    global_markets = []
+    for sym, lbl in global_specs:
+        q = fetch_yahoo_quote(sym, lbl, max_stale_hours=24.0)
+        if not q:
+            continue
+        if q.get("is_live_fresh"):
+            global_markets.append(q)
+        else:
+            closed_or_holiday_markets.append(f"{lbl} (Closed / Holiday — last traded {q.get('last_trade_ist') or 'earlier'})")
 
-    nifty_spot = fetch_yahoo_quote("^NSEI", "Nifty 50")
+    if closed_or_holiday_markets:
+        log.info("ℹ️ Closed/Holiday markets excluded from today's table: %s", "; ".join(closed_or_holiday_markets[:4]))
+
+    nifty_spot = fetch_yahoo_quote("^NSEI", "Nifty 50", max_stale_hours=24.0)
     gift_eve = fetch_gift_nifty_quote(nifty_ref_price=(nifty_spot["price"] if nifty_spot else None))
     if gift_eve:
         rows.append(gift_eve)
 
-    ist_now = get_ist_now()
-    is_wknd = ist_now.weekday() in (5, 6)
-    desk_title = (
-        "Weekend Gold, Silver, Crude & Global Markets Update"
-        if is_wknd else
-        "Gold, Silver, Crude Oil & Global Macro Update"
-    )
     return {
-        "desk": desk_title,
+        "desk": "Gold, Silver, Crude Oil & Global Macro Update",
         "date": ist_now.strftime("%d %b %Y"),
-        "is_weekend_edition": is_wknd,
+        "bullion_market_open": True,
         "gift_nifty_evening": gift_eve,
         "commodities_and_fx": rows,
         "global_markets": global_markets,
+        "closed_or_holiday_markets": closed_or_holiday_markets,
         "implied_india_parity_ex_duty_gst": implied_india,
         "regulatory_and_macro_circulars": macro_circulars[:6],
     }
-
 
 def extract_pdf_snippet(pdf_url, max_pages=3, max_chars=1600):
     """Downloads an official BSE/NSE/SEBI PDF notice and extracts a clean factual text excerpt."""
@@ -1886,13 +2083,34 @@ def collect_ipo_desk_data():
             if len(official_ipo_filings) >= 12:
                 break
 
+    # Filter out already-published IPO notices in SQLite; on Weekends/Indian Market Holidays,
+    # IPO bidding is closed so publish ONLY if genuinely fresh, unseen official IPO filings appeared today!
+    fresh_unseen_filings = [
+        f for f in official_ipo_filings
+        if _is_recent_pub_date(f.get("date", ""), max_age_days=1)
+        and not is_desk_item_seen("ipo_desk", f.get("title", ""), f.get("link", ""))
+    ]
+    is_mkt_closed, _ = check_indian_market_holiday(get_ist_now())
+    if is_mkt_closed and not fresh_unseen_filings:
+        log.info("🛑 IPO Weekend/Holiday Guard: Market closed & zero fresh unseen official IPO notices today — skipping (0 API calls).")
+        return {
+            "desk": "Daily IPO Desk: Live Subscription, Allotment Status Links & Official Exchange Filings",
+            "date": get_ist_now().strftime("%d %b %Y"),
+            "active_ipos_live_subscription": [],
+            "upcoming_ipos": [],
+            "recent_ipos_allotment_and_listing": [],
+            "official_ipo_pdf_filings_and_news": [],
+            "official_allotment_portals": [{"name": n, "url": u} for n, u in OFFICIAL_IPO_PORTALS],
+            "sebi_t3_timeline_rule": "Under SEBI's T+3 IPO timeline, Basis of Allotment is typically finalised by T+1 (next working day after close), UPI/ASBA refunds & Demat credit happen by T+2, and listing takes place on T+3.",
+        }
+
     return {
         "desk": "Daily IPO Desk: Live Subscription, Allotment Status Links & Official Exchange Filings",
         "date": get_ist_now().strftime("%d %b %Y"),
-        "active_ipos_live_subscription": active_ipos,
+        "active_ipos_live_subscription": [] if is_mkt_closed else active_ipos,
         "upcoming_ipos": upcoming_ipos,
         "recent_ipos_allotment_and_listing": recent_allotment_ipos,
-        "official_ipo_pdf_filings_and_news": official_ipo_filings[:10],
+        "official_ipo_pdf_filings_and_news": (fresh_unseen_filings if is_mkt_closed else official_ipo_filings)[:10],
         "official_allotment_portals": [{"name": n, "url": u} for n, u in OFFICIAL_IPO_PORTALS],
         "sebi_t3_timeline_rule": "Under SEBI's T+3 IPO timeline, Basis of Allotment is typically finalised by T+1 (next working day after close), UPI/ASBA refunds & Demat credit happen by T+2, and listing takes place on T+3.",
     }
@@ -2321,40 +2539,189 @@ def collect_banking_rbi_data():
         "official_bank_portals": [{"name": n, "url": u} for n, u in OFFICIAL_BANK_PORTALS],
     }
 
-def build_banking_thumbnail_meta(ctx, en_pack):
+# Rotating visual photo themes per desk so NO two posts ever get the same thumbnail back-to-back!
+DYNAMIC_THUMB_THEMES = {
+    "gold_silver_macro": [
+        ("gold_bars_vault", "Gold Bullion Bars Vault Precious Metal Finance", "Gold & Silver"),
+        ("silver_bullion_coins", "Silver Coins Bullion Precious Metals Commodity", "Silver & Bullion"),
+        ("crude_oil_refinery", "Crude Oil Refinery Energy Petroleum Industry", "Crude Oil & Macro"),
+        ("currency_rupee_usd", "Indian Rupee US Dollar Currency Exchange Finance", "Rupee & Bullion"),
+        ("global_wall_street", "Wall Street Financial District Global Stock Market", "Global Markets & Gold"),
+        ("gold_jewelry_india", "Gold Jewelry Coins Indian Bullion Market Luxury", "Gold Rates India"),
+    ],
+    "pre_market": [
+        ("morning_desk_screen", "Morning Stock Market Trading Screen Coffee Desk", "Pre-Market Cues"),
+        ("mumbai_sunrise_skyline", "Mumbai Business District Skyline Sunrise Finance", "Nifty & Sensex"),
+        ("global_tokyo_ny", "Global Stock Exchange New York Tokyo Finance", "Global Market Cues"),
+        ("candlestick_analytics", "Stock Chart Candlestick Technical Analysis Monitor", "GIFT Nifty & Cues"),
+        ("dalal_street_morning", "Financial Newspaper Morning Coffee Market Desk", "Morning Market Desk"),
+    ],
+    "closing_wrap_up": [
+        ("bull_green_chart", "Stock Market Bullish Green Rising Chart Monitor", "Market Rally"),
+        ("mumbai_sunset_towers", "Mumbai Financial Towers Skyline Sunset Business", "Nifty & Sensex Close"),
+        ("trading_floor_green", "Stock Exchange Trading Desk Rising Graph Finance", "Closing Bell"),
+        ("investor_tablet_up", "Equity Growth Analytics Tablet Screen Business", "Dalal Street Close"),
+    ],
+    "closing_wrap_down": [
+        ("red_volatility_chart", "Stock Market Red Declining Chart Volatility Screen", "Market Selloff"),
+        ("finance_desk_analysis", "Financial Newspaper Glasses Market Analysis Desk", "Closing Bell"),
+        ("city_dusk_exchange", "Stock Exchange Financial District Evening Dusk", "Nifty & Sensex Close"),
+        ("trader_monitor_caution", "Stock Trader Multi Screen Chart Analysis Office", "Market Closing Wrap"),
+    ],
+    "corporate_actions": [
+        ("dividend_payout_coins", "Dividend Income Coins Cash Finance Growth Desk", "Dividend & Bonus"),
+        ("boardroom_corporate", "Corporate Boardroom Business Meeting Documents", "Corporate Actions"),
+        ("equity_share_split", "Stock Split Equity Share Certificate Calculator", "Bonus & Stock Split"),
+        ("corporate_headquarters", "Modern Corporate Glass Tower Mumbai Business", "NSE/BSE Actions"),
+        ("financial_report_pen", "Annual Financial Report Signing Pen Desk", "Shareholder Payouts"),
+    ],
+    "fii_bulk": [
+        ("institutional_desk", "Institutional Investors Multi Screen Trading Floor", "FII / DII Flows"),
+        ("foreign_capital_city", "Global Financial Center Skyscrapers Capital Flow", "FII & Bulk Deals"),
+        ("block_trade_data", "Financial Data Analytics Screen Large Trade Volume", "NSE Bulk Deals"),
+        ("mumbai_bkc_towers", "Modern Banking Towers Business District India", "Institutional Desk"),
+    ],
+    "ipo_desk": [
+        ("ipo_bell_listing", "Stock Exchange Bell Listing Ceremony Finance", "IPO Desk"),
+        ("mobile_ipo_apply", "Smartphone Stock Market App Investor Applying", "IPO Subscription"),
+        ("ipo_prospectus_desk", "Financial Prospectus Document Calculator Desk", "IPO & Allotment"),
+        ("modern_office_growth", "Corporate Office Building Startup Listing India", "Mainboard & SME IPO"),
+    ],
+    "ipo_allotment_chances": [
+        ("calculator_odds_desk", "Financial Calculator Percentage Chart Analysis Desk", "IPO Allotment Odds"),
+        ("smartphone_allotment", "Investor Checking Mobile Phone Financial Status", "Allotment Chances"),
+        ("stock_exchange_papers", "Stock Market Listing Data Sheet Pen Analytics", "SEBI Allotment Math"),
+        ("business_laptop_stats", "Financial Statistics Dashboard Laptop Screen", "IPO Probability"),
+    ],
+    "banking_rbi_rbi": [
+        ("rbi_policy_arch", "Reserve Bank Architecture Classical Pillar Finance", "RBI Policy Desk"),
+        ("rupee_currency_notes", "Indian Rupee Currency Notes Monetary Policy", "RBI & Banks"),
+        ("central_bank_meeting", "Economic Policy Conference Room Finance Desk", "RBI Official Notice"),
+    ],
+    "banking_rbi_cards": [
+        ("credit_card_pos", "Credit Card Contactless Payment Terminal Retail", "Credit Cards"),
+        ("card_online_shopping", "Credit Card Laptop Digital Payment Banking", "Bank Credit Cards"),
+        ("wallet_cards_desk", "Leather Wallet Bank Cards Personal Finance Desk", "Card Rules & Offers"),
+    ],
+    "banking_rbi_loans": [
+        ("home_keys_mortgage", "House Keys Home Loan Mortgage Calculator Desk", "Home Loan & Rates"),
+        ("modern_home_finance", "Modern Residential Home Real Estate Loan India", "Loan & FD Rates"),
+        ("savings_fd_growth", "Savings Deposit Interest Rate Coins Bank Finance", "FD & MCLR Rates"),
+    ],
+    "banking_rbi_major": [
+        ("bank_hq_skyline", "Corporate Bank Headquarters Glass Building India", "Banking Updates"),
+        ("digital_banking_app", "Mobile Banking App Financial Security Phone", "Indian Banks Desk"),
+        ("bank_vault_finance", "Bank Finance Boardroom Corporate Governance", "PSU & Private Banks"),
+    ],
+}
+
+
+def _pick_non_repeating_thumb_theme(mode, pool_key, seed_str):
+    pool = DYNAMIC_THUMB_THEMES.get(pool_key) or DYNAMIC_THUMB_THEMES["pre_market"]
+    recent_keys = set(get_recent_thumb_themes(mode, limit=min(4, max(1, len(pool) - 1))))
+    fresh_pool = [item for item in pool if item[0] not in recent_keys] or pool
+    idx = int(hashlib.md5(seed_str.encode("utf-8")).hexdigest()[:6], 16) % len(fresh_pool)
+    chosen = fresh_pool[idx]
+    record_thumb_theme(mode, chosen[0])
+    return chosen  # (theme_key, photo_query, default_comp)
+
+
+def build_banking_thumbnail_meta(ctx, en_pack, today_key=""):
     """
-    Dynamically tailors the 1280x720 real-photo editorial thumbnail to match today's #1 banking story:
-    RBI Repo/Notice, Credit Card Rules/Offers, Home Loan/FD Rates, or Bank Merger/MD-CEO/NPA.
+    Dynamically picks a NON-REPEATING visual theme & photo query tailored to today's #1 banking story.
     """
     top_banks = [b.split("(")[0].strip() for b in (ctx.get("banks_in_focus") or [])][:3]
     dom = str(ctx.get("dominant_topic") or "").lower()
 
     if "credit card" in dom or "offer" in dom:
-        thumb_kw = "Credit Card Payment Indian Banking Finance Bank Desk"
+        pool_key = "banking_rbi_cards"
         default_badge = "CREDIT CARDS & BANKING"
         default_comp = " & ".join(top_banks[:2]) if top_banks else "Bank Credit Cards"
     elif "home loan" in dom or "interest" in dom or "mclr" in dom:
-        thumb_kw = "Home Loan Interest Rate Mortgage Indian Banking Finance"
+        pool_key = "banking_rbi_loans"
         default_badge = "LOANS & INTEREST RATES"
         default_comp = " & ".join(top_banks[:2]) if top_banks else "Home Loan & FD Rates"
     elif "repo" in dom or "rbi" in dom or "govt" in dom:
-        thumb_kw = "Reserve Bank of India RBI Mumbai Banking Policy Finance"
+        pool_key = "banking_rbi_rbi"
         default_badge = "RBI & BANKING UPDATES"
         default_comp = "RBI & Indian Banks"
-    elif "merger" in dom or "ceo" in dom or "npa" in dom or "waiver" in dom or "staff" in dom:
-        thumb_kw = "Indian Banking Corporate Headquarters Reserve Bank Finance Mumbai"
+    else:
+        pool_key = "banking_rbi_major"
         default_badge = "BANKING DESK • OFFICIAL"
         default_comp = " & ".join(top_banks[:2]) if top_banks else "Indian Banking Updates"
-    else:
-        thumb_kw = "Reserve Bank of India SBI HDFC ICICI Banking Finance"
-        default_badge = "RBI & BANKING DESK"
-        default_comp = " & ".join(top_banks[:2]) if top_banks else "RBI & Indian Banks"
 
+    t_key, photo_q, _ = _pick_non_repeating_thumb_theme("banking_rbi", pool_key, f"banking_rbi|{today_key}|{dom}")
     comp_label = default_comp[:28]
     badge = str((en_pack or {}).get("thumb_badge") or default_badge).strip()[:28]
     sub_hl = str((en_pack or {}).get("thumb_headline") or ctx.get("dominant_topic") or "RBI & BANKING UPDATES").strip()
-    return comp_label, thumb_kw, badge, sub_hl
+    return comp_label, photo_q, badge, sub_hl, t_key
 
+
+def build_dynamic_thumbnail_meta(mode, ctx, en_pack, today_key):
+    """
+    Generates a fresh, story-specific, NON-REPEATING 1280x720 thumbnail spec for EVERY desk
+    so consecutive days NEVER reuse the same photo or generic caption.
+    Returns (company_label, photo_query, badge_text, sub_headline, exchange_tag, theme_key).
+    """
+    en_p = en_pack or {}
+    meta = DESK_META[mode]
+    sub_hl = str(en_p.get("thumb_headline") or ctx.get("desk", "")).strip()
+    badge = str(en_p.get("thumb_badge") or meta["thumb_badge"]).strip()[:28]
+
+    if mode == "banking_rbi":
+        c_lbl, p_q, bdg, s_hl, tk = build_banking_thumbnail_meta(ctx, en_p, today_key=today_key)
+        return c_lbl, p_q, bdg, s_hl, "RBI / BANKS", tk
+
+    if mode == "closing_wrap":
+        nifty_q = next((x for x in (ctx.get("domestic_indices") or []) if "nifty 50" in str(x.get("name", "")).lower()), None)
+        is_up = (float(nifty_q["change"]) >= 0) if nifty_q else True
+        pool_key = "closing_wrap_up" if is_up else "closing_wrap_down"
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, pool_key, f"{mode}|{today_key}|{sub_hl}")
+        if nifty_q:
+            comp_lbl = f"Nifty {nifty_q['price']:,.0f} ({nifty_q['pct_str']})"[:28]
+        else:
+            comp_lbl = def_comp
+        return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE", tk
+
+    if mode == "gold_silver_macro":
+        comm = ctx.get("commodities_and_fx") or []
+        gold_q = next((x for x in comm if x.get("symbol") == "GC=F"), None)
+        crude_q = next((x for x in comm if x.get("symbol") == "BZ=F"), None)
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "gold_silver_macro", f"{mode}|{today_key}|{sub_hl}")
+        if gold_q and crude_q:
+            comp_lbl = f"Gold ${gold_q['price']:,.0f} • Crude ${crude_q['price']:.0f}"[:28]
+        elif gold_q:
+            comp_lbl = f"Gold ${gold_q['price']:,.0f} ({gold_q['pct_str']})"[:28]
+        else:
+            comp_lbl = def_comp
+        return comp_lbl, photo_q, badge, sub_hl, "COMEX / GLOBAL", tk
+
+    if mode == "corporate_actions":
+        acts = ctx.get("actions") or []
+        top_names = [a["company"].split()[0] for a in acts[:2] if a.get("company")]
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "corporate_actions", f"{mode}|{today_key}|{','.join(top_names)}")
+        comp_lbl = (" & ".join(top_names) + " Actions")[:28] if top_names else def_comp
+        return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE", tk
+
+    if mode in ("ipo_desk", "ipo_allotment_chances"):
+        ipo_list = ctx.get("closed_ipos") or ctx.get("active_ipos_live_subscription") or ctx.get("upcoming_ipos") or []
+        first_ipo = str(ipo_list[0].get("company") or "").strip() if ipo_list else ""
+        first_clean = re.sub(r" (limited|ltd|india|private|pvt) ", "", first_ipo, flags=re.I).strip()
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, mode, f"{mode}|{today_key}|{first_clean}")
+        comp_lbl = (f"{first_clean[:22]} IPO")[:28] if first_clean else def_comp
+        return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE IPO", tk
+
+    if mode == "fii_bulk":
+        fii_row = next((x for x in (ctx.get("fii_dii") or []) if "fii" in str(x.get("category", "")).lower() or "fpi" in str(x.get("category", "")).lower()), None)
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "fii_bulk", f"{mode}|{today_key}|{sub_hl}")
+        comp_lbl = f"FII Net ₹{fii_row['net_cr']:+,.0f} Cr"[:28] if fii_row else def_comp
+        return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE", tk
+
+    # Default: pre_market
+    tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "pre_market", f"{mode}|{today_key}|{sub_hl}")
+    gn = ctx.get("gift_nifty")
+    comp_lbl = f"GIFT Nifty {gn['price']:,.0f}"[:28] if gn else def_comp
+    return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE", tk
 
 # ==========================================
 # 4B. GOOGLE TRENDS INDIA + 5-LANGUAGE KEYWORD ENGINE
@@ -2881,7 +3248,7 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
 3. ZERO AI FILLER & ZERO FAKE QUOTES: NEVER use "moreover,", "furthermore,", "additionally,", "notably,", "in conclusion", "looking ahead,", "delve into", "testament to", "game-changer", "cautious optimism", "market participants", "analysts say", "experts believe", or "sources say".
 4. 0% NUMERIC HALLUCINATION: Use ONLY exact numbers present in the VERIFIED LIVE DATA below. Never invent share prices, MCX rates, target prices, or buy/sell tips. Zero markdown (** or ##).
 5. Note for Gold/Silver & IPO Desk:
-   - For Gold/Silver: If `implied_india_parity_ex_duty_gst` is shown, clearly call it an international spot × USD/INR reference parity (excluding local duties/GST) — never claim it is an official jeweller/MCX closing price.
+   - For Gold/Silver & Global Markets: Report ONLY the markets present in `commodities_and_fx` and `global_markets` (which are verified OPEN/TRADED today). If `closed_or_holiday_markets` is non-empty, you may briefly note in 1 sentence that those specific exchanges were closed/on holiday without quoting stale numbers for them. If `implied_india_parity_ex_duty_gst` is shown, clearly call it an international spot × USD/INR reference parity (excluding local duties/GST).
    - For IPO Desk (`ipo_desk`): Report ONLY official NSE/BSE subscription figures (QIB, NII, Retail, Total), price bands, open/close dates, official PDF highlights, and clearly explain how retail investors can verify their IPO allotment status on BSE, NSE, and official registrars (KFinTech, MUFG Intime, Bigshare, Skyline, Cameo) using PAN/Application Number under SEBI's T+3 timeline. NEVER invent unofficial Grey Market Premium (GMP) numbers or listing-gain predictions!
    - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
    - For Banking & RBI Desk (`banking_rbi`): Write directly for ordinary Indian bank customers, home-loan borrowers, FD depositors, credit-card users, and banking-stock readers in warm, crystal-clear human language. Focus ONLY on the top verified stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. Explain clearly what actually changes for a customer, borrower, cardholder, or employee (e.g., RBI notice/penalty, repo/MCLR/home-loan/FD rate move, credit card charge or benefit change, bank merger, MD/CEO change, NPA shift, staff wage update, or loan waiver). NEVER invent interest rates, card cashback percentages, or unverified offers not present in the VERIFIED LIVE DATA. Mention the exact bank name (e.g., RBI, SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank, IDFC FIRST Bank, Axis Bank, Kotak Bank, Gujarat Gramin Bank) and tell readers to verify final terms on the official bank/RBI website!
@@ -3559,8 +3926,9 @@ DESK_META = {
 # ==========================================
 # 7A. WEEKEND (SAT/SUN) & NSE/BSE TRADING HOLIDAY GUARD
 # ==========================================
-# માત્ર ભારતીય શેરબજારના લાઈવ ટ્રેડિંગ સેશન (સોમ–શુક્ર) પર આધારિત 3 ડેસ્ક જ રજા/શનિ-રવિ બંધ રહેશે.
-# NSE/BSE કોર્પોરેટ ફાઈલિંગ્સ (corporate_actions), બેન્ક/RBI (banking_rbi), IPO ડેસ્ક અને ગોલ્ડ/સિલ્વર/ગ્લોબલ માર્કેટ (gold_silver_macro) શનિ-રવિ પણ ચાલશે!
+# માત્ર ભારતીય શેરબજારના લાઈવ ટ્રેડિંગ સેશન (સોમ–શુક્ર) પર આધારિત 3 ડેસ્ક રજા/શનિ-રવિ બંધ રહેશે.
+# gold_silver_macro માટે અલગ લાઈવ COMEX/MCX/Global Market Open Guard (`is_comex_global_bullion_open` + `regularMarketTime`) છે.
+# શનિ-રવિ માત્ર ત્યારે જ પોસ્ટ થશે જ્યારે NSE/BSE કોર્પોરેટ ફાઈલિંગ, RBI/બેન્ક સત્તાવાર સાઇટ અથવા IPO નોટિસમાં ખરેખર નવા તાજા સમાચાર આવ્યા હોય!
 TRADING_DAY_ONLY_MODES = {
     "pre_market",
     "closing_wrap",
@@ -3571,7 +3939,6 @@ WEEKEND_ACTIVE_MODES = (
     "corporate_actions",
     "banking_rbi",
     "ipo_desk",
-    "gold_silver_macro",
 )
 
 FIXED_INDIA_MARKET_HOLIDAYS_MMDD = {
@@ -3626,16 +3993,20 @@ def check_indian_market_holiday(ist_dt=None):
 
 def is_mode_blocked_today(mode, ist_dt=None, force_run=False):
     """
-    Blocks ONLY live Indian trading-session desks (pre_market, closing_wrap, fii_bulk)
-    on Saturday, Sunday & NSE/BSE holidays.
-    Allows corporate_actions, banking_rbi, ipo_desk, ipo_allotment_chances & gold_silver_macro
-    all 7 days whenever verified data/news is present!
+    Human-like Market Open/Holiday Guard:
+      - `pre_market`, `closing_wrap`, `fii_bulk` -> Blocked on Sat/Sun & NSE/BSE Holidays.
+      - `gold_silver_macro` -> Blocked whenever COMEX/MCX Gold & Silver / Global Markets are CLOSED (Sat/Sun & global holidays).
+      - `corporate_actions`, `banking_rbi`, `ipo_desk` -> Checked 7 days, but ONLY publish if genuinely fresh, unseen official news exists!
     """
     if force_run or os.getenv("FORCE_RUN", "false").lower() == "true":
         return False, ""
     dt = ist_dt or get_ist_now()
     if mode in TRADING_DAY_ONLY_MODES:
         return check_indian_market_holiday(dt)
+    if mode == "gold_silver_macro":
+        is_open, reason = is_comex_global_bullion_open(dt)
+        if not is_open:
+            return True, reason
     return False, ""
 
 
@@ -3644,16 +4015,14 @@ def auto_detect_mode(ist_dt=None):
     wd = ist.weekday()
     mins = ist.hour * 60 + ist.minute
 
-    # શનિવાર અને રવિવારે લાઈવ ટ્રેડિંગ (pre_market / closing_wrap / fii_bulk) બદલે
-    # NSE/BSE ફાઈલિંગ્સ, બેન્ક/RBI ન્યૂઝ, IPO અપડેટ્સ અને ગોલ્ડ/ગ્લોબલ માર્કેટ ડેસ્ક ઓટોમેટિક ચાલશે!
+    # શનિવાર અને રવિવારે ગોલ્ડ/સિલ્વર, પ્રી-માર્કેટ, ક્લોઝિંગ અને FII/DII બંધ હોવાથી
+    # માત્ર સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે — નવા સમાચાર હશે તો જ પોસ્ટ થશે!
     if wd in (5, 6):
         if mins < 13 * 60 + 45:
             return "corporate_actions"
         if mins < 16 * 60 + 45:
             return "banking_rbi"
-        if mins < 18 * 60 + 15:
-            return "ipo_desk"
-        return "gold_silver_macro"
+        return "ipo_desk"
 
     if mins < 10 * 60:
         return "pre_market"
@@ -3709,21 +4078,24 @@ def run_desk(mode, force_run=False):
         ctx = collect_market_wrap_data(is_pre_market=True)
     elif mode == "closing_wrap":
         ctx = collect_market_wrap_data(is_pre_market=False)
+        if not ctx.get("market_traded_today", True) and not force_run:
+            log.info("🛑 Closing Wrap skipped: Indian equity market did not trade today (0 API calls).")
+            return False
     elif mode == "corporate_actions":
         ctx = collect_corporate_actions_data()
         if not ctx.get("actions"):
-            log.info("ℹ️ No verified Dividend/Bonus/Split/Buyback actions found in feeds right now — skipping.")
+            log.info("ℹ️ No fresh unseen Dividend/Bonus/Split/Buyback filings found today — skipping (0 API calls).")
             return False
     elif mode == "fii_bulk":
         ctx = collect_fii_bulk_data()
         if not ctx.get("fii_dii") and not ctx.get("large_deals"):
             log.info("ℹ️ FII/DII and Bulk Deal data not published on NSE yet — will retry on next run.")
-            return
+            return False
     elif mode == "gold_silver_macro":
         ctx = collect_gold_silver_macro_data()
-        if not ctx.get("commodities_and_fx"):
-            log.warning("⚠️ Commodity/FX quotes unavailable — skipping.")
-            return
+        if not ctx.get("bullion_market_open", True) or not ctx.get("commodities_and_fx"):
+            log.info("🛑 Gold/Silver/Macro skipped: %s (0 API calls).", ctx.get("skip_reason") or "Bullion market closed / quotes stale")
+            return False
     elif mode == "ipo_desk":
         ctx = collect_ipo_desk_data()
         if not (
@@ -3787,21 +4159,14 @@ def run_desk(mode, force_run=False):
         local_thumb_path = None
         if not existing_thumb:
             en_p = published_packs["en"]
-            if mode == "banking_rbi":
-                t_comp, t_kw, t_badge, t_sub = build_banking_thumbnail_meta(ctx, en_p)
-                t_exch = "RBI / BANKS"
-            else:
-                t_comp = meta["thumb_comp"]
-                t_kw = meta["thumb_kw"]
-                t_badge = en_p.get("thumb_badge") or meta["thumb_badge"]
-                t_sub = en_p.get("thumb_headline") or ctx.get("desk", "")
-                t_exch = "NSE/BSE"
+            t_comp, t_kw, t_badge, t_sub, t_exch, t_theme_key = build_dynamic_thumbnail_meta(mode, ctx, en_p, today_key)
+            log.info("🖼️ Dynamic Thumbnail Theme [%s]: '%s' | Comp: '%s'", t_theme_key, t_kw, t_comp)
             local_thumb_path = create_editorial_news_thumbnail(
                 company_name=t_comp,
                 headline=t_kw,
                 badge_text=t_badge,
                 sub_info=t_sub,
-                slug_id=f"{mode}_{today_key}",
+                slug_id=f"{mode}_{today_key}_{t_theme_key[:10]}",
                 exchange=t_exch,
             )
 
@@ -3856,6 +4221,10 @@ def run_desk(mode, force_run=False):
                 mark_desk_complete_in_db(desk_key, mode, custom_slug, lang_payloads["en"]["title"], live_url)
                 if mode == "banking_rbi":
                     mark_banking_items_seen((ctx.get("rbi_and_govt_updates") or []) + (ctx.get("rates_loans_and_cards") or []) + (ctx.get("bank_announcements_and_governance") or []))
+                elif mode == "corporate_actions":
+                    mark_desk_items_seen("corporate_actions", [(a.get("company", "") + " " + a.get("details", ""), a.get("link", "")) for a in (ctx.get("actions") or [])])
+                elif mode == "ipo_desk":
+                    mark_desk_items_seen("ipo_desk", [(f.get("title", ""), f.get("link", "")) for f in (ctx.get("official_ipo_pdf_filings_and_news") or [])])
                 log.info("🎉 ALL %d LANGUAGES COMPLETE for [%s] (%s)!", len(ACTIVE_LANGS), mode.upper(), today_key)
     return True
 
@@ -3878,14 +4247,18 @@ def main():
     log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
     ran = run_desk(mode, force_run=args.force)
 
-    # શનિ-રવિ auto મોડમાં જો પહેલા સ્લોટમાં (દા.ત. corporate_actions) કોઈ નવી ફાઈલિંગ ન મળે,
-    # તો તરત જ આગળના વિકેન્ડ ડેસ્ક (banking_rbi -> gold_silver_macro -> ipo_desk) ચેક કરીને 1 ઉપયોગી પોસ્ટ પબ્લિશ કરશે
+    # શનિ-રવિ auto મોડમાં ગોલ્ડ/ગ્લોબલ માર્કેટ બંધ હોવાથી માત્ર સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે;
+    # જો ત્રણેયમાં કોઈ નવા તાજા સત્તાવાર સમાચાર ન હોય, તો ખાલી/વાસી પોસ્ટ મૂકવાને બદલે 0 API કોલ્સ સાથે શાંતિથી બંધ થશે!
     if not ran and args.mode == "auto" and ist_now.weekday() in (5, 6):
-        fallback_order = [m for m in ("banking_rbi", "gold_silver_macro", "ipo_desk", "corporate_actions") if m != mode]
+        fallback_order = [m for m in ("banking_rbi", "corporate_actions", "ipo_desk") if m != mode]
+        published_any = False
         for fb_mode in fallback_order:
-            log.info("🔄 Weekend Auto-Fallback: Trying [%s] desk...", fb_mode.upper())
+            log.info("🔄 Weekend Fresh-News Check: Scanning [%s] desk...", fb_mode.upper())
             if run_desk(fb_mode, force_run=args.force):
+                published_any = True
                 break
+        if not published_any:
+            log.info("🛑 Human Editor Pre-Check: આજે %s છે — શેરબજાર અને ગોલ્ડ માર્કેટ બંધ છે તથા NSE/BSE/RBI/બેન્કોમાં કોઈ નવા તાજા સત્તાવાર સમાચાર નથી. પોસ્ટ સ્કિપ કરી (0 API calls).", ist_now.strftime("%A, %d %b %Y"))
 
 
 if __name__ == "__main__":
