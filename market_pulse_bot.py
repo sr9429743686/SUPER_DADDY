@@ -622,7 +622,47 @@ def init_db():
                 posted_at TEXT
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS banking_seen_items (
+                item_hash TEXT PRIMARY KEY,
+                title TEXT,
+                link TEXT,
+                seen_at TEXT
+            )
+        """)
         conn.commit()
+
+
+def _banking_item_hash(title, link):
+    norm = re.sub(r"[^a-z0-9]+", "", str(title or "").lower())[:72]
+    lnk = str(link or "").strip().lower().split("?")[0]
+    return hashlib.md5(f"{norm}|{lnk}".encode("utf-8")).hexdigest()
+
+
+def is_banking_item_seen(title, link):
+    h = _banking_item_hash(title, link)
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            return conn.execute("SELECT 1 FROM banking_seen_items WHERE item_hash = ?", (h,)).fetchone() is not None
+    except Exception:
+        return False
+
+
+def mark_banking_items_seen(items):
+    if not items:
+        return
+    now_iso = get_ist_now().isoformat(timespec="seconds")
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            for it in items:
+                h = _banking_item_hash(it.get("title", ""), it.get("link", ""))
+                conn.execute(
+                    "INSERT OR IGNORE INTO banking_seen_items(item_hash, title, link, seen_at) VALUES(?, ?, ?, ?)",
+                    (h, str(it.get("title", ""))[:190], str(it.get("link", ""))[:300], now_iso),
+                )
+            conn.commit()
+    except Exception as exc:
+        log.warning("banking_seen_items save warning: %s", exc)
 
 
 def is_desk_complete_in_db(desk_key):
@@ -916,48 +956,8 @@ def fetch_gift_nifty_quote(nifty_ref_price=None):
             except Exception:
                 pass
 
-    # Source 1: Moneycontrol GIFT Nifty pricefeed (in;gsx)
-    mc_headers = {"Referer": "https://www.moneycontrol.com/", "Origin": "https://www.moneycontrol.com"}
-    r1 = http_get("https://priceapi.moneycontrol.com/pricefeed/notapplicable/inidicesindia/in%3Bgsx", headers=mc_headers, timeout=10)
-    if r1:
-        try:
-            d = (r1.json() or {}).get("data") or {}
-            p = _parse_num_safe(d.get("pricecurrent") or d.get("lastprice") or d.get("price"))
-            c = _parse_num_safe(d.get("pricechange") or d.get("change"))
-            pc = _parse_num_safe(d.get("pricepercentchange") or d.get("percentchange"))
-            q = _build_quote(p, c, pc, "Moneycontrol GIFT Nifty")
-            if q:
-                log.info("✅ Fetched live GIFT Nifty: %s (%s)", q["price_str"], q["pct_str"])
-                return q
-        except Exception:
-            pass
-
-    # Source 2: Moneycontrol Global Indices API (scans for GIFT NIFTY / SGX NIFTY)
-    r2 = http_get("https://api.moneycontrol.com/mcapi/v1/extdata/market/global-indices", headers=mc_headers, timeout=10)
-    if r2:
-        try:
-            payload = r2.json() or {}
-            items = []
-            if isinstance(payload.get("data"), list):
-                items = payload["data"]
-            elif isinstance(payload.get("data"), dict):
-                for v in payload["data"].values():
-                    if isinstance(v, list):
-                        items.extend(v)
-            for row in items:
-                if not isinstance(row, dict):
-                    continue
-                nm = str(row.get("name") or row.get("index_name") or row.get("symbol") or "").lower()
-                if "gift" in nm or "sgx nifty" in nm:
-                    p = _parse_num_safe(row.get("price") or row.get("last_price") or row.get("current_price"))
-                    c = _parse_num_safe(row.get("net_change") or row.get("change"))
-                    pc = _parse_num_safe(row.get("percent_change") or row.get("per_change"))
-                    q = _build_quote(p, c, pc, "Global Indices GIFT Nifty")
-                    if q:
-                        log.info("✅ Fetched live GIFT Nifty via Global Indices: %s (%s)", q["price_str"], q["pct_str"])
-                        return q
-        except Exception:
-            pass
+    # Official NSE IX / Custom Worker Endpoint only (ZERO private third-party media websites)
+    log.info("ℹ️ Continuing with official NSE/BSE & global index data (no private media feeds used).")
 
     log.info("ℹ️ Live GIFT Nifty quote unavailable right now; continuing with verified Nifty 50 & global cues.")
     return None
@@ -1900,8 +1900,125 @@ def collect_ipo_desk_data():
 
 
 # ==========================================
-# 4A-BANK. BANKING, RBI, LOANS & CREDIT CARD OFFICIAL DESK COLLECTOR
+# 4A-BANK. BANKING, RBI, LOANS & CREDIT CARD OFFICIAL DESK COLLECTOR (100% OFFICIAL SOURCES ONLY)
 # ==========================================
+# Strict first-party domain whitelist: ONLY RBI, Govt of India (PIB), SEBI, NSE, BSE, and Official Bank Websites.
+# Strictly 100% first-party official domains only — ZERO third-party or private media websites!
+OFFICIAL_BANKING_DOMAINS = (
+    "rbi.org.in",
+    "pib.gov.in",
+    "sebi.gov.in",
+    "nseindia.com",
+    "nsearchives.nseindia.com",
+    "bseindia.com",
+    "sbi.co.in",
+    "hdfcbank.com",
+    "icicibank.com",
+    "bankofbaroda.in",
+    "pnbindia.in",
+    "unionbankofindia.co.in",
+    "indianbank.in",
+    "idfcfirstbank.com",
+    "centralbankofindia.co.in",
+    "axisbank.com",
+    "kotak.com",
+    "bggb.in",
+    "sgbrrb.org",
+    "canarabank.com",
+    "bankofindia.co.in",
+    "iob.in",
+    "ucobank.com",
+    "bankofmaharashtra.in",
+    "punjabandsindbank.co.in",
+    "indusind.com",
+    "yesbank.in",
+    "federalbank.co.in",
+    "rblbank.com",
+    "bandhanbank.com",
+    "idbibank.in",
+    "aubank.in",
+    "ujjivansfb.in",
+    "equitasbank.com",
+    "suryodaybank.com",
+    "southindianbank.com",
+    "karnatakabank.com",
+    "kvb.co.in",
+    "cityunionbank.com",
+    "jkbank.com",
+    "tmb.in",
+    "dcbbank.com",
+    "csb.co.in",
+)
+
+# Direct official first-party bank announcement / press-release / rate-notice pages
+OFFICIAL_BANK_ANNOUNCEMENT_PAGES = [
+    ("SBI (State Bank of India)", "https://sbi.co.in/web/sbi-in-the-news/press-releases"),
+    ("HDFC Bank", "https://www.hdfcbank.com/personal/about-us/news-room/press-release"),
+    ("ICICI Bank", "https://www.icicibank.com/about-us/news"),
+    ("Bank of Baroda (BoB)", "https://www.bankofbaroda.in/media/press-releases"),
+    ("Punjab National Bank (PNB)", "https://www.pnbindia.in/press-release.html"),
+    ("Union Bank of India", "https://www.unionbankofindia.co.in/english/press-release.aspx"),
+    ("Indian Bank", "https://www.indianbank.in/departments/press-release/"),
+    ("Central Bank of India", "https://www.centralbankofindia.co.in/en/press-release"),
+    ("IDFC FIRST Bank", "https://www.idfcfirstbank.com/press-release"),
+    ("Axis Bank", "https://www.axisbank.com/about-us/press-releases"),
+    ("Kotak Mahindra Bank", "https://www.kotak.com/en/about-us/media-press-releases.html"),
+    ("Gujarat Gramin Bank", "https://www.bggb.in/"),
+    ("Gujarat Gramin Bank", "https://www.sgbrrb.org/"),
+]
+
+
+def _is_official_banking_url(url):
+    u = str(url or "").strip().lower()
+    if not u:
+        return False
+    try:
+        host = (urllib.parse.urlparse(u).hostname or "").lower()
+    except Exception:
+        return False
+    if not host:
+        return False
+    return any(host == dom or host.endswith("." + dom) for dom in OFFICIAL_BANKING_DOMAINS)
+
+
+def _is_recent_pub_date(pub_str, max_age_days=4):
+    """Returns True if pub_str is within max_age_days IST (or if no parseable date is provided)."""
+    s = str(pub_str or "").strip()
+    if not s:
+        return True
+    s_clean = re.sub(r"\s+(?:IST|GMT|UTC|[+-]\d{4})$", "", s, flags=re.I).strip()
+    dt = None
+    for fmt in (
+        "%a, %d %b %Y %H:%M:%S",
+        "%d %b %Y %H:%M:%S",
+        "%d-%b-%Y %H:%M:%S",
+        "%d-%b-%Y",
+        "%d %b %Y",
+        "%Y-%m-%dT%H:%M:%S",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d",
+        "%d/%m/%Y",
+        "%d-%m-%Y",
+    ):
+        try:
+            dt = datetime.strptime(s_clean[:25].strip(), fmt)
+            break
+        except Exception:
+            continue
+    if dt is None:
+        m = re.search(r"(\d{1,2})[\s\-/](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/](20\d{2})", s, flags=re.I)
+        if m:
+            try:
+                dt = datetime.strptime(f"{m.group(1)} {m.group(2)[:3]} {m.group(3)}", "%d %b %Y")
+            except Exception:
+                pass
+    if dt is None:
+        return True
+    today_d = get_ist_now().date()
+    age = (today_d - dt.date()).days
+    return -1 <= age <= max_age_days
+
+
 def _detect_banks_in_text(text):
     hits = []
     best_tier = 3
@@ -1912,33 +2029,49 @@ def _detect_banks_in_text(text):
     return hits, best_tier
 
 
-def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_str="", is_official_primary=False):
+def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_str="", forced_bank="", pdf_excerpt=""):
     """
-    Deterministic quality scorer & junk filter:
-    Returns None for routine/spam/low-value items; returns a rich scored dict for high-impact banking news.
+    100% OFFICIAL-ONLY Deterministic Quality Scorer & Junk Filter:
+      - STRICTLY rejects any non-official / third-party private news URL (any non-whitelisted domain is strictly rejected)
+      - Rejects stale items older than 4 days or already published items in SQLite
+      - Rejects routine compliance spam (loss of share, trading window, NCD record date, ESOP, etc.)
+      - Keeps ONLY genuine, high-impact official updates from RBI, PIB Govt of India, NSE/BSE Bank Filings & Official Bank Websites.
     """
     t_clean = " ".join(str(title or "").split()).strip()
     s_clean = " ".join(str(summary or "").split()).strip()
     if len(t_clean) < 18:
         return None
-    blob = f"{t_clean} {s_clean}"
 
-    # 1. Hard Junk / Routine Exchange Paperwork Filter
+    # 1. STRICT OFFICIAL DOMAIN GUARD — zero private third-party media links ever allowed!
+    if link and not _is_official_banking_url(link):
+        return None
+
+    # 2. Freshness & Already-Seen Guard
+    if not _is_recent_pub_date(pub_date_str, max_age_days=4):
+        return None
+    if is_banking_item_seen(t_clean, link):
+        return None
+
+    blob = f"{t_clean} {s_clean} {pdf_excerpt[:500]}"
+
+    # 3. Hard Junk / Routine Paperwork Filter
     if BANKING_JUNK_RE.search(blob):
         return None
 
-    # 2. Detect Banks & RBI
+    # 4. Detect Banks & RBI
     banks, best_tier = _detect_banks_in_text(blob)
+    if forced_bank and forced_bank not in banks:
+        banks.insert(0, forced_bank)
+        best_tier = 1
     is_rbi_source = "rbi" in source_tag.lower() or "rbi.org.in" in (link or "").lower()
     if is_rbi_source and "RBI (Reserve Bank of India)" not in banks:
         banks.insert(0, "RBI (Reserve Bank of India)")
         best_tier = 1
 
-    # Must reference at least one bank, RBI, or Indian banking system term
     if not banks:
         return None
 
-    # 3. Match High-Impact Topic Rules
+    # 5. Match High-Impact Banking Topic Rules
     best_bucket = ""
     best_cat = ""
     best_weight = 0
@@ -1951,52 +2084,39 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
                 best_bucket = bucket
                 best_cat = cat_lbl
 
-    # For official RBI Press Releases / Notifications, allow important customer/banking releases even if regex missed a rare phrasing
+    # Allow genuine RBI press releases / notifications that affect banks/customers
     if best_weight == 0:
         if is_rbi_source and re.search(
-            r"\b(bank|banks|banking|nbfc|credit|loan|deposit|upi|payment|rupee|forex|reserve|money\s+market|customer|lending|penalty|direction|guideline|policy|rate|currency|g-sec)\b",
+            r"\b(bank|banks|banking|nbfc|credit|loan|deposit|upi|payment|rupee|forex|reserve|money\s+market|customer|lending|penalty|direction|guideline|policy|rate|currency|g-sec|atm|kyc)\b",
             blob,
             flags=re.I,
         ):
             best_bucket = "rbi_and_govt"
             best_cat = "RBI Official Update"
-            best_weight = 34
+            best_weight = 36
         else:
             return None
 
-    score = best_weight
+    score = best_weight + 15  # Verified 100% official first-party source bonus
     if matched_topics >= 2:
         score += 8
     if best_tier == 1:
         score += 15
     elif best_tier == 2:
         score += 8
-    if is_official_primary or is_rbi_source or any(
-        dom in (link or "").lower()
-        for dom in (
-            "rbi.org.in", "pib.gov.in", "nseindia.com", "bseindia.com",
-            "sbi.co.in", "hdfcbank.com", "icicibank.com", "bankofbaroda.in",
-            "pnbindia.in", "unionbankofindia.co.in", "indianbank.in",
-            "idfcfirstbank.com", "centralbankofindia.co.in", "axisbank.com",
-            "kotak.com", "bggb.in", "sgbrrb.org",
-        )
-    ):
-        score += 15
 
-    # Penalize generic listicles or promotional spam
-    if re.search(r"\b(best\s+credit\s+cards?\s+to\s+buy|top\s+\d+\s+credit\s+cards?\s+in\s+20|apply\s+now|click\s+here|sponsored)\b", t_clean, flags=re.I):
-        score -= 22
-
-    # Minimum strict threshold: only top material news survives
-    if score < 40:
+    # Minimum strict threshold: only top material official updates survive
+    if score < 48:
         return None
 
     primary_bank = banks[0]
     short_detail = s_clean if (s_clean and s_clean.lower() not in t_clean.lower()) else ""
-    if len(short_detail) > 220:
-        short_detail = short_detail[:217].rsplit(" ", 1)[0] + "..."
+    if not short_detail and pdf_excerpt:
+        short_detail = pdf_excerpt[:220]
+    if len(short_detail) > 230:
+        short_detail = short_detail[:227].rsplit(" ", 1)[0] + "..."
 
-    return {
+    item_out = {
         "bank": primary_bank,
         "all_banks": banks[:3],
         "bucket": best_bucket,
@@ -2008,97 +2128,142 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
         "link": link or "",
         "score": int(score),
     }
+    if pdf_excerpt:
+        item_out["official_pdf_excerpt"] = pdf_excerpt[:900]
+    return item_out
 
 
-def _fetch_google_news_rss_items(query_str, source_tag, limit=16):
-    url = (
-        "https://news.google.com/rss/search"
-        f"?q={urllib.parse.quote(query_str)}&hl=en-IN&gl=IN&ceid=IN:en"
-    )
-    raw = fetch_rss_items(url, source_tag, limit=limit)
-    cleaned = []
-    for it in raw:
-        t = str(it.get("title") or "").strip()
-        # Strip trailing " - Publisher Name" for cleaner display & deduplication
-        pub_split = t.rsplit(" - ", 1)
-        clean_title = pub_split[0].strip() if len(pub_split) == 2 and len(pub_split[0]) > 20 else t
-        pub_name = pub_split[1].strip() if len(pub_split) == 2 else source_tag
-        desc_plain = re.sub(r"<[^>]+>", " ", str(it.get("desc") or ""))
-        desc_plain = " ".join(html.unescape(desc_plain).split()).strip()
-        cleaned.append({
-            "source": f"{source_tag} ({pub_name[:28]})" if pub_name and pub_name != source_tag else source_tag,
-            "title": clean_title,
-            "desc": desc_plain[:260],
-            "date": it.get("date", ""),
-            "link": it.get("link", ""),
+def _scrape_official_bank_press_page(bank_name, page_url, limit=6):
+    """
+    Directly reads an official Indian bank's own press-release / notice HTML page (first-party domain only).
+    Extracts clean announcement links strictly on the same official bank domain.
+    """
+    resp = http_get(page_url, timeout=10)
+    if not resp or not getattr(resp, "text", None):
+        return []
+    html_txt = resp.text
+    out = []
+    seen_t = set()
+    # Extract anchor links with substantial editorial headline text (>= 26 chars)
+    for m in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', html_txt, flags=re.I | re.S):
+        href = html.unescape(m.group(1)).strip()
+        label = " ".join(html.unescape(strip_html(m.group(2))).split()).strip()
+        if len(label) < 26 or len(label) > 210:
+            continue
+        if re.search(r"\b(cookie|privacy policy|terms and conditions|skip to|click here to|login|netbanking|apply online|careers|locate us|sitemap|feedback|copyright)\b", label, flags=re.I):
+            continue
+        full_url = urllib.parse.urljoin(page_url, href)
+        if not _is_official_banking_url(full_url):
+            continue
+        tk = re.sub(r"[^a-z0-9]", "", label.lower())[:40]
+        if tk in seen_t:
+            continue
+        seen_t.add(tk)
+        out.append({
+            "title": label,
+            "description": "",
+            "link": full_url,
+            "pub_date": "",
         })
-    return cleaned
+        if len(out) >= limit:
+            break
+    return out
 
 
 def collect_banking_rbi_data():
     """
-    Collects, filters, scores, and deduplicates ONLY the highest-impact official Banking & RBI updates:
-      1. Official RBI Press Releases & Notifications RSS (repo rate, circulars, penalties, customer norms)
-      2. Official PIB (Ministry of Finance / DFS) RSS (govt directives, PSU bank decisions, mergers, waivers)
-      3. Official NSE & BSE Bank Filings RSS (MD/CEO changes, mergers, NPA/asset quality, rate revisions, launches)
-      4. Official Bank Website & Targeted Banking News RSS (HDFC, ICICI, SBI, Union, Indian, IDFC First, BoB,
-         Central Bank, PNB, Axis, Kotak, Gujarat Gramin Bank & other Indian banks — credit cards, home loans, FD rates, staff salary/wage, offers)
-      5. Live Bank Nifty, Nifty PSU Bank & Nifty Private Bank index snapshots for context
+    Collects, filters, scores, and deduplicates ONLY 100% OFFICIAL First-Party Banking & RBI announcements:
+      1. Official RBI RSS Feeds (rbi.org.in: Press Releases, Notifications/Circulars & Speeches)
+      2. Official Government of India PIB Finance Ministry RSS (pib.gov.in)
+      3. Official BSE Bank Announcements JSON API (with direct AttachLive PDF excerpt extraction) + Official NSE & BSE RSS Feeds
+      4. Direct First-Party Official Bank Websites (SBI, HDFC, ICICI, BoB, PNB, Union, Indian, Central, IDFC FIRST, Axis, Kotak, Gujarat Gramin Bank)
+      5. Live Bank Nifty, Nifty PSU Bank & Nifty Private Bank index snapshots
+    Strictly 100% first-party official domains only — ZERO third-party or private media websites!
+    If NO fresh official updates exist today, returns total_verified_updates=0 so bot skips with 0 API calls.
     """
     ist = get_ist_now()
     candidates = []
 
-    # 1. Official RBI RSS Feeds (Primary Authority)
+    # 1. Official RBI RSS Feeds (Primary Authority — rbi.org.in)
     for tag, url in [
         ("RBI Press Release", OFFICIAL_FEEDS["rbi_press"]),
         ("RBI Notification", OFFICIAL_FEEDS["rbi_notifications"]),
+        ("RBI Official Speech", OFFICIAL_FEEDS["rbi_speeches"]),
     ]:
         for it in fetch_rss_items(url, tag, limit=25):
             scored = _score_and_classify_banking_item(
-                it.get("title", ""), it.get("desc", ""), tag, it.get("link", ""), it.get("date", ""), is_official_primary=True
+                it.get("title", ""), it.get("description", ""), tag, it.get("link", ""), it.get("pub_date", "")
             )
             if scored:
                 candidates.append(scored)
 
-    # 2. Official PIB Ministry of Finance / Banking Directives
-    for it in fetch_rss_items(OFFICIAL_FEEDS["pib_finance"], "PIB Govt of India", limit=30):
+    # 2. Official PIB Ministry of Finance / Banking Directives (pib.gov.in)
+    for it in fetch_rss_items(OFFICIAL_FEEDS["pib_finance"], "PIB Govt of India", limit=35):
         scored = _score_and_classify_banking_item(
-            it.get("title", ""), it.get("desc", ""), "PIB Govt of India", it.get("link", ""), it.get("date", ""), is_official_primary=True
+            it.get("title", ""), it.get("description", ""), "PIB Govt of India", it.get("link", ""), it.get("pub_date", "")
         )
         if scored:
             candidates.append(scored)
 
-    # 3. Official NSE & BSE Corporate Filings (strictly filtered for Banks + High-Impact Events)
+    # 3A. Official BSE Corporate Announcements JSON API (direct official bank filings + AttachLive PDFs, last 3 days)
+    today_ymd = ist.strftime("%Y%m%d")
+    prev_ymd = (ist - timedelta(days=3)).strftime("%Y%m%d")
+    bse_bank_api = (
+        f"https://api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w"
+        f"?pageno=1&strCat=-1&strPrevDate={prev_ymd}&strScrip=&strSearch=P&strToDate={today_ymd}&strType=C&subcategory=-1"
+    )
+    r_bse = http_get(bse_bank_api, timeout=14)
+    pdf_reads_done = 0
+    if r_bse:
+        try:
+            for item in (r_bse.json() or {}).get("Table", [])[:90]:
+                comp = str(item.get("SLONGNAME") or "").strip()
+                sub = str(item.get("NEWSSUB") or item.get("HEADLINE") or "").strip()
+                attach = str(item.get("ATTACHMENTNAME") or "").strip()
+                dt_s = str(item.get("NEWS_DT") or item.get("DT_TM") or "").strip()[:20]
+                if not comp or not sub:
+                    continue
+                banks_hit, _ = _detect_banks_in_text(f"{comp} {sub}")
+                if not banks_hit:
+                    continue
+                pdf_link = f"https://www.bseindia.com/xml-data/corpfiling/AttachLive/{attach}" if attach.lower().endswith(".pdf") else "https://www.bseindia.com/"
+                full_title = f"{comp} — {sub}"
+                pre_check = _score_and_classify_banking_item(full_title, "", "BSE Official Bank Filing", pdf_link, dt_s)
+                if pre_check:
+                    if pdf_link.lower().endswith(".pdf") and pdf_reads_done < 3:
+                        snippet = extract_pdf_snippet(pdf_link, max_pages=2, max_chars=900)
+                        if snippet:
+                            pre_check["official_pdf_excerpt"] = snippet
+                            if not pre_check["summary"]:
+                                pre_check["summary"] = snippet[:220] + ("..." if len(snippet) > 220 else "")
+                            pdf_reads_done += 1
+                    candidates.append(pre_check)
+        except Exception as exc:
+            log.warning("BSE official bank filings API warning: %s", exc)
+
+    # 3B. Official NSE & BSE RSS Corporate Filings (strictly official bank filings only)
     for tag, url in [
-        ("NSE Bank Filing", OFFICIAL_FEEDS["nse_announcements"]),
-        ("BSE Bank Filing", OFFICIAL_FEEDS["bse_announcements"]),
-        ("BSE Notice", OFFICIAL_FEEDS["bse_notices"]),
+        ("NSE Official Bank Filing", OFFICIAL_FEEDS["nse_announcements"]),
+        ("BSE Official Bank Filing", OFFICIAL_FEEDS["bse_announcements"]),
+        ("BSE Official Notice", OFFICIAL_FEEDS["bse_notices"]),
     ]:
-        for it in fetch_rss_items(url, tag, limit=55):
+        for it in fetch_rss_items(url, tag, limit=60):
             scored = _score_and_classify_banking_item(
-                it.get("title", ""), it.get("desc", ""), tag, it.get("link", ""), it.get("date", ""), is_official_primary=True
+                it.get("title", ""), it.get("description", ""), tag, it.get("link", ""), it.get("pub_date", "")
             )
             if scored:
                 candidates.append(scored)
 
-    # 4. Official Bank Websites + Focused High-Impact Banking Feeds (last 3 days)
-    targeted_queries = [
-        ("Official Bank Site", "(site:rbi.org.in OR site:sbi.co.in OR site:hdfcbank.com OR site:icicibank.com OR site:bankofbaroda.in OR site:pnbindia.in OR site:unionbankofindia.co.in OR site:indianbank.in OR site:idfcfirstbank.com OR site:centralbankofindia.co.in OR site:axisbank.com OR site:kotak.com OR site:bggb.in) when:7d"),
-        ("RBI & Policy Update", '("RBI" OR "Reserve Bank of India") ("repo rate" OR "penalty" OR "notice" OR "directive" OR "circular" OR "credit card" OR "home loan") when:3d'),
-        ("Bank Rates & Cards", '("HDFC Bank" OR "ICICI Bank" OR "SBI" OR "Axis Bank" OR "Kotak Bank" OR "IDFC First Bank") ("credit card" OR "home loan" OR "FD rate" OR "MCLR" OR "interest rate" OR "lounge" OR "charges") when:3d'),
-        ("PSU & Gramin Banks", '("Bank of Baroda" OR "PNB" OR "Union Bank" OR "Indian Bank" OR "Central Bank of India" OR "Gujarat Gramin Bank" OR "Canara Bank") ("interest rate" OR "home loan" OR "FD" OR "merger" OR "MD CEO" OR "NPA" OR "salary" OR "loan waiver" OR "credit card") when:4d'),
-        ("Bank Merger & Staff", '("Indian banks" OR "PSU banks" OR "bank employees") ("merger" OR "wage revision" OR "salary hike" OR "5 day banking" OR "NPA" OR "loan waiver" OR "MD CEO") when:4d'),
-    ]
-    for src_tag, q_str in targeted_queries:
-        is_prim = (src_tag == "Official Bank Site")
-        for it in _fetch_google_news_rss_items(q_str, src_tag, limit=14):
+    # 4. Direct First-Party Official Bank Website Press Releases / Announcements
+    for bank_disp, bank_url in OFFICIAL_BANK_ANNOUNCEMENT_PAGES:
+        for it in _scrape_official_bank_press_page(bank_disp, bank_url, limit=6):
             scored = _score_and_classify_banking_item(
-                it.get("title", ""), it.get("desc", ""), it.get("source", src_tag), it.get("link", ""), it.get("date", ""), is_official_primary=is_prim
+                it.get("title", ""), it.get("description", ""), f"{bank_disp} Official Website", it.get("link", ""), it.get("pub_date", ""), forced_bank=bank_disp
             )
             if scored:
                 candidates.append(scored)
 
-    # 5. Deduplicate similar stories & keep ONLY the best, highest-scoring material updates
+    # 5. Deduplicate similar stories & keep ONLY the best, highest-scoring official updates
     candidates.sort(key=lambda x: x["score"], reverse=True)
     selected = []
     for cand in candidates:
@@ -2112,7 +2277,7 @@ def collect_banking_rbi_data():
         if is_dup:
             continue
         selected.append(cand)
-        if len(selected) >= 12:
+        if len(selected) >= 10:
             break
 
     rbi_and_govt = [x for x in selected if x["bucket"] == "rbi_and_govt"][:5]
@@ -2139,11 +2304,11 @@ def collect_banking_rbi_data():
     dominant_category = selected[0]["category"] if selected else "RBI & Indian Banking Updates"
 
     log.info(
-        "🏦 Banking & RBI Desk collected %d top verified updates (RBI/Govt: %d | Rates/Loans/Cards: %d | Merger/CEO/NPA/Staff: %d)",
+        "🏦 Banking & RBI Desk (100%% Official Sources Only) collected %d fresh verified updates (RBI/Govt: %d | Rates/Loans/Cards: %d | Merger/CEO/NPA/Staff: %d)",
         len(selected), len(rbi_and_govt), len(rates_loans_cards), len(governance_and_major),
     )
     return {
-        "desk": "RBI Official Directives, Bank Interest Rates, Credit Cards & Banking Announcements",
+        "desk": "RBI Official Directives, Bank Interest Rates, Credit Cards & Official Bank Announcements",
         "date": ist.strftime("%d %b %Y"),
         "snapshot_time_ist": ist.strftime("%I:%M %p IST"),
         "dominant_topic": dominant_category,
@@ -2155,7 +2320,6 @@ def collect_banking_rbi_data():
         "total_verified_updates": len(selected),
         "official_bank_portals": [{"name": n, "url": u} for n, u in OFFICIAL_BANK_PORTALS],
     }
-
 
 def build_banking_thumbnail_meta(ctx, en_pack):
     """
@@ -3690,6 +3854,8 @@ def run_desk(mode, force_run=False):
 
             if all(c in ready_langs for c in ACTIVE_LANGS):
                 mark_desk_complete_in_db(desk_key, mode, custom_slug, lang_payloads["en"]["title"], live_url)
+                if mode == "banking_rbi":
+                    mark_banking_items_seen((ctx.get("rbi_and_govt_updates") or []) + (ctx.get("rates_loans_and_cards") or []) + (ctx.get("bank_announcements_and_governance") or []))
                 log.info("🎉 ALL %d LANGUAGES COMPLETE for [%s] (%s)!", len(ACTIVE_LANGS), mode.upper(), today_key)
     return True
 
