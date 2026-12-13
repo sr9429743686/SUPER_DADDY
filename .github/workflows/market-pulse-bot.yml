@@ -1,4 +1,4 @@
-name: Market Munafa Pulse Desk (IPO, Corp Actions, FII/DII, Wraps & Gold/Macro)
+name: Market Munafa Pulse Desk (Banking/RBI, IPO, Corp Actions, FII/DII, Wraps & Gold/Macro)
 
 on:
   schedule:
@@ -6,6 +6,8 @@ on:
     - cron: "5 3 * * 1-5"
     # 2. Corporate Actions (Dividend/Bonus/Split/Buyback): 12:45 PM IST (Mon-Fri) = 07:15 UTC
     - cron: "15 7 * * 1-5"
+    # 2B. RBI & Indian Banks Official Desk (Repo, Home Loan, Credit Cards, Mergers, NPA): 2:15 PM IST (Mon-Sat) = 08:45 UTC
+    - cron: "45 8 * * 1-6"
     # 3. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
     - cron: "40 10 * * 1-5"
     # 4. Daily IPO Desk (Live Subscription, Allotment Links & PDF Filings): 5:15 PM IST (Mon-Fri) = 11:45 UTC
@@ -27,6 +29,7 @@ on:
           - auto
           - pre_market
           - corporate_actions
+          - banking_rbi
           - closing_wrap
           - ipo_desk
           - ipo_allotment_chances
