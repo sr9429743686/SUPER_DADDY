@@ -2721,7 +2721,7 @@ def build_dynamic_thumbnail_meta(mode, ctx, en_pack, today_key):
     if mode in ("ipo_desk", "ipo_allotment_chances"):
         ipo_list = ctx.get("closed_ipos") or ctx.get("active_ipos_live_subscription") or ctx.get("upcoming_ipos") or []
         first_ipo = str(ipo_list[0].get("company") or "").strip() if ipo_list else ""
-        first_clean = re.sub(r" (limited|ltd|india|private|pvt) ", "", first_ipo, flags=re.I).strip()
+        first_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", first_ipo, flags=re.I).strip()
         tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, mode, f"{mode}|{today_key}|{first_clean}")
         comp_lbl = (f"{first_clean[:22]} IPO")[:28] if first_clean else def_comp
         return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE IPO", tk
