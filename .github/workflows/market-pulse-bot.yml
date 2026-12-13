@@ -4,21 +4,23 @@ on:
   schedule:
     # 1. Pre-Market Outlook: 8:35 AM IST (Mon-Fri) = 03:05 UTC
     - cron: "5 3 * * 1-5"
+    # 1B. Advance Upcoming IPO Deep-Dive (Mainboard & SME): 11:15 AM IST (Daily Mon-Sun) = 05:45 UTC
+    - cron: "45 5 * * *"
     # 2. Corporate Actions & Weekend Board Filings (NSE/BSE): 12:45 PM IST (Daily Mon-Sun) = 07:15 UTC
     - cron: "15 7 * * *"
-    # 2B. RBI & Indian Banks Official Desk (Repo, Home Loan, Credit Cards, Mergers, NPA): 2:15 PM IST (Daily Mon-Sun) = 08:45 UTC
+    # 2B. RBI & Indian Banks Official Desk: 2:15 PM IST (Daily Mon-Sun) = 08:45 UTC
     - cron: "45 8 * * *"
     # 3. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
     - cron: "40 10 * * 1-5"
-    # 4. Daily IPO Desk (Subscription, Allotment Links & Weekend Filings): 5:15 PM IST (Daily Mon-Sun) = 11:45 UTC
+    # 4. Daily IPO Desk: 5:15 PM IST (Daily Mon-Sun) = 11:45 UTC
     - cron: "45 11 * * *"
-    # 5. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Sat) = 12:15 UTC
-    - cron: "15 12 * * 1-6"
+    # 5. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Fri) = 12:15 UTC
+    - cron: "15 12 * * 1-5"
     # 6. FII/DII + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
     - cron: "20 13 * * 1-5"
     # 7A. Gold, Silver, Crude & Global Markets Update: 8:15 PM IST (Mon-Fri) = 14:45 UTC
     - cron: "45 14 * * 1-5"
-    # 7B. Saturday Morning Weekend Gold & Silver Rate Update (Final Fri Night COMEX Close for Sat Sarafa Market): 9:30 AM IST (Sat) = 04:00 UTC
+    # 7B. Saturday Morning Weekend Gold & Silver Rate Update: 9:30 AM IST (Sat) = 04:00 UTC
     - cron: "0 4 * * 6"
   workflow_dispatch:
     inputs:
@@ -30,6 +32,7 @@ on:
         options:
           - auto
           - pre_market
+          - upcoming_ipo_review
           - corporate_actions
           - banking_rbi
           - closing_wrap
@@ -41,9 +44,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: market-pulse-bot-run
+  cancel-in-progress: false
+
 jobs:
   run-pulse-desk:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -66,21 +74,23 @@ jobs:
           SITE_BASE_URL: https://marketmunafa.com
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           GEMINI_MODEL: gemini-3.5-flash-lite
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PUBLISH_LANGS: en,gu,hi,ta,te
-        run: python market_pulse_bot.py --mode "$PULSE_MODE"
+        run: python -u market_pulse_bot.py --mode "$PULSE_MODE"
 
       - name: Save Bot State & History
         if: always()
         run: |
-          git config user.name "Market Munafa Bot"
-          git config user.email "bot@marketmunafa.com"
-          git add market_pulse_seen.sqlite3 .market_pulse_state.json .gemini_quota_state.json 2>/dev/null || true
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update market pulse desk state"
-            git push
-          fi
+          git config --local user.name "Market Munafa Bot"
+          git config --local user.email "bot@marketmunafa.com"
+          git add market_pulse_seen.sqlite3 .market_pulse_state.json .gemini_quota_state.json .used_thumb_photos.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "chore: update market pulse desk state"
+          git pull --rebase || true
+          git push || true
