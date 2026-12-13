@@ -3364,9 +3364,98 @@ DESK_META = {
 }
 
 
-def auto_detect_mode():
-    ist = get_ist_now()
+
+# ==========================================
+# 7A. WEEKEND (SAT/SUN) & NSE/BSE TRADING HOLIDAY GUARD
+# ==========================================
+MARKET_CLOSED_ON_WEEKEND_MODES = {
+    "pre_market",
+    "corporate_actions",
+    "closing_wrap",
+    "ipo_desk",
+    "ipo_allotment_chances",
+    "fii_bulk",
+    "gold_silver_macro",
+}
+
+FIXED_INDIA_MARKET_HOLIDAYS_MMDD = {
+    "01-26": "Republic Day",
+    "08-15": "Independence Day",
+    "10-02": "Mahatma Gandhi Jayanti",
+    "12-25": "Christmas",
+}
+
+
+def check_indian_market_holiday(ist_dt=None):
+    """
+    Returns (is_closed: bool, reason: str) for NSE/BSE Equity Market:
+      1) Saturday (weekday == 5) -> Closed
+      2) Sunday   (weekday == 6) -> Closed
+      3) Fixed National Holidays (26 Jan, 15 Aug, 2 Oct, 25 Dec) -> Closed
+      4) Live Official NSE Trading Holiday Master (CM segment) -> Closed
+    """
+    dt = ist_dt or get_ist_now()
+    wd = dt.weekday()
+    if wd == 5:
+        return True, "Saturday (શનિવાર — NSE/BSE શેરબજાર બંધ)"
+    if wd == 6:
+        return True, "Sunday (રવિવાર — NSE/BSE શેરબજાર બંધ)"
+
+    mmdd = dt.strftime("%m-%d")
+    if mmdd in FIXED_INDIA_MARKET_HOLIDAYS_MMDD:
+        return True, f"National Holiday: {FIXED_INDIA_MARKET_HOLIDAYS_MMDD[mmdd]}"
+
+    # Live NSE Holiday Master Check (Capital Market 'CM' segment)
+    today_nse_formats = {
+        dt.strftime("%d-%b-%Y").lower(),
+        f"{dt.day}-{dt.strftime('%b-%Y')}".lower(),
+        dt.strftime("%d-%B-%Y").lower(),
+    }
+    try:
+        nse_sess, nse_hdrs = create_nse_session()
+        r = nse_sess.get("https://www.nseindia.com/api/holiday-master?type=trading", headers=nse_hdrs, timeout=10)
+        if r.status_code == 200 and r.content:
+            payload = r.json() or {}
+            cm_rows = payload.get("CM") or payload.get("CBM") or []
+            for row in cm_rows:
+                t_date = str(row.get("tradingDate") or "").strip().lower()
+                if t_date in today_nse_formats:
+                    desc = str(row.get("description") or "NSE/BSE Trading Holiday").strip()
+                    return True, f"NSE/BSE Holiday: {desc}"
+    except Exception as exc:
+        log.warning("NSE holiday-master check warning (continuing on weekday): %s", exc)
+
+    return False, ""
+
+
+def is_mode_blocked_today(mode, ist_dt=None, force_run=False):
+    """Checks whether the requested desk mode should be blocked today (Sat/Sun/NSE Holiday)."""
+    if force_run or os.getenv("FORCE_RUN", "false").lower() == "true":
+        return False, ""
+    dt = ist_dt or get_ist_now()
+    if mode == "banking_rbi":
+        if dt.weekday() == 6:
+            return True, "Sunday (રવિવાર — RBI અને તમામ બેન્કો બંધ છે)"
+        return False, ""
+    if mode in MARKET_CLOSED_ON_WEEKEND_MODES:
+        return check_indian_market_holiday(dt)
+    return False, ""
+
+
+def auto_detect_mode(ist_dt=None):
+    ist = ist_dt or get_ist_now()
+    wd = ist.weekday()
     mins = ist.hour * 60 + ist.minute
+
+    # રવિવારે કોઈ પણ માર્કેટ કે બેન્ક ડેસ્ક ઓટોમેટિક નહીં ચાલે
+    if wd == 6:
+        return None
+    # શનિવારે શેરબજાર બંધ હોવાથી માત્ર બપોરે banking_rbi સ્લોટમાં જ ચાલશે; pre_market/closing_wrap ક્યારેય નહીં
+    if wd == 5:
+        if 13 * 60 + 45 <= mins < 15 * 60 + 30:
+            return "banking_rbi"
+        return None
+
     if mins < 10 * 60:
         return "pre_market"
     if mins < 13 * 60 + 45:
@@ -3384,9 +3473,15 @@ def auto_detect_mode():
     return "gold_silver_macro"
 
 
-def run_desk(mode):
+def run_desk(mode, force_run=False):
     init_db()
     ist_now = get_ist_now()
+
+    blocked, reason = is_mode_blocked_today(mode, ist_dt=ist_now, force_run=force_run)
+    if blocked:
+        log.info("🛑 Market/Bank Holiday Guard: Skipping [%s] on %s — %s (0 API calls).", mode.upper(), ist_now.strftime("%A, %d %b %Y"), reason)
+        return
+
     today_key = ist_now.strftime("%Y-%m-%d")
     desk_key = f"{today_key}|{mode}"
 
@@ -3570,10 +3665,19 @@ def main():
         choices=["auto", "pre_market", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
         default=os.getenv("PULSE_MODE", "auto"),
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Override weekend/holiday guard (for manual testing only)",
+    )
     args = parser.parse_args()
-    mode = auto_detect_mode() if args.mode == "auto" else args.mode
-    log.info("🕒 Active Mode: %s | IST: %s", mode, get_ist_now().strftime("%d %b %Y %I:%M %p IST"))
-    run_desk(mode)
+    ist_now = get_ist_now()
+    mode = auto_detect_mode(ist_now) if args.mode == "auto" else args.mode
+    if not mode:
+        log.info("🛑 Weekend Market Guard: આજે %s છે — ભારતીય શેરબજાર બંધ હોવાથી પોસ્ટ સ્કિપ કરી (0 API calls).", ist_now.strftime("%A, %d %b %Y %I:%M %p IST"))
+        return
+    log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
+    run_desk(mode, force_run=args.force)
 
 
 if __name__ == "__main__":
