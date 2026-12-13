@@ -1356,9 +1356,11 @@ def collect_market_wrap_data(is_pre_market=True):
 def is_comex_global_bullion_open(ist_dt=None):
     """
     Human-like live check for International Bullion (COMEX Gold/Silver), Crude & Global Markets:
-      - COMEX/NYMEX/Forex close early Saturday morning (~03:30 AM IST) and stay CLOSED
-        all Saturday & all Sunday until Monday ~03:30 AM IST.
-      - MCX India is also CLOSED on Saturday & Sunday.
+      - Mon–Fri: COMEX/MCX Gold & Silver open (except early Monday before 4:00 AM IST).
+      - Saturday Morning (before 11:30 AM IST): ALLOWED for 1 Saturday Morning Weekend Gold/Silver
+        Rate Update based on the fresh Friday-night / early-Saturday (~2:30-3:30 AM IST) COMEX close
+        for Indian physical Sarafa bullion buyers. Blocked on Saturday after 11:30 AM IST.
+      - Sunday: STRICTLY CLOSED all day (MCX, COMEX, IBJA & wholesale bullion markets closed).
       - Global Holidays: 1 Jan (New Year's Day), 25 Dec (Christmas).
     Returns (is_open: bool, reason: str).
     """
@@ -1366,10 +1368,10 @@ def is_comex_global_bullion_open(ist_dt=None):
     wd = dt.weekday()  # Mon=0 .. Sat=5, Sun=6
     mins = dt.hour * 60 + dt.minute
 
-    if wd == 5 and mins >= 4 * 60:
-        return False, "Saturday (શનિવાર — MCX અને આંતરરાષ્ટ્રીય COMEX ગોલ્ડ/સિલ્વર/ગ્લોબલ માર્કેટ બંધ છે)"
+    if wd == 5 and mins >= 11 * 60 + 30:
+        return False, "Saturday Afternoon/Evening (શનિવાર સવારનો બુલિયન સ્લોટ પૂર્ણ — હવે MCX/COMEX બંધ છે)"
     if wd == 6:
-        return False, "Sunday (રવિવાર — MCX અને આંતરરાષ્ટ્રીય COMEX ગોલ્ડ/સિલ્વર/ગ્લોબલ માર્કેટ બંધ છે)"
+        return False, "Sunday (રવિવાર — MCX, COMEX અને સરાફા ગોલ્ડ/સિલ્વર માર્કેટ બંધ છે)"
     if wd == 0 and mins < 4 * 60:
         return False, "Early Monday before COMEX reopen (ગોલ્ડ/સિલ્વર માર્કેટ હજુ ખુલ્યું નથી)"
 
@@ -1480,10 +1482,17 @@ def collect_gold_silver_macro_data():
     if gift_eve:
         rows.append(gift_eve)
 
-    return {
-        "desk": "Gold, Silver, Crude Oil & Global Macro Update",
+    is_sat_morning = (ist_now.weekday() == 5)
+    desk_name = (
+        "Saturday Morning Gold, Silver & Global Markets Update (Final Friday COMEX Close)"
+        if is_sat_morning else
+        "Gold, Silver, Crude Oil & Global Macro Update"
+    )
+    out_ctx = {
+        "desk": desk_name,
         "date": ist_now.strftime("%d %b %Y"),
         "bullion_market_open": True,
+        "is_saturday_sarafa_edition": is_sat_morning,
         "gift_nifty_evening": gift_eve,
         "commodities_and_fx": rows,
         "global_markets": global_markets,
@@ -1491,6 +1500,12 @@ def collect_gold_silver_macro_data():
         "implied_india_parity_ex_duty_gst": implied_india,
         "regulatory_and_macro_circulars": macro_circulars[:6],
     }
+    if is_sat_morning:
+        out_ctx["saturday_context_note"] = (
+            "COMEX international Gold/Silver and US equity markets closed early Saturday morning IST after Friday's session; "
+            "MCX and IBJA are closed over the weekend, while Indian physical Sarafa bullion markets remain open on Saturday using these final global closing cues plus local duties, GST and jeweller premiums."
+        )
+    return out_ctx
 
 def extract_pdf_snippet(pdf_url, max_pages=3, max_chars=1600):
     """Downloads an official BSE/NSE/SEBI PDF notice and extracts a clean factual text excerpt."""
@@ -4015,9 +4030,17 @@ def auto_detect_mode(ist_dt=None):
     wd = ist.weekday()
     mins = ist.hour * 60 + ist.minute
 
-    # શનિવાર અને રવિવારે ગોલ્ડ/સિલ્વર, પ્રી-માર્કેટ, ક્લોઝિંગ અને FII/DII બંધ હોવાથી
-    # માત્ર સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે — નવા સમાચાર હશે તો જ પોસ્ટ થશે!
-    if wd in (5, 6):
+    # શનિવારે સવારે 11:30 IST પહેલાં શુક્રવાર રાતના ફાઇનલ COMEX બંધ ભાવ પરથી 1 શનિવારની Gold/Silver પોસ્ટ ચાલશે;
+    # બાકીના શનિવારના સમયમાં અને આખા રવિવારે માત્ર તાજા સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે!
+    if wd == 5:
+        if mins < 11 * 60 + 30:
+            return "gold_silver_macro"
+        if mins < 13 * 60 + 45:
+            return "corporate_actions"
+        if mins < 16 * 60 + 45:
+            return "banking_rbi"
+        return "ipo_desk"
+    if wd == 6:
         if mins < 13 * 60 + 45:
             return "corporate_actions"
         if mins < 16 * 60 + 45:
