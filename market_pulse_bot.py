@@ -3356,7 +3356,7 @@ DESK_META = {
     },
     "banking_rbi": {
         "slug_prefix": "rbi-banking-updates-loan-rates-credit-cards-india",
-        "labels": ["BANKING & RBI", "MARKET NEWS"],
+        "labels": ["BANK CREDIT CARDS", "RBI & BANKING"],
         "thumb_comp": "RBI & Indian Banks",
         "thumb_badge": "RBI & BANKING UPDATES",
         "thumb_kw": "Reserve Bank of India SBI HDFC ICICI Banking Finance Mumbai",
