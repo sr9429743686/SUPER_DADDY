@@ -4,15 +4,15 @@ on:
   schedule:
     # 1. Pre-Market Outlook: 8:35 AM IST (Mon-Fri) = 03:05 UTC
     - cron: "5 3 * * 1-5"
-    # 1B. Advance Upcoming IPO Deep-Dive (Mainboard & SME): 11:15 AM IST (Daily Mon-Sun) = 05:45 UTC
+    # 1B. Advance Upcoming IPO Deep-Dive (Mainboard & SME — 3Y Financials, Debt, Risks, Objects): 11:15 AM IST (Daily Mon-Sun) = 05:45 UTC
     - cron: "45 5 * * *"
     # 2. Corporate Actions & Weekend Board Filings (NSE/BSE): 12:45 PM IST (Daily Mon-Sun) = 07:15 UTC
     - cron: "15 7 * * *"
-    # 2B. RBI & Indian Banks Official Desk: 2:15 PM IST (Daily Mon-Sun) = 08:45 UTC
+    # 2B. RBI & Indian Banks Official Desk (Repo, Home Loan, Credit Cards, Mergers, NPA): 2:15 PM IST (Daily Mon-Sun) = 08:45 UTC
     - cron: "45 8 * * *"
     # 3. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
     - cron: "40 10 * * 1-5"
-    # 4. Daily IPO Desk: 5:15 PM IST (Daily Mon-Sun) = 11:45 UTC
+    # 4. Daily IPO Desk (Subscription, Allotment Links & Weekend Filings): 5:15 PM IST (Daily Mon-Sun) = 11:45 UTC
     - cron: "45 11 * * *"
     # 5. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Fri) = 12:15 UTC
     - cron: "15 12 * * 1-5"
@@ -20,7 +20,7 @@ on:
     - cron: "20 13 * * 1-5"
     # 7A. Gold, Silver, Crude & Global Markets Update: 8:15 PM IST (Mon-Fri) = 14:45 UTC
     - cron: "45 14 * * 1-5"
-    # 7B. Saturday Morning Weekend Gold & Silver Rate Update: 9:30 AM IST (Sat) = 04:00 UTC
+    # 7B. Saturday Morning Weekend Gold & Silver Rate Update (Final Fri Night COMEX Close for Sat Sarafa Market): 9:30 AM IST (Sat) = 04:00 UTC
     - cron: "0 4 * * 6"
   workflow_dispatch:
     inputs:
@@ -51,7 +51,7 @@ concurrency:
 jobs:
   run-pulse-desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -83,6 +83,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PUBLISH_LANGS: en,gu,hi,ta,te
+          MAX_UPCOMING_IPO_POSTS_PER_RUN: "4"
         run: python -u market_pulse_bot.py --mode "$PULSE_MODE"
 
       - name: Save Bot State & History
