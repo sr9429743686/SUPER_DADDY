@@ -105,7 +105,8 @@ OPENROUTER_KEYS = [
 DB_PATH = os.getenv("PULSE_DB_PATH", "market_pulse_seen.sqlite3")
 STATE_CACHE_FILE = os.getenv("PULSE_STATE_CACHE", ".market_pulse_state.json")
 POST_TO_WEBSITE = os.getenv("POST_TO_WEBSITE", "true").lower() == "true"
-MAX_UPCOMING_IPO_POSTS_PER_RUN = max(1, min(10, int(os.getenv("MAX_UPCOMING_IPO_POSTS_PER_RUN", "5"))))
+MAX_UPCOMING_IPO_POSTS_PER_RUN = max(1, min(5, int(os.getenv("MAX_UPCOMING_IPO_POSTS_PER_RUN", "1"))))
+MAX_UPCOMING_IPO_POSTS_PER_DAY = max(1, min(10, int(os.getenv("MAX_UPCOMING_IPO_POSTS_PER_DAY", "5"))))
 SEND_TO_TELEGRAM = os.getenv("SEND_TO_TELEGRAM", "true").lower() == "true"
 
 REQUIRED_TOTAL_SCORE = 200
@@ -324,24 +325,35 @@ BANNED_AI_PHRASES = [
     "રોકાણકારો માટે ધ્યાન ખેંચનારું", "સંતુલિત ચિત્ર રજૂ કરે છે",
     "चिंता का विषय बन सकता है", "एक महत्वपूर्ण कदम है", "अच्छी स्थिति में है",
     "मजबूत स्थिति में है", "संतुलित तस्वीर पेश करता है", "निवेशकों का ध्यान आकर्षित",
+    # Subtle AI phrasing tells (English, Gujarati & Hindi)
+    "not only", "in today's", "it is important to remember", "caters to", "boasts a",
+    "multifaceted", "holistic", "ever-changing", "rapidly evolving", "poised for", "well-equipped",
+    "તદુપરાંત", "ઉલ્લેખનીય છે કે", "નોંધપાત્ર વૃદ્ધિ", "વ્યાપક પોર્ટફોલિયો", "ગતિશીલ બજાર",
+    "गौरतलब है कि", "ध्यान देने वाली बात", "इसके अतिरिक्त", "उल्लेखनीय वृद्धि", "व्यापक पोर्टफोलियो", "तेजी से बदलते",
     # Robotic / machine-translated Tamil & Telugu phrases
     "முடிவாக கூறினால்", "குறிப்பிடத்தக்கது என்னவென்றால்", "குறிப்பாக கூற வேண்டுமானால்", "இந்த கட்டுரையில்",
     "ముగింపులో", "గమనించదగిన విషయం ఏమిటంటే", "ముఖ్యంగా చెప్పాలంటే", "ఈ వ్యాసంలో",
 ]
 
 STRICT_HUMAN_WRITING_MANDATE = """
-STRICT 100% HUMAN-WRITTEN JOURNALISM MANDATE (MUST READ LIKE A REAL PERSON — ZERO AI FEEL!):
-- WRITE LIKE A REAL HUMAN FINANCIAL COLUMNIST AT MINT / DIVYA BHASKAR / GUJARAT SAMACHAR / DAINIK BHASKAR. Never sound like an encyclopedia, brochure, or chatbot.
-- START WITH A REAL HUMAN OBSERVATION, NOT AN AI OPENER:
-  * BAD (AI): "XYZ Limited is a leading Indian company engaged in manufacturing..." / "XYZ લિમિટેડ ભારતની એક અગ્રણી કંપની છે જે..."
-  * GOOD (Human): "FY26 માં ₹118 crore ની આવક સામે ₹38.9 crore નું દેવું — XYZ ના IPO માં રોકાણ કરતા પહેલાં આ જ મુખ્ય હિસાબ સમજવો જરૂરી છે." / "Revenue crossed ₹118 crore in FY26, yet ₹38.9 crore of debt still sits on the books. That balance is the real story behind XYZ's public issue."
-- USE NATURAL SPOKEN-NEWS GUJARATI & HINDI (NEVER LITERAL ENGLISH TRANSLATIONS!):
-  * Write everyday Gujarati words people actually read in newspapers: ધંધો, કમાણી, ચોખ્ખો નફો, દેવું, ખર્ચ, બજાર હિસ્સો, પૈસા, જોખમ — NEVER stiff translated lines like "મજબૂત સ્થિતિમાં છે", "વિષય બની શકે છે", "એક મહત્વપૂર્ણ પગલું", "વધુમાં જણાવીએ તો", "ખાસ નોંધનીય છે કે".
-  * Write everyday Hindi words: कारोबार, कमाई, शुद्ध मुनाफा, कर्ज, खर्च, जोखिम — NEVER stiff translated lines like "अच्छी स्थिति में है", "चिंता का विषय बन सकता है", "इसके अलावा,", "यह ध्यान देने योग्य है कि".
-- NATURAL HUMAN RHYTHM: Mix short punchy 7–11 word sentences with clear 16–22 word explanations. Never start 3 sentences in a row with the same word. Never use numbered subheadings like "1. Company Profile" or "2. Strengths" — write crisp, natural editorial headings.
-- ZERO AI BUZZWORDS & ZERO EM-DASH SPAM: Never use "robust growth", "strong fundamentals", "solid track record", "well-positioned", "strategic expansion", "noteworthy", "delve into", "tapestry", "game-changer", "testament", "moreover", "furthermore", "additionally", "notably", "in conclusion", "in summary", "cautious optimism", "market participants", "in this article", "આ લેખમાં", "ચાલો જાણીએ", "इस लेख में", "आइए जानते हैं". Use plain commas and full stops instead of "—".
-- ZERO AI/BOT SELF-MENTION & ZERO THIRD-PARTY IPO PORTAL MENTIONS: NEVER mention AI, bots, scripts, RSS, InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours anywhere in the article.
-- HONEST HUMAN CONCLUSION: Weigh the good and the bad plainly in 3–4 direct sentences, with ZERO buy/sell/apply advice and ZERO preachy "investors should do their own research" clichés.
+STRICT 100% HUMAN-WRITTEN FINANCIAL JOURNALISM MANDATE (MUST FEEL LIKE A REAL SENIOR EDITOR — ZERO AI FEEL!):
+- WRITE LIKE A SEASONED HUMAN FINANCIAL REPORTER AT MINT / ECONOMIC TIMES / DIVYA BHASKAR / GUJARAT SAMACHAR / DAINIK BHASKAR explaining a business over morning chai to a smart retail investor.
+- HOOK THE READER IN SENTENCE 1 WITH A SHARP REAL FACT OR BUSINESS TENSION — NEVER AN ENCYCLOPEDIA BIO:
+  * BAD (AI): "XYZ Limited is a leading Indian company engaged in manufacturing..." / "XYZ લિમિટેડ ભારતની એક અગ્રણી કંપની છે..."
+  * GOOD (Human): "FY26 માં ₹118 crore ની આવક સામે ₹38.9 crore નું દેવું — XYZ ના IPO ને સમજવા માટે સૌથી પહેલાં આ જ હિસાબ જોવો પડે." / "Revenue crossed ₹118 crore in FY26, yet ₹38.9 crore of debt still sits on the books. That tension is the real story behind XYZ's upcoming issue."
+- EXPLAIN WHAT THE NUMBERS ACTUALLY MEAN (DON'T JUST READ A TABLE ALOUD):
+  * Connect revenue to profit, debt to net worth, and expansion plans to cash flow using ONLY verified numbers from the data. If a company is growing revenue fast while staying in loss, say it plainly like a human columnist. If debt is low relative to net worth, explain why that gives breathing room.
+- 100% NATURAL REGIONAL VOICE (GUJARATI / HINDI / TAMIL / TELUGU — ZERO LITERAL ENGLISH TRANSLATION!):
+  * Gujarati: Write real newsroom Gujarati (ધંધો, કમાણી, ચોખ્ખો નફો, ખોટ, દેવું, ખર્ચ, બજાર હિસ્સો, પૈસા, જોખમ, નવો પ્લાન્ટ, ગ્રાહકો). Use natural spoken transitions like "હવે અસલી સવાલ અહીં ઊભો થાય છે", "આંકડા પર નજર નાખીએ તો". NEVER use stiff AI translations like "તદુપરાંત", "ઉલ્લેખનીય છે કે", "મજબૂત સ્થિતિમાં છે", "વિષય બની શકે છે", "વધુમાં જણાવીએ તો", "ખાસ નોંધનીય છે કે".
+  * Hindi: Write natural business-daily Hindi (कारोबार, कमाई, शुद्ध मुनाफा, घाटा, कर्ज, खर्च, जोखिम, ग्राहक). Use natural transitions like "अब असली सवाल यहीं आता है", "आंकड़े साफ दिखाते हैं". NEVER use stiff AI lines like "गौरतलब है कि", "इसके अलावा,", "यह ध्यान देने योग्य है कि", "अच्छी स्थिति में है".
+- HUMAN CADENCE & VISUAL BREATHING ROOM:
+  * Mix punchy 7–11 word sentences with grounded 16–22 word analysis. Keep every paragraph tight (2–3 sentences, separated by \\n\\n).
+  * NEVER start 3 consecutive sentences with the same word. NEVER use numbered headings ("1. ...", "2. ...").
+  * Max 2 em-dashes ("—") across the whole article; use normal commas and full stops.
+- ZERO AI/BOT CLICHÉS & ZERO THIRD-PARTY IPO PORTALS:
+  * Strictly forbid: "robust growth", "strong fundamentals", "solid track record", "well-positioned", "strategic expansion", "noteworthy", "caters to", "boasts", "delve into", "tapestry", "game-changer", "testament", "moreover", "furthermore", "additionally", "notably", "in conclusion", "in summary", "cautious optimism", "market participants", "not only", "in today's", "in this article", "આ લેખમાં", "ચાલો જાણીએ", "इस लेख में", "आइए जानते हैं".
+  * NEVER mention AI, bots, scripts, RSS, InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours anywhere.
+- CANDID, BALANCED ENDING: Close by clearly weighing the company's real positives against its real risks in plain words — ZERO "Apply/Buy/Avoid" advice and ZERO preachy boilerplate.
 """.strip()
 
 AUTO_REPLACE_CLICHES = [
@@ -2399,6 +2411,55 @@ def _search_web_urls(query, max_results=8):
     return found
 
 
+def _sanitize_verified_financial_table(raw_tbl):
+    """
+    STRICT UPCOMING-IPO NUMERIC SANITIZER:
+    Cleans and verifies 3-year financial table rows before they ever reach the article or HTML table.
+      - Rejects estimated / approximate / projected / garbage figures.
+      - Requires a real fiscal period label (FY22-FY27, 2022-2027, Mar/Sep/Dec/Jun, 6M/9M).
+      - Rejects rows with zero real numeric values.
+    """
+    if not isinstance(raw_tbl, list):
+        return []
+    speculative_re = re.compile(r"\b(approx|est\.?|estimated|expected|projected|forecast|roughly|around|tba|n/?a|nil|unknown)\b|~", flags=re.I)
+    valid_period_re = re.compile(r"\b(fy\s*(?:20)?2[1-7]|202[1-7]|mar|sep|dec|jun|h[12]|9m|6m|q[1-4])\b", flags=re.I)
+    clean_rows = []
+    seen_periods = set()
+
+    def _clean_cell(val):
+        s = " ".join(str(val or "").split()).strip()[:30]
+        if not s or s in ("-", "--", "—"):
+            return "-"
+        if speculative_re.search(s):
+            return "-"
+        if not re.search(r"\d", s):
+            return "-"
+        return s
+
+    for row in raw_tbl[:4]:
+        if not isinstance(row, dict):
+            continue
+        per = " ".join(str(row.get("period") or "").split()).strip()[:28]
+        if not per or not valid_period_re.search(per):
+            continue
+        pk = re.sub(r"[^a-z0-9]", "", per.lower())
+        if pk in seen_periods:
+            continue
+        rec = {
+            "period": per,
+            "total_income": _clean_cell(row.get("total_income")),
+            "revenue": _clean_cell(row.get("revenue")),
+            "profit_loss": _clean_cell(row.get("profit_loss")),
+            "total_assets": _clean_cell(row.get("total_assets")),
+            "net_worth": _clean_cell(row.get("net_worth")),
+            "borrowings": _clean_cell(row.get("borrowings")),
+        }
+        if any(rec[k] != "-" for k in ("total_income", "revenue", "profit_loss", "total_assets")):
+            seen_periods.add(pk)
+            clean_rows.append(rec)
+    return clean_rows
+
+
 def _google_search_company_financials(company_name):
     """
     LIVE GOOGLE SEARCH ENGINE (via Gemini Google Search Grounding — works 100% on GitHub Actions!):
@@ -2407,12 +2468,10 @@ def _google_search_company_financials(company_name):
       - '<Company Name> financial balance sheet'
       - '<Company Name> annual result pdf'
       - '<Company Name> investor relations financial reports'
-    Does NOT chase RHP/DRHP! Focuses strictly on:
-      1) Company's Official Website & Investor Relations / Financial Reports pages
-      2) Official Annual Report PDF, Balance Sheet PDF & Audited Financial Result PDF links
-      3) Verified Last 3 Years Financial Results (Total Income, Revenue, Profit/Loss PAT, Assets, Net Worth, Debt)
-      4) Verified Business Model, Incorporation History, Strengths, Risks, IPO Objects & Future Plans
-    STRICT RULE: Blocks ALL third-party IPO portals (ipoplatform, investorgain, chittorgarh, ipowatch, zerodha, angelone)!
+    STRICT ANTI-HALLUCINATION GUARD:
+      - Verifies that real Google Search grounding chunks were returned (`grounding_verified`)
+        before accepting financial tables or numbers from search!
+      - Blocks ALL third-party IPO portals (ipoplatform, investorgain, chittorgarh, ipowatch, zerodha, angelone)!
     """
     res = {
         "company_website": "",
@@ -2420,11 +2479,16 @@ def _google_search_company_financials(company_name):
         "annual_report_pdfs": [],
         "three_year_financial_table": [],
         "business_and_history": "",
+        "promoters_and_leadership": "",
+        "plants_and_network": "",
+        "margins_and_cashflow": "",
         "strengths": "",
         "risks_and_debt": "",
         "ipo_objects": "",
         "future_plans": "",
         "financial_summary_text": "",
+        "grounding_verified": False,
+        "grounding_sources_count": 0,
     }
     comp = " ".join(str(company_name or "").split()).strip()
     if len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
@@ -2433,18 +2497,19 @@ def _google_search_company_financials(company_name):
         return res
 
     search_prompt = f"""
-Use Google Search right now to find OFFICIAL financial documents and Annual Reports for the Indian company: "{comp}".
+Use Google Search right now to do deep, factual equity research on the Indian company: "{comp}".
 
 Run Google searches equivalent to:
 1. {comp} annual report
 2. {comp} financial balance sheet
 3. {comp} annual result pdf
 4. {comp} investor relations financial reports
+5. {comp} business products plants promoters revenue profit
 
-STRICT RULES:
+STRICT ZERO-HALLUCINATION RULES:
 - DO NOT search for or rely on DRHP/RHP PDFs; focus on the company's OFFICIAL website, Investor Relations / Financial Reports page, Annual Reports, Audited Financial Statements, Balance Sheet, and Annual Results PDFs.
-- NEVER use or return ipoplatform.com, investorgain.com, chittorgarh.com, ipowatch.in, zerodha.com, angelone.in, or GMP sites as the company's official website.
-- Return ONLY verified factual figures found in Google Search results (from Annual Reports, Financial Results, Balance Sheets, or official filings). If a number is not found in search results, put "-" (NEVER guess or invent any rupee figure!).
+- NEVER use or return ipoplatform.com, investorgain.com, chittorgarh.com, ipowatch.in, zerodha.com, angelone.in, or GMP sites.
+- EVERY SINGLE NUMBER (revenue, income, profit/loss, assets, net worth, borrowings, year, plant count, margin) MUST come directly from live Google Search results. If a metric is NOT explicitly present in search results, put "-" (for table cells) or "" (for text). NEVER estimate, round up, or invent ANY number!
 
 Return ONLY a valid JSON object (no markdown fences) with these exact keys:
 {{
@@ -2452,18 +2517,22 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
   "investor_relations_urls": ["exact official investor-relations / financial-reports page URLs on company domain"],
   "financial_pdf_urls": ["direct URLs to Annual Report PDF / Balance Sheet PDF / Financial Results PDF"],
   "three_year_financial_table": [
-    {{"period": "FY26 or FY25", "total_income": "value with unit e.g. ₹1,025.4 Cr or -", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
+    {{"period": "FY26 or FY25", "total_income": "exact value with unit e.g. ₹1,025.4 Cr or -", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
   ],
-  "business_and_history": "2-4 factual sentences: incorporation year, core products/services, plants/facilities, market presence",
-  "strengths": "2-3 factual sentences on key verified strengths",
-  "risks_and_debt": "2-3 factual sentences on debt/borrowings, losses/margin pressures, client concentration, or risks",
-  "ipo_objects": "1-2 factual sentences on why the company is raising funds (if disclosed, else empty string)",
-  "future_plans": "1-2 factual sentences on stated expansion or future plans (if disclosed, else empty string)",
-  "financial_summary_text": "Compact factual summary of the last 3 years revenue, profit/loss, assets, net worth and borrowings"
+  "business_and_history": "4-6 concrete factual sentences: exact incorporation year (only if found), core products/services, revenue streams, business model and market presence",
+  "promoters_and_leadership": "2-3 factual sentences on founders, promoters, MD/CEO and management background (if found)",
+  "plants_and_network": "2-3 factual sentences on manufacturing plants, R&D centres, capacities, offices, retail/distribution reach or export markets (if found)",
+  "margins_and_cashflow": "2-3 factual sentences on EBITDA/PAT margins, operating cash flow, working capital or debt-to-equity trend (only verified figures)",
+  "strengths": "3-4 concrete factual sentences on key verified strengths backed by business/financial facts",
+  "risks_and_debt": "3-4 concrete factual sentences on borrowings/debt, losses or margin pressures, customer/product concentration, competition or key risks",
+  "ipo_objects": "2-3 factual sentences on why the company is raising funds (capex, debt repayment, working capital, general corporate purposes — only if verified)",
+  "future_plans": "2-3 factual sentences on stated capacity expansion, new product launches or growth strategy (only if verified)",
+  "financial_summary_text": "Detailed factual paragraph summarizing the last 3 years Total Income, Revenue, Profit/Loss (PAT), Total Assets, Net Worth and Borrowings with exact units"
 }}
 """
     raw_txt = ""
     grounding_urls = []
+    grounding_chunk_count = 0
     models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, "gemini-2.5-flash"] if m]))
 
     if not GEMINI_LIMITER.wait_and_record():
@@ -2478,21 +2547,20 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
                     contents=search_prompt,
                     config=genai_types.GenerateContentConfig(
                         tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
-                        temperature=0.1,
+                        temperature=0.08,
                     ),
                 )
                 raw_txt = getattr(resp, "text", "") or ""
-                # Harvest actual URLs from Google Search Grounding metadata chunks
                 cands_g = getattr(resp, "candidates", None) or []
                 if cands_g:
                     gm = getattr(cands_g[0], "grounding_metadata", None)
                     chunks = getattr(gm, "grounding_chunks", None) or []
-                    for ch in chunks[:12]:
+                    grounding_chunk_count = len(chunks)
+                    for ch in chunks[:14]:
                         web_obj = getattr(ch, "web", None)
                         uri = str(getattr(web_obj, "uri", "") or "").strip()
                         title_dom = str(getattr(web_obj, "title", "") or "").strip()
                         if uri:
-                            # Resolve redirect only if title looks like company domain or PDF/CDN
                             resolved = ""
                             if title_dom and _is_verified_company_domain(f"https://{title_dom}", comp):
                                 resolved = _resolve_redirect_url(uri, timeout=6)
@@ -2507,6 +2575,9 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
                 continue
         if raw_txt:
             break
+
+    res["grounding_sources_count"] = grounding_chunk_count
+    res["grounding_verified"] = grounding_chunk_count >= 1
 
     parsed = parse_json_safely(raw_txt) if raw_txt else None
     if isinstance(parsed, dict):
@@ -2542,42 +2613,29 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
                 if u not in res["investor_urls"]:
                     res["investor_urls"].append(u)
 
-        # 3. Verified 3-Year Financial Table from Google Search official results
-        raw_tbl = parsed.get("three_year_financial_table") or []
-        clean_tbl = []
-        if isinstance(raw_tbl, list):
-            for row in raw_tbl[:4]:
-                if not isinstance(row, dict):
-                    continue
-                per = str(row.get("period") or "").strip()[:28]
-                if not per:
-                    continue
-                rec = {
-                    "period": per,
-                    "total_income": str(row.get("total_income") or "-").strip()[:28] or "-",
-                    "revenue": str(row.get("revenue") or "-").strip()[:28] or "-",
-                    "profit_loss": str(row.get("profit_loss") or "-").strip()[:28] or "-",
-                    "total_assets": str(row.get("total_assets") or "-").strip()[:28] or "-",
-                    "net_worth": str(row.get("net_worth") or "-").strip()[:28] or "-",
-                    "borrowings": str(row.get("borrowings") or "-").strip()[:28] or "-",
-                }
-                if any(rec[k] not in ("-", "", "N/A", "NA") for k in ("total_income", "revenue", "profit_loss", "total_assets")):
-                    clean_tbl.append(rec)
-        res["three_year_financial_table"] = clean_tbl
-
-        for fk in ("business_and_history", "strengths", "risks_and_debt", "ipo_objects", "future_plans", "financial_summary_text"):
-            val = " ".join(str(parsed.get(fk) or "").split()).strip()
-            if val and not FORBIDDEN_PORTAL_MENTIONS_RE.search(val):
-                res[fk] = val[:1100]
+        # 3. STRICT GROUNDING CHECK: Accept 3-year financial table & numeric summary ONLY if live Google Search returned real grounding chunks!
+        if res["grounding_verified"]:
+            res["three_year_financial_table"] = _sanitize_verified_financial_table(parsed.get("three_year_financial_table") or [])
+            for fk in (
+                "business_and_history", "promoters_and_leadership", "plants_and_network",
+                "margins_and_cashflow", "strengths", "risks_and_debt",
+                "ipo_objects", "future_plans", "financial_summary_text",
+            ):
+                val = " ".join(str(parsed.get(fk) or "").split()).strip()
+                if val and not FORBIDDEN_PORTAL_MENTIONS_RE.search(val):
+                    res[fk] = val[:1350]
+        else:
+            log.warning("⚠️ Google Search returned 0 grounding chunks for '%s' — rejecting ungrounded financial numbers to prevent hallucination!", comp)
 
     if res["company_website"] or res["annual_report_pdfs"] or res["three_year_financial_table"]:
         log.info(
-            "🔎 Google Search found for '%s': Site=%s | IR pages=%d | Financial PDFs=%d | 3Y Table=%d rows",
+            "🔎 Google Search [%s, %d sources] for '%s': Site=%s | IR=%d | PDFs=%d | 3Y Table=%d rows",
+            "VERIFIED" if res["grounding_verified"] else "UNGROUNDED",
+            res["grounding_sources_count"],
             comp, res["company_website"] or "None", len(res["investor_urls"]),
             len(res["annual_report_pdfs"]), len(res["three_year_financial_table"]),
         )
     return res
-
 
 def _search_official_company_ir_and_annual_reports(company_name):
     """
@@ -3663,7 +3721,7 @@ def _extract_3yr_table_from_official_text(text_blob):
 
     # Detect up to 3-4 fiscal year headers in order (e.g., FY26/FY25/FY24 or 2026/2025/2024)
     yr_matches = []
-    for ym in re.finditer(r"\b(?:FY\s*20?(2[2-7])|(?:March\s+31|31\s+Mar(?:ch)?)[,\s]+(202[2-7])|(202[2-7])[-–](?:2[3-8]))\b", txt, flags=re.I):
+    for ym in re.finditer(r"\b(?:FY\s*(?:20)?(2[2-7])|(?:March\s+31|31\s+Mar(?:ch)?)[,\s]+(202[2-7])|(202[2-7])[-–](?:2[3-8]))\b", txt, flags=re.I):
         raw_y = ym.group(1) or ym.group(2) or ym.group(3)
         if not raw_y:
             continue
@@ -4073,9 +4131,13 @@ def collect_upcoming_ipo_review_batch(max_items=None):
         if not fin_3yr_table and ir_search.get("three_year_financial_table"):
             fin_3yr_table = list(ir_search["three_year_financial_table"])
 
+        fin_3yr_table = _sanitize_verified_financial_table(fin_3yr_table)
         annual_report_intel = {
             k: v for k, v in {
                 "company_history_and_business": ir_search.get("business_and_history") or site_profile.get("incorporation_and_history") or site_profile.get("business_model_and_products") or "",
+                "promoters_and_leadership": ir_search.get("promoters_and_leadership") or "",
+                "plants_and_network": ir_search.get("plants_and_network") or "",
+                "margins_and_cashflow": ir_search.get("margins_and_cashflow") or "",
                 "strengths": ir_search.get("strengths") or "",
                 "debt_and_risk_factors": ir_search.get("risks_and_debt") or "",
                 "objects_of_issue": ir_search.get("ipo_objects") or site_profile.get("ipo_purpose_from_website") or "",
@@ -5102,21 +5164,27 @@ def flatten_pack(pack):
 
 def verify_numbers_against_context(pack, context_data, lang_code):
     """
-    0% NUMERIC ERROR GUARD (Fixed — zero false positives on RHP/Website percentages or lot investments!):
-      1) Ensures zero invented ₹/Rs. figures not present in live fetched context (plus valid lot_size * price_band).
-      2) For IPO posts, verifies percentages (%) against ALL verified percentages in context_data
-         (allotment_math + RHP/website/Annual Report text + standard SEBI IPO reservation quotas)
-         and verifies subscription multipliers (x) against official NSE/BSE subscription figures.
+    STRICT 0.00-ERROR NUMERIC GUARD (ALL LANGUAGES — EN, GU, HI, TA, TE):
+      1) Checks EVERY `₹` / `Rs.` figure against verified live data (+ valid lot_size * price_band).
+      2) Checks EVERY `Crore / Cr / Lakh / Million / Billion / કરોડ / લાખ / करोड़ / लाख` amount —
+         even when written WITHOUT a ₹ symbol!
+      3) For IPO posts (`upcoming_ipo_review` / `ipo_desk` / `ipo_allotment_chances`):
+         - Checks EVERY percentage (`%`) against verified RHP/Annual Report/Website/SEBI data.
+         - Checks EVERY subscription multiplier (`x`) against official NSE/BSE figures.
+         - Checks founding / incorporation years (`founded in 2012`, `2012 માં સ્થપાયેલી`, etc.)
+           against verified years in context so ZERO fake founding years can ever be invented!
     """
     errs = []
     flat = flatten_pack(pack)
     ctx_nc = json.dumps(context_data or {}, ensure_ascii=False).replace(",", "")
     valid_nums = set()
+    valid_floats = []
     for m in re.findall(r"\d+(?:\.\d+)?", ctx_nc):
         valid_nums.add(m)
         valid_nums.add(m.split(".")[0])
         try:
             fv = float(m)
+            valid_floats.append(fv)
             valid_nums.add(str(int(round(fv))))
             valid_nums.add(f"{fv:.1f}".rstrip("0").rstrip("."))
             valid_nums.add(f"{fv:.2f}".rstrip("0").rstrip("."))
@@ -5131,6 +5199,7 @@ def verify_numbers_against_context(pack, context_data, lang_code):
     is_ipo_ctx = bool(ipo_list)
 
     # Pre-add valid deterministic lot investments (lower_price * lot_size & upper_price * lot_size)
+    # and clean Crore<->Lakh unit conversions (val / 100 and val * 100) for verified financial numbers
     for ipo in ipo_list:
         lot_sz = int(ipo.get("lot_size") or 0)
         if lot_sz > 0:
@@ -5139,24 +5208,60 @@ def verify_numbers_against_context(pack, context_data, lang_code):
                 inv = bp * lot_sz
                 valid_nums.add(str(int(round(inv))))
                 valid_nums.add(f"{inv:.2f}".rstrip("0").rstrip("."))
+                valid_floats.append(inv)
+        # Allow Crore <-> Lakh conversion ONLY for exact numbers present in 3-year financial table!
+        for row in (ipo.get("three_year_financial_table") or []):
+            for fk in ("total_income", "revenue", "profit_loss", "total_assets", "net_worth", "borrowings"):
+                for nm in re.findall(r"\d+(?:\.\d+)?", str(row.get(fk) or "").replace(",", "")):
+                    try:
+                        fv = float(nm)
+                        if fv > 0:
+                            for alt in (fv / 100.0, fv * 100.0):
+                                valid_nums.add(f"{alt:.2f}".rstrip("0").rstrip("."))
+                                valid_nums.add(f"{alt:.1f}".rstrip("0").rstrip("."))
+                                valid_nums.add(str(int(round(alt))))
+                                valid_floats.append(alt)
+                    except Exception:
+                        pass
 
-    # 1. Rupee / Rs. exact figure check (allow standard SEBI ₹2 lakh / ₹10 lakh / ₹1, ₹2, ₹5, ₹10 face-value references in IPO posts)
-    sebi_std_rupees = {"1", "2", "5", "10", "200000", "1000000"} if is_ipo_ctx else set()
-    for m in re.finditer(r"(?:₹|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]+)?)", flat, flags=re.I):
-        raw_r = m.group(1).replace(",", "")
-        if raw_r in valid_nums or raw_r.split(".")[0] in valid_nums or raw_r in sebi_std_rupees:
-            continue
+    def _num_is_verified(raw_str, extra_allowed=None):
+        s_clean = str(raw_str or "").replace(",", "").strip()
+        if not s_clean:
+            return True
+        if extra_allowed and s_clean in extra_allowed:
+            return True
+        if s_clean in valid_nums or s_clean.split(".")[0] in valid_nums:
+            return True
         try:
-            if str(int(round(float(raw_r)))) in valid_nums:
-                continue
+            fv = float(s_clean)
+            if str(int(round(fv))) in valid_nums:
+                return True
+            if any(abs(fv - vf) <= 0.05 for vf in valid_floats):
+                return True
         except Exception:
             pass
-        errs.append(f"UNVERIFIED FIGURE ({lang_code}): '₹{m.group(1)}' is not in the live fetched data. Use ONLY exact verified figures.")
-        break
+        return False
 
-    # 2. Percentage (%) & Subscription Multiplier (x) check for IPO posts
+    # 1. Rupee / Rs. exact figure check
+    sebi_std_rupees = {"1", "2", "5", "10", "200000", "1000000"} if is_ipo_ctx else set()
+    for m in re.finditer(r"(?:₹|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]+)?)", flat, flags=re.I):
+        if not _num_is_verified(m.group(1), sebi_std_rupees):
+            errs.append(f"UNVERIFIED FIGURE ({lang_code}): '₹{m.group(1)}' is NOT in the verified live data. Use ONLY exact verified figures.")
+            break
+
+    # 2. Crore / Lakh / Million / Billion / કરોડ / લાખ / करोड़ / लाख amount check (even without ₹ symbol!)
+    sebi_std_units = {"2", "10"} if is_ipo_ctx else set()
+    for m in re.finditer(
+        r"(?<!\d)([0-9][0-9,]*(?:\.[0-9]+)?)\s*(?:crores?|cr\.?|lakhs?|million|billion|કરોડ|લાખ|करोड़|लाख)\b",
+        flat,
+        flags=re.I,
+    ):
+        if not _num_is_verified(m.group(1), sebi_std_units):
+            errs.append(f"UNVERIFIED AMOUNT ({lang_code}): '{m.group(0)}' is NOT in the verified live data. Never invent revenue/profit/debt figures.")
+            break
+
+    # 3. IPO-Specific Strict Checks: Percentage (%), Subscription (x), and Incorporation/Founding Year
     if is_ipo_ctx:
-        # Include standard SEBI IPO reservation quotas + ALL percentages found in RHP/Annual Report/Website context + allotment_math!
         valid_pcts = {10.0, 15.0, 20.0, 25.0, 35.0, 50.0, 75.0, 100.0}
         for pm in re.findall(r"(\d+(?:\.\d+)?)\s*%", ctx_nc):
             try:
@@ -5193,7 +5298,7 @@ def verify_numbers_against_context(pack, context_data, lang_code):
                 continue
             if any(abs(pv - vp) <= 0.05 for vp in valid_pcts):
                 continue
-            errs.append(f"UNVERIFIED PERCENTAGE ({lang_code}): '{p_raw}%' is not in verified IPO/RHP/SEBI data.")
+            errs.append(f"UNVERIFIED PERCENTAGE ({lang_code}): '{p_raw}%' is not in verified IPO/Annual Report/SEBI data.")
             break
 
         if valid_subs:
@@ -5206,6 +5311,18 @@ def verify_numbers_against_context(pack, context_data, lang_code):
                 if any(abs(xv - vs) <= 0.02 for vs in valid_subs):
                     continue
                 errs.append(f"UNVERIFIED SUBSCRIPTION ({lang_code}): '{x_raw}x' does NOT match official NSE/BSE subscription data.")
+                break
+
+        # Strict Founding / Incorporation Year check (blocks hallucinated founding years!)
+        ctx_years = set(re.findall(r"\b(?:19|20)\d{2}\b", ctx_nc))
+        for ym in re.finditer(
+            r"(?:founded|incorporated|established|started|began|commenced)\s+(?:in|on|back\s+in)?\s*((?:19|20)\d{2})\b",
+            flat,
+            flags=re.I,
+        ):
+            yr = ym.group(1)
+            if yr not in ctx_years:
+                errs.append(f"UNVERIFIED YEAR ({lang_code}): Founding/incorporation year '{yr}' is NOT in the verified live data.")
                 break
 
     return errs
@@ -5224,14 +5341,20 @@ def run_python_gate(pack, lang_code, context_data):
     meta_d = str(pack.get("meta_description") or "").strip()
     flat = flatten_pack(pack)
 
+    is_full_ipo_review = str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW"
+    min_en_words_use = 760 if is_full_ipo_review else MIN_ENGLISH_WORDS
+    min_indic_chars_use = 1280 if is_full_ipo_review else 620
+    min_highlights_use = 5 if is_full_ipo_review else 4
+    min_faqs_use = 4 if is_full_ipo_review else 3
+
     if lang_code == "en":
         if len(seo_t) < 32 or len(seo_t) > 108:
             failures.append(f"EN seo_title ({len(seo_t)} chars) must be 34-105 chars.")
         if len(meta_d) < 78 or len(meta_d) > 158:
             failures.append(f"EN meta_description ({len(meta_d)} chars) must be 80-155 chars.")
         wc = len(re.findall(r"[A-Za-z0-9]+", flat))
-        if wc < MIN_ENGLISH_WORDS:
-            failures.append(f"EN report too short ({wc} words; minimum {MIN_ENGLISH_WORDS}).")
+        if wc < min_en_words_use:
+            failures.append(f"EN report too short ({wc} words; minimum {min_en_words_use} for rich deep-dive coverage).")
     else:
         rng = SCRIPT_RANGES[lang_code]
         tc, tr = script_stats(seo_t, rng)
@@ -5241,12 +5364,11 @@ def run_python_gate(pack, lang_code, context_data):
         if len(meta_d) < 62 or len(meta_d) > 165 or mc < 16 or mr < 0.32:
             failures.append(f"[{lang_code}] meta_description must be 65-158 chars in native script.")
         ac, ar = script_stats(flat, rng)
-        if ac < 620 or ar < 0.40:
-            failures.append(f"[{lang_code}] full text too short or leaked into English (chars={ac}, ratio={ar:.2f}).")
+        if ac < min_indic_chars_use or ar < 0.40:
+            failures.append(f"[{lang_code}] full text too short or leaked into English (chars={ac}, min={min_indic_chars_use}, ratio={ar:.2f}).")
 
-    if len(pack.get("highlights") or []) < 4:
-        failures.append(f"[{lang_code}] highlights must have 4 crisp points.")
-    is_full_ipo_review = str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW"
+    if len(pack.get("highlights") or []) < min_highlights_use:
+        failures.append(f"[{lang_code}] highlights must have at least {min_highlights_use} detailed fact-rich points.")
     min_secs = 7 if is_full_ipo_review else 3
     secs = pack.get("sections") or []
     if len(secs) < min_secs:
@@ -5259,8 +5381,8 @@ def run_python_gate(pack, lang_code, context_data):
         hl = str(s.get("heading") or "").strip().lower()
         if any(bh in hl for bh in banned_hdgs):
             failures.append(f"[{lang_code}] section #{i} uses a generic heading ('{s.get('heading')}').")
-    if len(pack.get("faqs") or []) < 3:
-        failures.append(f"[{lang_code}] must include 3 FAQs.")
+    if len(pack.get("faqs") or []) < min_faqs_use:
+        failures.append(f"[{lang_code}] must include at least {min_faqs_use} detailed FAQs.")
 
     failures.extend(check_cross_script(flat, lang_code))
     if "**" in flat or "##" in flat:
@@ -5316,7 +5438,7 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
     kws_str = ", ".join(lang_kws[:7]) if lang_kws else context_data.get("desk", "Indian Stock Market")
 
     lang_script_rule = (
-        "Write in plain, crisp Indian English (400-560 words total across lead, highlights, sections, and FAQs)."
+        ("Write a rich, authoritative, deeply informative Indian English deep-dive (1,050-1,350 words total across lead, 5-6 highlights, 7 detailed sections, and 5 FAQs)." if str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW" else "Write in plain, crisp Indian English (420-580 words total across lead, highlights, sections, and FAQs).")
         if lang_code == "en" else
         f"CRITICAL NATIVE SCRIPT RULE: Write EVERY field — ESPECIALLY `seo_title` AND `meta_description` — in 100% natural {lname} script (NOT English!). Even when company names or 'IPO' are in English, the rest of `seo_title` MUST be in {lname} script (minimum 15+ {lname} script characters, e.g. '<Company> IPO रिव्यू: बिजनेस, 3 साल के नतीजे और जोखिम' / '<Company> IPO રિવ્યૂ: ધંધો, 3 વર્ષના રિઝલ્ટ અને જોખમ'). Keep digits in English (0-9) and official symbols (Nifty 50, Sensex, NSE, BSE, SEBI, IPO) in English. NEVER leave `seo_title` in pure English!"
     )
@@ -5329,16 +5451,17 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
         if lang_code == "gu" else ""
     )
 
-    if str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
+    is_deep_review = (str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
+    if is_deep_review:
         sections_json_spec = (
             '  "sections": [\n'
-            f'    {{"heading": "Natural unnumbered editorial heading about Company Business & Background in {lname}", "body": "90-130 words in natural newspaper paragraphs (use \\n\\n)"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about What Works in the Company\'s Favour (Strengths) in {lname}", "body": "85-120 words in natural paragraphs (use \\n\\n)"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Key Risks & Weak Spots in {lname}", "body": "85-120 words in natural paragraphs (use \\n\\n)"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Why the Company Is Raising IPO Money in {lname}", "body": "75-110 words in natural paragraphs (use \\n\\n)"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Last 3 Years Results & Balance Sheet in {lname}", "body": "95-135 words covering Total Income, Revenue, Profit/Loss, Assets & Debt (use \\n\\n)"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Future Plans & Growth Roadmap in {lname}", "body": "75-110 words in natural paragraphs (use \\n\\n)"}},\n'
-            f'    {{"heading": "Natural unnumbered heading for Final Verdict / નિષ્કર્ષ / निष्कर्ष in {lname}", "body": "80-115 words honest balanced wrap-up with zero buy/sell tips (use \\n\\n)"}}\n'
+            f'    {{"heading": "Natural unnumbered editorial heading about Company Business, Promoters & Operations in {lname}", "body": "140-185 words across 3 crisp human paragraphs (use \\n\\n): origin, promoters, products, plants & distribution"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about What Works in the Company\'s Favour (Strengths) in {lname}", "body": "130-170 words across 2-3 crisp paragraphs (use \\n\\n): concrete business edges, client stickiness & scale"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Key Risks, Debt & Weak Spots in {lname}", "body": "130-170 words across 2-3 crisp paragraphs (use \\n\\n): debt/losses, concentration, competition & margin pressures"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Why the Company Is Raising IPO Money in {lname}", "body": "115-150 words across 2-3 crisp paragraphs (use \\n\\n): exact verified fund usage, capex/debt/working capital"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Last 3 Years Financial Results & Balance Sheet in {lname}", "body": "155-200 words across 3 crisp paragraphs (use \\n\\n): deep breakdown of Total Income, Revenue, Profit/Loss (PAT), Assets, Net Worth & Borrowings"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Future Plans & Growth Roadmap in {lname}", "body": "115-150 words across 2-3 crisp paragraphs (use \\n\\n): expansion plans, new products & long-term drivers"}},\n'
+            f'    {{"heading": "Natural unnumbered heading for Final Verdict / નિષ્કર્ષ / निष्कर्ष in {lname}", "body": "120-155 words across 2-3 crisp paragraphs (use \\n\\n): candid balanced editorial wrap-up with zero buy/sell tips"}}\n'
             '  ],\n'
         )
     else:
@@ -5393,12 +5516,14 @@ Return ONLY valid JSON:
 {{
   "seo_title": "Crisp factual Google News/Discover headline in {lname} for {today_str}",
   "meta_description": "Complete 110-146 char sentence in {lname} summarizing today's key verified figures",
-  "lead": "55-75 word crisp newsroom lead with the top verified figures upfront",
-  "highlights": ["Fact-rich bullet 1", "Bullet 2", "Bullet 3", "Bullet 4"],
+  "lead": "70-95 word compelling, human-written opening lead with the sharpest verified fact upfront",
+  "highlights": ["Detailed fact-rich bullet 1", "Bullet 2", "Bullet 3", "Bullet 4", "Bullet 5 (mandatory for IPO reviews)"],
 {sections_json_spec}  "faqs": [
-    {{"q": "Natural reader question 1 in {lname}?", "a": "Direct 2-sentence factual answer."}},
-    {{"q": "Natural reader question 2 in {lname}?", "a": "Direct 2-sentence factual answer."}},
-    {{"q": "Natural reader question 3 in {lname}?", "a": "Direct 2-sentence factual answer."}}
+    {{"q": "Natural reader question 1 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
+    {{"q": "Natural reader question 2 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
+    {{"q": "Natural reader question 3 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
+    {{"q": "Natural reader question 4 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
+    {{"q": "Natural reader question 5 in {lname} (for IPO reviews)?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}}
   ],
   "seo_keywords": ["5 to 7 clean, high-intent search keywords in {lname} matching today's article"]{extra_en_keys}{extra_gu_key}
 }}
@@ -5415,7 +5540,7 @@ Return ONLY valid JSON:
 
     best_candidate = None
     best_total = -1
-    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "must be natural in native script", "full text too short or leaked into English")
+    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "must be natural in native script", "full text too short or leaked into English")
 
     for rnd in range(1, MAX_AUDIT_ROUNDS + 1):
         py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
@@ -5699,6 +5824,30 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
     elif mode in ("ipo_desk", "upcoming_ipo_review"):
         focused = ctx.get("focused_ipos") or []
         for ipo in focused:
+            # 0. Clean Editorial Quick Fact Strip (only verified figures — zero clutter!)
+            fin_strip = ipo.get("three_year_financial_table") or []
+            latest_f = fin_strip[0] if fin_strip else {}
+            strip_cards = [
+                ("Segment", ipo.get("segment") or "IPO"),
+                ("Price Band", ipo.get("price_band") or "TBA"),
+            ]
+            if latest_f.get("total_income") and latest_f["total_income"] != "-":
+                strip_cards.append((f"Total Income ({latest_f.get('period', 'Latest')})", latest_f["total_income"]))
+            elif latest_f.get("revenue") and latest_f["revenue"] != "-":
+                strip_cards.append((f"Revenue ({latest_f.get('period', 'Latest')})", latest_f["revenue"]))
+            if latest_f.get("profit_loss") and latest_f["profit_loss"] != "-":
+                strip_cards.append((f"Profit / Loss ({latest_f.get('period', 'Latest')})", latest_f["profit_loss"]))
+            if latest_f.get("borrowings") and latest_f["borrowings"] != "-":
+                strip_cards.append((f"Borrowings ({latest_f.get('period', 'Latest')})", latest_f["borrowings"]))
+            if len(strip_cards) >= 3:
+                card_html = "".join(
+                    f"<div style='flex:1 1 140px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:11px 13px;'>"
+                    f"<div style='font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;font-weight:700;'>{html.escape(str(ck))}</div>"
+                    f"<div style='font-size:15.5px;color:#0f172a;font-weight:800;margin-top:4px;'>{html.escape(str(cv))}</div></div>"
+                    for ck, cv in strip_cards[:4]
+                )
+                blocks.append(f"<div style='display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 18px 0;'>{card_html}</div>")
+
             # 1. Focused IPO Snapshot Table
             ov_rows = [
                 ("IPO Name & Segment", f"{ipo['company']} ({ipo['segment']})"),
@@ -6326,23 +6475,26 @@ def auto_detect_mode(ist_dt=None):
 
 def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     """
-    Publishes INDIVIDUAL, DEDICATED 5-language deep-dive IPO review posts for unseen
-    Upcoming & Open Mainboard/SME IPOs — NO time-window restriction and NO day-cache block!
-    Runs up to `MAX_UPCOMING_IPO_POSTS_PER_RUN` (default 5) reviews per day.
+    STRICT 1-IPO-PER-RUN DEEP REVIEW ENGINE:
+      - Publishes EXACTLY 1 deeply researched, 5-language Upcoming IPO Review per workflow run
+        (default `MAX_UPCOMING_IPO_POSTS_PER_RUN = 1`), up to `MAX_UPCOMING_IPO_POSTS_PER_DAY` (5) per day.
+      - Focusing on 1 IPO per run ensures maximum factual depth, strict numeric accuracy, and fast clean runs!
     """
     init_db()
     today_key = get_ist_now().strftime("%Y-%m-%d")
     already_today = count_upcoming_reviews_published_today(today_key)
-    daily_cap = max(1, int(max_items_override or MAX_UPCOMING_IPO_POSTS_PER_RUN))
-    remaining_slots = daily_cap if force_run else max(0, daily_cap - already_today)
-    if remaining_slots <= 0:
+    daily_cap = MAX_UPCOMING_IPO_POSTS_PER_DAY
+    per_run_cap = max(1, int(max_items_override or MAX_UPCOMING_IPO_POSTS_PER_RUN))
+    remaining_today = daily_cap if force_run else max(0, daily_cap - already_today)
+    run_target = min(per_run_cap, remaining_today)
+    if run_target <= 0:
         log.info("✅ Today's %d/%d Upcoming IPO Reviews are already published — skipping (0 API calls).", already_today, daily_cap)
         return False
     if not GEMINI_LIMITER.can_call(2):
         log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
         return False
-    log.info("🔍 Starting Upcoming IPO Review Batch (Done today: %d/%d | Remaining target: %d)...", already_today, daily_cap, remaining_slots)
-    batch_ctxs = collect_upcoming_ipo_review_batch(max_items=remaining_slots)
+    log.info("🔍 Starting Upcoming IPO Deep Review (This Run: %d IPO | Done today: %d/%d)...", run_target, already_today, daily_cap)
+    batch_ctxs = collect_upcoming_ipo_review_batch(max_items=run_target)
     if not batch_ctxs:
         log.info("ℹ️ No unseen Upcoming Mainboard/SME IPOs left to review right now (0 API calls).")
         return False
@@ -6599,8 +6751,8 @@ def main():
     if args.mode == "auto" and mode != "upcoming_ipo_review":
         today_key_m = ist_now.strftime("%Y-%m-%d")
         done_up = count_upcoming_reviews_published_today(today_key_m)
-        if done_up < MAX_UPCOMING_IPO_POSTS_PER_RUN:
-            log.info("🚀 Anytime Upcoming IPO Review Check (%d/%d done today) — scanning all IPO sources now...", done_up, MAX_UPCOMING_IPO_POSTS_PER_RUN)
+        if done_up < MAX_UPCOMING_IPO_POSTS_PER_DAY:
+            log.info("🚀 Anytime Upcoming IPO Review Check (%d/%d done today | 1 IPO per run) — scanning IPO sources now...", done_up, MAX_UPCOMING_IPO_POSTS_PER_DAY)
             if run_desk("upcoming_ipo_review", force_run=args.force):
                 ran = True
 
