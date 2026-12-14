@@ -2428,7 +2428,7 @@ def _sanitize_verified_financial_table(raw_tbl):
     if not isinstance(raw_tbl, list):
         return []
     speculative_re = re.compile(r"\b(approx|est\.?|estimated|expected|projected|forecast|roughly|around|tba|n/?a|nil|unknown)\b|~", flags=re.I)
-    valid_period_re = re.compile(r"\b(fy\s*(?:20)?2[1-7]|202[1-7]|mar|sep|dec|jun|h[12]|9m|6m|q[1-4])\b", flags=re.I)
+    valid_period_re = re.compile(r"\b(fy\s*(?:20)?2[1-9]|202[1-9]|mar|sep|dec|jun|h[12]|9m|6m|q[1-4])\b", flags=re.I)
     clean_rows = []
     seen_periods = set()
 
@@ -2466,7 +2466,7 @@ def _sanitize_verified_financial_table(raw_tbl):
     return clean_rows
 
 
-def _google_search_company_financials(company_name):
+def _google_search_company_financials(company_name, missing_fields=None):
     """
     LIVE GOOGLE SEARCH ENGINE (via Gemini Google Search Grounding — works 100% on GitHub Actions!):
     Searches Google directly for:
@@ -2502,38 +2502,46 @@ def _google_search_company_financials(company_name):
     if not GEMINI_LIMITER.can_call(1):
         return res
 
+    missing_note = (
+        "PRIORITY MISSING DETAILS NEEDED (not found on the official website yet): "
+        + ", ".join(str(x) for x in missing_fields)
+        if missing_fields else
+        "Fetch ALL complete verified financial, business, margins, cash, cost, segment & IPO details."
+    )
     search_prompt = f"""
 Use Google Search right now to do deep, factual equity research on the Indian company: "{comp}".
+{missing_note}
 
 Run Google searches equivalent to:
-1. {comp} annual report
-2. {comp} financial balance sheet
-3. {comp} annual result pdf
-4. {comp} investor relations financial reports
-5. {comp} business products plants promoters revenue profit
+1. {comp} official website investor relations annual report
+2. {comp} latest financial results H1 FY27 FY26 FY25 FY24 revenue profit PAT crore
+3. {comp} balance sheet net worth borrowings total assets cash balance free cash flow
+4. {comp} operating costs gross margin EBITDA segment revenue growth
+5. {comp} IPO update DRHP objects of issue promoters business model strengths risks future plans
 
-STRICT ZERO-HALLUCINATION RULES:
-- DO NOT search for or rely on DRHP/RHP PDFs; focus on the company's OFFICIAL website, Investor Relations / Financial Reports page, Annual Reports, Audited Financial Statements, Balance Sheet, and Annual Results PDFs.
-- NEVER use or return ipoplatform.com, investorgain.com, chittorgarh.com, ipowatch.in, zerodha.com, angelone.in, or GMP sites.
-- EVERY SINGLE NUMBER (revenue, income, profit/loss, assets, net worth, borrowings, year, plant count, margin) MUST come directly from live Google Search results. If a metric is NOT explicitly present in search results, put "-" (for table cells) or "" (for text). NEVER estimate, round up, or invent ANY number!
+STRICT ZERO-HALLUCINATION & ZERO THIRD-PARTY LINK RULES:
+- Extract ALL verified public facts found on Google Search — including latest half-yearly/interim results (e.g., H1 FY27 vs H1 FY26) AND the last 2 to 3 full financial years (FY26, FY25, FY24, FY23): Operating Revenue, Total Income, Net Profit/Loss (PAT), Gross/EBITDA Margins, Free Cash Flow & Bank/Cash Balances, Operating Cost shifts, Segment Revenue growth, Total Assets, Net Worth, Borrowings/Debt, IPO updates, Promoters, Strengths, Risks & Future Plans.
+- NEVER include ANY third-party news website URLs or third-party portal names (no Livemint, Moneycontrol, Entrackr, Inc42, IndianTelevision, Economic Times, Chittorgarh, InvestorGain, IPOWatch, IPOPlatform, Zerodha, Angel One) in your returned text or URL lists!
+- In `official_website`, `investor_relations_urls`, and `financial_pdf_urls`, return ONLY the company's OWN official first-party website URLs (NEVER news articles or third-party portals).
+- EVERY SINGLE NUMBER (revenue, income, profit/loss, cash, costs, assets, net worth, borrowings, margin %, YoY %) MUST come directly from live Google Search results. If a metric is NOT explicitly present in search results, put "-" (for table cells) or "" (for text). NEVER estimate, round up, or invent ANY number!
 
 Return ONLY a valid JSON object (no markdown fences) with these exact keys:
 {{
-  "official_website": "https://... (company's own root domain, e.g. https://atomberg.com, or empty string)",
-  "investor_relations_urls": ["exact official investor-relations / financial-reports page URLs on company domain"],
-  "financial_pdf_urls": ["direct URLs to Annual Report PDF / Balance Sheet PDF / Financial Results PDF"],
+  "official_website": "https://... (ONLY the company's own root domain, e.g. https://phonepe.com or https://atomberg.com, or empty string)",
+  "investor_relations_urls": ["ONLY exact official investor-relations / financial-reports page URLs on company domain"],
+  "financial_pdf_urls": ["ONLY direct official company Annual Report / Balance Sheet / Financial Results PDFs"],
   "three_year_financial_table": [
-    {{"period": "FY26 or FY25", "total_income": "exact value with unit e.g. ₹1,025.4 Cr or -", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
+    {{"period": "H1 FY27 or FY26 or FY25", "total_income": "exact value with unit e.g. ₹4,888.7 Cr or -", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
   ],
-  "business_and_history": "4-6 concrete factual sentences: exact incorporation year (only if found), core products/services, revenue streams, business model and market presence",
+  "business_and_history": "4-6 concrete factual sentences: exact incorporation year (only if found), core products/services, key revenue segments (with verified segment revenue/share if found), business model and market presence",
   "promoters_and_leadership": "2-3 factual sentences on founders, promoters, MD/CEO and management background (if found)",
-  "plants_and_network": "2-3 factual sentences on manufacturing plants, R&D centres, capacities, offices, retail/distribution reach or export markets (if found)",
-  "margins_and_cashflow": "2-3 factual sentences on EBITDA/PAT margins, operating cash flow, working capital or debt-to-equity trend (only verified figures)",
+  "plants_and_network": "2-3 factual sentences on manufacturing plants, tech/R&D infrastructure, capacities, offices, merchant/retail/distribution reach or export markets (if found)",
+  "margins_and_cashflow": "3-4 factual sentences on Gross/EBITDA/PAT margins, free cash flow, cash & bank balances/investments, operating cost discipline, working capital or debt-to-equity trend (only verified figures)",
   "strengths": "3-4 concrete factual sentences on key verified strengths backed by business/financial facts",
-  "risks_and_debt": "3-4 concrete factual sentences on borrowings/debt, losses or margin pressures, customer/product concentration, competition or key risks",
-  "ipo_objects": "2-3 factual sentences on why the company is raising funds (capex, debt repayment, working capital, general corporate purposes — only if verified)",
-  "future_plans": "2-3 factual sentences on stated capacity expansion, new product launches or growth strategy (only if verified)",
-  "financial_summary_text": "Detailed factual paragraph summarizing the last 3 years Total Income, Revenue, Profit/Loss (PAT), Total Assets, Net Worth and Borrowings with exact units"
+  "risks_and_debt": "3-4 concrete factual sentences on borrowings/debt, past losses or margin pressures, customer/regulatory/segment concentration, competition or key risks",
+  "ipo_objects": "2-3 factual sentences on latest IPO status & why the company is raising funds (Fresh Issue vs OFS, capex, debt repayment, working capital, general corporate purposes — only if verified)",
+  "future_plans": "2-3 factual sentences on stated expansion plans, new business verticals, product launches or growth roadmap (only if verified)",
+  "financial_summary_text": "Detailed factual paragraph summarizing latest H1/FY results and last 2-3 years Total Income, Operating Revenue, Profit/Loss (PAT), Cash/Investments, Operating Costs, Total Assets, Net Worth and Borrowings with exact units"
 }}
 """
     raw_txt = ""
@@ -2643,17 +2651,14 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
         )
     return res
 
-def _search_official_company_ir_and_annual_reports(company_name):
+def _search_official_company_ir_and_annual_reports(company_name, missing_fields=None):
     """
-    Runs targeted Google + Web searches specifically for:
-      1) '<Company Name> annual report'
-      2) '<Company Name> financial balance sheet'
-      3) '<Company Name> annual result'
-      4) '<Company Name> investor relations financial reports'
-    Returns official company website, IR pages, Annual Report / Balance Sheet / Annual Result PDFs,
-    and grounded 3-year financial summary. ZERO RHP/DRHP dependency & ZERO ipoplatform.com!
+    Secondary / Fallback Live Google + Web Search (called AFTER crawling the official company website!):
+    Fills ONLY the missing financial, H1/FY results, balance sheet, margins/cash, business, strengths,
+    risks, IPO objects & future plans details that were not available on the company's official website.
+    Strictly returns ONLY first-party company URLs — ZERO third-party links!
     """
-    out = _google_search_company_financials(company_name)
+    out = _google_search_company_financials(company_name, missing_fields=missing_fields)
     comp = " ".join(str(company_name or "").split()).strip()
     if len(comp) < 3:
         return out
@@ -4032,11 +4037,11 @@ def _google_search_company_3yr_table_fallback(company_name):
         return []
 
     prompt = f"""
-Use Google Search right now to find the EXACT audited financial numbers (last 2 to 3 financial years: FY26, FY25, FY24, FY23) for "{comp}" in India.
+Use Google Search right now to find the EXACT reported financial numbers (latest half-year H1 FY27 / H1 FY26 AND last 2 to 3 financial years: FY26, FY25, FY24, FY23) for "{comp}" in India.
 
 Search specifically for:
-- {comp} revenue profit FY25 FY24 FY23 crore
-- {comp} annual report financial results net worth borrowings total assets
+- {comp} H1 FY27 FY26 FY25 FY24 operating revenue net profit PAT crore
+- {comp} financial results balance sheet net worth borrowings total assets cash
 
 STRICT ZERO-HALLUCINATION RULES:
 - Return ONLY numbers directly verified in live Google Search results (Annual Reports, audited statements, credit ratings ICRA/CRISIL/CARE, MCA/RoC filings, or official financial news).
@@ -4301,24 +4306,77 @@ def collect_upcoming_ipo_review_batch(max_items=None):
     for chosen in candidates[: max(limit_n * 3, 12)]:
         comp_docs = _match_company_official_ipo_docs(chosen["company"], chosen.get("symbol", ""), all_official_filings)
 
-        # 1. LIVE GOOGLE SEARCH for Official Annual Report, Financial Balance Sheet & Annual Result PDFs (NO DRHP/RHP chase!)
-        ir_search = _search_official_company_ir_and_annual_reports(chosen["company"])
-
-        # 2. Official Company Website & Investor Relations / Financial Reports Deep Crawl
-        cand_sites = [
-            chosen.get("company_website"),
-            ir_search.get("company_website"),
-        ]
-        comp_site = next((u for u in cand_sites if u and _is_verified_company_domain(u, chosen["company"])), "")
+        # =================================================================================
+        # STEP 1 (STRICT FIRST PRIORITY): OFFICIAL COMPANY WEBSITE FIRST!
+        # Always discover & crawl the company's own official website, Investor Relations,
+        # Annual Reports & Balance Sheet pages FIRST before touching Google Search!
+        # =================================================================================
+        comp_site = chosen.get("company_website") or ""
+        if comp_site and not _is_verified_company_domain(comp_site, chosen["company"]):
+            comp_site = ""
         if not comp_site:
             comp_site = _discover_official_company_website(chosen["company"])
-        site_profile = _fetch_official_company_site_profile(
-            comp_site,
-            extra_seed_urls=ir_search.get("investor_urls"),
-            extra_annual_pdfs=ir_search.get("annual_report_pdfs"),
-        ) if comp_site else {}
 
-        # Merge verified Google Search findings into official financial profile (fills gaps when site is JS-heavy!)
+        site_profile = _fetch_official_company_site_profile(comp_site) if comp_site else {}
+
+        # Extract multi-year financial table from the Official Company Website FIRST
+        site_fin_table = list(site_profile.get("website_3yr_financial_table") or [])
+        if not site_fin_table and site_profile.get("balance_sheet_and_financials_from_website"):
+            site_fin_table = _extract_3yr_table_from_official_text(site_profile["balance_sheet_and_financials_from_website"])
+        site_fin_table = _sanitize_verified_financial_table(site_fin_table)
+
+        # Check which details are STILL missing after crawling the Official Company Website
+        missing_fields = []
+        if not comp_site:
+            missing_fields.append("official company website")
+        if len(site_fin_table) < 2:
+            missing_fields.append("3-year & latest H1/FY revenue, PAT profit/loss, assets, net worth, borrowings table")
+        if not (site_profile.get("incorporation_and_history") or site_profile.get("business_model_and_products")):
+            missing_fields.append("company history, business model, core products & segment revenue")
+        if not site_profile.get("ipo_purpose_from_website"):
+            missing_fields.append("IPO objects of issue & latest IPO updates")
+        # Always enrich with margins/cash/cost discipline, promoters, plants/network, strengths, risks & future plans if missing
+        missing_fields.extend([
+            "gross/EBITDA margins, free cash flow, bank/cash balances & operating cost shifts",
+            "promoters/founders, plants/network, key strengths, debt/risks & future growth plans",
+        ])
+
+        # =================================================================================
+        # STEP 2 (FALLBACK / GAP-FILLING ONLY): LIVE GOOGLE SEARCH FOR MISSING DETAILS!
+        # =================================================================================
+        ir_search = {}
+        if missing_fields:
+            log.info(
+                "🔎 Official Website first pass for '%s' (Site=%s | Website 3Y rows=%d) — using Google Search fallback for remaining details...",
+                chosen["company"], comp_site or "Not found", len(site_fin_table),
+            )
+            ir_search = _search_official_company_ir_and_annual_reports(chosen["company"], missing_fields=missing_fields)
+
+            # If Google Search discovered the official company website OR official IR/PDF links missed in Step 1,
+            # crawl the official company website now so first-party official data ALWAYS takes top priority!
+            found_site = ir_search.get("company_website") or ""
+            if found_site and _is_verified_company_domain(found_site, chosen["company"]):
+                if not comp_site:
+                    comp_site = found_site
+                    site_profile = _fetch_official_company_site_profile(
+                        comp_site,
+                        extra_seed_urls=ir_search.get("investor_urls"),
+                        extra_annual_pdfs=ir_search.get("annual_report_pdfs"),
+                    )
+                elif ir_search.get("investor_urls") or ir_search.get("annual_report_pdfs"):
+                    if len(site_fin_table) < 2:
+                        site_profile = _fetch_official_company_site_profile(
+                            comp_site,
+                            extra_seed_urls=ir_search.get("investor_urls"),
+                            extra_annual_pdfs=ir_search.get("annual_report_pdfs"),
+                        )
+                if len(site_fin_table) < 2:
+                    site_fin_table = list(site_profile.get("website_3yr_financial_table") or [])
+                    if not site_fin_table and site_profile.get("balance_sheet_and_financials_from_website"):
+                        site_fin_table = _extract_3yr_table_from_official_text(site_profile["balance_sheet_and_financials_from_website"])
+                    site_fin_table = _sanitize_verified_financial_table(site_fin_table)
+
+        # Merge verified Google Search findings ONLY into fields that are empty on the Official Website!
         if ir_search.get("business_and_history") and not site_profile.get("business_model_and_products"):
             site_profile["business_model_and_products"] = ir_search["business_and_history"]
         if ir_search.get("ipo_objects") and not site_profile.get("ipo_purpose_from_website"):
@@ -4328,33 +4386,48 @@ def collect_upcoming_ipo_review_batch(max_items=None):
 
         chosen["issue_size"] = _format_ipo_issue_size(chosen.get("issue_size"), chosen.get("price_band"))
 
-        # 3. Structured 3-Year Financial Table (Official Website Table -> Annual Report/Balance Sheet PDF -> Google Search Annual Report Data)
-        fin_3yr_table = list(site_profile.get("website_3yr_financial_table") or [])
-        if not fin_3yr_table:
-            official_fin_text = " | ".join([
-                str(site_profile.get("balance_sheet_and_financials_from_website") or ""),
-                str(ir_search.get("financial_summary_text") or ""),
-            ])
-            fin_3yr_table = _extract_3yr_table_from_official_text(official_fin_text)
-        if not fin_3yr_table and ir_search.get("three_year_financial_table"):
-            fin_3yr_table = list(ir_search["three_year_financial_table"])
-
-        fin_3yr_table = _sanitize_verified_financial_table(fin_3yr_table)
+        # =================================================================================
+        # STEP 3: STRUCTURED FINANCIAL TABLE (OFFICIAL WEBSITE FIRST -> GOOGLE SEARCH FALLBACK)
+        # =================================================================================
+        fin_3yr_table = list(site_fin_table)
+        if len(fin_3yr_table) < 2 and ir_search.get("three_year_financial_table"):
+            fin_3yr_table = _sanitize_verified_financial_table(ir_search["three_year_financial_table"])
+        if len(fin_3yr_table) < 2 and ir_search.get("financial_summary_text"):
+            fin_3yr_table = _sanitize_verified_financial_table(_extract_3yr_table_from_official_text(ir_search["financial_summary_text"]))
         if len(fin_3yr_table) < 2:
             fallback_tbl = _google_search_company_3yr_table_fallback(chosen["company"])
             if len(fallback_tbl) > len(fin_3yr_table):
                 fin_3yr_table = fallback_tbl
+
+        # Build combined research intel — OFFICIAL COMPANY WEBSITE FIRST, Google Search fills gaps!
+        def _merge_site_then_google(site_txt, google_txt, max_c=1450):
+            s_t = " ".join(str(site_txt or "").split()).strip()
+            g_t = " ".join(str(google_txt or "").split()).strip()
+            if s_t and g_t and g_t.lower() not in s_t.lower():
+                return f"{s_t} | {g_t}"[:max_c]
+            return (s_t or g_t)[:max_c]
+
         annual_report_intel = {
             k: v for k, v in {
-                "company_history_and_business": ir_search.get("business_and_history") or site_profile.get("incorporation_and_history") or site_profile.get("business_model_and_products") or "",
+                "company_history_and_business": _merge_site_then_google(
+                    site_profile.get("incorporation_and_history") or site_profile.get("business_model_and_products"),
+                    ir_search.get("business_and_history"),
+                ),
                 "promoters_and_leadership": ir_search.get("promoters_and_leadership") or "",
                 "plants_and_network": ir_search.get("plants_and_network") or "",
                 "margins_and_cashflow": ir_search.get("margins_and_cashflow") or "",
                 "strengths": ir_search.get("strengths") or "",
                 "debt_and_risk_factors": ir_search.get("risks_and_debt") or "",
-                "objects_of_issue": ir_search.get("ipo_objects") or site_profile.get("ipo_purpose_from_website") or "",
+                "objects_of_issue": _merge_site_then_google(
+                    site_profile.get("ipo_purpose_from_website"),
+                    ir_search.get("ipo_objects"),
+                ),
                 "future_plans": ir_search.get("future_plans") or "",
-                "three_year_financials": ir_search.get("financial_summary_text") or site_profile.get("balance_sheet_and_financials_from_website") or "",
+                "three_year_financials": _merge_site_then_google(
+                    site_profile.get("balance_sheet_and_financials_from_website"),
+                    ir_search.get("financial_summary_text"),
+                    max_c=1800,
+                ),
             }.items() if v
         }
 
@@ -5539,7 +5612,9 @@ def verify_numbers_against_context(pack, context_data, lang_code):
     return errs
 
 FORBIDDEN_PORTAL_MENTIONS_RE = re.compile(
-    r"\b(investorgain|chittorgarh|ipowatch|ipoplatform|zerodha|angel\s*one|angelone)\b",
+    r"\b(investorgain|chittorgarh|ipowatch|ipoplatform|zerodha|angel\s*one|angelone|"
+    r"livemint|moneycontrol|entrackr|inc42|indiantelevision|techcrunch|business\s*standard|"
+    r"economic\s*times|financial\s*express|cnbctv18|ndtv\s*profit|mintgenie|tofler|zaubacorp|tracxn)\b",
     flags=re.I,
 )
 
@@ -5602,11 +5677,18 @@ def run_python_gate(pack, lang_code, context_data):
     if banned:
         failures.append(f"[{lang_code}] Banned AI/robotic/SEBI-unsafe phrases found: {banned[:4]}. Rewrite in plain human language.")
 
-    # STRICT DISCOVERY-ONLY GUARD: Never mention third-party IPO watchlist portals in the article!
+    # STRICT ZERO THIRD-PARTY PORTAL/MEDIA GUARD: Never mention third-party portals/media or paste external URLs!
     ctx_low = json.dumps(context_data or {}, ensure_ascii=False).lower()
     if FORBIDDEN_PORTAL_MENTIONS_RE.search(flat):
         m_bad = FORBIDDEN_PORTAL_MENTIONS_RE.search(flat).group(0)
-        failures.append(f"[{lang_code}] Third-party IPO portal '{m_bad}' mentioned — strictly forbidden in article text! Use ONLY official NSE/BSE/SEBI/company sources.")
+        failures.append(f"[{lang_code}] Third-party IPO portal/media '{m_bad}' mentioned — strictly forbidden in article text! Keep ONLY verified facts & the company's own official link.")
+    if is_full_ipo_review:
+        f_comp = ((context_data or {}).get("focused_ipos") or [{}])[0].get("company", "")
+        for um in re.finditer(r"https?://[^\s\"\'<>)]+", flat, flags=re.I):
+            u_found = um.group(0)
+            if not _is_verified_company_domain(u_found, f_comp):
+                failures.append(f"[{lang_code}] External non-company link '{u_found[:60]}' found in prose — strictly ONLY the company's own official link is allowed!")
+                break
 
     # Hard Anti-AI / Anti-Bot Footprint Checks
     if re.search(r"\b(chatgpt|openai|gemini|llm|bot)\b", flat, flags=re.I) and not re.search(r"\b(bot)\b", ctx_low):
@@ -5762,7 +5844,7 @@ Return ONLY valid JSON:
 
     best_candidate = None
     best_total = -1
-    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures")
+    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "External non-company link", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures")
 
     for rnd in range(1, MAX_AUDIT_ROUNDS + 1):
         py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
@@ -5861,9 +5943,18 @@ def _build_3yr_financial_bar_chart_html(company_name, fin_3yr, lang_code="en"):
 
     # Sort chronologically (oldest year on left -> newest year on right)
     def _yr_sort_key(row):
-        per = str(row.get("period") or "")
+        per = str(row.get("period") or "").lower()
         m = re.search(r"(?:20)?(2[0-9])", per)
-        return int(m.group(1)) if m else 0
+        yr_num = int(m.group(1)) if m else 0
+        # Within same FY: Q1(1) < H1/6M(2) < 9M(3) < Full Year(4)
+        sub_ord = 4
+        if re.search(r"\bq1\b|3m", per):
+            sub_ord = 1
+        elif re.search(r"\bh1\b|6m|sep", per):
+            sub_ord = 2
+        elif re.search(r"\b9m\b|dec", per):
+            sub_ord = 3
+        return (yr_num, sub_ord)
 
     ordered = sorted(fin_3yr[:4], key=_yr_sort_key)
 
@@ -6351,7 +6442,7 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
             ]
             if ipo.get("listing_date"):
                 ov_rows.append(("Expected Listing Date", ipo["listing_date"]))
-            if ipo.get("company_website"):
+            if ipo.get("company_website") and _is_verified_company_domain(ipo["company_website"], ipo["company"]):
                 ov_rows.append(("Official Company Website", f"__LINK__{ipo['company_website']}"))
 
             ov_html = ""
@@ -6406,40 +6497,53 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                         "".join(sub_rows),
                     ))
 
-            # 3. Official PDF Documents for THIS IPO (RHP / Basis of Allotment PDF / Anchor Book)
+            # 3. Official Documents Table
+            # STRICT COMPANY-ONLY LINK RULE FOR `upcoming_ipo_review`:
+            # Include ONLY links hosted directly on THIS company's own verified official domain —
+            # ZERO third-party media, portal, CDN, or external links!
+            is_company_link_only = (mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
             doc_rows = []
-            if ipo.get("rhp_url"):
-                doc_rows.append(
-                    f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>Official Offer Document (DRHP / RHP PDF)</td>"
-                    f"<td style='padding:8px;'>SEBI / Exchange / Company</td>"
-                    f"<td style='padding:8px;'><a href='{html.escape(ipo['rhp_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open Official PDF &#8599;</a></td></tr>"
-                )
-            if ipo.get("sebi_filing_url") and ipo.get("sebi_filing_url") != ipo.get("rhp_url"):
-                doc_rows.append(
-                    f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>SEBI Official DRHP / RHP Filing Page</td>"
-                    f"<td style='padding:8px;'>SEBI (sebi.gov.in)</td>"
-                    f"<td style='padding:8px;'><a href='{html.escape(ipo['sebi_filing_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>View on SEBI &#8599;</a></td></tr>"
-                )
-            for doc in (ipo.get("company_official_pdfs") or [])[:4]:
-                d_lnk = doc.get("link") or ""
-                d_btn = f"<a href='{html.escape(d_lnk, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a>" if d_lnk else "-"
-                doc_rows.append(
-                    f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:600;'>{html.escape(doc['title'])}</td>"
-                    f"<td style='padding:8px;font-size:12.5px;color:#64748b;'>{html.escape(doc['source'])} ({html.escape(doc['date'])})</td>"
-                    f"<td style='padding:8px;white-space:nowrap;'>{d_btn}</td></tr>"
-                )
+            if not is_company_link_only:
+                if ipo.get("rhp_url"):
+                    doc_rows.append(
+                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>Official Offer Document (DRHP / RHP PDF)</td>"
+                        f"<td style='padding:8px;'>SEBI / Exchange / Company</td>"
+                        f"<td style='padding:8px;'><a href='{html.escape(ipo['rhp_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open Official PDF &#8599;</a></td></tr>"
+                    )
+                if ipo.get("sebi_filing_url") and ipo.get("sebi_filing_url") != ipo.get("rhp_url"):
+                    doc_rows.append(
+                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>SEBI Official DRHP / RHP Filing Page</td>"
+                        f"<td style='padding:8px;'>SEBI (sebi.gov.in)</td>"
+                        f"<td style='padding:8px;'><a href='{html.escape(ipo['sebi_filing_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>View on SEBI &#8599;</a></td></tr>"
+                    )
+                for doc in (ipo.get("company_official_pdfs") or [])[:4]:
+                    d_lnk = doc.get("link") or ""
+                    d_btn = f"<a href='{html.escape(d_lnk, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a>" if d_lnk else "-"
+                    doc_rows.append(
+                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:600;'>{html.escape(doc['title'])}</td>"
+                        f"<td style='padding:8px;font-size:12.5px;color:#64748b;'>{html.escape(doc['source'])} ({html.escape(doc['date'])})</td>"
+                        f"<td style='padding:8px;white-space:nowrap;'>{d_btn}</td></tr>"
+                    )
             for wdoc in ((ipo.get("company_website_financial_profile") or {}).get("company_hosted_docs") or [])[:3]:
                 wu = wdoc.get("url") or ""
-                if wu and wu != ipo.get("rhp_url"):
-                    doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:600;'>{html.escape(wdoc.get('title') or wdoc.get('type') or 'Official Document')}</td>"
-                        f"<td style='padding:8px;font-size:12.5px;color:#64748b;'>Company Official Website ({html.escape(wdoc.get('type') or 'PDF')})</td>"
-                        f"<td style='padding:8px;white-space:nowrap;'><a href='{html.escape(wu, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a></td></tr>"
-                    )
+                if not wu or wu == ipo.get("rhp_url"):
+                    continue
+                if is_company_link_only and not _is_verified_company_domain(wu, ipo["company"]):
+                    continue
+                doc_rows.append(
+                    f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:600;'>{html.escape(wdoc.get('title') or wdoc.get('type') or 'Official Document')}</td>"
+                    f"<td style='padding:8px;font-size:12.5px;color:#64748b;'>Company Official Website ({html.escape(wdoc.get('type') or 'PDF')})</td>"
+                    f"<td style='padding:8px;white-space:nowrap;'><a href='{html.escape(wu, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a></td></tr>"
+                )
             if doc_rows:
+                doc_tbl_title = (
+                    f"{ipo['company']} — Official Company Website Reports & PDFs"
+                    if is_company_link_only else
+                    f"{ipo['company']} — Official Exchange & Company Website PDFs"
+                )
                 blocks.append(_table_wrap(
-                    f"{ipo['company']} — Official Exchange & Company Website PDFs",
-                    ["Document / Filing", "Source & Date", "PDF Link"],
+                    doc_tbl_title,
+                    ["Document / Report", "Source", "Official Link"],
                     "".join(doc_rows),
                 ))
 
