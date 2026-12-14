@@ -325,11 +325,17 @@ BANNED_AI_PHRASES = [
     "રોકાણકારો માટે ધ્યાન ખેંચનારું", "સંતુલિત ચિત્ર રજૂ કરે છે",
     "चिंता का विषय बन सकता है", "एक महत्वपूर्ण कदम है", "अच्छी स्थिति में है",
     "मजबूत स्थिति में है", "संतुलित तस्वीर पेश करता है", "निवेशकों का ध्यान आकर्षित",
-    # Subtle AI phrasing tells (English, Gujarati & Hindi)
+    # Subtle AI phrasing tells & empty textbook financial clichés (English, Gujarati & Hindi)
     "not only", "in today's", "it is important to remember", "caters to", "boasts a",
     "multifaceted", "holistic", "ever-changing", "rapidly evolving", "poised for", "well-equipped",
+    "financial health", "bears testament", "clearly outlined in", "essential for investors to understand",
     "તદુપરાંત", "ઉલ્લેખનીય છે કે", "નોંધપાત્ર વૃદ્ધિ", "વ્યાપક પોર્ટફોલિયો", "ગતિશીલ બજાર",
+    "સાક્ષી પૂરે છે", "નાણાકીય સ્વાસ્થ્યને સમજવા માટે", "પર નજર નાખવી ખૂબ જ જરૂરી છે",
+    "સમજવી રોકાણકારો માટે આવશ્યક છે", "સ્પષ્ટપણે આપવામાં આવી છે", "ઓપરેશન્સને વિસ્તાર્યા છે",
+    "મજબૂત બજાર પ્રદર્શન", "સમયાંતરે અસર જોવા મળી છે",
     "गौरतलब है कि", "ध्यान देने वाली बात", "इसके अतिरिक्त", "उल्लेखनीय वृद्धि", "व्यापक पोर्टफोलियो", "तेजी से बदलते",
+    "साक्षी है", "वित्तीय स्वास्थ्य को समझने के लिए", "नजर डालना बहुत जरूरी है",
+    "निवेशकों के लिए समझना आवश्यक है", "स्पष्ट रूप से दी गई है", "ऑपरेशंस का विस्तार किया है", "मजबूत बाजार प्रदर्शन",
     # Robotic / machine-translated Tamil & Telugu phrases
     "முடிவாக கூறினால்", "குறிப்பிடத்தக்கது என்னவென்றால்", "குறிப்பாக கூற வேண்டுமானால்", "இந்த கட்டுரையில்",
     "ముగింపులో", "గమనించదగిన విషయం ఏమిటంటే", "ముఖ్యంగా చెప్పాలంటే", "ఈ వ్యాసంలో",
@@ -3890,6 +3896,199 @@ def _discover_upcoming_ipos_from_user_portals(today_date):
         log.info("👀 Discovery-Only Scan found %d IPO names across watchlist portals (names ONLY — 0%% third-party content copied).", len(discovered))
     return discovered
 
+def _normalize_ipo_brand_key(text):
+    """Strips corporate suffixes & IPO boilerplate to get a clean comparable company key (e.g. 'Carlsberg India Private Limited' -> 'carlsberg')."""
+    s = str(text or "").lower()
+    s = re.sub(r"https?://[^/]+/", " ", s)
+    s = re.sub(r"\.html?$", "", s)
+    s = re.sub(
+        r"\b(limited|ltd|private|pvt|public|india|indian|inc|corp|corporation|ipo|review|gmp|allotment|"
+        r"subscription|status|listing|dates|price|band|business|financials|results|strengths|risks|verdict|"
+        r"upcoming|sme|mainboard|live|news|update|202\d)\b",
+        " ",
+        s,
+        flags=re.I,
+    )
+    toks = [t for t in re.findall(r"[a-z0-9]+", s) if len(t) >= 2]
+    return "".join(toks[:4])[:28], toks
+
+
+def _build_published_ipo_registry(existing_posts=None):
+    """
+    BULLETPROOF ANTI-DUPLICATE REGISTRY (LIVE WEBSITE + SQLITE DB):
+    Reads ALL already-published posts from marketmunafa.com (`fetch_existing_posts(limit=400)`)
+    AND local SQLite tables (`pulse_posts` + `desk_seen_items`) BEFORE selecting any Upcoming IPO!
+    Guarantees the SAME IPO can NEVER be reviewed 2 or 3 times even if GitHub Actions cache resets!
+    """
+    posts = existing_posts if existing_posts is not None else fetch_existing_posts(limit=400)
+    reg = {
+        "exact_slugs": set(),
+        "ipo_core_keys": set(),
+        "ipo_slug_texts": [],
+        "ipo_title_blobs": [],
+    }
+
+    def _register_entry(slug_or_url, title_text="", is_ipo_hint=False):
+        raw_s = str(slug_or_url or "").strip().lower()
+        slug_part = raw_s.rstrip("/").rsplit("/", 1)[-1]
+        slug_part = re.sub(r"\.html?$", "", slug_part)
+        t_low = str(title_text or "").strip().lower()
+        looks_ipo = bool(
+            is_ipo_hint
+            or "ipo" in slug_part
+            or re.search(r"\bipo\b|આઈપીઓ|आईपीओ", t_low, flags=re.I)
+        )
+        if not looks_ipo:
+            return
+        if slug_part:
+            reg["exact_slugs"].add(slug_part)
+            reg["ipo_slug_texts"].append(slug_part)
+            ck_s, _ = _normalize_ipo_brand_key(slug_part)
+            if len(ck_s) >= 4:
+                reg["ipo_core_keys"].add(ck_s)
+        if t_low:
+            reg["ipo_title_blobs"].append(t_low)
+            ck_t, _ = _normalize_ipo_brand_key(t_low)
+            if len(ck_t) >= 4:
+                reg["ipo_core_keys"].add(ck_t)
+
+    # 1. Live Website Published Posts (`posts.json` via `fetch_existing_posts`)
+    for rp in (posts or []):
+        if not isinstance(rp, dict):
+            continue
+        lbls = " ".join(str(x) for x in (rp.get("labels") or rp.get("tags") or [])).lower()
+        is_ipo_lbl = "ipo" in lbls or "ipo-review" in str(rp.get("slug") or rp.get("url") or "").lower()
+        _register_entry(rp.get("slug") or rp.get("url") or "", rp.get("title") or "", is_ipo_hint=is_ipo_lbl)
+        if isinstance(rp.get("langs"), dict):
+            for _lc, lobj in rp["langs"].items():
+                if isinstance(lobj, dict):
+                    _register_entry(lobj.get("url") or lobj.get("slug") or "", lobj.get("title") or "", is_ipo_hint=is_ipo_lbl)
+
+    # 2. Local SQLite DB (`pulse_posts` & `desk_seen_items`)
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            for row in conn.execute("SELECT desk_key, mode, slug, title FROM pulse_posts").fetchall():
+                dk, md, sl, tt = row
+                if "ipo" in str(md or "").lower() or "ipo" in str(dk or "").lower() or "ipo" in str(sl or "").lower():
+                    _register_entry(sl or dk, tt or "", is_ipo_hint=True)
+            for row in conn.execute("SELECT desk, title FROM desk_seen_items WHERE desk IN ('upcoming_ipo_review', 'ipo_desk')").fetchall():
+                _d, tt = row
+                tt_clean = re.sub(r"^(?:review|preview|allot|sub)\|", "", str(tt or ""), flags=re.I)
+                _register_entry(tt_clean, tt_clean, is_ipo_hint=True)
+    except Exception:
+        pass
+
+    log.info(
+        "🛡️ Anti-Duplicate IPO Registry loaded from Live Website + DB: %d published IPO slugs | %d unique company keys.",
+        len(reg["exact_slugs"]), len(reg["ipo_core_keys"]),
+    )
+    return reg
+
+
+def _is_ipo_already_published(company_name, review_slug, registry):
+    """Returns (True, matched_ref) if this IPO has ALREADY been reviewed/published on the live website or SQLite DB."""
+    if not registry:
+        return False, ""
+    r_slug = str(review_slug or "").strip().lower()
+    if r_slug and r_slug in registry["exact_slugs"]:
+        return True, f"exact slug '{r_slug}'"
+
+    core_key, _ = _normalize_ipo_brand_key(company_name)
+    all_w, distinctive = _extract_company_brand_tokens(company_name)
+    slug_stem = re.sub(r"-ipo-review$", "", r_slug).strip("-")
+
+    if core_key and len(core_key) >= 4:
+        for existing_k in registry["ipo_core_keys"]:
+            if core_key == existing_k:
+                return True, f"company key '{existing_k}'"
+            if len(core_key) >= 6 and len(existing_k) >= 6 and (core_key in existing_k or existing_k in core_key):
+                return True, f"matched key '{existing_k}'"
+
+    if slug_stem and len(slug_stem) >= 5:
+        for ex_s in registry["ipo_slug_texts"]:
+            if slug_stem in ex_s:
+                return True, f"existing slug '{ex_s}'"
+
+    # Distinctive brand token check against all published IPO titles & slugs
+    sig_toks = [t for t in (distinctive or all_w) if len(t) >= 4][:2]
+    if sig_toks:
+        for blob in registry["ipo_slug_texts"] + registry["ipo_title_blobs"]:
+            if all(re.search(rf"\b{re.escape(tok)}\b", blob) for tok in sig_toks):
+                return True, f"existing IPO post '{blob[:55]}'"
+
+    return False, ""
+
+
+def _google_search_company_3yr_table_fallback(company_name):
+    """
+    Focused 2nd-pass Live Google Search specifically targeting audited 3-year Profit & Loss
+    and Balance Sheet numbers (Total Income, Revenue, PAT, Total Assets, Net Worth, Borrowings)
+    when the initial search returned prose without a structured 3-year table!
+    """
+    comp = " ".join(str(company_name or "").split()).strip()
+    if len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
+        return []
+    if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
+        return []
+
+    prompt = f"""
+Use Google Search right now to find the EXACT audited financial numbers (last 2 to 3 financial years: FY26, FY25, FY24, FY23) for "{comp}" in India.
+
+Search specifically for:
+- {comp} revenue profit FY25 FY24 FY23 crore
+- {comp} annual report financial results net worth borrowings total assets
+
+STRICT ZERO-HALLUCINATION RULES:
+- Return ONLY numbers directly verified in live Google Search results (Annual Reports, audited statements, credit ratings ICRA/CRISIL/CARE, MCA/RoC filings, or official financial news).
+- Put "-" for any field not explicitly found. NEVER estimate, guess, or invent ANY number!
+- Mention the unit clearly in every non-empty cell (e.g. "₹1,245.6 Cr" or "₹842.1 Lakh").
+
+Return ONLY valid JSON:
+{{
+  "three_year_financial_table": [
+    {{"period": "FY25", "total_income": "...", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
+  ]
+}}
+"""
+    raw_txt = ""
+    chunk_cnt = 0
+    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, "gemini-2.5-flash"] if m]))
+    for key in GEMINI_API_KEYS:
+        for m_name in models_to_try:
+            try:
+                client = genai_new.Client(api_key=key)
+                resp = client.models.generate_content(
+                    model=m_name,
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(
+                        tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
+                        temperature=0.05,
+                    ),
+                )
+                raw_txt = getattr(resp, "text", "") or ""
+                cands_g = getattr(resp, "candidates", None) or []
+                if cands_g:
+                    gm = getattr(cands_g[0], "grounding_metadata", None)
+                    chunk_cnt = len(getattr(gm, "grounding_chunks", None) or [])
+                if raw_txt:
+                    break
+            except Exception as exc:
+                log.warning("3Y Table Fallback Search warning (%s): %s", comp[:28], str(exc)[:110])
+                continue
+        if raw_txt:
+            break
+
+    if chunk_cnt < 1 or not raw_txt:
+        return []
+    parsed = parse_json_safely(raw_txt)
+    if isinstance(parsed, dict):
+        tbl = _sanitize_verified_financial_table(parsed.get("three_year_financial_table") or [])
+        if tbl:
+            log.info("📊 Focused 3Y Financial Table Search found %d verified years for '%s' (%d live sources).", len(tbl), comp, chunk_cnt)
+        return tbl
+    return []
+
+
 def collect_upcoming_ipo_review_batch(max_items=None):
     """
     COMPLETE DAILY 5-IPO DEEP REVIEW ENGINE (MAINBOARD & SME — ZERO TIME/CACHE BLOCK):
@@ -3913,6 +4112,10 @@ def collect_upcoming_ipo_review_batch(max_items=None):
     ipo_hdrs = dict(nse_hdrs)
     ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
 
+    # FIRST check ALL existing published posts on marketmunafa.com + local SQLite DB
+    # so NO IPO is ever reviewed 2 or 3 times!
+    published_registry = _build_published_ipo_registry()
+
     candidates = []
     seen_map = {}
 
@@ -3920,13 +4123,18 @@ def collect_upcoming_ipo_review_batch(max_items=None):
         comp_s = _clean_ipo_company_name(item.get("company") or "")
         if len(comp_s) < 3 or re.search(r"\b(invit|reit|investment\s+trust|ncd|debenture|bond)\b", comp_s, flags=re.I):
             return
-        nm = re.sub(r"[^a-z0-9]", "", comp_s.lower())[:24]
+        nm, _ = _normalize_ipo_brand_key(comp_s)
+        if len(nm) < 3:
+            nm = re.sub(r"[^a-z0-9]", "", comp_s.lower())[:24]
         if len(nm) < 3:
             return
         c_slug = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_s, flags=re.I).strip().lower()).strip("-")[:48]
         review_slug = f"{c_slug}-ipo-review" if c_slug else f"{nm}-ipo-review"
-        # Skip ONLY if this exact company's full review is already permanently published in SQLite!
-        if is_desk_complete_in_db(f"upcoming_ipo|{review_slug}") or is_desk_item_seen("upcoming_ipo_review", f"review|{review_slug}", ""):
+
+        # STRICT DUPLICATE GUARD: Check Live Website existing posts + SQLite DB BEFORE selecting!
+        already_pub, match_reason = _is_ipo_already_published(comp_s, review_slug, published_registry)
+        if already_pub or is_desk_complete_in_db(f"upcoming_ipo|{review_slug}") or is_desk_item_seen("upcoming_ipo_review", f"review|{review_slug}", ""):
+            log.info("⏭️ Skipping already-published IPO '%s' (%s) — zero duplicate reviews!", comp_s, match_reason or "SQLite DB")
             return
 
         item["company"] = comp_s[:58]
@@ -4132,6 +4340,10 @@ def collect_upcoming_ipo_review_batch(max_items=None):
             fin_3yr_table = list(ir_search["three_year_financial_table"])
 
         fin_3yr_table = _sanitize_verified_financial_table(fin_3yr_table)
+        if len(fin_3yr_table) < 2:
+            fallback_tbl = _google_search_company_3yr_table_fallback(chosen["company"])
+            if len(fallback_tbl) > len(fin_3yr_table):
+                fin_3yr_table = fallback_tbl
         annual_report_intel = {
             k: v for k, v in {
                 "company_history_and_business": ir_search.get("business_and_history") or site_profile.get("incorporation_and_history") or site_profile.get("business_model_and_products") or "",
@@ -4158,16 +4370,15 @@ def collect_upcoming_ipo_review_batch(max_items=None):
         chosen["three_year_financial_table"] = fin_3yr_table
         chosen["direct_registrar_portal"] = {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None
 
-        has_real_research = bool(
-            fin_3yr_table
-            or annual_report_intel.get("three_year_financials")
-            or annual_report_intel.get("company_history_and_business")
-            or site_profile.get("business_model_and_products")
-            or site_profile.get("balance_sheet_and_financials_from_website")
-            or site_profile.get("about_excerpt")
-        )
-        if not has_real_research:
-            log.info("ℹ️ Skipping '%s' for now — no official Annual Report, Balance Sheet or Financial Result data found on Google/official website yet.", chosen["company"])
+        # MANDATORY VERIFIED FINANCIAL TABLE GATE:
+        # Never publish an empty numberless IPO review! Require at least 2 verified fiscal years in `three_year_financial_table`
+        # so EVERY Upcoming IPO Review has a real BSE_PDF_BOT-style numbered table + visual Bar Chart (સ્તંભ આલેખ)!
+        has_verified_fin_table = len(fin_3yr_table) >= 2
+        if not has_verified_fin_table:
+            log.info(
+                "ℹ️ Skipping '%s' for now — verified multi-year financial numbers table not found yet (got %d rows; need >=2 rows for numbered table & bar chart).",
+                chosen["company"], len(fin_3yr_table),
+            )
             continue
 
         c_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", chosen["company"], flags=re.I).strip() or chosen["company"]
@@ -5421,6 +5632,17 @@ def run_python_gate(pack, lang_code, context_data):
                     failures.append(f"[en] Section #{idx_s} repeats the same sentence opener ('{openers[k_op]}') 3 times in a row — rewrite naturally.")
                     break
 
+    if is_full_ipo_review and len(secs) >= 5:
+        sec5_body = str(secs[4].get("body") or "")
+        sec5_nums = re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", sec5_body)
+        # Filter out pure fiscal year digits like 2024/2025/2026/3 to ensure actual financial metrics are cited!
+        non_year_nums = [n for n in sec5_nums if n.replace(",", "") not in {"1", "2", "3", "2022", "2023", "2024", "2025", "2026", "2027"}]
+        if len(non_year_nums) < 3:
+            failures.append(
+                f"[{lang_code}] Section #5 (3-Year Financial Results & Balance Sheet) has too few real financial figures ({len(non_year_nums)}). "
+                "Cite at least 3-6 exact verified Revenue, Profit/Loss, Assets, Net Worth or Borrowings numbers from `three_year_financial_table` — NEVER write generic fluff!"
+            )
+
     failures.extend(verify_numbers_against_context(pack, context_data, lang_code))
 
     score = 100 if not failures else max(0, 100 - len(failures) * 15)
@@ -5540,7 +5762,7 @@ Return ONLY valid JSON:
 
     best_candidate = None
     best_total = -1
-    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "must be natural in native script", "full text too short or leaked into English")
+    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures")
 
     for rnd in range(1, MAX_AUDIT_ROUNDS + 1):
         py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
@@ -5601,6 +5823,275 @@ CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
 # ==========================================
 # 6. DATA TABLE & 5-FORMAT HTML BUILDER
 # ==========================================
+def _parse_financial_cell_value(cell_str):
+    """Parses a financial cell like '₹1,025.4 Cr', '-₹128.5 Cr', '(45.2) Cr', or '₹850 Lakh' into (float_val_in_unit, unit_label)."""
+    s = str(cell_str or "").strip()
+    if not s or s in ("-", "--", "—", "N/A", "NA"):
+        return None, ""
+    is_neg = ("-" in s) or (s.startswith("(") and s.endswith(")"))
+    m = re.search(r"(\d+(?:,\d+)*(?:\.\d+)?)", s)
+    if not m:
+        return None, ""
+    val = float(m.group(1).replace(",", ""))
+    if is_neg:
+        val = -val
+    low = s.lower()
+    if "lakh" in low or "લાખ" in low or "लाख" in low:
+        unit = "Lakh"
+    elif "cr" in low or "crore" in low or "કરોડ" in low or "करोड़" in low:
+        unit = "Cr"
+    elif "million" in low or "mn" in low:
+        unit = "Mn"
+    else:
+        unit = ""
+    return val, unit
+
+
+def _build_3yr_financial_bar_chart_html(company_name, fin_3yr, lang_code="en"):
+    """
+    Renders a crisp, mobile-responsive Inline SVG Bar Chart (સ્તંભ આલેખ) directly inside the post —
+    zero external JS or image upload needed! Works cleanly on Market Munafa, Google Discover & RSS.
+    Plots grouped vertical bars per year (oldest -> latest) for:
+      - Total Income / Revenue (Blue #1d4ed8)
+      - Profit / Loss PAT (Emerald #059669 for Profit, Red #dc2626 for Loss)
+      - Total Borrowings / Debt (Amber #d97706, plotted when debt data exists)
+    """
+    if not fin_3yr or len(fin_3yr) < 2:
+        return ""
+
+    # Sort chronologically (oldest year on left -> newest year on right)
+    def _yr_sort_key(row):
+        per = str(row.get("period") or "")
+        m = re.search(r"(?:20)?(2[0-9])", per)
+        return int(m.group(1)) if m else 0
+
+    ordered = sorted(fin_3yr[:4], key=_yr_sort_key)
+
+    parsed_rows = []
+    units_seen = []
+    for r in ordered:
+        inc_raw = r.get("total_income") if (r.get("total_income") and r.get("total_income") != "-") else r.get("revenue")
+        inc_v, inc_u = _parse_financial_cell_value(inc_raw)
+        pat_v, pat_u = _parse_financial_cell_value(r.get("profit_loss"))
+        dbt_v, dbt_u = _parse_financial_cell_value(r.get("borrowings"))
+        for u in (inc_u, pat_u, dbt_u):
+            if u:
+                units_seen.append(u)
+        if inc_v is None and pat_v is None:
+            continue
+        parsed_rows.append({
+            "period": str(r.get("period") or "").strip()[:16],
+            "inc": inc_v,
+            "pat": pat_v,
+            "dbt": dbt_v,
+            "inc_u": inc_u,
+            "pat_u": pat_u,
+            "dbt_u": dbt_u,
+        })
+
+    if len(parsed_rows) < 2:
+        return ""
+
+    # Normalize to dominant unit (Cr vs Lakh) if mixed in same table
+    dominant_u = max(set(units_seen), key=units_seen.count) if units_seen else "Cr"
+    for pr in parsed_rows:
+        for k, uk in (("inc", "inc_u"), ("pat", "pat_u"), ("dbt", "dbt_u")):
+            if pr[k] is not None and pr[uk] and pr[uk] != dominant_u:
+                if dominant_u == "Cr" and pr[uk] == "Lakh":
+                    pr[k] = round(pr[k] / 100.0, 2)
+                elif dominant_u == "Lakh" and pr[uk] == "Cr":
+                    pr[k] = round(pr[k] * 100.0, 2)
+
+    has_debt = any(pr["dbt"] is not None for pr in parsed_rows)
+    all_vals = [0.0]
+    for pr in parsed_rows:
+        for k in ("inc", "pat", "dbt"):
+            if pr[k] is not None:
+                all_vals.append(pr[k])
+    max_v = max(all_vals)
+    min_v = min(all_vals)
+    if max_v == 0 and min_v == 0:
+        return ""
+
+    top_bound = max(max_v * 1.18, 1.0)
+    bot_bound = min(min_v * 1.22, 0.0)
+    span = max(top_bound - bot_bound, 1.0)
+
+    chart_w, chart_h = 740, 310
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 52
+    plot_w = chart_w - pad_l - pad_r
+    plot_h = chart_h - pad_t - pad_b
+
+    def _y_pos(v):
+        return pad_t + ((top_bound - v) / span) * plot_h
+
+    y_zero = _y_pos(0.0)
+    n_groups = len(parsed_rows)
+    group_w = plot_w / n_groups
+    series_keys = ["inc", "pat"] + (["dbt"] if has_debt else [])
+    n_s = len(series_keys)
+    bar_w = min(44, max(22, int((group_w * 0.68) / n_s)))
+    bar_gap = 6
+
+    def _fmt_num(v):
+        av = abs(v)
+        sign = "-" if v < 0 else ""
+        if av >= 1000:
+            return f"{sign}{av:,.0f}"
+        if av >= 100:
+            return f"{sign}{av:.1f}".rstrip("0").rstrip(".")
+        return f"{sign}{av:.2f}".rstrip("0").rstrip(".")
+
+    svg_parts = []
+    # Subtle horizontal gridlines
+    for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
+        gv = bot_bound + span * frac
+        gy = _y_pos(gv)
+        svg_parts.append(
+            f"<line x1='{pad_l}' y1='{gy:.1f}' x2='{chart_w - pad_r}' y2='{gy:.1f}' stroke='#e2e8f0' stroke-width='1' stroke-dasharray='3,3'/>"
+            f"<text x='{pad_l - 8}' y='{gy + 4:.1f}' text-anchor='end' font-size='11' fill='#64748b' font-weight='600'>{html.escape(_fmt_num(gv))}</text>"
+        )
+    # Zero baseline
+    svg_parts.append(
+        f"<line x1='{pad_l}' y1='{y_zero:.1f}' x2='{chart_w - pad_r}' y2='{y_zero:.1f}' stroke='#475569' stroke-width='1.5'/>"
+    )
+
+    for gi, pr in enumerate(parsed_rows):
+        gx_center = pad_l + group_w * (gi + 0.5)
+        total_bw = n_s * bar_w + (n_s - 1) * bar_gap
+        start_x = gx_center - (total_bw / 2.0)
+
+        for si, sk in enumerate(series_keys):
+            val = pr[sk]
+            if val is None:
+                continue
+            bx = start_x + si * (bar_w + bar_gap)
+            yv = _y_pos(val)
+            if val >= 0:
+                ry = yv
+                rh = max(2.0, y_zero - yv)
+                lbl_y = max(pad_t - 6, ry - 6)
+            else:
+                ry = y_zero
+                rh = max(2.0, yv - y_zero)
+                lbl_y = min(chart_h - pad_b + 12, ry + rh + 13)
+
+            if sk == "inc":
+                fill_c = "#1d4ed8"
+            elif sk == "pat":
+                fill_c = "#059669" if val >= 0 else "#dc2626"
+            else:
+                fill_c = "#d97706"
+
+            svg_parts.append(
+                f"<rect x='{bx:.1f}' y='{ry:.1f}' width='{bar_w}' height='{rh:.1f}' rx='4' fill='{fill_c}'/>"
+                f"<text x='{bx + bar_w / 2.0:.1f}' y='{lbl_y:.1f}' text-anchor='middle' font-size='11' font-weight='700' fill='#0f172a'>{html.escape(_fmt_num(val))}</text>"
+            )
+
+        # Period label below X-axis
+        svg_parts.append(
+            f"<text x='{gx_center:.1f}' y='{chart_h - 14}' text-anchor='middle' font-size='12.5' font-weight='800' fill='#0f172a'>{html.escape(pr['period'])}</text>"
+        )
+
+    i18n_chart = {
+        "gu": (f"{company_name} — છેલ્લા 3 વર્ષનો નાણાકીય સ્તંભ આલેખ (₹ {dominant_u})", "કુલ આવક / રેવન્યુ", "નફો (PAT)", "ખોટ (Loss)", "કુલ દેવું"),
+        "hi": (f"{company_name} — पिछले 3 साल का वित्तीय बार चार्ट (₹ {dominant_u})", "कुल आय / रेवेन्यू", "शुद्ध मुनाफा (PAT)", "घाटा (Loss)", "कुल कर्ज"),
+        "ta": (f"{company_name} — 3 ஆண்டு நிதி பார் சார்ட் (₹ {dominant_u})", "மொத்த வருமானம்", "நிகர லாபம் (PAT)", "நஷ்டம் (Loss)", "மொத்த கடன்"),
+        "te": (f"{company_name} — 3 సంవత్సరాల ఆర్థిక బార్ చార్ట్ (₹ {dominant_u})", "మొత్తం ఆదాయం", "నికర లాభం (PAT)", "నష్టం (Loss)", "మొత్తం అప్పు"),
+        "en": (f"{company_name} — 3-Year Financial Performance Bar Chart (₹ {dominant_u})", "Total Income / Revenue", "Net Profit (PAT)", "Net Loss", "Total Borrowings"),
+    }
+    ch_title, l_inc, l_prof, l_loss, l_dbt = i18n_chart.get(lang_code, i18n_chart["en"])
+    has_loss = any((pr["pat"] is not None and pr["pat"] < 0) for pr in parsed_rows)
+    pat_leg_c = "#dc2626" if has_loss and all((pr["pat"] is None or pr["pat"] <= 0) for pr in parsed_rows) else "#059669"
+    pat_leg_t = f"{l_prof} / {l_loss}" if has_loss else l_prof
+
+    legend_items = [
+        ("#1d4ed8", l_inc),
+        (pat_leg_c, pat_leg_t),
+    ]
+    if has_debt:
+        legend_items.append(("#d97706", l_dbt))
+    legend_html = "".join(
+        f"<span style='display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#1e293b;'>"
+        f"<span style='width:12px;height:12px;border-radius:3px;background:{col};display:inline-block;'></span>{html.escape(txt)}</span>"
+        for col, txt in legend_items
+    )
+
+    return f"""
+    <div style="margin:18px 0 22px 0;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:15px 16px;">
+      <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:8px;border-left:4px solid #b91c1c;padding-left:9px;">{html.escape(ch_title)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px;">{legend_html}</div>
+      <div style="width:100%;overflow-x:auto;">
+        <svg viewBox="0 0 {chart_w} {chart_h}" role="img" aria-label="{html.escape(ch_title, quote=True)}" style="width:100%;max-width:740px;height:auto;display:block;margin:0 auto;font-family:Inter,sans-serif;">
+          {''.join(svg_parts)}
+        </svg>
+      </div>
+    </div>
+    """
+
+
+def _build_3yr_financial_table_and_chart_html(company_name, fin_3yr, lang_code="en"):
+    """
+    BSE_PDF_BOT-STYLE 3-YEAR FINANCIAL RESULTS & BALANCE SHEET TABLE + INLINE BAR CHART (સ્તંભ આલેખ):
+    Combines:
+      1) Structured responsive HTML table with exact verified figures + Python-computed YoY growth badge
+      2) Clean inline SVG Bar Chart (સ્તંભ આલેખ) right below the table!
+    """
+    if not fin_3yr:
+        return ""
+
+    fin_tbl_titles = {
+        "gu": f"{company_name} — છેલ્લા 3 વર્ષના નાણાકીય પરિણામો અને બેલેન્સશીટ (સત્તાવાર આંકડા)",
+        "hi": f"{company_name} — पिछले 3 साल के वित्तीय नतीजे और बैलेंसशीट (आधिकारिक आंकड़े)",
+        "ta": f"{company_name} — கடந்த 3 ஆண்டு நிதி முடிவுகள் & இருப்புநிலை",
+        "te": f"{company_name} — గత 3 సంవత్సరాల ఆర్థిక ఫలితాలు & బ్యాలెన్స్ షీట్",
+        "en": f"{company_name} — Last 3 Years Financial Results & Balance Sheet",
+    }
+    fin_hdrs_map = {
+        "gu": ["વર્ષ / સમયગાળો", "કુલ આવક", "રેવન્યુ", "નફો / ખોટ (PAT)", "કુલ એસેટ્સ", "નેટ વર્થ", "કુલ દેવું"],
+        "hi": ["वर्ष / अवधि", "कुल आय", "रेवेन्यू", "मुनाफा / घाटा (PAT)", "कुल संपत्ति", "नेट वर्थ", "कुल कर्ज"],
+        "ta": ["காலம்", "மொத்த வருமானம்", "வருவாய்", "லாபம் / நஷ்டம் (PAT)", "மொத்த சொத்து", "நிகர மதிப்பு", "மொத்த கடன்"],
+        "te": ["కాలం", "మొత్తం ఆదాయం", "రెవెన్యూ", "లాభం / నష్టం (PAT)", "మొత్తం ఆస్తులు", "నెట్ వర్త్", "మొత్తం అప్పు"],
+        "en": ["Period Ended", "Total Income", "Revenue", "Profit / Loss (PAT)", "Total Assets", "Net Worth", "Borrowings"],
+    }
+    f_hdrs = fin_hdrs_map.get(lang_code, fin_hdrs_map["en"])
+
+    # Compute YoY Revenue growth badge between latest two rows (if same unit & positive)
+    yoy_badge_html = ""
+    if len(fin_3yr) >= 2:
+        v0, u0 = _parse_financial_cell_value(fin_3yr[0].get("revenue") if fin_3yr[0].get("revenue") != "-" else fin_3yr[0].get("total_income"))
+        v1, u1 = _parse_financial_cell_value(fin_3yr[1].get("revenue") if fin_3yr[1].get("revenue") != "-" else fin_3yr[1].get("total_income"))
+        if v0 is not None and v1 is not None and v1 > 0 and (u0 == u1):
+            yoy_pct = round(((v0 - v1) / abs(v1)) * 100.0, 1)
+            bg_c = "#dcfce7" if yoy_pct >= 0 else "#fee2e2"
+            fg_c = "#166534" if yoy_pct >= 0 else "#991b1b"
+            yoy_badge_html = f" <span style='display:inline-block;margin-left:6px;padding:2px 6px;border-radius:4px;background:{bg_c};color:{fg_c};font-size:11.5px;font-weight:800;'>{yoy_pct:+.1f}% YoY</span>"
+
+    f_rows = []
+    for idx_r, r in enumerate(fin_3yr):
+        bg_row = "#f8fafc" if idx_r % 2 == 1 else "#ffffff"
+        pat_raw = str(r.get("profit_loss") or "-")
+        pat_v, _ = _parse_financial_cell_value(pat_raw)
+        pat_col = "#b91c1c" if (pat_v is not None and pat_v < 0) else "#047857"
+        inc_disp = str(r.get("total_income") or r.get("revenue") or "-")
+        rev_disp = str(r.get("revenue") or r.get("total_income") or "-")
+        badge = yoy_badge_html if idx_r == 0 else ""
+        f_rows.append(
+            f"<tr style='background:{bg_row};border-bottom:1px solid #e2e8f0;'>"
+            f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:800;color:#0f172a;white-space:nowrap;'>{html.escape(str(r.get('period') or '-'))}</td>"
+            f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;color:#0f172a;'>{html.escape(inc_disp)}</td>"
+            f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:600;color:#1e293b;'>{html.escape(rev_disp)}{badge}</td>"
+            f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:800;color:{pat_col};'>{html.escape(pat_raw)}</td>"
+            f"<td style='padding:9px 10px;border:1px solid #e2e8f0;color:#1e293b;'>{html.escape(str(r.get('total_assets') or '-'))}</td>"
+            f"<td style='padding:9px 10px;border:1px solid #e2e8f0;color:#1e293b;'>{html.escape(str(r.get('net_worth') or '-'))}</td>"
+            f"<td style='padding:9px 10px;border:1px solid #e2e8f0;color:#b91c1c;font-weight:700;'>{html.escape(str(r.get('borrowings') or '-'))}</td></tr>"
+        )
+
+    tbl_html = _table_wrap(fin_tbl_titles.get(lang_code, fin_tbl_titles["en"]), f_hdrs, "".join(f_rows))
+    chart_html = _build_3yr_financial_bar_chart_html(company_name, fin_3yr, lang_code=lang_code)
+    return f"{tbl_html}\n{chart_html}"
+
+
 def _table_wrap(title, headers, rows_html):
     if not rows_html:
         return ""
@@ -5873,34 +6364,12 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                 ov_html += f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;width:36%;'>{html.escape(k_lbl)}</td><td style='padding:8px;'>{cell}</td></tr>"
             blocks.append(_table_wrap(f"{ipo['company']} — Key IPO Details ({ctx.get('date')})", ["Parameter", "Official Details"], ov_html))
 
-            # 1B. Dedicated Last 3 Years Financial Results & Balance Sheet Table (Total Income, Revenue, Profit/Loss, Assets, Net Worth, Debt)
+            # 1B. Dedicated Last 3 Years Financial Results Table + Bar Chart (સ્તંભ આલેખ)
+            # (For `upcoming_ipo_review`, this block is injected directly inside Section 5 so the reader sees the
+            #  exact table & bar chart right under "છેલ્લા 3 વર્ષના નાણાકીય પરિણામો અને બેલેન્સશીટ"!)
             fin_3yr = ipo.get("three_year_financial_table") or []
-            if fin_3yr:
-                fin_tbl_titles = {
-                    "gu": f"{ipo['company']} — છેલ્લા 3 વર્ષના નાણાકીય પરિણામો અને બેલેન્સશીટ (₹ કરોડ / લાખ)",
-                    "hi": f"{ipo['company']} — पिछले 3 साल के वित्तीय नतीजे और बैलेंसशीट (₹ करोड़ / लाख)",
-                    "ta": f"{ipo['company']} — கடந்த 3 ஆண்டு நிதி முடிவுகள் & இருப்புநிலை",
-                    "te": f"{ipo['company']} — గత 3 సంవత్సరాల ఆర్థిక ఫలితాలు & బ్యాలెన్స్ షీట్",
-                    "en": f"{ipo['company']} — Last 3 Years Financial Results & Balance Sheet",
-                }
-                fin_hdrs_map = {
-                    "gu": ["વર્ષ / સમયગાળો", "કુલ આવક", "રેવન્યુ", "પ્રોફિટ / લોસ (PAT)", "કુલ અસ્કયામતો", "નેટ વર્થ", "કુલ દેવું"],
-                    "hi": ["वर्ष / अवधि", "कुल आय", "रेवेन्यू", "प्रॉफिट / लॉस (PAT)", "कुल संपत्ति", "नेट वर्थ", "कुल कर्ज"],
-                    "en": ["Period Ended", "Total Income", "Revenue", "Profit / Loss (PAT)", "Total Assets", "Net Worth", "Borrowings"],
-                }
-                f_hdrs = fin_hdrs_map.get(lang_code, fin_hdrs_map["en"])
-                f_rows = "".join(
-                    f"<tr style='border-bottom:1px solid #e2e8f0;'>"
-                    f"<td style='padding:8px;font-weight:700;white-space:nowrap;'>{html.escape(str(r.get('period') or '-'))}</td>"
-                    f"<td style='padding:8px;font-weight:600;'>{html.escape(str(r.get('total_income') or r.get('revenue') or '-'))}</td>"
-                    f"<td style='padding:8px;'>{html.escape(str(r.get('revenue') or r.get('total_income') or '-'))}</td>"
-                    f"<td style='padding:8px;font-weight:800;color:#047857;'>{html.escape(str(r.get('profit_loss') or '-'))}</td>"
-                    f"<td style='padding:8px;'>{html.escape(str(r.get('total_assets') or '-'))}</td>"
-                    f"<td style='padding:8px;'>{html.escape(str(r.get('net_worth') or '-'))}</td>"
-                    f"<td style='padding:8px;color:#b91c1c;font-weight:600;'>{html.escape(str(r.get('borrowings') or '-'))}</td></tr>"
-                    for r in fin_3yr
-                )
-                blocks.append(_table_wrap(fin_tbl_titles.get(lang_code, fin_tbl_titles["en"]), f_hdrs, f_rows))
+            if fin_3yr and str(ctx.get("focus_mode") or "") != "FULL_7POINT_IPO_REVIEW":
+                blocks.append(_build_3yr_financial_table_and_chart_html(ipo["company"], fin_3yr, lang_code=lang_code))
 
             # 2. Category-Wise Live Subscription & Allotment Probability Table (if subscription numbers exist)
             if any(ipo.get(k, "-") != "-" for k in ("qib_sub", "nii_sub", "snii_sub", "bnii_sub", "retail_sub", "total_sub")):
@@ -6114,7 +6583,7 @@ def _paras_html(text):
     return "".join(f"<p style='margin-bottom:14px;line-height:1.82;'>{html.escape(c)}</p>" for c in chunks)
 
 
-def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None):
+def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None, inline_fin_visual_html=''):
     ui = LANG_UI[lang_code]
     iso_date = ist_now.isoformat(timespec="seconds")
     disp_time = ist_now.strftime("%B %d, %Y, %I:%M %p IST")
@@ -6145,10 +6614,25 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
     lead_box = f'<p style="font-size:16.5px;line-height:1.85;color:#0f172a;font-weight:500;margin:0 0 18px 0;">{html.escape(str(pack.get("lead", "")))}</p>'
     hi_li = "".join(f"<li style='margin-bottom:8px;line-height:1.7;'>{html.escape(str(x))}</li>" for x in (pack.get("highlights") or []))
     hi_box = f'<div style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid #b91c1c;border-radius:6px;padding:15px 18px;margin-bottom:20px;"><h2 style="margin:0 0 10px 0;font-size:18px;">{html.escape(hi_lbl)}</h2><ul style="margin:0;padding-left:20px;">{hi_li}</ul></div>'
-    sec_html = "".join(
-        f'<h2 style="font-size:20px;color:#0f172a;margin:26px 0 10px 0;line-height:1.38;font-weight:800;">{html.escape(str(s.get("heading", "")))}</h2>{_paras_html(s.get("body", ""))}'
-        for s in (pack.get("sections") or [])
-    )
+    sec_chunks = []
+    secs_list = list(pack.get("sections") or [])
+    fin_injected = False
+    for s_idx, s in enumerate(secs_list):
+        h_txt = str(s.get("heading", ""))
+        chunk = f'<h2 style="font-size:20px;color:#0f172a;margin:26px 0 10px 0;line-height:1.38;font-weight:800;">{html.escape(h_txt)}</h2>'
+        # Place the BSE_PDF_BOT-style 3-Year Financial Table + Bar Chart (સ્તંભ આલેખ) directly inside Section 5!
+        if inline_fin_visual_html and not fin_injected and (
+            (len(secs_list) >= 7 and s_idx == 4)
+            or re.search(r"balance\s*sheet|financial\s+result|3\s*year|નાણાકીય|બેલેન્સશીટ|વર્ષના|वित्तीय|बैलेंसशीट|निதி|ఆర్థిక", h_txt, flags=re.I)
+        ):
+            chunk += f"{inline_fin_visual_html}{_paras_html(s.get('body', ''))}"
+            fin_injected = True
+        else:
+            chunk += _paras_html(s.get("body", ""))
+        sec_chunks.append(chunk)
+    if inline_fin_visual_html and not fin_injected:
+        sec_chunks.append(inline_fin_visual_html)
+    sec_html = "".join(sec_chunks)
 
     faq_cards, faq_schema_items = "", []
     for fq in (pack.get("faqs") or []):
@@ -6555,7 +7039,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         return
 
     log.info("🚀 Running [%s] | Done: %s | Pending: %s", mode.upper(), already_done or "None", pending)
-    recent_posts = fetch_existing_posts(limit=40)
+    recent_posts = fetch_existing_posts(limit=250)
 
     # Collect fresh live data for the chosen desk
     if mode == "pre_market":
@@ -6584,6 +7068,13 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         ctx = preloaded_ctx if preloaded_ctx is not None else collect_upcoming_ipo_review_data()
         if not ctx.get("focused_ipos"):
             log.info("ℹ️ No unseen Upcoming Mainboard/SME IPO ready for advance review today — skipping (0 API calls).")
+            return False
+        # Final Live-Website Duplicate Safety Shield before spending ANY Gemini drafting calls!
+        live_reg_check = _build_published_ipo_registry(existing_posts=recent_posts)
+        f0 = ctx["focused_ipos"][0]
+        dup_live, dup_why = _is_ipo_already_published(f0.get("company", ""), ctx.get("exact_seo_slug") or f0.get("review_slug", ""), live_reg_check)
+        if dup_live and not force_run:
+            log.info("⏭️ Final Live-Website Guard blocked duplicate IPO review for '%s' (%s) — 0 API calls!", f0.get("company", ""), dup_why)
             return False
     elif mode == "ipo_desk":
         ctx = collect_ipo_desk_data()
@@ -6615,6 +7106,14 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
     slug_prefix_use = (ctx.get("custom_slug_prefix") or meta["slug_prefix"]).strip("-")
     custom_slug = ctx.get("exact_seo_slug") or desk_state.get("slug") or f"{slug_prefix_use}-{today_key}"
     tables_by_lang = {c_lc: build_desk_tables_html(mode, ctx, lang_code=c_lc) for c_lc in ACTIVE_LANGS}
+    fin_visual_by_lang = {}
+    if mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
+        f_ipos = ctx.get("focused_ipos") or []
+        if f_ipos and f_ipos[0].get("three_year_financial_table"):
+            fin_visual_by_lang = {
+                c_lc: _build_3yr_financial_table_and_chart_html(f_ipos[0]["company"], f_ipos[0]["three_year_financial_table"], lang_code=c_lc)
+                for c_lc in ACTIVE_LANGS
+            }
 
     for lc in pending:
         if lc != "en" and "en" not in published_packs:
@@ -6663,7 +7162,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                     p_dt = datetime.fromisoformat(published_times[c])
                 except Exception:
                     pass
-            body_html, m_desc = build_article_body_html(c, published_packs[c], tables_by_lang.get(c, ''), recent_posts, fmt_cfg, p_dt, ready_langs, trends_bundle=trends_bundle)
+            body_html, m_desc = build_article_body_html(c, published_packs[c], tables_by_lang.get(c, ''), recent_posts, fmt_cfg, p_dt, ready_langs, trends_bundle=trends_bundle, inline_fin_visual_html=fin_visual_by_lang.get(c, ''))
             lang_payloads[c] = {
                 "title": str(published_packs[c]["seo_title"]).strip()[:115],
                 "body_html": body_html,
@@ -6689,6 +7188,11 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 save_pulse_state(state)
 
             log.info("✅ Published [%s | %s] live! Languages: %s -> %s", mode.upper(), lc.upper(), "/".join(x.upper() for x in ready_langs), live_url)
+            if mode == "upcoming_ipo_review" and lc == "en":
+                mark_desk_items_seen(
+                    "upcoming_ipo_review",
+                    [(f"review|{x.get('review_slug') or custom_slug}", x.get("company", "")) for x in (ctx.get("focused_ipos") or [])],
+                )
 
             if not desk_state.get("telegram_sent") and ("gu" in ready_langs or ("gu" not in ACTIVE_LANGS and "en" in ready_langs)):
                 gu_p = published_packs.get("gu") or published_packs["en"]
