@@ -4,24 +4,26 @@ on:
   schedule:
     # 1. Pre-Market Outlook: 8:35 AM IST (Mon-Fri) = 03:05 UTC
     - cron: "5 3 * * 1-5"
-    # 1B. Advance Upcoming IPO Deep-Dive (Mainboard & SME — 3Y Financials, Debt, Risks, Objects): 11:15 AM IST (Daily Mon-Sun) = 05:45 UTC
-    - cron: "45 5 * * *"
-    # 2. Corporate Actions & Weekend Board Filings (NSE/BSE): 12:45 PM IST (Daily Mon-Sun) = 07:15 UTC
-    - cron: "15 7 * * *"
-    # 2B. RBI & Indian Banks Official Desk (Repo, Home Loan, Credit Cards, Mergers, NPA): 2:15 PM IST (Daily Mon-Sun) = 08:45 UTC
-    - cron: "45 8 * * *"
-    # 3. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
-    - cron: "40 10 * * 1-5"
-    # 4. Daily IPO Desk (Subscription, Allotment Links & Weekend Filings): 5:15 PM IST (Daily Mon-Sun) = 11:45 UTC
-    - cron: "45 11 * * *"
-    # 5. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Fri) = 12:15 UTC
-    - cron: "15 12 * * 1-5"
-    # 6. FII/DII + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
-    - cron: "20 13 * * 1-5"
-    # 7A. Gold, Silver, Crude & Global Markets Update: 8:15 PM IST (Mon-Fri) = 14:45 UTC
-    - cron: "45 14 * * 1-5"
-    # 7B. Saturday Morning Weekend Gold & Silver Rate Update (Final Fri Night COMEX Close for Sat Sarafa Market): 9:30 AM IST (Sat) = 04:00 UTC
+    # 1B. Saturday Morning Gold & Silver Rate Update (Final Fri Night COMEX Close): 9:30 AM IST (Sat) = 04:00 UTC
     - cron: "0 4 * * 6"
+    # 2. Upcoming IPO Deep Review Slot 1 (1 IPO per run): 11:15 AM IST (Daily Mon-Sun) = 05:45 UTC
+    - cron: "45 5 * * *"
+    # 3. Corporate Actions (Dividend, Bonus, Split & Buyback): 12:45 PM IST (Mon-Sat) = 07:15 UTC
+    - cron: "15 7 * * 1-6"
+    # 4. RBI & Indian Banks Official Desk (Repo, Loans, Credit Cards, Notices): 2:15 PM IST (Daily Mon-Sun) = 08:45 UTC
+    - cron: "45 8 * * *"
+    # 5. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
+    - cron: "40 10 * * 1-5"
+    # 6. Daily IPO Desk (Live Subscription & Allotment Status): 5:15 PM IST (Mon-Fri) = 11:45 UTC
+    - cron: "45 11 * * 1-5"
+    # 7. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Fri) = 12:15 UTC
+    - cron: "15 12 * * 1-5"
+    # 8. FII/DII Flows + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
+    - cron: "20 13 * * 1-5"
+    # 9. Gold, Silver, Crude & Global Markets Update: 8:15 PM IST (Mon-Fri) = 14:45 UTC
+    - cron: "45 14 * * 1-5"
+    # 10. Upcoming IPO Deep Review Slot 2 (1 IPO per run): 9:15 PM IST (Daily Mon-Sun) = 15:45 UTC
+    - cron: "45 15 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -51,7 +53,7 @@ concurrency:
 jobs:
   run-pulse-desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -66,9 +68,32 @@ jobs:
           pip install --upgrade pip
           pip install requests curl_cffi pillow pypdf google-genai openai
 
+      - name: Resolve Exact Desk Mode (Immune to GitHub Cron Delays)
+        id: resolve_mode
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ github.event.inputs.mode || 'auto' }}" >> "$GITHUB_OUTPUT"
+          else
+            case "${{ github.event.schedule }}" in
+              "5 3 * * 1-5")   echo "mode=pre_market" >> "$GITHUB_OUTPUT" ;;
+              "0 4 * * 6")     echo "mode=gold_silver_macro" >> "$GITHUB_OUTPUT" ;;
+              "45 5 * * *")    echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT" ;;
+              "15 7 * * 1-6")  echo "mode=corporate_actions" >> "$GITHUB_OUTPUT" ;;
+              "45 8 * * *")    echo "mode=banking_rbi" >> "$GITHUB_OUTPUT" ;;
+              "40 10 * * 1-5") echo "mode=closing_wrap" >> "$GITHUB_OUTPUT" ;;
+              "45 11 * * 1-5") echo "mode=ipo_desk" >> "$GITHUB_OUTPUT" ;;
+              "15 12 * * 1-5") echo "mode=ipo_allotment_chances" >> "$GITHUB_OUTPUT" ;;
+              "20 13 * * 1-5") echo "mode=fii_bulk" >> "$GITHUB_OUTPUT" ;;
+              "45 14 * * 1-5") echo "mode=gold_silver_macro" >> "$GITHUB_OUTPUT" ;;
+              "45 15 * * *")   echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT" ;;
+              *)               echo "mode=auto" >> "$GITHUB_OUTPUT" ;;
+            esac
+          fi
+
       - name: Run Market Pulse Desk Bot
         env:
-          PULSE_MODE: ${{ github.event.inputs.mode || 'auto' }}
+          PULSE_MODE: ${{ steps.resolve_mode.outputs.mode }}
           WEB_GH_TOKEN: ${{ secrets.WEB_GH_TOKEN }}
           WEB_REPO: sr9429743686/marketmunafa-web
           SITE_BASE_URL: https://marketmunafa.com
@@ -83,7 +108,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PUBLISH_LANGS: en,gu,hi,ta,te
-          MAX_UPCOMING_IPO_POSTS_PER_RUN: "5"
+          MAX_UPCOMING_IPO_POSTS_PER_RUN: "1"
+          MAX_UPCOMING_IPO_POSTS_PER_DAY: "3"
         run: python -u market_pulse_bot.py --mode "$PULSE_MODE"
 
       - name: Save Bot State & History
