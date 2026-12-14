@@ -94,6 +94,8 @@ GEMINI_API_KEYS = list(dict.fromkeys([
     k.strip('"\' ') for k in re.split(r"[,\s;]+", RAW_GEMINI) if len(k.strip('"\' ')) > 10
 ]))
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip('"\' ')
+GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash").strip('"\' ')
+GEMINI_SAFETY_MODEL = os.getenv("GEMINI_SAFETY_MODEL", "gemini-2.5-flash").strip('"\' ')
 GEMINI_MAX_PER_MINUTE = int(os.getenv("GEMINI_MAX_PER_MINUTE", "14"))
 GEMINI_MAX_PER_DAY = int(os.getenv("GEMINI_MAX_PER_DAY", "499"))
 GEMINI_STATE_FILE = ".gemini_quota_state.json"
@@ -1149,8 +1151,41 @@ def collect_corporate_actions_data():
     categorized = {"Dividend": [], "Bonus": [], "Stock Split": [], "Buyback": [], "Other": []}
     seen_keys = set()
 
+    # Also fetch NSE Official Corporate Actions JSON API (reliable even when RSS XML feeds lag or return empty)
+    try:
+        nse_sess_ca, nse_hdrs_ca = create_nse_session()
+        r_ca_api = nse_sess_ca.get(
+            "https://www.nseindia.com/api/corporates-corporateActions?index=equities",
+            headers=nse_hdrs_ca,
+            timeout=14,
+        )
+        if r_ca_api.status_code == 200:
+            ca_rows = r_ca_api.json() if isinstance(r_ca_api.json(), list) else []
+            today_d_ca = get_ist_now().date()
+            for crow in ca_rows[:60]:
+                if not isinstance(crow, dict):
+                    continue
+                comp_ca = str(crow.get("comp") or crow.get("symbol") or "").strip()
+                subj_ca = str(crow.get("subject") or "").strip()
+                ex_ca = str(crow.get("exDate") or "").strip()
+                rec_ca = str(crow.get("recDate") or "").strip()
+                if not comp_ca or not subj_ca:
+                    continue
+                ex_dt = _parse_nse_date_safe(ex_ca)
+                if ex_dt and (ex_dt < (today_d_ca - timedelta(days=1)) or ex_dt > (today_d_ca + timedelta(days=21))):
+                    continue
+                raw_items.append({
+                    "source": "NSE Corp Action",
+                    "title": f"{comp_ca} - {subj_ca}",
+                    "description": f"{subj_ca} | Ex-Date: {ex_ca or 'TBA'} | Record Date: {rec_ca or '-'}",
+                    "link": "https://www.nseindia.com/companies-listing/corporate-filings-actions",
+                    "pub_date": get_ist_now().strftime("%d %b %Y"),
+                })
+    except Exception as exc:
+        log.warning("NSE Corporate Actions JSON API warning: %s", exc)
+
     is_weekend_now = get_ist_now().weekday() in (5, 6)
-    max_age_ca = 1 if is_weekend_now else 2
+    max_age_ca = 2 if is_weekend_now else 5
 
     for it in raw_items:
         if not _is_recent_pub_date(it.get("pub_date", ""), max_age_days=max_age_ca):
@@ -1311,6 +1346,48 @@ def collect_market_wrap_data(is_pre_market=True):
         ("INR=X", "USD/INR"),
     ]
     domestic = [q for sym, lbl in domestic_syms if (q := fetch_yahoo_quote(sym, lbl))]
+    nse_all_idx_payload = None
+    if len(domestic) < 3 or not is_pre_market:
+        try:
+            r_all_idx = nse_sess.get("https://www.nseindia.com/api/allIndices", headers=nse_hdrs, timeout=14)
+            if r_all_idx.status_code == 200:
+                nse_all_idx_payload = r_all_idx.json() or {}
+        except Exception:
+            nse_all_idx_payload = None
+
+    # Fallback to NSE Official allIndices if Yahoo Finance failed or rate-limited Indian benchmarks
+    if nse_all_idx_payload and isinstance(nse_all_idx_payload.get("data"), list):
+        have_names = {x["name"].lower() for x in domestic}
+        nse_ts_raw = str(nse_all_idx_payload.get("timestamp") or "").strip()
+        nse_dt_parsed = _parse_nse_date_safe(nse_ts_raw[:11]) if nse_ts_raw else None
+        nse_date_iso = nse_dt_parsed.strftime("%Y-%m-%d") if nse_dt_parsed else ""
+        nse_map = {
+            "NIFTY 50": ("^NSEI", "Nifty 50"),
+            "NIFTY BANK": ("^NSEBANK", "Bank Nifty"),
+            "NIFTY IT": ("^CNXIT", "Nifty IT"),
+            "INDIA VIX": ("^INDIAVIX", "India VIX"),
+        }
+        for row in nse_all_idx_payload["data"]:
+            idx_k = str(row.get("index") or "").upper().strip()
+            if idx_k in nse_map and nse_map[idx_k][1].lower() not in have_names:
+                lp = _parse_num_safe(row.get("last"))
+                if lp <= 0:
+                    continue
+                chg = _parse_num_safe(row.get("variation"))
+                pct = _parse_num_safe(row.get("percentChange"))
+                domestic.append({
+                    "name": nse_map[idx_k][1],
+                    "symbol": nse_map[idx_k][0],
+                    "price": round(lp, 2),
+                    "price_str": f"{lp:,.2f}",
+                    "change": round(chg, 2),
+                    "change_str": f"{chg:+.2f}",
+                    "pct": round(pct, 2),
+                    "pct_str": f"{pct:+.2f}%",
+                    "last_trade_date": nse_date_iso,
+                    "is_live_fresh": True,
+                })
+                have_names.add(nse_map[idx_k][1].lower())
 
     nifty_ref = next((x["price"] for x in domestic if x.get("name") == "Nifty 50"), None)
     gift_nifty = fetch_gift_nifty_quote(nifty_ref_price=nifty_ref) if is_pre_market else None
@@ -1390,6 +1467,11 @@ def collect_market_wrap_data(is_pre_market=True):
     market_traded_today = True
     if not is_pre_market and nifty_q and nifty_q.get("last_trade_date"):
         market_traded_today = (nifty_q["last_trade_date"] == today_iso)
+        if not market_traded_today and nse_all_idx_payload:
+            ts_nse = str(nse_all_idx_payload.get("timestamp") or "").strip()
+            dt_nse = _parse_nse_date_safe(ts_nse[:11]) if ts_nse else None
+            if dt_nse and dt_nse.strftime("%Y-%m-%d") == today_iso:
+                market_traded_today = True
         if not market_traded_today:
             log.info("🛑 Closing Wrap Live-Trade Guard: Nifty 50 last traded on %s (not today %s — Indian Market Holiday).", nifty_q["last_trade_date"], today_iso)
 
@@ -2547,13 +2629,15 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
     raw_txt = ""
     grounding_urls = []
     grounding_chunk_count = 0
-    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, "gemini-2.5-flash"] if m]))
+    best_attempt = None  # (score_tuple, txt, urls, chunk_cnt)
+    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
 
     if not GEMINI_LIMITER.wait_and_record():
         return res
 
-    for key in GEMINI_API_KEYS:
-        for m_name in models_to_try:
+    for m_name in models_to_try:
+        got_strong = False
+        for key in GEMINI_API_KEYS:
             try:
                 client = genai_new.Client(api_key=key)
                 resp = client.models.generate_content(
@@ -2564,12 +2648,14 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
                         temperature=0.08,
                     ),
                 )
-                raw_txt = getattr(resp, "text", "") or ""
+                cand_txt = getattr(resp, "text", "") or ""
+                cand_urls = []
+                cand_chunks_cnt = 0
                 cands_g = getattr(resp, "candidates", None) or []
                 if cands_g:
                     gm = getattr(cands_g[0], "grounding_metadata", None)
                     chunks = getattr(gm, "grounding_chunks", None) or []
-                    grounding_chunk_count = len(chunks)
+                    cand_chunks_cnt = len(chunks)
                     for ch in chunks[:14]:
                         web_obj = getattr(ch, "web", None)
                         uri = str(getattr(web_obj, "uri", "") or "").strip()
@@ -2581,14 +2667,32 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
                             elif any(cd in title_dom.lower() for cd in PDF_CDN_ALLOWED_HOSTS) or ".pdf" in title_dom.lower():
                                 resolved = _resolve_redirect_url(uri, timeout=6)
                             if resolved:
-                                grounding_urls.append(resolved)
-                if raw_txt:
+                                cand_urls.append(resolved)
+
+                parsed_try = parse_json_safely(cand_txt) if cand_txt else None
+                tbl_len = len(_sanitize_verified_financial_table(parsed_try.get("three_year_financial_table") or [])) if isinstance(parsed_try, dict) else 0
+                att_score = (1 if cand_chunks_cnt >= 1 else 0, tbl_len, 1 if isinstance(parsed_try, dict) else 0, cand_chunks_cnt)
+                if best_attempt is None or att_score > best_attempt[0]:
+                    best_attempt = (att_score, cand_txt, cand_urls, cand_chunks_cnt)
+
+                # Only stop early if grounded + valid JSON + >= 2 verified financial rows!
+                # Otherwise escalate from 3.5-flash-lite -> 3.8-flash automatically!
+                if cand_chunks_cnt >= 1 and isinstance(parsed_try, dict) and tbl_len >= 2:
+                    got_strong = True
                     break
+                log.info(
+                    "🔄 Google Search [%s] for '%s' got chunks=%d, 3Y_rows=%d — escalating to next fallback model...",
+                    m_name, comp[:28], cand_chunks_cnt, tbl_len,
+                )
+                break  # Move to next stronger model (e.g. gemini-3.8-flash)
             except Exception as exc:
                 log.warning("Google Search Grounding warning (%s | %s): %s", comp[:28], m_name, str(exc)[:130])
                 continue
-        if raw_txt:
+        if got_strong:
             break
+
+    if best_attempt is not None:
+        _, raw_txt, grounding_urls, grounding_chunk_count = best_attempt
 
     res["grounding_sources_count"] = grounding_chunk_count
     res["grounding_verified"] = grounding_chunk_count >= 1
@@ -4055,11 +4159,12 @@ Return ONLY valid JSON:
   ]
 }}
 """
-    raw_txt = ""
-    chunk_cnt = 0
-    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, "gemini-2.5-flash"] if m]))
-    for key in GEMINI_API_KEYS:
-        for m_name in models_to_try:
+    best_tbl = []
+    best_chunks = 0
+    best_model_used = ""
+    models_to_try = list(dict.fromkeys([m for m in [GEMINI_FALLBACK_MODEL, GEMINI_MODEL, GEMINI_SAFETY_MODEL] if m]))
+    for m_name in models_to_try:
+        for key in GEMINI_API_KEYS:
             try:
                 client = genai_new.Client(api_key=key)
                 resp = client.models.generate_content(
@@ -4072,27 +4177,116 @@ Return ONLY valid JSON:
                 )
                 raw_txt = getattr(resp, "text", "") or ""
                 cands_g = getattr(resp, "candidates", None) or []
-                if cands_g:
-                    gm = getattr(cands_g[0], "grounding_metadata", None)
-                    chunk_cnt = len(getattr(gm, "grounding_chunks", None) or [])
-                if raw_txt:
-                    break
+                chunk_cnt = len(getattr(getattr(cands_g[0], "grounding_metadata", None), "grounding_chunks", None) or []) if cands_g else 0
+                if chunk_cnt >= 1 and raw_txt:
+                    parsed = parse_json_safely(raw_txt)
+                    if isinstance(parsed, dict):
+                        tbl = _sanitize_verified_financial_table(parsed.get("three_year_financial_table") or [])
+                        if len(tbl) > len(best_tbl):
+                            best_tbl, best_chunks, best_model_used = tbl, chunk_cnt, m_name
+                        if len(best_tbl) >= 2:
+                            break
+                break  # Try next model if this model returned empty/ungrounded
             except Exception as exc:
-                log.warning("3Y Table Fallback Search warning (%s): %s", comp[:28], str(exc)[:110])
+                log.warning("3Y Table Fallback Search warning (%s | %s): %s", comp[:28], m_name, str(exc)[:110])
                 continue
-        if raw_txt:
+        if len(best_tbl) >= 2:
             break
 
-    if chunk_cnt < 1 or not raw_txt:
-        return []
-    parsed = parse_json_safely(raw_txt)
-    if isinstance(parsed, dict):
-        tbl = _sanitize_verified_financial_table(parsed.get("three_year_financial_table") or [])
-        if tbl:
-            log.info("📊 Focused 3Y Financial Table Search found %d verified years for '%s' (%d live sources).", len(tbl), comp, chunk_cnt)
-        return tbl
-    return []
+    if best_tbl:
+        log.info("📊 Focused 3Y Financial Table Search [%s] found %d verified years for '%s' (%d live sources).", best_model_used, len(best_tbl), comp, best_chunks)
+    return best_tbl
 
+
+
+def _google_search_upcoming_ipos_india(today_date):
+    """
+    Live Google Search Fallback for discovering Open & Upcoming Mainboard & SME IPOs in India
+    (uses gemini-3.5-flash-lite -> gemini-3.8-flash -> gemini-2.5-flash) whenever NSE/BSE/portals
+    return too few unseen IPOs on GitHub Actions cloud IPs.
+    """
+    if not GEMINI_API_KEYS or genai_new is None or genai_types is None:
+        return []
+    if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
+        return []
+
+    today_disp = today_date.strftime("%d %B %Y")
+    prompt = f"""
+Use Google Search right now to list the top 15 currently OPEN or UPCOMING Mainboard and SME IPOs in India around {today_disp} (including companies that filed DRHP/RHP or have upcoming IPO dates).
+Do NOT include already listed or closed IPOs.
+Return ONLY valid JSON:
+{{
+  "ipos": [
+    {{
+      "company": "Exact Company Name Limited",
+      "segment": "Mainboard or SME",
+      "price_band": "₹... - ₹... or To Be Announced",
+      "open_date": "DD Mon YYYY or TBA",
+      "close_date": "DD Mon YYYY or TBA"
+    }}
+  ]
+}}
+"""
+    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
+    out = []
+    for m_name in models_to_try:
+        for key in GEMINI_API_KEYS:
+            try:
+                client = genai_new.Client(api_key=key)
+                resp = client.models.generate_content(
+                    model=m_name,
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(
+                        tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
+                        temperature=0.08,
+                    ),
+                )
+                raw_txt = getattr(resp, "text", "") or ""
+                cands_g = getattr(resp, "candidates", None) or []
+                chunk_cnt = len(getattr(getattr(cands_g[0], "grounding_metadata", None), "grounding_chunks", None) or []) if cands_g else 0
+                if chunk_cnt < 1 or not raw_txt:
+                    break
+                parsed = parse_json_safely(raw_txt)
+                if isinstance(parsed, dict) and isinstance(parsed.get("ipos"), list):
+                    for row in parsed["ipos"][:18]:
+                        if not isinstance(row, dict):
+                            continue
+                        comp = _clean_ipo_company_name(row.get("company") or "")
+                        if len(comp) < 3:
+                            continue
+                        is_sme = "sme" in str(row.get("segment") or "").lower()
+                        op_s = str(row.get("open_date") or "TBA").strip() or "TBA"
+                        cl_s = str(row.get("close_date") or "TBA").strip() or "TBA"
+                        pb_s = str(row.get("price_band") or "To Be Announced").strip() or "To Be Announced"
+                        out.append({
+                            "company": comp,
+                            "symbol": "",
+                            "segment": "SME" if is_sme else "Mainboard",
+                            "stage": f"{'SME' if is_sme else 'Mainboard'} IPO Review",
+                            "price_band": pb_s,
+                            "issue_size": "-",
+                            "open_date": op_s,
+                            "close_date": cl_s,
+                            "dates": f"{op_s} to {cl_s}" if op_s.upper() not in ("TBA", "-") else "Upcoming (Dates TBA)",
+                            "lot_size": 0,
+                            "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
+                            "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
+                            "registrar": "Check Official DRHP / RHP",
+                            "lead_managers": "",
+                            "rhp_url": "",
+                            "company_website": "",
+                            "status": "Open / Upcoming",
+                            "priority_score": 76 if not is_sme else 64,
+                            "source_origin": "Live Google Search Upcoming IPO Discovery",
+                        })
+                if out:
+                    log.info("🔎 Live Google Search IPO Discovery [%s] found %d upcoming Indian IPOs (%d live sources).", m_name, len(out), chunk_cnt)
+                    return out
+                break
+            except Exception as exc:
+                log.warning("Live IPO Discovery warning (%s): %s", m_name, str(exc)[:110])
+                continue
+    return out
 
 def collect_upcoming_ipo_review_batch(max_items=None):
     """
@@ -4283,8 +4477,13 @@ def collect_upcoming_ipo_review_batch(max_items=None):
                 "link": it.get("link") or "",
             })
 
+    # 5. Live Google Search Upcoming IPO Discovery Fallback if < 8 unseen candidates came from NSE/BSE/portals
+    if len(candidates) < 8:
+        for g_item in _google_search_upcoming_ipos_india(today_date):
+            _add_or_merge_cand(g_item)
+
     if not candidates:
-        log.info("ℹ️ No unseen Upcoming/Open IPO found across NSE/BSE/SEBI & the 5 IPO portals today.")
+        log.info("ℹ️ No unseen Upcoming/Open IPO found across NSE/BSE/SEBI, portals & live Google Search today.")
         return []
 
     # Google Trends India spike priority boost
@@ -4303,7 +4502,7 @@ def collect_upcoming_ipo_review_batch(max_items=None):
     )
 
     contexts = []
-    for chosen in candidates[: max(limit_n * 3, 12)]:
+    for chosen in candidates[: max(limit_n * 5, 18)]:
         comp_docs = _match_company_official_ipo_docs(chosen["company"], chosen.get("symbol", ""), all_official_filings)
 
         # =================================================================================
@@ -4637,7 +4836,7 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
         return None
 
     # 2. Freshness & Already-Seen Guard
-    if not _is_recent_pub_date(pub_date_str, max_age_days=4):
+    if not _is_recent_pub_date(pub_date_str, max_age_days=6):
         return None
     if is_banking_item_seen(t_clean, link):
         return None
@@ -4695,8 +4894,8 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
     elif best_tier == 2:
         score += 8
 
-    # Minimum strict threshold: only top material official updates survive
-    if score < 48:
+    # Minimum strict threshold: keep verified high-impact official RBI & Bank updates
+    if score < 40:
         return None
 
     primary_bank = banks[0]
@@ -4759,6 +4958,112 @@ def _scrape_official_bank_press_page(bank_name, page_url, limit=6):
             break
     return out
 
+
+
+def _google_search_official_banking_rbi_updates(ist_now):
+    """
+    Verified Live Google Search Grounding Fallback for `banking_rbi` desk when direct
+    rbi.org.in / bank websites block GitHub Actions cloud IPs or render via JavaScript.
+    STRICT RULES:
+      - Returns ONLY grounded, verified official RBI / Govt / Indian Bank announcements from the last 5 days.
+      - Attaches ONLY verified first-party official RBI / Bank URLs (ZERO third-party media links!).
+    """
+    if not GEMINI_API_KEYS or genai_new is None or genai_types is None:
+        return []
+    if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
+        return []
+
+    today_disp = ist_now.strftime("%d %B %Y")
+    prompt = f"""
+Use Google Search right now to find the latest VERIFIED official Indian banking & RBI updates announced around {today_disp} (last 3-5 days) from:
+- Reserve Bank of India (RBI): repo rate, MPC, monetary penalties, circulars, UPI/KYC rules, bank directives
+- Major Indian Banks: SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank of India, IDFC FIRST Bank, Axis Bank, Kotak Mahindra Bank, Gujarat Gramin Bank (home loan / MCLR / FD interest rate changes, credit card rule/fee/benefit updates, mergers, MD/CEO appointments, NPA updates).
+
+STRICT ZERO-HALLUCINATION & ZERO THIRD-PARTY LINK RULES:
+- Include ONLY real, dated announcements verified in live Google Search results.
+- NEVER include any third-party news website URLs or media names in your response!
+- For `official_url`, put ONLY the official first-party RBI/bank website (e.g., https://www.rbi.org.in/ or https://sbi.co.in/ or https://www.hdfcbank.com/) or empty string.
+
+Return ONLY valid JSON:
+{{
+  "updates": [
+    {{
+      "bank": "Exact Bank or RBI name",
+      "bucket": "rbi_and_govt OR rates_loans_cards OR governance_and_major",
+      "category": "e.g. RBI Directive / Home Loan & FD Rates / Credit Card Rules / Leadership / NPA",
+      "title": "Crisp factual 10-16 word official announcement headline",
+      "summary": "2 factual sentences with exact verified dates, basis points, rates, penalties, or rules",
+      "date": "DD Mon YYYY",
+      "official_url": "https://www.rbi.org.in/ or official bank root URL"
+    }}
+  ]
+}}
+"""
+    raw_txt = ""
+    chunk_cnt = 0
+    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
+    for key in GEMINI_API_KEYS:
+        for m_name in models_to_try:
+            try:
+                client = genai_new.Client(api_key=key)
+                resp = client.models.generate_content(
+                    model=m_name,
+                    contents=prompt,
+                    config=genai_types.GenerateContentConfig(
+                        tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
+                        temperature=0.08,
+                    ),
+                )
+                raw_txt = getattr(resp, "text", "") or ""
+                cands_g = getattr(resp, "candidates", None) or []
+                if cands_g:
+                    gm = getattr(cands_g[0], "grounding_metadata", None)
+                    chunk_cnt = len(getattr(gm, "grounding_chunks", None) or [])
+                if raw_txt:
+                    break
+            except Exception as exc:
+                log.warning("Banking Google Search fallback warning (%s): %s", m_name, str(exc)[:110])
+                continue
+        if raw_txt:
+            break
+
+    if chunk_cnt < 1 or not raw_txt:
+        return []
+    parsed = parse_json_safely(raw_txt)
+    if not isinstance(parsed, dict):
+        return []
+
+    out_items = []
+    for u in (parsed.get("updates") or [])[:6]:
+        if not isinstance(u, dict):
+            continue
+        ttl = " ".join(str(u.get("title") or "").split()).strip()[:180]
+        summ = " ".join(str(u.get("summary") or "").split()).strip()[:230]
+        bnk = " ".join(str(u.get("bank") or "RBI (Reserve Bank of India)").split()).strip()[:50]
+        bkt = str(u.get("bucket") or "rbi_and_govt").strip()
+        if bkt not in ("rbi_and_govt", "rates_loans_cards", "governance_and_major"):
+            bkt = "rbi_and_govt"
+        cat = " ".join(str(u.get("category") or "Official Banking Update").split()).strip()[:45]
+        lnk = str(u.get("official_url") or "").strip()
+        if lnk and not _is_official_banking_url(lnk):
+            lnk = ""
+        if len(ttl) < 18 or is_banking_item_seen(ttl, lnk) or FORBIDDEN_PORTAL_MENTIONS_RE.search(f"{ttl} {summ}"):
+            continue
+        out_items.append({
+            "bank": bnk,
+            "all_banks": [bnk],
+            "bucket": bkt,
+            "category": cat,
+            "title": ttl,
+            "summary": summ,
+            "source": "Official RBI / Bank Release",
+            "date": str(u.get("date") or ist_now.strftime("%d %b %Y"))[:22],
+            "link": lnk,
+            "score": 58,
+        })
+    if out_items:
+        log.info("🔎 Banking Live Google Search fallback found %d verified official RBI/Bank updates (%d live sources).", len(out_items), chunk_cnt)
+    return out_items
 
 def collect_banking_rbi_data():
     """
@@ -4852,6 +5157,10 @@ def collect_banking_rbi_data():
             )
             if scored:
                 candidates.append(scored)
+
+    # 4B. Live Google Search Fallback ONLY if direct RBI/PIB/Bank RSS/HTML scraping yielded < 2 items
+    if len(candidates) < 2:
+        candidates.extend(_google_search_official_banking_rbi_updates(ist))
 
     # 5. Deduplicate similar stories & keep ONLY the best, highest-scoring official updates
     candidates.sort(key=lambda x: x["score"], reverse=True)
@@ -5035,80 +5344,172 @@ def build_banking_thumbnail_meta(ctx, en_pack, today_key=""):
     return comp_label, photo_q, badge, sub_hl, t_key
 
 
+def _short_title_hook_for_thumb(raw_hook, seo_title, company_clean="", max_words=6):
+    """
+    Creates a crisp 3-6 word short thumbnail subtitle aligned directly with the article title,
+    stripping redundant company name / 'IPO Review:' prefixes so the thumbnail never repeats itself!
+    """
+    cand = " ".join(str(raw_hook or "").split()).strip()
+    if not cand or len(cand.split()) > 9:
+        t = " ".join(str(seo_title or "").split()).strip()
+        if ":" in t:
+            cand = t.split(":", 1)[1].strip()
+        elif " - " in t:
+            cand = t.split(" - ", 1)[1].strip()
+        elif " — " in t:
+            cand = t.split(" — ", 1)[1].strip()
+        else:
+            cand = t
+    if company_clean:
+        cand = re.sub(rf"^{re.escape(company_clean)}\s*(?:ipo\s*review|ipo)?\s*[:\-–—|]?\s*", "", cand, flags=re.I).strip()
+    cand = re.sub(r"^(?:upcoming\s+)?ipo\s*review\s*[:\-–—|]?\s*", "", cand, flags=re.I).strip()
+    words = cand.split()
+    if len(words) > max_words:
+        cand = " ".join(words[:max_words]).rstrip(",;:-–—|")
+    return cand[:54].strip()
+
+
 def build_dynamic_thumbnail_meta(mode, ctx, en_pack, today_key):
     """
     Generates a fresh, story-specific, NON-REPEATING 1280x720 thumbnail spec for EVERY desk
-    so consecutive days NEVER reuse the same photo or generic caption.
-    Returns (company_label, photo_query, badge_text, sub_headline, exchange_tag, theme_key).
+    with BIG bold title-aligned short text & verified fact pills!
+      - For `upcoming_ipo_review`: unmistakable "IPO REVIEW" badge, "<Company> IPO Review" hero,
+        short 3-6 word title-aligned hook, and verified Segment / Revenue / PAT pills!
+    Returns (company_label, photo_query, badge_text, sub_headline, exchange_tag, theme_key, pills).
     """
     en_p = en_pack or {}
     meta = DESK_META[mode]
-    sub_hl = str(en_p.get("thumb_headline") or ctx.get("desk", "")).strip()
+    seo_t = str(en_p.get("seo_title") or ctx.get("desk", "")).strip()
+    raw_sub = str(en_p.get("thumb_headline") or "").strip()
     badge = str(en_p.get("thumb_badge") or meta["thumb_badge"]).strip()[:28]
 
     if mode == "banking_rbi":
         c_lbl, p_q, bdg, s_hl, tk = build_banking_thumbnail_meta(ctx, en_p, today_key=today_key)
-        return c_lbl, p_q, bdg, s_hl, "RBI / BANKS", tk
+        short_s = _short_title_hook_for_thumb(s_hl, seo_t, max_words=6) or "Latest RBI & Bank Rules"
+        b_pills = [str(ctx.get("dominant_topic") or "Official Banking")[:26]]
+        b_idx = (ctx.get("banking_indices") or [])
+        if b_idx:
+            b_pills.append(f"{b_idx[0]['name']} {b_idx[0]['pct']:+.2f}%")
+        return c_lbl, p_q, bdg, short_s, "RBI / BANKS", tk, b_pills[:2]
 
     if mode == "closing_wrap":
         nifty_q = next((x for x in (ctx.get("domestic_indices") or []) if "nifty 50" in str(x.get("name", "")).lower()), None)
+        sensex_q = next((x for x in (ctx.get("domestic_indices") or []) if "sensex" in str(x.get("name", "")).lower()), None)
+        bn_q = next((x for x in (ctx.get("domestic_indices") or []) if "bank nifty" in str(x.get("name", "")).lower()), None)
         is_up = (float(nifty_q["change"]) >= 0) if nifty_q else True
         pool_key = "closing_wrap_up" if is_up else "closing_wrap_down"
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, pool_key, f"{mode}|{today_key}|{sub_hl}")
-        if nifty_q:
-            comp_lbl = f"Nifty {nifty_q['price']:,.0f} ({nifty_q['pct_str']})"[:28]
-        else:
-            comp_lbl = def_comp
-        return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE", tk
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, pool_key, f"{mode}|{today_key}|{seo_t}")
+        comp_lbl = f"Nifty {nifty_q['price']:,.0f} ({nifty_q['pct_str']})"[:30] if nifty_q else def_comp
+        short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Top Gainers, Losers & Sectors"
+        pills = []
+        if sensex_q:
+            pills.append(f"Sensex {sensex_q['price']:,.0f} ({sensex_q['pct_str']})")
+        if bn_q:
+            pills.append(f"Bank Nifty {bn_q['pct_str']}")
+        return comp_lbl, photo_q, "CLOSING BELL", short_s, "NSE/BSE", tk, pills[:2]
 
     if mode == "gold_silver_macro":
         comm = ctx.get("commodities_and_fx") or []
         gold_q = next((x for x in comm if x.get("symbol") == "GC=F"), None)
+        silver_q = next((x for x in comm if x.get("symbol") == "SI=F"), None)
         crude_q = next((x for x in comm if x.get("symbol") == "BZ=F"), None)
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "gold_silver_macro", f"{mode}|{today_key}|{sub_hl}")
-        if gold_q and crude_q:
-            comp_lbl = f"Gold ${gold_q['price']:,.0f} • Crude ${crude_q['price']:.0f}"[:28]
-        elif gold_q:
-            comp_lbl = f"Gold ${gold_q['price']:,.0f} ({gold_q['pct_str']})"[:28]
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "gold_silver_macro", f"{mode}|{today_key}|{seo_t}")
+        if gold_q:
+            comp_lbl = f"Gold ${gold_q['price']:,.0f} ({gold_q['pct_str']})"[:30]
         else:
             comp_lbl = def_comp
-        return comp_lbl, photo_q, badge, sub_hl, "COMEX / GLOBAL", tk
+        short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Silver, Crude Oil & Rupee Rates"
+        pills = []
+        if silver_q:
+            pills.append(f"Silver ${silver_q['price']:.2f} ({silver_q['pct_str']})")
+        if crude_q:
+            pills.append(f"Brent ${crude_q['price']:.2f}")
+        return comp_lbl, photo_q, "GOLD & SILVER", short_s, "COMEX / GLOBAL", tk, pills[:2]
 
     if mode == "corporate_actions":
         acts = ctx.get("actions") or []
         top_names = [a["company"].split()[0] for a in acts[:2] if a.get("company")]
         tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "corporate_actions", f"{mode}|{today_key}|{','.join(top_names)}")
-        comp_lbl = (" & ".join(top_names) + " Actions")[:28] if top_names else def_comp
-        return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE", tk
+        comp_lbl = (" & ".join(top_names) + " Actions")[:30] if top_names else "Dividend & Bonus Alert"
+        short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Dividend, Bonus & Split Dates"
+        counts = ctx.get("counts") or {}
+        pills = [f"{k}: {v}" for k, v in counts.items() if v][:3]
+        return comp_lbl, photo_q, "CORPORATE ACTIONS", short_s, "NSE/BSE", tk, pills[:3]
 
     if mode in ("ipo_desk", "upcoming_ipo_review", "ipo_allotment_chances"):
         ipo_list = ctx.get("focused_ipos") or ctx.get("closed_ipos") or ctx.get("active_ipos_live_subscription") or []
         first_obj = ipo_list[0] if ipo_list else {}
         first_ipo = str(first_obj.get("company") or "").strip()
         first_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", first_ipo, flags=re.I).strip()
-        # Pass actual company industry/business keywords so each IPO gets a DIFFERENT, industry-matched thumbnail!
         biz_hint = " ".join([
             first_clean,
             str((first_obj.get("company_website_financial_profile") or {}).get("about_excerpt") or "")[:90],
             str((first_obj.get("company_website_financial_profile") or {}).get("business_model_and_products") or "")[:90],
             str((first_obj.get("annual_report_and_balance_sheet_intel") or first_obj.get("rhp_deep_intelligence") or {}).get("company_history_and_business") or "")[:90],
         ]).strip()
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, mode, f"{mode}|{today_key}|{first_clean}|{sub_hl}")
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, mode, f"{mode}|{today_key}|{first_clean}|{seo_t}")
         enriched_q = f"{biz_hint[:140]} {photo_q}".strip() if biz_hint else photo_q
-        comp_lbl = (f"{first_clean[:22]} IPO")[:28] if first_clean else def_comp
-        return comp_lbl, enriched_q, badge, sub_hl, "NSE/BSE IPO", tk
+
+        seg_lbl = f"{str(first_obj.get('segment') or 'MAINBOARD').upper()} IPO"
+        fin_tbl = first_obj.get("three_year_financial_table") or []
+        latest_f = fin_tbl[0] if fin_tbl else {}
+        rev_v = latest_f.get("revenue") if (latest_f.get("revenue") and latest_f.get("revenue") != "-") else latest_f.get("total_income", "")
+        pat_v = latest_f.get("profit_loss", "")
+        pb_v = str(first_obj.get("price_band") or "").strip()
+
+        pills = [seg_lbl]
+        if pb_v and pb_v.lower() not in ("-", "tba", "n/a", "to be announced"):
+            pills.append(f"Band: {pb_v[:18]}")
+        if rev_v and rev_v != "-":
+            pills.append(f"Rev: {rev_v}")
+        if pat_v and pat_v != "-":
+            pills.append(f"PAT: {pat_v}")
+
+        if mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
+            comp_lbl = f"{first_clean[:24]} IPO Review" if first_clean else "Upcoming IPO Review"
+            ipo_badge = "IPO REVIEW"
+            short_s = _short_title_hook_for_thumb(raw_sub, seo_t, company_clean=first_clean, max_words=6)
+            if not short_s:
+                short_s = "3-Year Results, Debt & Risks"
+        elif mode == "ipo_allotment_chances":
+            comp_lbl = f"{first_clean[:22]} Allotment Odds" if first_clean else "IPO Allotment Odds"
+            ipo_badge = "IPO ALLOTMENT"
+            ret_ch = ((first_obj.get("allotment_math") or {}).get("retail") or {}).get("chance_str") or ""
+            short_s = _short_title_hook_for_thumb(raw_sub, seo_t, company_clean=first_clean, max_words=6) or (f"Retail Chance {ret_ch} | Final Sub" if ret_ch else "Retail & HNI Allotment Odds")
+            if first_obj.get("total_sub") and first_obj["total_sub"] != "-":
+                pills.append(f"Total Sub: {first_obj['total_sub']}")
+        else:
+            comp_lbl = f"{first_clean[:24]} IPO" if first_clean else def_comp
+            f_mode = str(ctx.get("focus_mode") or "")
+            ipo_badge = "IPO ALLOTMENT" if "ALLOTMENT" in f_mode else ("IPO REVIEW" if "REVIEW" in f_mode else "LIVE IPO")
+            short_s = _short_title_hook_for_thumb(raw_sub, seo_t, company_clean=first_clean, max_words=6) or str(first_obj.get("stage") or "Live Subscription & Review")
+            if first_obj.get("total_sub") and first_obj["total_sub"] != "-":
+                pills.append(f"Sub: {first_obj['total_sub']}")
+
+        return comp_lbl[:34], enriched_q, ipo_badge, short_s, "NSE/BSE IPO", tk, pills[:3]
 
     if mode == "fii_bulk":
         fii_row = next((x for x in (ctx.get("fii_dii") or []) if "fii" in str(x.get("category", "")).lower() or "fpi" in str(x.get("category", "")).lower()), None)
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "fii_bulk", f"{mode}|{today_key}|{sub_hl}")
-        comp_lbl = f"FII Net ₹{fii_row['net_cr']:+,.0f} Cr"[:28] if fii_row else def_comp
-        return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE", tk
+        dii_row = next((x for x in (ctx.get("fii_dii") or []) if "dii" in str(x.get("category", "")).lower()), None)
+        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "fii_bulk", f"{mode}|{today_key}|{seo_t}")
+        comp_lbl = f"FII Net Rs. {fii_row['net_cr']:+,.0f} Cr"[:30] if fii_row else def_comp
+        short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "DII Flows & Top Bulk Deals"
+        pills = []
+        if dii_row:
+            pills.append(f"DII: Rs. {dii_row['net_cr']:+,.0f} Cr")
+        if ctx.get("large_deals"):
+            pills.append(f"Top Deal: {ctx['large_deals'][0]['symbol']}")
+        return comp_lbl, photo_q, "FII / DII DATA", short_s, "NSE/BSE", tk, pills[:2]
 
     # Default: pre_market
-    tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "pre_market", f"{mode}|{today_key}|{sub_hl}")
+    tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "pre_market", f"{mode}|{today_key}|{seo_t}")
     gn = ctx.get("gift_nifty")
-    comp_lbl = f"GIFT Nifty {gn['price']:,.0f}"[:28] if gn else def_comp
-    return comp_lbl, photo_q, badge, sub_hl, "NSE/BSE", tk
+    nifty_q = next((x for x in (ctx.get("domestic_indices") or []) if "nifty 50" in str(x.get("name", "")).lower()), None)
+    comp_lbl = f"GIFT Nifty {gn['price']:,.0f}"[:30] if gn else (f"Nifty 50 {nifty_q['price']:,.0f}"[:30] if nifty_q else "Nifty & Sensex Cues")
+    short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Global Markets & Key Triggers"
+    pills = [f"{g['name'].split('(')[0].strip()} {g['pct_str']}" for g in (ctx.get("global_cues") or [])[:2]]
+    return comp_lbl, photo_q, "PRE-MARKET CUES", short_s, "NSE/BSE", tk, pills[:2]
+
 
 # ==========================================
 # 4B. GOOGLE TRENDS INDIA + 5-LANGUAGE KEYWORD ENGINE
@@ -5362,20 +5763,27 @@ def _invoke_gemini(active_key, model_name, prompt, temperature):
     raise RuntimeError("Install google-genai or google-generativeai.")
 
 
-def call_ai_json(prompt, temperature=0.35):
+def call_ai_json(prompt, temperature=0.35, preferred_model=None):
     if GEMINI_API_KEYS:
         if not GEMINI_LIMITER.wait_and_record():
             raise DailyGeminiQuotaExhausted(f"Daily Gemini cap ({GEMINI_MAX_PER_DAY}/day) reached.")
-        models = list(dict.fromkeys([m for m in [GEMINI_MODEL, "gemini-3.5-flash-lite"] if m]))
-        for key in GEMINI_API_KEYS:
-            for m_name in models:
+        models = list(dict.fromkeys([m for m in [preferred_model, GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
+        for m_name in models:
+            for key in GEMINI_API_KEYS:
                 try:
                     txt = _invoke_gemini(key, m_name, prompt, temperature)
-                    if txt:
+                    if txt and isinstance(parse_json_safely(txt), dict):
+                        if preferred_model and m_name == preferred_model and m_name != GEMINI_MODEL:
+                            log.info("⚡ Escalated successfully using model: %s", m_name)
+                        elif m_name != (preferred_model or GEMINI_MODEL):
+                            log.info("⚡ Auto-fallback succeeded using model: %s", m_name)
                         return txt
+                    if txt:
+                        log.warning("⚠️ [%s] returned malformed JSON — falling back to next model...", m_name)
+                        break  # Try next stronger model (e.g. gemini-3.8-flash)
                 except Exception as exc:
                     log.warning("Gemini warning (%s): %s", m_name, str(exc)[:140])
-                    time.sleep(1.5)
+                    time.sleep(1.2)
     if OpenAI is not None and OPENROUTER_KEYS:
         for or_key in OPENROUTER_KEYS:
             for m in ["google/gemini-2.5-flash", "google/gemma-3-27b-it:free"]:
@@ -5472,6 +5880,12 @@ def verify_numbers_against_context(pack, context_data, lang_code):
             valid_nums.add(str(int(round(fv))))
             valid_nums.add(f"{fv:.1f}".rstrip("0").rstrip("."))
             valid_nums.add(f"{fv:.2f}".rstrip("0").rstrip("."))
+            # Allow clean Rupee -> Lakh conversion (e.g. ₹1,42,500 -> ₹1.43 Lakh) across non-IPO bullion/banking desks
+            if fv >= 10000:
+                lv = fv / 100000.0
+                valid_floats.append(lv)
+                valid_nums.add(f"{lv:.2f}".rstrip("0").rstrip("."))
+                valid_nums.add(f"{lv:.1f}".rstrip("0").rstrip("."))
         except Exception:
             pass
 
@@ -5741,13 +6155,20 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
     trends_str = ", ".join(live_trends[:5]) if live_trends else "No breaking finance spike on Trends RSS — lead with strongest verified figure below."
     kws_str = ", ".join(lang_kws[:7]) if lang_kws else context_data.get("desk", "Indian Stock Market")
 
+    native_script_samples = {
+        "gu": ("ગુજરાતી લિપિ (Gujarati Unicode)", "આજના ડિવિડન્ડ, બોનસ અને સ્ટોક સ્પ્લિટના મોટા અપડેટ્સ | કંપની IPO રિવ્યૂ: ધંધો, 3 વર્ષના રિઝલ્ટ અને જોખમ"),
+        "hi": ("देवनागरी लिपि (Hindi Unicode)", "आज के डिविडेंड, बोनस और स्टॉक स्प्लिट अपडेट्स | कंपनी IPO रिव्यू: बिजनेस, 3 साल के नतीजे और जोखिम"),
+        "ta": ("தமிழ் எழுத்து (Tamil Unicode)", "இன்றைய டிவிடெண்ட், போனஸ் மற்றும் பங்குப் பிரிப்பு செய்திகள் | IPO விமர்சனம்: வணிகம், 3 ஆண்டு முடிவுகள் & அபாயங்கள்"),
+        "te": ("తెలుగు లిపి (Telugu Unicode)", "నేటి డివిడెండ్, బోనస్ మరియు స్టాక్ స్ప్లిట్ వార్తలు | IPO రివ్యూ: వ్యాపారం, 3 సంవత్సరాల ఫలితాలు & రిస్కులు"),
+    }
+    ns_label, ns_example = native_script_samples.get(lang_code, (lname, ""))
     lang_script_rule = (
         ("Write a rich, authoritative, deeply informative Indian English deep-dive (1,050-1,350 words total across lead, 5-6 highlights, 7 detailed sections, and 5 FAQs)." if str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW" else "Write in plain, crisp Indian English (420-580 words total across lead, highlights, sections, and FAQs).")
         if lang_code == "en" else
-        f"CRITICAL NATIVE SCRIPT RULE: Write EVERY field — ESPECIALLY `seo_title` AND `meta_description` — in 100% natural {lname} script (NOT English!). Even when company names or 'IPO' are in English, the rest of `seo_title` MUST be in {lname} script (minimum 15+ {lname} script characters, e.g. '<Company> IPO रिव्यू: बिजनेस, 3 साल के नतीजे और जोखिम' / '<Company> IPO રિવ્યૂ: ધંધો, 3 વર્ષના રિઝલ્ટ અને જોખમ'). Keep digits in English (0-9) and official symbols (Nifty 50, Sensex, NSE, BSE, SEBI, IPO) in English. NEVER leave `seo_title` in pure English!"
+        f"MANDATORY NATIVE SCRIPT RULE ({ns_label}): You MUST write EVERY SINGLE JSON VALUE — `seo_title`, `meta_description`, `lead`, `highlights`, `sections[].heading`, `sections[].body`, `faqs[].q`, `faqs[].a`, `seo_keywords` — in 100% pure {ns_label} (NOT English, NOT Romanized transliteration!). Example style: '{ns_example}'. Keep ONLY numbers (0-9), company names, and stock symbols (Nifty 50, Sensex, NSE, BSE, SEBI, IPO) in English. If you write English prose, the report is IMMEDIATELY REJECTED with 0 points!"
     )
     extra_en_keys = (
-        ',\n  "thumb_headline": "Crisp 3-6 word factual English headline for thumbnail",\n  "thumb_badge": "2-3 word uppercase badge e.g. FII/DII FLOWS or CORPORATE ACTIONS"'
+        ',\n  "thumb_headline": "Ultra-short 3-6 word punchy English hook matching seo_title (e.g. H1 FY27 Profit Rs. 201 Cr or 3-Year Results, Debt & Risks — do NOT repeat company name)",\n  "thumb_badge": "2 word uppercase badge e.g. IPO REVIEW, CLOSING BELL, RBI & BANKING, FII/DII DATA"'
         if lang_code == "en" else ""
     )
     extra_gu_key = (
@@ -5833,8 +6254,10 @@ Return ONLY valid JSON:
 }}
 """
     cur = None
-    for _ in range(3):
-        parsed = parse_json_safely(call_ai_json(draft_prompt, temperature=0.45))
+    for draft_try in range(3):
+        # Attempt 1: primary (gemini-3.5-flash-lite); if it fails/errors -> Attempt 2: gemini-3.8-flash -> Attempt 3: gemini-2.5-flash
+        pref_m = None if draft_try == 0 else (GEMINI_FALLBACK_MODEL if draft_try == 1 else GEMINI_SAFETY_MODEL)
+        parsed = parse_json_safely(call_ai_json(draft_prompt, temperature=0.45 if draft_try == 0 else 0.35, preferred_model=pref_m))
         if isinstance(parsed, dict) and parsed.get("sections"):
             cur = clean_text_polish(enforce_english_digits(parsed), lang_hint=lang_code)
             break
@@ -5842,12 +6265,65 @@ Return ONLY valid JSON:
     if not cur:
         return None
 
+    def _rescue_native_script_if_needed(draft_obj, attempt_idx=1):
+        """
+        If a regional language draft (`te`/`ta`/`gu`/`hi`) accidentally came back in English (chars=0 / low ratio),
+        immediately runs a focused native-script conversion pass (escalating to `gemini-2.5-flash`)
+        so the audit loop NEVER wastes 4 rounds echoing English!
+        """
+        if lang_code == "en" or not isinstance(draft_obj, dict):
+            return draft_obj
+        rng_chk = SCRIPT_RANGES[lang_code]
+        t_chars, t_ratio = script_stats(str(draft_obj.get("seo_title") or ""), rng_chk)
+        all_chars, all_ratio = script_stats(flatten_pack(draft_obj), rng_chk)
+        if t_chars >= 8 and all_chars >= 300 and all_ratio >= 0.35:
+            return draft_obj
+
+        log.warning(
+            "🔁 [%s | %s] Native-script rescue triggered (title_chars=%d, total_chars=%d, ratio=%.2f) — rewriting into pure %s Unicode script...",
+            mode.upper(), lang_code.upper(), t_chars, all_chars, all_ratio, ns_label,
+        )
+        rescue_prompt = f"""
+CRITICAL SCRIPT FIX TASK:
+The JSON draft below was mistakenly written in English instead of {ns_label}.
+Translate and rewrite EVERY SINGLE TEXT VALUE in this JSON into 100% natural, fluent, human-sounding {ns_label} newsroom prose!
+
+TARGET SCRIPT: {ns_label}
+NATIVE STYLE EXAMPLE: {ns_example}
+
+STRICT RULES:
+1. Keep the EXACT SAME JSON keys (`seo_title`, `meta_description`, `lead`, `highlights`, `sections` with `heading` & `body`, `faqs` with `q` & `a`, `seo_keywords`).
+2. EVERY field — including `seo_title`, `meta_description`, `lead`, all `highlights`, all `sections`, and all `faqs` — MUST be written in genuine {ns_label} characters (NOT English sentences, NOT Romanized spelling!).
+3. Preserve EVERY SINGLE number (0-9 digits), ₹ amount, %, date, company name, and official symbol (NSE, BSE, SEBI, IPO, Nifty 50, Sensex) 100% accurately from the draft.
+4. Keep `meta_description` between 90 and 150 characters in {ns_label}. Zero markdown (** or ##), zero AI clichés.
+Return ONLY the valid JSON object.
+
+DRAFT TO CONVERT INTO PURE {ns_label}:
+{json.dumps(draft_obj, ensure_ascii=False)}
+"""
+        rescue_model = GEMINI_FALLBACK_MODEL if attempt_idx <= 2 else GEMINI_SAFETY_MODEL
+        rescued = parse_json_safely(call_ai_json(rescue_prompt, temperature=0.25, preferred_model=rescue_model))
+        if isinstance(rescued, dict) and rescued.get("sections"):
+            rescued = clean_text_polish(enforce_english_digits(rescued), lang_hint=lang_code)
+            r_chars, r_ratio = script_stats(flatten_pack(rescued), rng_chk)
+            log.info("✅ [%s | %s] Native-script rescue produced %d %s chars (ratio=%.2f).", mode.upper(), lang_code.upper(), r_chars, lang_code.upper(), r_ratio)
+            if r_chars > all_chars:
+                return rescued
+        return draft_obj
+
+    cur = _rescue_native_script_if_needed(cur, attempt_idx=1)
+
     best_candidate = None
     best_total = -1
     hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "External non-company link", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures")
 
     for rnd in range(1, MAX_AUDIT_ROUNDS + 1):
         py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
+        # If regional script STILL failed (e.g., chars=0), rescue into native script FIRST before running low-temp audit!
+        if lang_code != "en" and any("native script" in f or "leaked into English" in f for f in py_fails):
+            cur = _rescue_native_script_if_needed(cur, attempt_idx=rnd + 1)
+            py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
+
         alerts = (
             "CRITICAL PYTHON GATE ERRORS TO FIX 100%:\n- " + "\n- ".join(py_fails)
             if py_fails else
@@ -5861,16 +6337,24 @@ Your #1 job is to ensure a reader genuinely feels a HUMAN journalist wrote every
 {STRICT_HUMAN_WRITING_MANDATE}
 
 FINAL AUDIT CHECKLIST:
-- Rewrite ANY sentence that sounds even slightly mechanical, textbook-like, over-formal, or literally translated into warm, direct, natural {lname} newspaper prose.
+- Rewrite ANY sentence that sounds even slightly mechanical, textbook-like, over-formal, or literally translated into warm, direct, natural {ns_label} newspaper prose.
 - Remove ALL AI clichés, em-dash spam ('—'), meta-intros ('In this article...', 'ચાલો જાણીએ', 'आइए जानते हैं'), and any mention of AI/bot/automation.
-- Keep 100% pure {lname} script (zero foreign script leaks), exact English digits (0-9), exact verified live numbers (0.00% math error), zero fake quotes, zero SEBI-unsafe calls, and zero markdown.
-- Give `"editor_score": 100` and `"issues_found": []` ONLY when ZERO errors and ZERO AI/bot-sounding lines remain.
+- Keep 100% pure {ns_label} script (ZERO English prose paragraphs, ZERO foreign script leaks), exact English digits (0-9), exact verified live numbers (0.00% math error), zero fake quotes, zero SEBI-unsafe calls, and zero markdown.
+- Give `"editor_score": 100` and `"issues_found": []` ONLY when ZERO Python Gate errors and ZERO AI/bot-sounding lines remain.
 Return ONLY valid JSON containing ALL original keys PLUS `"editor_score"` (int 0-100) and `"issues_found"` (list).
 
 VERIFIED LIVE DATA: {json.dumps(context_data, ensure_ascii=False)}
 CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
 """
-        aud = parse_json_safely(call_ai_json(audit_prompt, temperature=0.12))
+        # If primary model (3.5-flash-lite) made ANY mistake (py_fails or round >= 2), escalate to gemini-3.8-flash!
+        if py_fails:
+            aud_model = GEMINI_FALLBACK_MODEL if rnd <= 3 else GEMINI_SAFETY_MODEL
+            log.info("⚡ [%s | %s] Round %d/%d escalating to %s to fix %d issue(s)...", mode.upper(), lang_code.upper(), rnd, MAX_AUDIT_ROUNDS, aud_model, len(py_fails))
+        elif rnd >= 2:
+            aud_model = GEMINI_FALLBACK_MODEL
+        else:
+            aud_model = None
+        aud = parse_json_safely(call_ai_json(audit_prompt, temperature=0.18 if py_fails else 0.12, preferred_model=aud_model))
         if not isinstance(aud, dict):
             time.sleep(1.5)
             continue
@@ -7219,6 +7703,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 for c_lc in ACTIVE_LANGS
             }
 
+    published_any_this_run = False
     for lc in pending:
         if lc != "en" and "en" not in published_packs:
             log.warning("⚠️ Waiting for EN primary page before publishing [%s].", lc.upper())
@@ -7247,8 +7732,8 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         local_thumb_path = None
         if not existing_thumb:
             en_p = published_packs["en"]
-            t_comp, t_kw, t_badge, t_sub, t_exch, t_theme_key = build_dynamic_thumbnail_meta(mode, ctx, en_p, today_key)
-            log.info("🖼️ Dynamic Thumbnail Theme [%s]: '%s' | Comp: '%s'", t_theme_key, t_kw, t_comp)
+            t_comp, t_kw, t_badge, t_sub, t_exch, t_theme_key, t_pills = build_dynamic_thumbnail_meta(mode, ctx, en_p, today_key)
+            log.info("🖼️ Dynamic Thumbnail [%s]: Badge='%s' | Hero='%s' | Sub='%s' | Pills=%s", t_theme_key, t_badge, t_comp, t_sub, t_pills)
             local_thumb_path = create_editorial_news_thumbnail(
                 company_name=t_comp,
                 headline=t_kw,
@@ -7256,6 +7741,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 sub_info=t_sub,
                 slug_id=f"{custom_slug[:34]}_{t_theme_key[:10]}",
                 exchange=t_exch,
+                pills=t_pills,
             )
 
         lang_payloads = {}
@@ -7291,6 +7777,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 state["desks"][state_slot] = desk_state
                 save_pulse_state(state)
 
+            published_any_this_run = True
             log.info("✅ Published [%s | %s] live! Languages: %s -> %s", mode.upper(), lc.upper(), "/".join(x.upper() for x in ready_langs), live_url)
             if mode == "upcoming_ipo_review" and lc == "en":
                 mark_desk_items_seen(
@@ -7332,7 +7819,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                             [(f"{tag_prefix}|{x.get('company', '')}", x.get("close_date") or x.get("open_date") or "") for x in (ctx.get("focused_ipos") or [])],
                         )
                 log.info("🎉 ALL %d LANGUAGES COMPLETE for [%s] (%s)!", len(ACTIVE_LANGS), mode.upper(), today_key)
-    return True
+    return published_any_this_run
 
 
 def main():
@@ -7353,14 +7840,14 @@ def main():
     log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
     ran = run_desk(mode, force_run=args.force)
 
-    # NO TIME-LIMIT RULE FOR UPCOMING IPO REVIEWS:
-    # In `auto` mode (any day Mon–Sun, any time of day/night), ALWAYS check `upcoming_ipo_review`
-    # until today's 5 daily IPO reviews are completed!
-    if args.mode == "auto" and mode != "upcoming_ipo_review":
+    # ONLY fall back to 1 Upcoming IPO Review if this was an `auto` run whose scheduled desk had
+    # NO fresh data today (so dedicated Pre-Market, Corp Actions, Banking/RBI, Closing Wrap,
+    # FII/DII & Gold/Silver runs NEVER get delayed, starved of quota, or blocked by IPO batches!).
+    if not ran and args.mode == "auto" and mode != "upcoming_ipo_review":
         today_key_m = ist_now.strftime("%Y-%m-%d")
         done_up = count_upcoming_reviews_published_today(today_key_m)
-        if done_up < MAX_UPCOMING_IPO_POSTS_PER_DAY:
-            log.info("🚀 Anytime Upcoming IPO Review Check (%d/%d done today | 1 IPO per run) — scanning IPO sources now...", done_up, MAX_UPCOMING_IPO_POSTS_PER_DAY)
+        if done_up < MAX_UPCOMING_IPO_POSTS_PER_DAY and GEMINI_LIMITER.can_call(12):
+            log.info("🔄 Primary desk [%s] had no fresh post — running 1 fallback Upcoming IPO Review (%d/%d today)...", mode.upper(), done_up, MAX_UPCOMING_IPO_POSTS_PER_DAY)
             if run_desk("upcoming_ipo_review", force_run=args.force):
                 ran = True
 
