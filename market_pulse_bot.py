@@ -98,7 +98,7 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip('"\' ')
 GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash").strip('"\' ')
 GEMINI_SAFETY_MODEL = os.getenv("GEMINI_SAFETY_MODEL", "gemini-2.5-flash").strip('"\' ')
 GEMINI_MAX_PER_MINUTE = int(os.getenv("GEMINI_MAX_PER_MINUTE", "14"))
-GEMINI_MAX_PER_DAY = int(os.getenv("GEMINI_MAX_PER_DAY", "90"))
+GEMINI_MAX_PER_DAY = int(os.getenv("GEMINI_MAX_PER_DAY", "400"))
 GEMINI_STATE_FILE = ".gemini_quota_state.json"
 ENABLE_PAID_GOOGLE_SEARCH = os.getenv("ENABLE_PAID_GOOGLE_SEARCH", "false").lower() == "true"
 IPO_QUEUE_FILE = os.getenv("IPO_QUEUE_FILE", "ipo_queue.json").strip() or "ipo_queue.json"
@@ -343,6 +343,11 @@ BANNED_AI_PHRASES = [
     "financial health", "bears testament", "clearly outlined in", "essential for investors to understand",
     "તદુપરાંત", "ઉલ્લેખનીય છે કે", "નોંધપાત્ર વૃદ્ધિ", "વ્યાપક પોર્ટફોલિયો", "ગતિશીલ બજાર",
     "સાક્ષી પૂરે છે", "નાણાકીય સ્વાસ્થ્યને સમજવા માટે", "પર નજર નાખવી ખૂબ જ જરૂરી છે",
+    "સાબિત થઈ શકે છે", "હિતાવહ છે", "નાણાકીય સેફ્ટી", "પબ્લિક ડોમેનમાં સંપૂર્ણપણે",
+    "એક પછી એક પાનાં", "અંદાજ બાંધવો", "જોખમી સાબિત", "રોકાણકારોએ સાવચેત રહેવું",
+    "સમજી વિચારીને નિર્ણય", "આવનારા સમયમાં ખબર પડશે", "જાતે જ તપાસી લેવા",
+    "साबित हो सकता है", "हितकर है", "पब्लिक डोमेन में पूरी तरह", "सोच-समझकर फैसला",
+    "आने वाले समय में पता चलेगा", "खुद जांच लेना",
     "સમજવી રોકાણકારો માટે આવશ્યક છે", "સ્પષ્ટપણે આપવામાં આવી છે", "ઓપરેશન્સને વિસ્તાર્યા છે",
     "મજબૂત બજાર પ્રદર્શન", "સમયાંતરે અસર જોવા મળી છે",
     "गौरतलब है कि", "ध्यान देने वाली बात", "इसके अतिरिक्त", "उल्लेखनीय वृद्धि", "व्यापक पोर्टफोलियो", "तेजी से बदलते",
@@ -362,7 +367,7 @@ STRICT 100% HUMAN-WRITTEN FINANCIAL JOURNALISM MANDATE (MUST FEEL LIKE A REAL SE
 - EXPLAIN WHAT THE NUMBERS ACTUALLY MEAN (DON'T JUST READ A TABLE ALOUD):
   * Connect revenue to profit, debt to net worth, and expansion plans to cash flow using ONLY verified numbers from the data. If a company is growing revenue fast while staying in loss, say it plainly like a human columnist. If debt is low relative to net worth, explain why that gives breathing room.
 - 100% NATURAL REGIONAL VOICE (GUJARATI / HINDI / TAMIL / TELUGU — ZERO LITERAL ENGLISH TRANSLATION!):
-  * Gujarati: Write real newsroom Gujarati (ધંધો, કમાણી, ચોખ્ખો નફો, ખોટ, દેવું, ખર્ચ, બજાર હિસ્સો, પૈસા, જોખમ, નવો પ્લાન્ટ, ગ્રાહકો). Use natural spoken transitions like "હવે અસલી સવાલ અહીં ઊભો થાય છે", "આંકડા પર નજર નાખીએ તો". NEVER use stiff AI translations like "તદુપરાંત", "ઉલ્લેખનીય છે કે", "મજબૂત સ્થિતિમાં છે", "વિષય બની શકે છે", "વધુમાં જણાવીએ તો", "ખાસ નોંધનીય છે કે".
+  * Gujarati: Write sharp, real Divya Bhaskar / Gujarat Samachar newsroom Gujarati (ધંધો, ટર્નઓવર, કમાણી, ચોખ્ખો નફો, ખોટ, નેટ વર્થ, દેવું, મૂડી, ખર્ચ, ગ્રાહકો). Keep sentences short, direct, and fact-heavy. ZERO preachy textbook gyaan! NEVER write stiff AI Gujarati like "સાબિત થઈ શકે છે", "હિતાવહ છે", "નાણાકીય સેફ્ટી", "પબ્લિક ડોમેનમાં સંપૂર્ણપણે", "તદુપરાંત", "ઉલ્લેખનીય છે કે", "મજબૂત સ્થિતિમાં છે", "વિષય બની શકે છે", "વધુમાં જણાવીએ તો", "ખાસ નોંધનીય છે કે". If a specific figure (like PAT) is not in an Annual Return (Form MGT-7), state that plainly in ONE crisp factual line (e.g. "Form MGT-7 માં માત્ર ટર્નઓવર અને નેટ વર્થ અપાય છે; ચોખ્ખો નફો ઓડિટેડ P&L / DRHP માં આવશે") — NEVER lecture the reader!
   * Hindi: Write natural business-daily Hindi (कारोबार, कमाई, शुद्ध मुनाफा, घाटा, कर्ज, खर्च, जोखिम, ग्राहक). Use natural transitions like "अब असली सवाल यहीं आता है", "आंकड़े साफ दिखाते हैं". NEVER use stiff AI lines like "गौरतलब है कि", "इसके अलावा,", "यह ध्यान देने योग्य है कि", "अच्छी स्थिति में है".
 - HUMAN CADENCE & VISUAL BREATHING ROOM:
   * Mix punchy 7–11 word sentences with grounded 16–22 word analysis. Keep every paragraph tight (2–3 sentences, separated by \\n\\n).
@@ -2562,7 +2567,7 @@ def _sanitize_verified_financial_table(raw_tbl):
             "net_worth": _clean_cell(row.get("net_worth")),
             "borrowings": _clean_cell(row.get("borrowings")),
         }
-        if any(rec[k] != "-" for k in ("total_income", "revenue", "profit_loss", "total_assets")):
+        if any(rec[k] != "-" for k in ("total_income", "revenue", "profit_loss", "total_assets", "net_worth")):
             seen_periods.add(pk)
             clean_rows.append(rec)
     return clean_rows
@@ -4359,18 +4364,177 @@ def mark_ipo_queue_item_published(slug_or_company, live_url=""):
         log.info("✅ Marked '%s' as published in %s.", slug_or_company, IPO_QUEUE_FILE)
 
 
-def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=140):
+def _extract_centered_windows(text, pattern, radius=750, max_hits=3):
+    """Extracts ±radius character windows around every regex match so bottom-of-page tables (like Form MGT-7 Section V) are NEVER truncated."""
+    out = []
+    for m in re.finditer(pattern, text, flags=re.I):
+        st = max(0, m.start() - radius)
+        en = min(len(text), m.end() + radius)
+        snip = text[st:en].strip()
+        if snip and snip not in out:
+            out.append(snip)
+        if len(out) >= max_hits:
+            break
+    return out
+
+
+def _extract_pdf_form_fields_and_xfa(reader):
     """
-    Deeply scans a user-uploaded IPO PDF (DRHP / RHP / Annual Report / Financial Statement)
-    completely locally using pypdf (₹0 cost!) and extracts high-signal excerpts for:
-      - Cover & Issue Details (price band, issue size, fresh issue vs OFS, lot size, registrar, website)
-      - Company Business, Promoters & History
-      - Objects of the Issue
-      - Last 3 Years Restated Financials & Balance Sheet (Revenue, Total Income, PAT, Assets, Net Worth, Borrowings)
-      - Strengths, Risks & Future Plans
+    Extracts interactive PDF AcroForm field values (`reader.get_fields()`) AND
+    Adobe LiveCycle XFA XML datasets (`reader.xfa`), which Indian MCA Form MGT-7 /
+    MGT-7A / AOC-4 PDFs heavily rely on to store Turnover, Net Worth, Share Capital & CIN!
+    """
+    kv_lines = []
+    seen = set()
+
+    # 1. AcroForm fields (/V)
+    try:
+        fields = reader.get_fields() or {}
+        for fname, fobj in fields.items():
+            val = fobj.get("/V") if isinstance(fobj, dict) else getattr(fobj, "value", None)
+            if val is None:
+                continue
+            v_str = " ".join(str(val).split()).strip()
+            if not v_str or v_str in ("/Off", "Off", "0", "None", "null"):
+                continue
+            k_clean = re.sub(r"\[\d+\]", "", str(fname or "")).split(".")[-1].strip()
+            entry = f"{k_clean}: {v_str[:180]}"
+            if entry not in seen:
+                seen.add(entry)
+                kv_lines.append(entry)
+    except Exception:
+        pass
+
+    # 2. XFA XML datasets (common in MCA Form MGT-7 PDFs!)
+    try:
+        xfa = getattr(reader, "xfa", None)
+        if isinstance(xfa, dict):
+            xml_parts = []
+            for xk in ("datasets", "form", "template"):
+                xv = xfa.get(xk)
+                if isinstance(xv, bytes):
+                    xml_parts.append(xv.decode("utf-8", errors="ignore"))
+                elif isinstance(xv, str):
+                    xml_parts.append(xv)
+            if not xml_parts:
+                for xv in xfa.values():
+                    if isinstance(xv, bytes):
+                        xml_parts.append(xv.decode("utf-8", errors="ignore"))
+                    elif isinstance(xv, str):
+                        xml_parts.append(xv)
+            for xml_s in xml_parts[:3]:
+                for tm in re.finditer(r"<([A-Za-z0-9_:\-]+)(?:\s[^>]*)?>([^<]{1,220})</\1>", xml_s):
+                    tag = tm.group(1).split(":")[-1].strip()
+                    val = " ".join(html.unescape(tm.group(2)).split()).strip()
+                    if not val or val in ("0", "0.0", "0.00", "No", "N", "false", "Off"):
+                        continue
+                    if re.search(r"(turnover|networth|net_worth|capital|revenue|profit|loss|asset|borrow|debt|company|cin|incorp|financial|year|period|director|promoter|activity|product|share|equity|reserve)", tag, flags=re.I) or len(kv_lines) < 90:
+                        entry = f"{tag}: {val}"
+                        if entry not in seen:
+                            seen.add(entry)
+                            kv_lines.append(entry)
+    except Exception:
+        pass
+
+    return " | ".join(kv_lines[:140])[:6500]
+
+
+def _format_inr_to_cr_or_lakh(num_val):
+    """Formats raw Indian Rupee amounts from MCA Form MGT-7 into clean ₹ Cr or ₹ Lakh strings."""
+    try:
+        v = float(num_val)
+    except Exception:
+        return "-"
+    if v == 0:
+        return "-"
+    sign = "-" if v < 0 else ""
+    av = abs(v)
+    if av >= 1e7:
+        return f"{sign}₹{av / 1e7:,.2f} Cr"
+    if av >= 1e5:
+        return f"{sign}₹{av / 1e5:,.2f} Lakh"
+    return f"{sign}₹{av:,.2f}"
+
+
+def _extract_mgt7_year_metrics(full_text, source_label=""):
+    """
+    Deterministic Python extractor for MCA Form MGT-7 / MGT-7A Annual Return PDFs.
+    Extracts exact Financial Year (`FY24`, `FY25`, `FY26`), Turnover (`(i) Turnover`),
+    and Net Worth (`(ii) Net worth of the Company`) directly from page text + AcroForm + XFA XML!
+    """
+    txt = " ".join(str(full_text or "").split())
+    if not txt:
+        return None
+    if not re.search(r"(mgt[- ]?7|annual\s+return|turnover\s+and\s+net\s+worth|\bturnover\b)", f"{source_label} {txt}", flags=re.I):
+        return None
+
+    # 1. Determine Fiscal Year from filename or form text (e.g. FY 2025-26 -> FY26, 01/04/2024 to 31/03/2025 -> FY25)
+    fy_lbl = ""
+    m_fn = re.search(r"(?:fy|20)\s*[-_ ]?(202[1-8])\s*[-_/]\s*(?:20)?(2[2-9])", str(source_label or ""), flags=re.I)
+    if m_fn:
+        fy_lbl = f"FY{m_fn.group(2)[-2:]}"
+    if not fy_lbl:
+        m_dt = re.search(r"31[/\-.]03[/\-.](202[1-8])|31\s+mar(?:ch)?[,\s]+(202[1-8])", txt, flags=re.I)
+        if m_dt:
+            y4 = m_dt.group(1) or m_dt.group(2)
+            fy_lbl = f"FY{y4[-2:]}"
+    if not fy_lbl:
+        m_fy = re.search(r"\b20(2[1-8])\s*[-–/]\s*(?:20)?(2[2-9])\b", f"{source_label} {txt}")
+        if m_fy:
+            fy_lbl = f"FY{m_fy.group(2)[-2:]}"
+    if not fy_lbl:
+        return None
+
+    def _grab_amt(patterns):
+        for pat in patterns:
+            m = re.search(pat, txt, flags=re.I)
+            if m:
+                raw_n = m.group(1).replace(",", "").strip()
+                try:
+                    fv = float(raw_n)
+                    if fv > 0:
+                        return fv
+                except Exception:
+                    continue
+        return None
+
+    # Look for Turnover & Net Worth in Section V (both PDF text and AcroForm/XFA key:value format)
+    turnover_val = _grab_amt([
+        r"(?:\(i\)|\b1\b)?\s*turnover\s*(?:\(in\s*(?:inr|rs\.?|rupees)\))?\s*[:\-]?\s*(?:₹|rs\.?)?\s*([0-9][0-9,]{4,}(?:\.[0-9]+)?)",
+        r"turnover[_a-z0-9]*\s*:\s*([0-9][0-9,]{4,}(?:\.[0-9]+)?)",
+        r"turnover\s+and\s+net\s+worth[^0-9]{0,120}([0-9][0-9,]{4,}(?:\.[0-9]+)?)",
+    ])
+    networth_val = _grab_amt([
+        r"(?:\(ii\)|\b2\b)?\s*net\s*worth(?:\s+of\s+the\s+company)?\s*(?:\(in\s*(?:inr|rs\.?|rupees)\))?\s*[:\-]?\s*(?:₹|rs\.?)?\s*([0-9][0-9,]{4,}(?:\.[0-9]+)?)",
+        r"net[_]?worth[_a-z0-9]*\s*:\s*([0-9][0-9,]{4,}(?:\.[0-9]+)?)",
+    ])
+
+    if turnover_val is None and networth_val is None:
+        return None
+
+    rev_str = _format_inr_to_cr_or_lakh(turnover_val) if turnover_val is not None else "-"
+    nw_str = _format_inr_to_cr_or_lakh(networth_val) if networth_val is not None else "-"
+    return {
+        "period": fy_lbl,
+        "total_income": rev_str,
+        "revenue": rev_str,
+        "profit_loss": "-",
+        "total_assets": "-",
+        "net_worth": nw_str,
+        "borrowings": "-",
+    }
+
+
+def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=140, source_label=""):
+    """
+    Deeply scans a user-uploaded IPO PDF (DRHP / RHP / Annual Report / Financial Statement /
+    MCA Form MGT-7 / MGT-7A Annual Return) across ALL 3 PDF layers:
+      1) Standard page text (`page.extract_text()`) with centered keyword windows (zero bottom-of-page clipping!)
+      2) Interactive AcroForm fields (`reader.get_fields()`)
+      3) Adobe LiveCycle XFA XML datasets (`reader.xfa`)
     """
     if not pdf_bytes or _PdfReader is None or pdf_bytes[:4] != b"%PDF":
-        return {"raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0}
+        return {"source": source_label, "raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0, "mgt7_row": None, "form_fields": ""}
 
     buckets = {
         "business_and_history": [],
@@ -4382,12 +4546,17 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=140):
         "future_plans": [],
     }
     cover_parts = []
+    all_page_texts = []
     out_meta = {"website": "", "registrar": "", "lot_size": 0}
+    form_fields_blob = ""
     t0 = time.monotonic()
 
     try:
         reader = _PdfReader(io.BytesIO(pdf_bytes))
+        form_fields_blob = _extract_pdf_form_fields_and_xfa(reader)
         total_pages = min(len(reader.pages), max_scan_pages)
+        is_compact_doc = (len(reader.pages) <= 25)
+
         for idx in range(total_pages):
             if (time.monotonic() - t0) > 25.0:
                 break
@@ -4396,9 +4565,10 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=140):
                 continue
             clean = " ".join(txt.split())
             low = clean.lower()
+            all_page_texts.append(clean)
 
-            if idx < 6:
-                cover_parts.append(clean[:900])
+            if idx < 4:
+                cover_parts.append(clean[:1100])
             if idx < 20 and not out_meta["website"]:
                 out_meta["website"] = _extract_company_website_from_text(clean)
             if idx < 18 and not out_meta["registrar"]:
@@ -4424,80 +4594,119 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=140):
                     if 1 <= lv <= 20000:
                         out_meta["lot_size"] = lv
 
+            # Business, History, Incorporation, Principal Business Activities (including Form MGT-7 Section I & II)
             if len(buckets["business_and_history"]) < 3 and re.search(
-                r"\b(incorporated\s+(?:on|in|as)|originally\s+incorporated|engaged\s+in\s+the\s+business|summary\s+of\s+our\s+business|principal\s+products|manufacturing\s+facilit(?:y|ies)|our\s+business)\b",
+                r"\b(incorporated\s+(?:on|in|as)|date\s+of\s+incorporation|originally\s+incorporated|"
+                r"engaged\s+in\s+the\s+business|principal\s+business\s+activit|main\s+activity\s+group|"
+                r"description\s+of\s+business\s+activity|summary\s+of\s+our\s+business|principal\s+products|"
+                r"manufacturing\s+facilit(?:y|ies)|our\s+business|financial\s+year\s+from)\b",
                 low,
             ):
-                buckets["business_and_history"].append(clean[:1200])
+                wins = _extract_centered_windows(clean, r"(incorporated|principal\s+business|main\s+activity|our\s+business|principal\s+products)", radius=700, max_hits=1)
+                buckets["business_and_history"].append(wins[0] if wins else clean[:1400])
 
+            # Promoters, Directors, KMP, Shareholding & Strengths
             if len(buckets["promoters_and_strengths"]) < 3 and re.search(
-                r"\b(competitive\s+strengths|our\s+strengths|promoters?\s+of\s+our\s+company|experienced\s+management|key\s+strengths|promoter\s+holding)\b",
+                r"\b(competitive\s+strengths|our\s+strengths|promoters?\s+of\s+our\s+company|"
+                r"experienced\s+management|key\s+strengths|promoter\s+holding|shareholding\s+pattern|"
+                r"directors\s+and\s+key\s+managerial|composition\s+of\s+board|particulars\s+of\s+holding)\b",
                 low,
             ):
-                buckets["promoters_and_strengths"].append(clean[:1100])
+                wins = _extract_centered_windows(clean, r"(competitive\s+strengths|promoters?|shareholding\s+pattern|directors\s+and\s+key\s+managerial)", radius=700, max_hits=1)
+                buckets["promoters_and_strengths"].append(wins[0] if wins else clean[:1300])
 
+            # Objects of Issue / Capital Raising
             if len(buckets["objects_of_issue"]) < 3 and re.search(
-                r"\b(objects\s+of\s+the\s+(?:issue|offer)|utilisation\s+of\s+net\s+proceeds|utilization\s+of\s+net\s+proceeds|fresh\s+issue|offer\s+for\s+sale|repayment\s+or\s+pre-?payment|funding\s+(?:of\s+)?(?:capital\s+expenditure|working\s+capital))\b",
+                r"\b(objects\s+of\s+the\s+(?:issue|offer)|utilisation\s+of\s+net\s+proceeds|"
+                r"utilization\s+of\s+net\s+proceeds|fresh\s+issue|offer\s+for\s+sale|"
+                r"repayment\s+or\s+pre-?payment|funding\s+(?:of\s+)?(?:capital\s+expenditure|working\s+capital))\b",
                 low,
             ):
-                buckets["objects_of_issue"].append(clean[:1200])
+                wins = _extract_centered_windows(clean, r"(objects\s+of\s+the\s+(?:issue|offer)|net\s+proceeds|fresh\s+issue)", radius=700, max_hits=1)
+                buckets["objects_of_issue"].append(wins[0] if wins else clean[:1300])
 
-            if len(buckets["three_year_financials"]) < 4 and re.search(
-                r"\b(revenue\s+from\s+operations|total\s+income|profit\s+after\s+tax|profit\s+for\s+the\s+(?:year|period)|restated\s+(?:consolidated\s+|standalone\s+)?financial|statement\s+of\s+profit\s+and\s+loss|ebitda)\b",
-                low,
-            ) and re.search(r"\b(202[2-7]|fy\s*2[2-7]|march\s+31|31\s+mar)\b", low):
-                buckets["three_year_financials"].append(clean[:1400])
+            # Financials: P&L, Restated Financials, AND Form MGT-7 Section V (Turnover & Net Worth!)
+            # Uses centered window around match so Section V at bottom of page is NEVER chopped off!
+            fin_pat = (
+                r"\b(turnover\s+and\s+net\s+worth|turnover\s*\(?in\s+inr|\(i\)\s*turnover|net\s+worth\s+of\s+the\s+company|"
+                r"total\s+turnover|revenue\s+from\s+operations|total\s+income|profit\s+after\s+tax|"
+                r"profit\s+for\s+the\s+(?:year|period)|restated\s+(?:consolidated\s+|standalone\s+)?financial|"
+                r"statement\s+of\s+profit\s+and\s+loss|ebitda)\b"
+            )
+            if len(buckets["three_year_financials"]) < 5 and re.search(fin_pat, low):
+                wins = _extract_centered_windows(clean, fin_pat, radius=950, max_hits=2)
+                for w in wins:
+                    buckets["three_year_financials"].append(w[:1900])
 
-            if len(buckets["balance_sheet_and_debt"]) < 3 and re.search(
-                r"\b(total\s+assets|net\s+worth|total\s+equity|total\s+borrowings|reserves\s+and\s+surplus|balance\s+sheet|trade\s+receivables|cash\s+and\s+cash\s+equivalents)\b",
-                low,
-            ) and re.search(r"\b(202[2-7]|fy\s*2[2-7]|march\s+31|31\s+mar)\b", low):
-                buckets["balance_sheet_and_debt"].append(clean[:1400])
+            # Balance Sheet, Share Capital, Indebtedness & Debt
+            bs_pat = (
+                r"\b(total\s+assets|net\s+worth|total\s+equity|total\s+borrowings|indebtedness|"
+                r"paid[- ]?up\s+share\s+capital|authorized\s+share\s+capital|reserves\s+and\s+surplus|"
+                r"balance\s+sheet|trade\s+receivables|cash\s+and\s+cash\s+equivalents)\b"
+            )
+            if len(buckets["balance_sheet_and_debt"]) < 3 and re.search(bs_pat, low):
+                wins = _extract_centered_windows(clean, bs_pat, radius=850, max_hits=1)
+                buckets["balance_sheet_and_debt"].append(wins[0][:1700] if wins else clean[:1700])
 
             if len(buckets["risk_factors"]) < 3 and re.search(
-                r"\b(internal\s+risk\s+factors|risk\s+factors|outstanding\s+litigation|negative\s+cash\s+flow|top\s+(?:5|10)\s+customers|revenue\s+concentration|statutory\s+dues|contingent\s+liabilities)\b",
+                r"\b(internal\s+risk\s+factors|risk\s+factors|outstanding\s+litigation|negative\s+cash\s+flow|"
+                r"top\s+(?:5|10)\s+customers|revenue\s+concentration|statutory\s+dues|contingent\s+liabilities|"
+                r"penalties\s*/\s*punishment|compounding\s+of\s+offences)\b",
                 low,
             ):
-                buckets["risk_factors"].append(clean[:1150])
+                buckets["risk_factors"].append(clean[:1200])
 
             if len(buckets["future_plans"]) < 2 and re.search(
-                r"\b(our\s+strategies|business\s+strateg(?:y|ies)|growth\s+strateg(?:y|ies)|expansion\s+plan|new\s+products|future\s+prospects|proposed\s+plant|capacity\s+expansion)\b",
+                r"\b(our\s+strategies|business\s+strateg(?:y|ies)|growth\s+strateg(?:y|ies)|expansion\s+plan|"
+                r"new\s+products|future\s+prospects|proposed\s+plant|capacity\s+expansion)\b",
                 low,
             ):
                 buckets["future_plans"].append(clean[:1100])
 
-            if all(len(v) >= 2 for v in buckets.values()) and idx >= 25:
+            if not is_compact_doc and all(len(v) >= 2 for v in buckets.values()) and idx >= 25:
                 break
     except Exception as exc:
-        log.warning("Uploaded PDF parse warning: %s", exc)
+        log.warning("Uploaded PDF parse warning (%s): %s", source_label or "pdf", exc)
+
+    combined_for_mgt7 = " ".join(all_page_texts) + " " + form_fields_blob
+    mgt7_row = _extract_mgt7_year_metrics(combined_for_mgt7, source_label=source_label)
+    if form_fields_blob:
+        buckets["three_year_financials"].insert(0, f"[PDF FORM/XFA DATA] {form_fields_blob[:2600]}")
 
     return {
-        "cover": " ".join(cover_parts)[:2400],
-        "raw_sections": {k: " | ".join(v)[:2800] for k, v in buckets.items() if v},
+        "source": source_label,
+        "cover": " ".join(cover_parts)[:2200],
+        "raw_sections": {k: " | ".join(v)[:3200] for k, v in buckets.items() if v},
         "website": out_meta["website"],
         "registrar": out_meta["registrar"],
         "lot_size": out_meta["lot_size"],
+        "form_fields": form_fields_blob[:2800],
+        "mgt7_row": mgt7_row,
     }
 
 
 def _extract_structured_ipo_dossier_from_pdf_text(company_name, pdf_dossier):
     """
     Uses 1 single standard AI JSON call (ZERO paid Google Search!) to structure exact verified
-    numbers, 3-year financial table, business model, strengths, risks, objects of issue & future plans
-    strictly from the text of the uploaded PDF!
+    numbers, 3-year financial table (including Turnover & Net Worth from MCA Form MGT-7 / Annual Returns
+    as well as P&L & Balance Sheet from DRHP/RHP/Annual Reports), business model, strengths, risks,
+    objects of issue & future plans strictly from the uploaded PDFs + official company website!
     """
-    raw_blob = json.dumps(pdf_dossier, ensure_ascii=False)[:18000]
+    raw_blob = json.dumps(pdf_dossier, ensure_ascii=False)[:28000]
     if len(raw_blob) < 120:
         return {}
 
     prompt = f"""
-You are an expert Indian Chartered Accountant & IPO Research Desk Editor reading the OFFICIAL PDF text uploaded for "{company_name}".
+You are an expert Indian Chartered Accountant & IPO Research Desk Editor reading the OFFICIAL PDF documents uploaded for "{company_name}".
+There may be 1 DRHP/RHP PDF OR 3 separate yearly PDFs (e.g., Form MGT-7 / Annual Return / Annual Report for FY24, FY25, FY26).
 Extract ONLY exact, verified facts and numbers present in the PDF EXCERPTS below.
 
-STRICT ZERO-HALLUCINATION RULES:
-- Use ONLY numbers and facts explicitly written in the PDF EXCERPTS below.
-- Keep exact units from the PDF (e.g., "₹1,245.6 Cr" or "₹842.1 Lakh"). If a figure is in ₹ Lakhs or ₹ Millions in the PDF, keep that exact unit clearly.
-- If a metric is NOT found in the PDF, put "-" (for table cells) or "" (for text). NEVER guess or invent ANY number!
+STRICT ZERO-HALLUCINATION & MCA FORM MGT-7 RULES:
+- Use ONLY numbers and facts explicitly written in the PDF EXCERPTS below (including `[PDF FORM/XFA DATA]` and `python_extracted_mgt7_rows` if present!).
+- If the PDFs are MCA Form MGT-7 / Annual Returns (one per year like FY 2023-24, FY 2024-25, FY 2025-26), extract EACH year's exact Turnover (put into `revenue` & `total_income`), exact Net Worth (put into `net_worth`), Paid-up Capital / Indebtedness if printed, Date of Incorporation, Principal Business Activities, Promoters & Directors!
+- UNIT CLARITY: If Form MGT-7 prints Turnover or Net Worth in raw Indian Rupees (e.g., `1,54,23,00,000` or `1542300000`), convert cleanly to `₹ Cr` (divide by 1,00,00,000 = 1e7, rounded to 2 decimals, e.g. `₹154.23 Cr`) OR keep exact ₹ Lakhs/Crores if already printed in Lakhs/Crores.
+- Put "-" for any metric genuinely NOT present in the PDFs (for example, if Form MGT-7 does not print PAT/Profit or Total Assets, put "-" in those cells — NEVER invent or guess PAT!).
+- Keep chronological/newest-first order in `three_year_financial_table` (e.g., FY26, FY25, FY24).
 
 PDF EXCERPTS FOR {company_name}:
 {raw_blob}
@@ -4513,15 +4722,15 @@ Return ONLY valid JSON:
   "lot_size": 0,
   "company_website": "official company website if printed else ",
   "three_year_financial_table": [
-    {{"period": "FY26 or FY25 or FY24 or H1 FY27", "total_income": "...", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
+    {{"period": "FY26 or FY25 or FY24", "total_income": "...", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
   ],
-  "company_history_and_business": "4-6 concrete factual sentences from the PDF: incorporation year, business model, products/services, plants & customers",
-  "promoters_and_leadership": "2-3 factual sentences on founders, promoters & management from the PDF",
-  "strengths": "3-4 concrete factual strengths from the PDF",
-  "debt_and_risk_factors": "3-4 concrete factual risks, debt load, litigations or concentration concerns from the PDF",
-  "objects_of_issue": "2-4 factual sentences on exact IPO fund usage (capex, debt repayment, working capital, OFS) from the PDF",
-  "future_plans": "2-3 factual sentences on expansion plans & growth strategies from the PDF",
-  "financial_summary_text": "Detailed factual paragraph summarizing the last 3 years Total Income, Revenue, Profit/Loss (PAT), Assets, Net Worth and Borrowings from the PDF"
+  "company_history_and_business": "4-6 concrete factual sentences from the PDFs & official site: incorporation year, business model, principal business activities, products/services & plants",
+  "promoters_and_leadership": "2-3 factual sentences on founders, promoters, shareholding & directors/management from the PDFs",
+  "strengths": "3-4 concrete factual strengths backed by the PDF data (e.g. turnover growth, net worth expansion, product niche)",
+  "debt_and_risk_factors": "3-4 concrete factual risks, debt/indebtedness, data gaps (if MGT-7 lacks PAT/cash flow), concentration or competitive risks",
+  "objects_of_issue": "2-4 factual sentences on exact IPO fund usage if printed in PDFs, or clearly state final DRHP/RHP objects awaited",
+  "future_plans": "2-3 factual sentences on expansion plans & growth roadmap from the PDFs / official website",
+  "financial_summary_text": "Detailed factual paragraph summarizing the last 3 years Turnover/Revenue, Total Income, Net Worth, Profit/Loss (if printed), Assets & Borrowings from the PDFs"
 }}
 """
     raw = call_ai_json(prompt, temperature=0.05)
@@ -4529,11 +4738,27 @@ Return ONLY valid JSON:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def _extract_official_root_from_pdf_urls(pdf_urls, company_name):
+    """If the user uploaded PDF links hosted directly on the company's own site (e.g. parleglobal.com), return that exact root URL."""
+    for u in (pdf_urls or []):
+        pu = _clean_tracking_query_params(str(u or "").strip())
+        if not pu.startswith("http"):
+            continue
+        if _is_verified_company_domain(pu, company_name):
+            p = urllib.parse.urlparse(pu)
+            if p.scheme and p.netloc:
+                return f"{p.scheme}://{p.netloc}".rstrip("/")
+    return ""
+
+
 def collect_manual_uploaded_ipo_contexts(max_items=None):
     """
-    Reads pending IPOs uploaded by the user via `ipo_pdf_uploader.html` (`ipo_queue.json`)
+    Reads pending IPOs uploaded by the user via `ipo-upload.html` (`ipo_queue.json`)
     OR any raw PDFs placed directly inside `ipo_pdfs/`.
     Processes ONLY pending items — ZERO paid Google Search calls!
+    Supports 1 DRHP/RHP PDF OR 3 separate yearly PDFs (Annual Reports / Form MGT-7 / Financial Statements).
+    STRICT QUALITY GUARD: Refuses to publish an empty 0-result AI fluff post if NO financial figures
+    could be extracted from the uploaded PDFs!
     """
     limit_n = int(max_items) if (max_items is not None and int(max_items) > 0) else None
     ist_now = get_ist_now()
@@ -4597,86 +4822,152 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         if item.get("pdf_url") and item["pdf_url"] not in pdf_urls:
             pdf_urls.insert(0, item["pdf_url"])
 
-        combined_dossier = {"cover": "", "raw_sections": {}, "website": "", "registrar": "", "lot_size": 0}
+        per_pdf_dossiers = []
+        python_mgt7_rows = []
+        combined_meta = {"website": "", "registrar": "", "lot_size": 0}
         pdf_sources_loaded = 0
 
-        for lp in pdf_paths[:3]:
+        for lp in pdf_paths[:4]:
             lp_norm = str(lp or "").strip().lstrip("/")
             if lp_norm and os.path.exists(lp_norm):
                 try:
                     with open(lp_norm, "rb") as pf:
                         b_data = pf.read()
-                    d = _extract_raw_pdf_dossier_from_bytes(b_data)
-                    if d["cover"] or d["raw_sections"]:
+                    lbl = os.path.basename(lp_norm)
+                    d = _extract_raw_pdf_dossier_from_bytes(b_data, source_label=lbl)
+                    if d["cover"] or d["raw_sections"] or d.get("form_fields"):
                         pdf_sources_loaded += 1
-                        combined_dossier["cover"] = (combined_dossier["cover"] + " " + d["cover"]).strip()[:2800]
-                        for rk, rv in d["raw_sections"].items():
-                            combined_dossier["raw_sections"][rk] = (combined_dossier["raw_sections"].get(rk, "") + " | " + rv).strip(" |")[:3200]
-                        if d["website"] and not combined_dossier["website"]:
-                            combined_dossier["website"] = d["website"]
-                        if d["registrar"] and not combined_dossier["registrar"]:
-                            combined_dossier["registrar"] = d["registrar"]
-                        if d["lot_size"] and not combined_dossier["lot_size"]:
-                            combined_dossier["lot_size"] = d["lot_size"]
-                        log.info("📄 Loaded uploaded local PDF for '%s': %s (%d KB)", comp_clean, lp_norm, len(b_data) // 1024)
+                        per_pdf_dossiers.append(d)
+                        if d.get("mgt7_row"):
+                            python_mgt7_rows.append(d["mgt7_row"])
+                        if d["website"] and not combined_meta["website"]:
+                            combined_meta["website"] = d["website"]
+                        if d["registrar"] and not combined_meta["registrar"]:
+                            combined_meta["registrar"] = d["registrar"]
+                        if d["lot_size"] and not combined_meta["lot_size"]:
+                            combined_meta["lot_size"] = d["lot_size"]
+                        log.info("📄 Loaded uploaded local PDF for '%s': %s (%d KB | MGT7=%s)", comp_clean, lp_norm, len(b_data) // 1024, bool(d.get("mgt7_row")))
                 except Exception as exc:
                     log.warning("Failed reading local PDF %s: %s", lp_norm, exc)
 
-        for pu in pdf_urls[:3]:
+        for pu in pdf_urls[:4]:
             pu_c = str(pu or "").strip()
             if not pu_c.startswith("http"):
                 continue
             r_pdf = http_get(pu_c, timeout=22)
             if r_pdf and getattr(r_pdf, "content", None) and r_pdf.content[:4] == b"%PDF":
-                d = _extract_raw_pdf_dossier_from_bytes(r_pdf.content)
-                if d["cover"] or d["raw_sections"]:
+                lbl = urllib.parse.unquote(urllib.parse.urlparse(pu_c).path.rsplit("/", 1)[-1]) or "uploaded.pdf"
+                d = _extract_raw_pdf_dossier_from_bytes(r_pdf.content, source_label=lbl)
+                if d["cover"] or d["raw_sections"] or d.get("form_fields"):
                     pdf_sources_loaded += 1
-                    combined_dossier["cover"] = (combined_dossier["cover"] + " " + d["cover"]).strip()[:2800]
-                    for rk, rv in d["raw_sections"].items():
-                        combined_dossier["raw_sections"][rk] = (combined_dossier["raw_sections"].get(rk, "") + " | " + rv).strip(" |")[:3200]
-                    if d["website"] and not combined_dossier["website"]:
-                        combined_dossier["website"] = d["website"]
-                    if d["registrar"] and not combined_dossier["registrar"]:
-                        combined_dossier["registrar"] = d["registrar"]
-                    if d["lot_size"] and not combined_dossier["lot_size"]:
-                        combined_dossier["lot_size"] = d["lot_size"]
-                    log.info("📄 Downloaded PDF link for '%s': %s (%d KB)", comp_clean, pu_c[:70], len(r_pdf.content) // 1024)
+                    per_pdf_dossiers.append(d)
+                    if d.get("mgt7_row"):
+                        python_mgt7_rows.append(d["mgt7_row"])
+                    if d["website"] and not combined_meta["website"]:
+                        combined_meta["website"] = d["website"]
+                    if d["registrar"] and not combined_meta["registrar"]:
+                        combined_meta["registrar"] = d["registrar"]
+                    if d["lot_size"] and not combined_meta["lot_size"]:
+                        combined_meta["lot_size"] = d["lot_size"]
+                    log.info("📄 Downloaded PDF link for '%s': %s (%d KB | MGT7=%s)", comp_clean, pu_c[:75], len(r_pdf.content) // 1024, bool(d.get("mgt7_row")))
+            else:
+                log.warning("⚠️ Could not download PDF URL for '%s': %s", comp_clean, pu_c[:80])
 
         if pdf_sources_loaded == 0:
             log.warning("⚠️ Manual IPO Queue item '%s' has no readable PDF yet — skipping.", comp_clean)
             continue
 
-        # Extract structured facts + 3-year financial table strictly from the uploaded PDF (1 standard AI call, ZERO paid GoogleSearch!)
-        pdf_struct = _extract_structured_ipo_dossier_from_pdf_text(comp_clean, combined_dossier)
-        fin_tbl = _sanitize_verified_financial_table(pdf_struct.get("three_year_financial_table") or [])
-        if len(fin_tbl) < 2:
-            raw_fin_txt = combined_dossier["raw_sections"].get("three_year_financials", "") + " " + combined_dossier["raw_sections"].get("balance_sheet_and_debt", "")
-            fin_tbl = _sanitize_verified_financial_table(_extract_3yr_table_from_official_text(raw_fin_txt))
-
-        comp_site = pdf_struct.get("company_website") or combined_dossier.get("website") or ""
-        if comp_site and not _is_verified_company_domain(comp_site, comp_clean):
-            comp_site = ""
+        # Official Company Website Priority:
+        # 1) Exact host of uploaded `pdf_urls` (e.g. https://www.parleglobal.com — NEVER wrong match parle.com!)
+        # 2) Official website printed inside the uploaded PDFs
+        # 3) Verified domain auto-discovery fallback
+        comp_site = _extract_official_root_from_pdf_urls(pdf_urls, comp_clean)
+        if not comp_site and combined_meta.get("website") and _is_verified_company_domain(combined_meta["website"], comp_clean):
+            comp_site = combined_meta["website"]
         if not comp_site:
             comp_site = _discover_official_company_website(comp_clean)
+
+        # Lightly crawl the verified company website for About/Products/Financial Statements (0 paid search calls!)
+        site_profile = _fetch_official_company_site_profile(comp_site) if comp_site else {}
+
+        # Build clean multi-PDF payload preserving EVERY uploaded year's file separately!
+        combined_payload = {
+            "company": comp_clean,
+            "official_website": comp_site,
+            "website_about": site_profile.get("about_excerpt") or site_profile.get("business_model_and_products") or "",
+            "website_financials": site_profile.get("balance_sheet_and_financials_from_website") or "",
+            "python_extracted_mgt7_rows": python_mgt7_rows,
+            "uploaded_pdfs": [
+                {
+                    "file": pd.get("source", f"pdf_{i+1}"),
+                    "cover": (pd.get("cover") or "")[:1400],
+                    "form_fields": (pd.get("form_fields") or "")[:1800],
+                    "sections": {k: v[:2000] for k, v in (pd.get("raw_sections") or {}).items()},
+                }
+                for i, pd in enumerate(per_pdf_dossiers)
+            ],
+        }
+
+        # Extract structured facts + 3-year financial table strictly from the uploaded PDFs (1 standard AI call, ZERO paid GoogleSearch!)
+        pdf_struct = _extract_structured_ipo_dossier_from_pdf_text(comp_clean, combined_payload)
+        fin_tbl = _sanitize_verified_financial_table(pdf_struct.get("three_year_financial_table") or [])
+
+        # Merge deterministic Python MGT-7 rows if AI missed any year or returned fewer rows!
+        if python_mgt7_rows:
+            py_clean = _sanitize_verified_financial_table(python_mgt7_rows)
+            if len(py_clean) > len(fin_tbl):
+                fin_tbl = py_clean
+            else:
+                have_p = {re.sub(r"[^a-z0-9]", "", r["period"].lower()) for r in fin_tbl}
+                for pr in py_clean:
+                    if re.sub(r"[^a-z0-9]", "", pr["period"].lower()) not in have_p:
+                        fin_tbl.append(pr)
+
+        if len(fin_tbl) < 2 and site_profile.get("website_3yr_financial_table"):
+            fin_tbl = _sanitize_verified_financial_table(site_profile["website_3yr_financial_table"])
+        if len(fin_tbl) < 2:
+            raw_fin_txt = " ".join(
+                (pd.get("raw_sections") or {}).get("three_year_financials", "") + " " + (pd.get("raw_sections") or {}).get("balance_sheet_and_debt", "")
+                for pd in per_pdf_dossiers
+            )
+            fb_tbl = _sanitize_verified_financial_table(_extract_3yr_table_from_official_text(raw_fin_txt))
+            if len(fb_tbl) > len(fin_tbl):
+                fin_tbl = fb_tbl
+
+        # HARD ZERO-FLUFF FINANCIAL GUARD:
+        # Never publish a hollow AI article with ZERO extracted financial numbers (0 rows)!
+        if len(fin_tbl) == 0:
+            log.error(
+                "🛑 BLOCKED empty-results post for '%s': Uploaded PDF(s) yielded 0 financial rows (no Revenue/Turnover/PAT/Net Worth found). "
+                "Please upload a text-selectable DRHP/RHP, Audited Annual Report (P&L + Balance Sheet), or Form MGT-7 containing Turnover & Net Worth.",
+                comp_clean,
+            )
+            continue
+
+        if not comp_site and pdf_struct.get("company_website") and _is_verified_company_domain(pdf_struct["company_website"], comp_clean):
+            comp_site = pdf_struct["company_website"]
 
         seg_val = "SME" if "sme" in str(pdf_struct.get("segment") or item.get("segment") or "").lower() else "Mainboard"
         pb_val = str(pdf_struct.get("price_band") or "To Be Announced").strip() or "To Be Announced"
         open_d = str(pdf_struct.get("open_date") or "TBA").strip() or "TBA"
         close_d = str(pdf_struct.get("close_date") or "TBA").strip() or "TBA"
-        reg_val = str(pdf_struct.get("registrar") or combined_dossier.get("registrar") or "Check Official RHP").strip()
-        lot_val = int(pdf_struct.get("lot_size") or combined_dossier.get("lot_size") or 0)
+        reg_val = str(pdf_struct.get("registrar") or combined_meta.get("registrar") or "Check Official RHP").strip()
+        lot_val = int(pdf_struct.get("lot_size") or combined_meta.get("lot_size") or 0)
         reg_portal = _match_specific_registrar_portal(reg_val)
+
+        def _join_sec(k):
+            return " | ".join((pd.get("raw_sections") or {}).get(k, "") for pd in per_pdf_dossiers if (pd.get("raw_sections") or {}).get(k))[:2200]
 
         intel_obj = {
             k: v for k, v in {
-                "company_history_and_business": pdf_struct.get("company_history_and_business") or combined_dossier["raw_sections"].get("business_and_history", ""),
-                "promoters_and_leadership": pdf_struct.get("promoters_and_leadership") or combined_dossier["raw_sections"].get("promoters_and_strengths", ""),
-                "strengths": pdf_struct.get("strengths") or combined_dossier["raw_sections"].get("promoters_and_strengths", ""),
-                "debt_and_risk_factors": pdf_struct.get("debt_and_risk_factors") or combined_dossier["raw_sections"].get("risk_factors", ""),
-                "objects_of_issue": pdf_struct.get("objects_of_issue") or combined_dossier["raw_sections"].get("objects_of_issue", ""),
-                "future_plans": pdf_struct.get("future_plans") or combined_dossier["raw_sections"].get("future_plans", ""),
-                "three_year_financials": pdf_struct.get("financial_summary_text") or combined_dossier["raw_sections"].get("three_year_financials", ""),
-                "balance_sheet_details": combined_dossier["raw_sections"].get("balance_sheet_and_debt", ""),
+                "company_history_and_business": pdf_struct.get("company_history_and_business") or site_profile.get("business_model_and_products") or _join_sec("business_and_history"),
+                "promoters_and_leadership": pdf_struct.get("promoters_and_leadership") or _join_sec("promoters_and_strengths"),
+                "strengths": pdf_struct.get("strengths") or _join_sec("promoters_and_strengths"),
+                "debt_and_risk_factors": pdf_struct.get("debt_and_risk_factors") or _join_sec("risk_factors"),
+                "objects_of_issue": pdf_struct.get("objects_of_issue") or _join_sec("objects_of_issue"),
+                "future_plans": pdf_struct.get("future_plans") or _join_sec("future_plans"),
+                "three_year_financials": pdf_struct.get("financial_summary_text") or _join_sec("three_year_financials"),
+                "balance_sheet_details": _join_sec("balance_sheet_and_debt") or site_profile.get("balance_sheet_and_financials_from_website", ""),
             }.items() if v
         }
 
@@ -4697,7 +4988,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "lead_managers": "",
             "rhp_url": pdf_urls[0] if pdf_urls else "",
             "company_website": comp_site,
-            "company_website_financial_profile": {"website": comp_site} if comp_site else {},
+            "company_website_financial_profile": site_profile or ({"website": comp_site} if comp_site else {}),
             "annual_report_and_balance_sheet_intel": intel_obj,
             "three_year_financial_table": fin_tbl,
             "direct_registrar_portal": {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None,
@@ -4710,8 +5001,8 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         c_clean_title = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip() or comp_clean
         desk_title = f"{c_clean_title} IPO Review: Business, 3-Year Results, Strengths, Risks & Verdict"
         log.info(
-            "📥 Manual PDF Queue Ready: %s | Slug=%s | PDFs=%d | 3Y Table=%d rows",
-            comp_clean, review_slug, pdf_sources_loaded, len(fin_tbl),
+            "📥 Manual PDF Queue Ready: %s | Slug=%s | Site=%s | PDFs=%d | 3Y Table=%d rows",
+            comp_clean, review_slug, comp_site or "None", pdf_sources_loaded, len(fin_tbl),
         )
         contexts.append({
             "desk": desk_title,
@@ -6993,10 +7284,12 @@ def _build_3yr_financial_bar_chart_html(company_name, fin_3yr, lang_code="en"):
 
     parsed_rows = []
     units_seen = []
+    has_any_pat = any(_parse_financial_cell_value(r.get("profit_loss"))[0] is not None for r in ordered)
     for r in ordered:
         inc_raw = r.get("total_income") if (r.get("total_income") and r.get("total_income") != "-") else r.get("revenue")
         inc_v, inc_u = _parse_financial_cell_value(inc_raw)
-        pat_v, pat_u = _parse_financial_cell_value(r.get("profit_loss"))
+        pat_raw = r.get("profit_loss") if has_any_pat else r.get("net_worth")
+        pat_v, pat_u = _parse_financial_cell_value(pat_raw)
         dbt_v, dbt_u = _parse_financial_cell_value(r.get("borrowings"))
         for u in (inc_u, pat_u, dbt_u):
             if u:
@@ -7118,11 +7411,11 @@ def _build_3yr_financial_bar_chart_html(company_name, fin_3yr, lang_code="en"):
         )
 
     i18n_chart = {
-        "gu": (f"{company_name} — છેલ્લા 3 વર્ષનો નાણાકીય સ્તંભ આલેખ (₹ {dominant_u})", "કુલ આવક / રેવન્યુ", "નફો (PAT)", "ખોટ (Loss)", "કુલ દેવું"),
-        "hi": (f"{company_name} — पिछले 3 साल का वित्तीय बार चार्ट (₹ {dominant_u})", "कुल आय / रेवेन्यू", "शुद्ध मुनाफा (PAT)", "घाटा (Loss)", "कुल कर्ज"),
-        "ta": (f"{company_name} — 3 ஆண்டு நிதி பார் சார்ட் (₹ {dominant_u})", "மொத்த வருமானம்", "நிகர லாபம் (PAT)", "நஷ்டம் (Loss)", "மொத்த கடன்"),
-        "te": (f"{company_name} — 3 సంవత్సరాల ఆర్థిక బార్ చార్ట్ (₹ {dominant_u})", "మొత్తం ఆదాయం", "నికర లాభం (PAT)", "నష్టం (Loss)", "మొత్తం అప్పు"),
-        "en": (f"{company_name} — 3-Year Financial Performance Bar Chart (₹ {dominant_u})", "Total Income / Revenue", "Net Profit (PAT)", "Net Loss", "Total Borrowings"),
+        "gu": (f"{company_name} — છેલ્લા 3 વર્ષનો નાણાકીય સ્તંભ આલેખ (₹ {dominant_u})", "કુલ આવક / ટર્નઓવર", "નફો (PAT)" if has_any_pat else "નેટ વર્થ", "ખોટ (Loss)", "કુલ દેવું"),
+        "hi": (f"{company_name} — पिछले 3 साल का वित्तीय बार चार्ट (₹ {dominant_u})", "कुल आय / टर्नओवर", "शुद्ध मुनाफा (PAT)" if has_any_pat else "नेट वर्थ", "घाटा (Loss)", "कुल कर्ज"),
+        "ta": (f"{company_name} — 3 ஆண்டு நிதி பார் சார்ட் (₹ {dominant_u})", "மொத்த வருமானம்", "நிகர லாபம் (PAT)" if has_any_pat else "நிகர மதிப்பு", "நஷ்டம் (Loss)", "மொத்த கடன்"),
+        "te": (f"{company_name} — 3 సంవత్సరాల ఆర్థిక బార్ చార్ట్ (₹ {dominant_u})", "మొత్తం ఆదాయం", "నికర లాభం (PAT)" if has_any_pat else "నెట్ వర్త్", "నష్టం (Loss)", "మొత్తం అప్పు"),
+        "en": (f"{company_name} — 3-Year Financial Performance Bar Chart (₹ {dominant_u})", "Total Income / Turnover", "Net Profit (PAT)" if has_any_pat else "Net Worth", "Net Loss", "Total Borrowings"),
     }
     ch_title, l_inc, l_prof, l_loss, l_dbt = i18n_chart.get(lang_code, i18n_chart["en"])
     has_loss = any((pr["pat"] is not None and pr["pat"] < 0) for pr in parsed_rows)
@@ -8284,10 +8577,12 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 for c_lc in ACTIVE_LANGS
             }
 
-    published_any_this_run = False
+    # STEP A: Draft & verify ALL pending languages cleanly in memory BEFORE committing to marketmunafa-web
+    # (prevents 5 rapid overlapping commits/rebuilds & 409 SHA conflicts on Cloudflare / GitHub Pages!)
+    newly_drafted = []
     for lc in pending:
         if lc != "en" and "en" not in published_packs:
-            log.warning("⚠️ Waiting for EN primary page before publishing [%s].", lc.upper())
+            log.warning("⚠️ Waiting for EN primary page before drafting [%s].", lc.upper())
             break
         if not GEMINI_LIMITER.can_call(2):
             log.warning("🛑 Gemini quota low (%d left) — remaining languages will finish on next run.", GEMINI_LIMITER.remaining_today())
@@ -8308,40 +8603,53 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
 
         published_packs[lc] = pack
         published_times[lc] = get_ist_now().isoformat(timespec="seconds")
-        ready_langs = [c for c in ACTIVE_LANGS if c in published_packs]
+        newly_drafted.append(lc)
 
-        existing_thumb = str(desk_state.get("thumb_url") or "").strip()
-        local_thumb_path = None
-        if not existing_thumb:
-            en_p = published_packs["en"]
-            t_comp, t_kw, t_badge, t_sub, t_exch, t_theme_key, t_pills = build_dynamic_thumbnail_meta(mode, ctx, en_p, today_key)
-            log.info("🖼️ Dynamic Thumbnail [%s]: Badge='%s' | Hero='%s' | Sub='%s' | Pills=%s", t_theme_key, t_badge, t_comp, t_sub, t_pills)
-            local_thumb_path = create_editorial_news_thumbnail(
-                company_name=t_comp,
-                headline=t_kw,
-                badge_text=t_badge,
-                sub_info=t_sub,
-                slug_id=f"{custom_slug[:34]}_{t_theme_key[:10]}",
-                exchange=t_exch,
-                pills=t_pills,
-            )
+    if not newly_drafted or "en" not in published_packs:
+        return False
 
-        lang_payloads = {}
-        for c in ready_langs:
-            p_dt = ist_now
-            if published_times.get(c):
-                try:
-                    p_dt = datetime.fromisoformat(published_times[c])
-                except Exception:
-                    pass
-            body_html, m_desc = build_article_body_html(c, published_packs[c], tables_by_lang.get(c, ''), recent_posts, fmt_cfg, p_dt, ready_langs, trends_bundle=trends_bundle, inline_fin_visual_html=fin_visual_by_lang.get(c, ''))
-            lang_payloads[c] = {
-                "title": str(published_packs[c]["seo_title"]).strip()[:115],
-                "body_html": body_html,
-                "description": m_desc,
-            }
+    ready_langs = [c for c in ACTIVE_LANGS if c in published_packs]
+    existing_thumb = str(desk_state.get("thumb_url") or "").strip()
+    local_thumb_path = None
+    if not existing_thumb:
+        en_p = published_packs["en"]
+        t_comp, t_kw, t_badge, t_sub, t_exch, t_theme_key, t_pills = build_dynamic_thumbnail_meta(mode, ctx, en_p, today_key)
+        log.info("🖼️ Dynamic Thumbnail [%s]: Badge='%s' | Hero='%s' | Sub='%s' | Pills=%s", t_theme_key, t_badge, t_comp, t_sub, t_pills)
+        local_thumb_path = create_editorial_news_thumbnail(
+            company_name=t_comp,
+            headline=t_kw,
+            badge_text=t_badge,
+            sub_info=t_sub,
+            slug_id=f"{custom_slug[:34]}_{t_theme_key[:10]}",
+            exchange=t_exch,
+            pills=t_pills,
+        )
 
-        if POST_TO_WEBSITE:
+    lang_payloads = {}
+    for c in ready_langs:
+        p_dt = ist_now
+        if published_times.get(c):
+            try:
+                p_dt = datetime.fromisoformat(published_times[c])
+            except Exception:
+                pass
+        body_html, m_desc = build_article_body_html(
+            c, published_packs[c], tables_by_lang.get(c, ""), recent_posts, fmt_cfg, p_dt, ready_langs,
+            trends_bundle=trends_bundle, inline_fin_visual_html=fin_visual_by_lang.get(c, ""),
+        )
+        lang_payloads[c] = {
+            "title": str(published_packs[c]["seo_title"]).strip()[:115],
+            "body_html": body_html,
+            "description": m_desc,
+        }
+
+    # STEP B: SINGLE ATOMIC WEBSITE COMMIT for ALL ready languages together!
+    published_any_this_run = False
+    if POST_TO_WEBSITE:
+        if not (os.getenv("WEB_GH_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip():
+            log.error("❌ WEB_GH_TOKEN secret is EMPTY — cannot push post to marketmunafa-web! Add WEB_GH_TOKEN in GitHub Secrets.")
+            return False
+        try:
             pub_res = publish_multilingual_to_website(
                 lang_payloads=lang_payloads,
                 labels=meta["labels"],
@@ -8349,60 +8657,72 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 local_thumb_path=local_thumb_path,
                 custom_slug=custom_slug,
             )
-            live_url = pub_res.get("url", "")
-            all_urls = pub_res.get("urls", {"en": live_url})
-            desk_state["thumb_url"] = pub_res.get("thumbnail") or existing_thumb
-            desk_state["slug"] = custom_slug
-            desk_state["published_packs"] = published_packs
-            desk_state["published_times"] = published_times
+        except Exception as pub_exc:
+            log.error("❌ Website publish FAILED for [%s | %s]: %s", mode.upper(), custom_slug, pub_exc)
+            return False
+
+        live_url = str((pub_res or {}).get("url") or "").strip()
+        if not live_url:
+            log.error("❌ Website publisher returned empty URL for [%s | %s] — check WEB_GH_TOKEN / WEB_REPO permissions.", mode.upper(), custom_slug)
+            return False
+
+        all_urls = (pub_res or {}).get("urls") or {"en": live_url}
+        desk_state["thumb_url"] = (pub_res or {}).get("thumbnail") or existing_thumb
+        desk_state["slug"] = custom_slug
+        desk_state["published_packs"] = published_packs
+        desk_state["published_times"] = published_times
+        if use_day_cache:
+            state["desks"][state_slot] = desk_state
+            save_pulse_state(state)
+
+        published_any_this_run = True
+        log.info(
+            "✅ ATOMIC PUBLISH LIVE [%s] (%d languages: %s) -> %s",
+            mode.upper(), len(ready_langs), "/".join(x.upper() for x in ready_langs), live_url,
+        )
+
+        if mode == "upcoming_ipo_review":
+            mark_desk_items_seen(
+                "upcoming_ipo_review",
+                [(f"review|{x.get('review_slug') or custom_slug}", x.get("company", "")) for x in (ctx.get("focused_ipos") or [])],
+            )
+            if ctx.get("from_manual_pdf_queue"):
+                mark_ipo_queue_item_published(custom_slug, live_url=live_url)
+
+        if not desk_state.get("telegram_sent") and ("gu" in ready_langs or ("gu" not in ACTIVE_LANGS and "en" in ready_langs)):
+            gu_p = published_packs.get("gu") or published_packs["en"]
+            send_telegram_alert(
+                title=gu_p.get("seo_title", ""),
+                note_gu=gu_p.get("telegram_note") or gu_p.get("lead", ""),
+                gu_url=all_urls.get("gu") or live_url,
+                en_url=live_url,
+                local_thumb_path=local_thumb_path or "",
+            )
+            desk_state["telegram_sent"] = True
             if use_day_cache:
                 state["desks"][state_slot] = desk_state
                 save_pulse_state(state)
 
-            published_any_this_run = True
-            log.info("✅ Published [%s | %s] live! Languages: %s -> %s", mode.upper(), lc.upper(), "/".join(x.upper() for x in ready_langs), live_url)
-            if mode == "upcoming_ipo_review" and lc == "en":
-                mark_desk_items_seen(
-                    "upcoming_ipo_review",
-                    [(f"review|{x.get('review_slug') or custom_slug}", x.get("company", "")) for x in (ctx.get("focused_ipos") or [])],
-                )
-                if ctx.get("from_manual_pdf_queue"):
-                    mark_ipo_queue_item_published(custom_slug, live_url=live_url)
-
-            if not desk_state.get("telegram_sent") and ("gu" in ready_langs or ("gu" not in ACTIVE_LANGS and "en" in ready_langs)):
-                gu_p = published_packs.get("gu") or published_packs["en"]
-                send_telegram_alert(
-                    title=gu_p.get("seo_title", ""),
-                    note_gu=gu_p.get("telegram_note") or gu_p.get("lead", ""),
-                    gu_url=all_urls.get("gu") or live_url,
-                    en_url=live_url,
-                    local_thumb_path=local_thumb_path or "",
-                )
-                desk_state["telegram_sent"] = True
-                if use_day_cache:
-                    state["desks"][state_slot] = desk_state
-                    save_pulse_state(state)
-
-            if all(c in ready_langs for c in ACTIVE_LANGS):
-                mark_desk_complete_in_db(desk_key, mode, custom_slug, lang_payloads["en"]["title"], live_url)
-                if mode == "banking_rbi":
-                    mark_banking_items_seen((ctx.get("rbi_and_govt_updates") or []) + (ctx.get("rates_loans_and_cards") or []) + (ctx.get("bank_announcements_and_governance") or []))
-                elif mode == "corporate_actions":
-                    mark_desk_items_seen("corporate_actions", [(a.get("company", "") + " " + a.get("details", ""), a.get("link", "")) for a in (ctx.get("actions") or [])])
-                elif mode in ("ipo_desk", "upcoming_ipo_review"):
-                    f_mode = ctx.get("focus_mode", "")
-                    if mode == "upcoming_ipo_review" or "REVIEW" in f_mode:
-                        mark_desk_items_seen(
-                            "upcoming_ipo_review",
-                            [(f"review|{x.get('review_slug') or custom_slug}", "") for x in (ctx.get("focused_ipos") or [])],
-                        )
-                    else:
-                        tag_prefix = "allot" if "ALLOTMENT" in f_mode else ("preview" if "REVIEW" in f_mode else "sub")
-                        mark_desk_items_seen(
-                            "ipo_desk",
-                            [(f"{tag_prefix}|{x.get('company', '')}", x.get("close_date") or x.get("open_date") or "") for x in (ctx.get("focused_ipos") or [])],
-                        )
-                log.info("🎉 ALL %d LANGUAGES COMPLETE for [%s] (%s)!", len(ACTIVE_LANGS), mode.upper(), today_key)
+        if all(c in ready_langs for c in ACTIVE_LANGS):
+            mark_desk_complete_in_db(desk_key, mode, custom_slug, lang_payloads["en"]["title"], live_url)
+            if mode == "banking_rbi":
+                mark_banking_items_seen((ctx.get("rbi_and_govt_updates") or []) + (ctx.get("rates_loans_and_cards") or []) + (ctx.get("bank_announcements_and_governance") or []))
+            elif mode == "corporate_actions":
+                mark_desk_items_seen("corporate_actions", [(a.get("company", "") + " " + a.get("details", ""), a.get("link", "")) for a in (ctx.get("actions") or [])])
+            elif mode in ("ipo_desk", "upcoming_ipo_review"):
+                f_mode = ctx.get("focus_mode", "")
+                if mode == "upcoming_ipo_review" or "REVIEW" in f_mode:
+                    mark_desk_items_seen(
+                        "upcoming_ipo_review",
+                        [(f"review|{x.get('review_slug') or custom_slug}", "") for x in (ctx.get("focused_ipos") or [])],
+                    )
+                else:
+                    tag_prefix = "allot" if "ALLOTMENT" in f_mode else ("preview" if "REVIEW" in f_mode else "sub")
+                    mark_desk_items_seen(
+                        "ipo_desk",
+                        [(f"{tag_prefix}|{x.get('company', '')}", x.get("close_date") or x.get("open_date") or "") for x in (ctx.get("focused_ipos") or [])],
+                    )
+            log.info("🎉 ALL %d LANGUAGES COMPLETE & COMMITTED ONCE for [%s] (%s)!", len(ACTIVE_LANGS), mode.upper(), today_key)
     return published_any_this_run
 
 
