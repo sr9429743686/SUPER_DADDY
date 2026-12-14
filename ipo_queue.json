@@ -1,15 +1,5 @@
 [
   {
-    "company": "PHONEPE",
-    "slug": "phonepe",
-    "pdf_paths": [],
-    "pdf_urls": [
-      "https://ir.phonepe.com/investor-relations/phonepe-limited-addendum-to-the-udrhp-1.pdf"
-    ],
-    "status": "pending",
-    "added_at": "2026-12-14T14:41:41.948Z"
-  },
-  {
     "company": "KUKU (Mebigo Labs)",
     "slug": "kuku-mebigo-labs",
     "pdf_paths": [],
