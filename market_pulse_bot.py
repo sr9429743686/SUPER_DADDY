@@ -930,11 +930,20 @@ HTTP_HEADERS = {
 
 def http_get(url, headers=None, timeout=15):
     hdrs = dict(HTTP_HEADERS)
-    if "nseindia.com" in url.lower():
+    u_low = str(url or "").lower()
+    if "nseindia.com" in u_low:
         hdrs["Referer"] = "https://www.nseindia.com/"
-    elif "bseindia.com" in url.lower():
+    elif "bseindia.com" in u_low:
         hdrs["Referer"] = "https://www.bseindia.com/"
         hdrs["Origin"] = "https://www.bseindia.com"
+    elif u_low.split("?")[0].endswith(".pdf"):
+        try:
+            p_u = urllib.parse.urlparse(str(url))
+            if p_u.scheme and p_u.netloc:
+                hdrs["Referer"] = f"{p_u.scheme}://{p_u.netloc}/"
+        except Exception:
+            pass
+        hdrs["Accept"] = "application/pdf,application/octet-stream,*/*;q=0.8"
     if headers:
         hdrs.update(headers)
     if c_requests is not None:
