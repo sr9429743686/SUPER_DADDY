@@ -1,5 +1,17 @@
 [
   {
+    "company": "KUKU (Mebigo Labs)",
+    "slug": "kuku-mebigo-labs",
+    "pdf_paths": [],
+    "pdf_urls": [
+      "https://d1l07mcd18xic4.cloudfront.net/kukufm_annual_return/Annual%20Return_2025-26.pdf",
+      "https://d1l07mcd18xic4.cloudfront.net/kukufm_annual_return/Annual%20Return_2024-25.pdf",
+      "https://d1l07mcd18xic4.cloudfront.net/kukufm_annual_return/Annual%20Return_2023-24.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-14T14:24:28.740Z"
+  },
+  {
     "company": "Parle Global",
     "slug": "parle-global",
     "pdf_paths": [],
