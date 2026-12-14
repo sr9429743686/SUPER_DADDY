@@ -95,8 +95,8 @@ GEMINI_API_KEYS = list(dict.fromkeys([
     k.strip('"\' ') for k in re.split(r"[,\s;]+", RAW_GEMINI) if len(k.strip('"\' ')) > 10
 ]))
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip('"\' ')
-GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash").strip('"\' ')
-GEMINI_SAFETY_MODEL = os.getenv("GEMINI_SAFETY_MODEL", "gemini-2.5-flash").strip('"\' ')
+GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite").strip('"\' ')
+GEMINI_SAFETY_MODEL = os.getenv("GEMINI_SAFETY_MODEL", "gemini-3.5-flash-lite").strip('"\' ')
 GEMINI_MAX_PER_MINUTE = int(os.getenv("GEMINI_MAX_PER_MINUTE", "14"))
 GEMINI_MAX_PER_DAY = int(os.getenv("GEMINI_MAX_PER_DAY", "400"))
 GEMINI_STATE_FILE = ".gemini_quota_state.json"
@@ -2701,7 +2701,7 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
                     best_attempt = (att_score, cand_txt, cand_urls, cand_chunks_cnt)
 
                 # Only stop early if grounded + valid JSON + >= 2 verified financial rows!
-                # Otherwise escalate from 3.5-flash-lite -> 3.8-flash automatically!
+                # Otherwise escalate from 3.5-flash-lite -> 3.5-flash-lite automatically!
                 if cand_chunks_cnt >= 1 and isinstance(parsed_try, dict) and tbl_len >= 2:
                     got_strong = True
                     break
@@ -2709,7 +2709,7 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
                     "🔄 Google Search [%s] for '%s' got chunks=%d, 3Y_rows=%d — escalating to next fallback model...",
                     m_name, comp[:28], cand_chunks_cnt, tbl_len,
                 )
-                break  # Move to next stronger model (e.g. gemini-3.8-flash)
+                break  # Move to next stronger model (e.g. gemini-3.5-flash-lite)
             except Exception as exc:
                 if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
                 log.warning("Google Search Grounding warning (%s | %s): %s", comp[:28], m_name, str(exc)[:130])
@@ -4229,7 +4229,7 @@ Return ONLY valid JSON:
 def _google_search_upcoming_ipos_india(today_date):
     """
     Live Google Search Fallback for discovering Open & Upcoming Mainboard & SME IPOs in India
-    (uses gemini-3.5-flash-lite -> gemini-3.8-flash -> gemini-2.5-flash) whenever NSE/BSE/portals
+    (uses gemini-3.5-flash-lite -> gemini-3.5-flash-lite -> gemini-3.5-flash-lite) whenever NSE/BSE/portals
     return too few unseen IPOs on GitHub Actions cloud IPs.
     """
     if not ENABLE_PAID_GOOGLE_SEARCH or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
@@ -4925,7 +4925,7 @@ def _extract_structured_ipo_dossier_from_pdf_text(company_name, pdf_dossier):
     Uses standard AI JSON extraction (ZERO paid Google Search!) to structure exact verified
     numbers, 3-year + H1 financial table (converting Rs. in millions / lakhs cleanly to ₹ Cr),
     business model, strengths, risks, objects of issue & future plans strictly from the uploaded PDFs!
-    Auto-escalates to `GEMINI_FALLBACK_MODEL` (gemini-3.8-flash) if primary model returns 0 table rows.
+    Uses strictly `GEMINI_MODEL` (gemini-3.5-flash-lite) — Python Ind-AS & MGT-7 extractors handle table backup at zero AI cost.
     """
     raw_blob = json.dumps(pdf_dossier, ensure_ascii=False)[:32000]
     if len(raw_blob) < 120:
@@ -4974,15 +4974,6 @@ Return ONLY valid JSON:
 """
     raw = call_ai_json(prompt, temperature=0.05)
     parsed = parse_json_safely(raw) if raw else None
-    if isinstance(parsed, dict) and _sanitize_verified_financial_table(parsed.get("three_year_financial_table") or []):
-        return parsed
-
-    # Auto-escalate to stronger fallback model (`gemini-3.8-flash`) if primary returned 0 table rows!
-    log.info("⚡ PDF financial extraction escalating to %s for '%s'...", GEMINI_FALLBACK_MODEL, company_name)
-    raw2 = call_ai_json(prompt, temperature=0.05, preferred_model=GEMINI_FALLBACK_MODEL)
-    parsed2 = parse_json_safely(raw2) if raw2 else None
-    if isinstance(parsed2, dict):
-        return parsed2
     return parsed if isinstance(parsed, dict) else {}
 
 
@@ -6841,7 +6832,7 @@ def call_ai_json(prompt, temperature=0.35, preferred_model=None):
                         return txt
                     if txt:
                         log.warning("⚠️ [%s] returned malformed JSON — falling back to next model...", m_name)
-                        break  # Try next stronger model (e.g. gemini-3.8-flash)
+                        break  # Try next stronger model (e.g. gemini-3.5-flash-lite)
                 except Exception as exc:
                     if _is_billing_402_error(exc):
                         DEPLETED_GEMINI_KEYS.add(key)
@@ -6862,7 +6853,7 @@ def call_ai_json(prompt, temperature=0.35, preferred_model=None):
     # Automatic Backup #1: OpenRouter (seamless fallback when Gemini credits deplete)
     if OpenAI is not None and OPENROUTER_KEYS:
         for or_key in OPENROUTER_KEYS:
-            for m in ["google/gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"]:
+            for m in ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"]:
                 try:
                     client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=or_key)
                     c = client.chat.completions.create(model=m, messages=[{"role": "user", "content": prompt}], temperature=temperature, max_tokens=4096)
@@ -7362,8 +7353,8 @@ Return ONLY valid JSON:
 """
     cur = None
     for draft_try in range(3):
-        # Attempt 1: primary (gemini-3.5-flash-lite); if it fails/errors -> Attempt 2: gemini-3.8-flash -> Attempt 3: gemini-2.5-flash
-        pref_m = None if draft_try == 0 else (GEMINI_FALLBACK_MODEL if draft_try == 1 else GEMINI_SAFETY_MODEL)
+        # Attempt 1 & 2: primary (gemini-3.5-flash-lite); Attempt 3 (emergency only): gemini-3.5-flash-lite
+        pref_m = GEMINI_MODEL if draft_try < 2 else GEMINI_SAFETY_MODEL
         parsed = parse_json_safely(call_ai_json(draft_prompt, temperature=0.45 if draft_try == 0 else 0.35, preferred_model=pref_m))
         if isinstance(parsed, dict) and parsed.get("sections"):
             cur = clean_text_polish(enforce_english_digits(parsed), lang_hint=lang_code)
@@ -7375,7 +7366,7 @@ Return ONLY valid JSON:
     def _rescue_native_script_if_needed(draft_obj, attempt_idx=1):
         """
         If a regional language draft (`te`/`ta`/`gu`/`hi`) accidentally came back in English (chars=0 / low ratio),
-        immediately runs a focused native-script conversion pass (escalating to `gemini-2.5-flash`)
+        immediately runs a focused native-script conversion pass (escalating to `gemini-3.5-flash-lite`)
         so the audit loop NEVER wastes 4 rounds echoing English!
         """
         if lang_code == "en" or not isinstance(draft_obj, dict):
@@ -7408,7 +7399,7 @@ Return ONLY the valid JSON object.
 DRAFT TO CONVERT INTO PURE {ns_label}:
 {json.dumps(draft_obj, ensure_ascii=False)}
 """
-        rescue_model = GEMINI_FALLBACK_MODEL if attempt_idx <= 2 else GEMINI_SAFETY_MODEL
+        rescue_model = GEMINI_MODEL if attempt_idx <= 1 else GEMINI_SAFETY_MODEL
         rescued = parse_json_safely(call_ai_json(rescue_prompt, temperature=0.25, preferred_model=rescue_model))
         if isinstance(rescued, dict) and rescued.get("sections"):
             rescued = clean_text_polish(enforce_english_digits(rescued), lang_hint=lang_code)
@@ -7453,14 +7444,10 @@ Return ONLY valid JSON containing ALL original keys PLUS `"editor_score"` (int 0
 VERIFIED LIVE DATA: {json.dumps(context_data, ensure_ascii=False)}
 CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
 """
-        # If primary model (3.5-flash-lite) made ANY mistake (py_fails or round >= 2), escalate to gemini-3.8-flash!
+        # Stay strictly on budget-friendly primary model (gemini-3.5-flash-lite) for all audit fixes
+        aud_model = GEMINI_MODEL
         if py_fails:
-            aud_model = GEMINI_FALLBACK_MODEL if rnd <= 3 else GEMINI_SAFETY_MODEL
-            log.info("⚡ [%s | %s] Round %d/%d escalating to %s to fix %d issue(s)...", mode.upper(), lang_code.upper(), rnd, MAX_AUDIT_ROUNDS, aud_model, len(py_fails))
-        elif rnd >= 2:
-            aud_model = GEMINI_FALLBACK_MODEL
-        else:
-            aud_model = None
+            log.info("🔧 [%s | %s] Round %d/%d fixing %d issue(s) using %s...", mode.upper(), lang_code.upper(), rnd, MAX_AUDIT_ROUNDS, len(py_fails), aud_model)
         aud = parse_json_safely(call_ai_json(audit_prompt, temperature=0.18 if py_fails else 0.12, preferred_model=aud_model))
         if not isinstance(aud, dict):
             time.sleep(1.5)
