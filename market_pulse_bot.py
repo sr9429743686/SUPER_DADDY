@@ -35,6 +35,7 @@ import urllib.parse
 import warnings
 import xml.etree.ElementTree as ET
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 
 warnings.filterwarnings("ignore")
@@ -97,12 +98,19 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip('"\' ')
 GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash").strip('"\' ')
 GEMINI_SAFETY_MODEL = os.getenv("GEMINI_SAFETY_MODEL", "gemini-2.5-flash").strip('"\' ')
 GEMINI_MAX_PER_MINUTE = int(os.getenv("GEMINI_MAX_PER_MINUTE", "14"))
-GEMINI_MAX_PER_DAY = int(os.getenv("GEMINI_MAX_PER_DAY", "499"))
+GEMINI_MAX_PER_DAY = int(os.getenv("GEMINI_MAX_PER_DAY", "90"))
 GEMINI_STATE_FILE = ".gemini_quota_state.json"
+ENABLE_PAID_GOOGLE_SEARCH = os.getenv("ENABLE_PAID_GOOGLE_SEARCH", "false").lower() == "true"
+IPO_QUEUE_FILE = os.getenv("IPO_QUEUE_FILE", "ipo_queue.json").strip() or "ipo_queue.json"
+IPO_PDF_DIR = os.getenv("IPO_PDF_DIR", "ipo_pdfs").strip() or "ipo_pdfs"
 
 OPENROUTER_KEYS = [
     k.strip('"\' ') for k in re.split(r"[,\s;]+", os.getenv("OPENROUTER_API_KEY", "")) if len(k.strip('"\' ')) > 10
 ]
+GROQ_API_KEYS = [
+    k.strip('"\' ') for k in re.split(r"[,\s;]+", os.getenv("GROQ_API_KEY", "")) if len(k.strip('"\' ')) > 10
+]
+DEPLETED_GEMINI_KEYS: set[str] = set()
 
 DB_PATH = os.getenv("PULSE_DB_PATH", "market_pulse_seen.sqlite3")
 STATE_CACHE_FILE = os.getenv("PULSE_STATE_CACHE", ".market_pulse_state.json")
@@ -112,7 +120,7 @@ MAX_UPCOMING_IPO_POSTS_PER_DAY = max(1, min(10, int(os.getenv("MAX_UPCOMING_IPO_
 SEND_TO_TELEGRAM = os.getenv("SEND_TO_TELEGRAM", "true").lower() == "true"
 
 REQUIRED_TOTAL_SCORE = 200
-MAX_AUDIT_ROUNDS = 4
+MAX_AUDIT_ROUNDS = max(1, min(4, int(os.getenv("MAX_AUDIT_ROUNDS", "1"))))
 MIN_ENGLISH_WORDS = 360
 
 ALL_SUPPORTED_LANGS = ("en", "gu", "hi", "ta", "te")
@@ -183,7 +191,8 @@ OFFICIAL_BANK_PORTALS = [
 # Priority & All Indian Banks Catalog: (Display Name, Priority Tier 1/2, Regex Aliases)
 TRACKED_BANKS = [
     ("RBI (Reserve Bank of India)", 1, r"\b(rbi|reserve\s+bank\s+of\s+india|reserve\s+bank|mpc|monetary\s+policy\s+committee)\b"),
-    ("SBI (State Bank of India)", 1, r"\b(sbi|state\s+bank\s+of\s+india|sbi\s+card|sbin)\b"),
+    ("NPCI (UPI & RuPay)", 1, r"\b(npci|national\s+payments\s+corporation|upi\s+new\s+rule|rupay\s+credit\s+card|rupay\s+debit|fastag|bharat\s+billpay)\b"),
+    ("SBI (State Bank of India)", 1, r"\b(sbi|state\s+bank\s+of\s+india|sbi\s+card|sbicard|sbin)\b"),
     ("HDFC Bank", 1, r"\b(hdfc\s+bank|hdfcbank|hdfc\s+credit\s+card)\b"),
     ("ICICI Bank", 1, r"\b(icici\s+bank|icicibank|icici\s+credit\s+card)\b"),
     ("Union Bank of India", 1, r"\b(union\s+bank\s+of\s+india|union\s+bank|unionbank)\b"),
@@ -361,7 +370,8 @@ STRICT 100% HUMAN-WRITTEN FINANCIAL JOURNALISM MANDATE (MUST FEEL LIKE A REAL SE
 - ZERO AI/BOT CLICHÉS & ZERO THIRD-PARTY IPO PORTALS:
   * Strictly forbid: "robust growth", "strong fundamentals", "solid track record", "well-positioned", "strategic expansion", "noteworthy", "caters to", "boasts", "delve into", "tapestry", "game-changer", "testament", "moreover", "furthermore", "additionally", "notably", "in conclusion", "in summary", "cautious optimism", "market participants", "not only", "in today's", "in this article", "આ લેખમાં", "ચાલો જાણીએ", "इस लेख में", "आइए जानते हैं".
   * NEVER mention AI, bots, scripts, RSS, InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours anywhere.
-- CANDID, BALANCED ENDING: Close by clearly weighing the company's real positives against its real risks in plain words — ZERO "Apply/Buy/Avoid" advice and ZERO preachy boilerplate.
+- EVERYDAY READER FOCUS (BANKING, RBI, DIVIDENDS & MARKET NEWS): Talk directly to a real Indian reader — if RBI issues a rule or a bank changes rates/fees, state plainly in sentence 1 what changes for an account holder, home-loan borrower, FD depositor, or card user. Never write dry press-release copy.
+- CANDID, BALANCED ENDING: Close by clearly weighing the real positives against real risks or next dates in plain, spoken-style words — ZERO "Apply/Buy/Avoid" advice, ZERO textbook summaries, and ZERO preachy boilerplate.
 """.strip()
 
 AUTO_REPLACE_CLICHES = [
@@ -2579,7 +2589,7 @@ def _google_search_company_financials(company_name, missing_fields=None):
         "grounding_sources_count": 0,
     }
     comp = " ".join(str(company_name or "").split()).strip()
-    if len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
+    if not ENABLE_PAID_GOOGLE_SEARCH or len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
         return res
     if not GEMINI_LIMITER.can_call(1):
         return res
@@ -2637,7 +2647,7 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
 
     for m_name in models_to_try:
         got_strong = False
-        for key in GEMINI_API_KEYS:
+        for key in _active_gemini_keys():
             try:
                 client = genai_new.Client(api_key=key)
                 resp = client.models.generate_content(
@@ -2686,6 +2696,7 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys:
                 )
                 break  # Move to next stronger model (e.g. gemini-3.8-flash)
             except Exception as exc:
+                if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
                 log.warning("Google Search Grounding warning (%s | %s): %s", comp[:28], m_name, str(exc)[:130])
                 continue
         if got_strong:
@@ -4135,7 +4146,7 @@ def _google_search_company_3yr_table_fallback(company_name):
     when the initial search returned prose without a structured 3-year table!
     """
     comp = " ".join(str(company_name or "").split()).strip()
-    if len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
+    if not ENABLE_PAID_GOOGLE_SEARCH or len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
         return []
     if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
         return []
@@ -4164,7 +4175,7 @@ Return ONLY valid JSON:
     best_model_used = ""
     models_to_try = list(dict.fromkeys([m for m in [GEMINI_FALLBACK_MODEL, GEMINI_MODEL, GEMINI_SAFETY_MODEL] if m]))
     for m_name in models_to_try:
-        for key in GEMINI_API_KEYS:
+        for key in _active_gemini_keys():
             try:
                 client = genai_new.Client(api_key=key)
                 resp = client.models.generate_content(
@@ -4188,6 +4199,7 @@ Return ONLY valid JSON:
                             break
                 break  # Try next model if this model returned empty/ungrounded
             except Exception as exc:
+                if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
                 log.warning("3Y Table Fallback Search warning (%s | %s): %s", comp[:28], m_name, str(exc)[:110])
                 continue
         if len(best_tbl) >= 2:
@@ -4205,7 +4217,7 @@ def _google_search_upcoming_ipos_india(today_date):
     (uses gemini-3.5-flash-lite -> gemini-3.8-flash -> gemini-2.5-flash) whenever NSE/BSE/portals
     return too few unseen IPOs on GitHub Actions cloud IPs.
     """
-    if not GEMINI_API_KEYS or genai_new is None or genai_types is None:
+    if not ENABLE_PAID_GOOGLE_SEARCH or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
         return []
     if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
         return []
@@ -4230,7 +4242,7 @@ Return ONLY valid JSON:
     models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
     out = []
     for m_name in models_to_try:
-        for key in GEMINI_API_KEYS:
+        for key in _active_gemini_keys():
             try:
                 client = genai_new.Client(api_key=key)
                 resp = client.models.generate_content(
@@ -4284,9 +4296,427 @@ Return ONLY valid JSON:
                     return out
                 break
             except Exception as exc:
+                if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
                 log.warning("Live IPO Discovery warning (%s): %s", m_name, str(exc)[:110])
                 continue
     return out
+
+
+# ==========================================
+# 4A-QUEUE. MANUAL IPO PDF QUEUE ENGINE (ipo_queue.json + ipo_pdfs/)
+# ==========================================
+def _load_ipo_queue_raw():
+    if os.path.exists(IPO_QUEUE_FILE):
+        try:
+            with open(IPO_QUEUE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, list):
+                return data
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                return data["items"]
+        except Exception as exc:
+            log.warning("ipo_queue.json read warning: %s", exc)
+    return []
+
+
+def _save_ipo_queue_raw(items):
+    try:
+        with open(IPO_QUEUE_FILE, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=2)
+    except Exception as exc:
+        log.warning("ipo_queue.json save warning: %s", exc)
+
+
+def mark_ipo_queue_item_published(slug_or_company, live_url=""):
+    items = _load_ipo_queue_raw()
+    if not items:
+        return
+    target = str(slug_or_company or "").strip().lower()
+    changed = False
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        it_slug = str(it.get("slug") or "").strip().lower()
+        it_comp = str(it.get("company") or "").strip().lower()
+        if target and (target == it_slug or target == f"{it_slug}-ipo-review" or target == it_comp or (it_slug and it_slug in target)):
+            it["status"] = "published"
+            it["published_at"] = get_ist_now().isoformat(timespec="seconds")
+            if live_url:
+                it["live_url"] = live_url
+            changed = True
+    if changed:
+        _save_ipo_queue_raw(items)
+        log.info("✅ Marked '%s' as published in %s.", slug_or_company, IPO_QUEUE_FILE)
+
+
+def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=140):
+    """
+    Deeply scans a user-uploaded IPO PDF (DRHP / RHP / Annual Report / Financial Statement)
+    completely locally using pypdf (₹0 cost!) and extracts high-signal excerpts for:
+      - Cover & Issue Details (price band, issue size, fresh issue vs OFS, lot size, registrar, website)
+      - Company Business, Promoters & History
+      - Objects of the Issue
+      - Last 3 Years Restated Financials & Balance Sheet (Revenue, Total Income, PAT, Assets, Net Worth, Borrowings)
+      - Strengths, Risks & Future Plans
+    """
+    if not pdf_bytes or _PdfReader is None or pdf_bytes[:4] != b"%PDF":
+        return {"raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0}
+
+    buckets = {
+        "business_and_history": [],
+        "promoters_and_strengths": [],
+        "objects_of_issue": [],
+        "three_year_financials": [],
+        "balance_sheet_and_debt": [],
+        "risk_factors": [],
+        "future_plans": [],
+    }
+    cover_parts = []
+    out_meta = {"website": "", "registrar": "", "lot_size": 0}
+    t0 = time.monotonic()
+
+    try:
+        reader = _PdfReader(io.BytesIO(pdf_bytes))
+        total_pages = min(len(reader.pages), max_scan_pages)
+        for idx in range(total_pages):
+            if (time.monotonic() - t0) > 25.0:
+                break
+            txt = (reader.pages[idx].extract_text() or "").strip()
+            if not txt:
+                continue
+            clean = " ".join(txt.split())
+            low = clean.lower()
+
+            if idx < 6:
+                cover_parts.append(clean[:900])
+            if idx < 20 and not out_meta["website"]:
+                out_meta["website"] = _extract_company_website_from_text(clean)
+            if idx < 18 and not out_meta["registrar"]:
+                reg_m = re.search(
+                    r"\b(Bigshare\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+                    r"KFin\s+Technologies(?:\s+Limited|\s+Ltd\.?)?|"
+                    r"MUFG\s+Intime(?:\s+India)?(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+                    r"Link\s+Intime(?:\s+India)?(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+                    r"Skyline\s+Financial\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+                    r"Cameo\s+Corporate\s+Services(?:\s+Limited|\s+Ltd\.?)?|"
+                    r"Maashitla\s+Securities(?:\s+Private\s+Limited)?|"
+                    r"Purva\s+Sharegistry(?:\s+India)?(?:\s+Private\s+Limited)?|"
+                    r"Mas\s+Services\s+Limited)\b",
+                    clean,
+                    flags=re.I,
+                )
+                if reg_m:
+                    out_meta["registrar"] = reg_m.group(1).strip()
+            if idx < 20 and not out_meta["lot_size"]:
+                lot_m = re.search(r"(?:minimum\s+(?:of|bid\s+lot\s+of)|market\s+lot\s+(?:size\s+)?of|in\s+multiples\s+of)\s+([0-9,]{2,6})\s+equity\s+shares", low)
+                if lot_m:
+                    lv = int(_parse_num_safe(lot_m.group(1)))
+                    if 1 <= lv <= 20000:
+                        out_meta["lot_size"] = lv
+
+            if len(buckets["business_and_history"]) < 3 and re.search(
+                r"\b(incorporated\s+(?:on|in|as)|originally\s+incorporated|engaged\s+in\s+the\s+business|summary\s+of\s+our\s+business|principal\s+products|manufacturing\s+facilit(?:y|ies)|our\s+business)\b",
+                low,
+            ):
+                buckets["business_and_history"].append(clean[:1200])
+
+            if len(buckets["promoters_and_strengths"]) < 3 and re.search(
+                r"\b(competitive\s+strengths|our\s+strengths|promoters?\s+of\s+our\s+company|experienced\s+management|key\s+strengths|promoter\s+holding)\b",
+                low,
+            ):
+                buckets["promoters_and_strengths"].append(clean[:1100])
+
+            if len(buckets["objects_of_issue"]) < 3 and re.search(
+                r"\b(objects\s+of\s+the\s+(?:issue|offer)|utilisation\s+of\s+net\s+proceeds|utilization\s+of\s+net\s+proceeds|fresh\s+issue|offer\s+for\s+sale|repayment\s+or\s+pre-?payment|funding\s+(?:of\s+)?(?:capital\s+expenditure|working\s+capital))\b",
+                low,
+            ):
+                buckets["objects_of_issue"].append(clean[:1200])
+
+            if len(buckets["three_year_financials"]) < 4 and re.search(
+                r"\b(revenue\s+from\s+operations|total\s+income|profit\s+after\s+tax|profit\s+for\s+the\s+(?:year|period)|restated\s+(?:consolidated\s+|standalone\s+)?financial|statement\s+of\s+profit\s+and\s+loss|ebitda)\b",
+                low,
+            ) and re.search(r"\b(202[2-7]|fy\s*2[2-7]|march\s+31|31\s+mar)\b", low):
+                buckets["three_year_financials"].append(clean[:1400])
+
+            if len(buckets["balance_sheet_and_debt"]) < 3 and re.search(
+                r"\b(total\s+assets|net\s+worth|total\s+equity|total\s+borrowings|reserves\s+and\s+surplus|balance\s+sheet|trade\s+receivables|cash\s+and\s+cash\s+equivalents)\b",
+                low,
+            ) and re.search(r"\b(202[2-7]|fy\s*2[2-7]|march\s+31|31\s+mar)\b", low):
+                buckets["balance_sheet_and_debt"].append(clean[:1400])
+
+            if len(buckets["risk_factors"]) < 3 and re.search(
+                r"\b(internal\s+risk\s+factors|risk\s+factors|outstanding\s+litigation|negative\s+cash\s+flow|top\s+(?:5|10)\s+customers|revenue\s+concentration|statutory\s+dues|contingent\s+liabilities)\b",
+                low,
+            ):
+                buckets["risk_factors"].append(clean[:1150])
+
+            if len(buckets["future_plans"]) < 2 and re.search(
+                r"\b(our\s+strategies|business\s+strateg(?:y|ies)|growth\s+strateg(?:y|ies)|expansion\s+plan|new\s+products|future\s+prospects|proposed\s+plant|capacity\s+expansion)\b",
+                low,
+            ):
+                buckets["future_plans"].append(clean[:1100])
+
+            if all(len(v) >= 2 for v in buckets.values()) and idx >= 25:
+                break
+    except Exception as exc:
+        log.warning("Uploaded PDF parse warning: %s", exc)
+
+    return {
+        "cover": " ".join(cover_parts)[:2400],
+        "raw_sections": {k: " | ".join(v)[:2800] for k, v in buckets.items() if v},
+        "website": out_meta["website"],
+        "registrar": out_meta["registrar"],
+        "lot_size": out_meta["lot_size"],
+    }
+
+
+def _extract_structured_ipo_dossier_from_pdf_text(company_name, pdf_dossier):
+    """
+    Uses 1 single standard AI JSON call (ZERO paid Google Search!) to structure exact verified
+    numbers, 3-year financial table, business model, strengths, risks, objects of issue & future plans
+    strictly from the text of the uploaded PDF!
+    """
+    raw_blob = json.dumps(pdf_dossier, ensure_ascii=False)[:18000]
+    if len(raw_blob) < 120:
+        return {}
+
+    prompt = f"""
+You are an expert Indian Chartered Accountant & IPO Research Desk Editor reading the OFFICIAL PDF text uploaded for "{company_name}".
+Extract ONLY exact, verified facts and numbers present in the PDF EXCERPTS below.
+
+STRICT ZERO-HALLUCINATION RULES:
+- Use ONLY numbers and facts explicitly written in the PDF EXCERPTS below.
+- Keep exact units from the PDF (e.g., "₹1,245.6 Cr" or "₹842.1 Lakh"). If a figure is in ₹ Lakhs or ₹ Millions in the PDF, keep that exact unit clearly.
+- If a metric is NOT found in the PDF, put "-" (for table cells) or "" (for text). NEVER guess or invent ANY number!
+
+PDF EXCERPTS FOR {company_name}:
+{raw_blob}
+
+Return ONLY valid JSON:
+{{
+  "segment": "Mainboard or SME (only if clear, else Mainboard)",
+  "price_band": "exact price band if printed else To Be Announced",
+  "issue_size": "exact issue size / fresh issue + OFS if printed else -",
+  "open_date": "exact open date if printed else TBA",
+  "close_date": "exact close date if printed else TBA",
+  "registrar": "exact registrar name if printed else Check Official RHP",
+  "lot_size": 0,
+  "company_website": "official company website if printed else ",
+  "three_year_financial_table": [
+    {{"period": "FY26 or FY25 or FY24 or H1 FY27", "total_income": "...", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
+  ],
+  "company_history_and_business": "4-6 concrete factual sentences from the PDF: incorporation year, business model, products/services, plants & customers",
+  "promoters_and_leadership": "2-3 factual sentences on founders, promoters & management from the PDF",
+  "strengths": "3-4 concrete factual strengths from the PDF",
+  "debt_and_risk_factors": "3-4 concrete factual risks, debt load, litigations or concentration concerns from the PDF",
+  "objects_of_issue": "2-4 factual sentences on exact IPO fund usage (capex, debt repayment, working capital, OFS) from the PDF",
+  "future_plans": "2-3 factual sentences on expansion plans & growth strategies from the PDF",
+  "financial_summary_text": "Detailed factual paragraph summarizing the last 3 years Total Income, Revenue, Profit/Loss (PAT), Assets, Net Worth and Borrowings from the PDF"
+}}
+"""
+    raw = call_ai_json(prompt, temperature=0.05)
+    parsed = parse_json_safely(raw) if raw else None
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def collect_manual_uploaded_ipo_contexts(max_items=None):
+    """
+    Reads pending IPOs uploaded by the user via `ipo_pdf_uploader.html` (`ipo_queue.json`)
+    OR any raw PDFs placed directly inside `ipo_pdfs/`.
+    Processes ONLY pending items — ZERO paid Google Search calls!
+    """
+    limit_n = max(1, int(max_items or MAX_UPCOMING_IPO_POSTS_PER_RUN))
+    ist_now = get_ist_now()
+    queue_items = _load_ipo_queue_raw()
+    published_registry = _build_published_ipo_registry()
+
+    # Also auto-detect any loose `.pdf` files dropped directly in `ipo_pdfs/` if not listed in ipo_queue.json
+    listed_paths = set()
+    for qit in queue_items:
+        if isinstance(qit, dict):
+            for p in (qit.get("pdf_paths") or []):
+                listed_paths.add(os.path.normpath(str(p)))
+            if qit.get("pdf_path"):
+                listed_paths.add(os.path.normpath(str(qit["pdf_path"])))
+
+    if os.path.isdir(IPO_PDF_DIR):
+        for root_d, _dirs, files in os.walk(IPO_PDF_DIR):
+            for fn in sorted(files):
+                if not fn.lower().endswith(".pdf"):
+                    continue
+                rel_p = os.path.normpath(os.path.join(root_d, fn))
+                if rel_p in listed_paths:
+                    continue
+                inferred_name = re.sub(r"[_\-]+", " ", os.path.splitext(fn)[0]).strip().title()
+                inferred_slug = re.sub(r"[^a-z0-9]+", "-", inferred_name.lower()).strip("-")[:48]
+                queue_items.append({
+                    "company": inferred_name,
+                    "slug": inferred_slug,
+                    "pdf_paths": [rel_p],
+                    "pdf_urls": [],
+                    "status": "pending",
+                })
+
+    contexts = []
+    for item in queue_items:
+        if not isinstance(item, dict):
+            continue
+        status = str(item.get("status") or "pending").strip().lower()
+        if status in ("published", "done", "completed", "skipped"):
+            continue
+        comp_raw = str(item.get("company") or "").strip()
+        if len(comp_raw) < 2:
+            continue
+        comp_clean = _clean_ipo_company_name(comp_raw) or comp_raw
+        c_slug_base = str(item.get("slug") or "").strip().lower()
+        if not c_slug_base:
+            c_slug_base = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip().lower()).strip("-")[:48]
+        review_slug = c_slug_base if c_slug_base.endswith("-ipo-review") else f"{c_slug_base}-ipo-review"
+
+        already_pub, match_reason = _is_ipo_already_published(comp_clean, review_slug, published_registry)
+        if already_pub and not item.get("force"):
+            log.info("⏭️ Manual IPO Queue: '%s' already published (%s) — marking done.", comp_clean, match_reason)
+            mark_ipo_queue_item_published(review_slug)
+            continue
+
+        # Gather all PDF bytes (local repo paths + optional direct PDF URLs)
+        pdf_paths = list(item.get("pdf_paths") or [])
+        if item.get("pdf_path") and item["pdf_path"] not in pdf_paths:
+            pdf_paths.insert(0, item["pdf_path"])
+        pdf_urls = list(item.get("pdf_urls") or [])
+        if item.get("pdf_url") and item["pdf_url"] not in pdf_urls:
+            pdf_urls.insert(0, item["pdf_url"])
+
+        combined_dossier = {"cover": "", "raw_sections": {}, "website": "", "registrar": "", "lot_size": 0}
+        pdf_sources_loaded = 0
+
+        for lp in pdf_paths[:3]:
+            lp_norm = str(lp or "").strip().lstrip("/")
+            if lp_norm and os.path.exists(lp_norm):
+                try:
+                    with open(lp_norm, "rb") as pf:
+                        b_data = pf.read()
+                    d = _extract_raw_pdf_dossier_from_bytes(b_data)
+                    if d["cover"] or d["raw_sections"]:
+                        pdf_sources_loaded += 1
+                        combined_dossier["cover"] = (combined_dossier["cover"] + " " + d["cover"]).strip()[:2800]
+                        for rk, rv in d["raw_sections"].items():
+                            combined_dossier["raw_sections"][rk] = (combined_dossier["raw_sections"].get(rk, "") + " | " + rv).strip(" |")[:3200]
+                        if d["website"] and not combined_dossier["website"]:
+                            combined_dossier["website"] = d["website"]
+                        if d["registrar"] and not combined_dossier["registrar"]:
+                            combined_dossier["registrar"] = d["registrar"]
+                        if d["lot_size"] and not combined_dossier["lot_size"]:
+                            combined_dossier["lot_size"] = d["lot_size"]
+                        log.info("📄 Loaded uploaded local PDF for '%s': %s (%d KB)", comp_clean, lp_norm, len(b_data) // 1024)
+                except Exception as exc:
+                    log.warning("Failed reading local PDF %s: %s", lp_norm, exc)
+
+        for pu in pdf_urls[:3]:
+            pu_c = str(pu or "").strip()
+            if not pu_c.startswith("http"):
+                continue
+            r_pdf = http_get(pu_c, timeout=22)
+            if r_pdf and getattr(r_pdf, "content", None) and r_pdf.content[:4] == b"%PDF":
+                d = _extract_raw_pdf_dossier_from_bytes(r_pdf.content)
+                if d["cover"] or d["raw_sections"]:
+                    pdf_sources_loaded += 1
+                    combined_dossier["cover"] = (combined_dossier["cover"] + " " + d["cover"]).strip()[:2800]
+                    for rk, rv in d["raw_sections"].items():
+                        combined_dossier["raw_sections"][rk] = (combined_dossier["raw_sections"].get(rk, "") + " | " + rv).strip(" |")[:3200]
+                    if d["website"] and not combined_dossier["website"]:
+                        combined_dossier["website"] = d["website"]
+                    if d["registrar"] and not combined_dossier["registrar"]:
+                        combined_dossier["registrar"] = d["registrar"]
+                    if d["lot_size"] and not combined_dossier["lot_size"]:
+                        combined_dossier["lot_size"] = d["lot_size"]
+                    log.info("📄 Downloaded PDF link for '%s': %s (%d KB)", comp_clean, pu_c[:70], len(r_pdf.content) // 1024)
+
+        if pdf_sources_loaded == 0:
+            log.warning("⚠️ Manual IPO Queue item '%s' has no readable PDF yet — skipping.", comp_clean)
+            continue
+
+        # Extract structured facts + 3-year financial table strictly from the uploaded PDF (1 standard AI call, ZERO paid GoogleSearch!)
+        pdf_struct = _extract_structured_ipo_dossier_from_pdf_text(comp_clean, combined_dossier)
+        fin_tbl = _sanitize_verified_financial_table(pdf_struct.get("three_year_financial_table") or [])
+        if len(fin_tbl) < 2:
+            raw_fin_txt = combined_dossier["raw_sections"].get("three_year_financials", "") + " " + combined_dossier["raw_sections"].get("balance_sheet_and_debt", "")
+            fin_tbl = _sanitize_verified_financial_table(_extract_3yr_table_from_official_text(raw_fin_txt))
+
+        comp_site = pdf_struct.get("company_website") or combined_dossier.get("website") or ""
+        if comp_site and not _is_verified_company_domain(comp_site, comp_clean):
+            comp_site = ""
+        if not comp_site:
+            comp_site = _discover_official_company_website(comp_clean)
+
+        seg_val = "SME" if "sme" in str(pdf_struct.get("segment") or item.get("segment") or "").lower() else "Mainboard"
+        pb_val = str(pdf_struct.get("price_band") or "To Be Announced").strip() or "To Be Announced"
+        open_d = str(pdf_struct.get("open_date") or "TBA").strip() or "TBA"
+        close_d = str(pdf_struct.get("close_date") or "TBA").strip() or "TBA"
+        reg_val = str(pdf_struct.get("registrar") or combined_dossier.get("registrar") or "Check Official RHP").strip()
+        lot_val = int(pdf_struct.get("lot_size") or combined_dossier.get("lot_size") or 0)
+        reg_portal = _match_specific_registrar_portal(reg_val)
+
+        intel_obj = {
+            k: v for k, v in {
+                "company_history_and_business": pdf_struct.get("company_history_and_business") or combined_dossier["raw_sections"].get("business_and_history", ""),
+                "promoters_and_leadership": pdf_struct.get("promoters_and_leadership") or combined_dossier["raw_sections"].get("promoters_and_strengths", ""),
+                "strengths": pdf_struct.get("strengths") or combined_dossier["raw_sections"].get("promoters_and_strengths", ""),
+                "debt_and_risk_factors": pdf_struct.get("debt_and_risk_factors") or combined_dossier["raw_sections"].get("risk_factors", ""),
+                "objects_of_issue": pdf_struct.get("objects_of_issue") or combined_dossier["raw_sections"].get("objects_of_issue", ""),
+                "future_plans": pdf_struct.get("future_plans") or combined_dossier["raw_sections"].get("future_plans", ""),
+                "three_year_financials": pdf_struct.get("financial_summary_text") or combined_dossier["raw_sections"].get("three_year_financials", ""),
+                "balance_sheet_details": combined_dossier["raw_sections"].get("balance_sheet_and_debt", ""),
+            }.items() if v
+        }
+
+        chosen_obj = {
+            "company": comp_clean[:58],
+            "symbol": "",
+            "segment": seg_val,
+            "stage": f"{seg_val} IPO Review",
+            "price_band": pb_val,
+            "issue_size": _format_ipo_issue_size(pdf_struct.get("issue_size") or "-", pb_val),
+            "open_date": open_d,
+            "close_date": close_d,
+            "dates": f"{open_d} to {close_d}" if open_d.upper() not in ("TBA", "-") else "Upcoming (Dates TBA)",
+            "lot_size": lot_val,
+            "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
+            "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
+            "registrar": reg_val,
+            "lead_managers": "",
+            "rhp_url": pdf_urls[0] if pdf_urls else "",
+            "company_website": comp_site,
+            "company_website_financial_profile": {"website": comp_site} if comp_site else {},
+            "annual_report_and_balance_sheet_intel": intel_obj,
+            "three_year_financial_table": fin_tbl,
+            "direct_registrar_portal": {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None,
+            "review_slug": review_slug,
+            "status": "Open / Upcoming",
+            "source_origin": "Official IPO Offer Document / Annual Report PDF",
+            "from_manual_pdf_queue": True,
+        }
+
+        c_clean_title = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip() or comp_clean
+        desk_title = f"{c_clean_title} IPO Review: Business, 3-Year Results, Strengths, Risks & Verdict"
+        log.info(
+            "📥 Manual PDF Queue Ready: %s | Slug=%s | PDFs=%d | 3Y Table=%d rows",
+            comp_clean, review_slug, pdf_sources_loaded, len(fin_tbl),
+        )
+        contexts.append({
+            "desk": desk_title,
+            "date": ist_now.strftime("%d %b %Y"),
+            "focus_mode": "FULL_7POINT_IPO_REVIEW",
+            "custom_slug_prefix": review_slug,
+            "exact_seo_slug": review_slug,
+            "focused_ipos": [chosen_obj],
+            "from_manual_pdf_queue": True,
+            "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never publish unverified GMP promises or buy/sell tips.",
+        })
+        if len(contexts) >= limit_n:
+            break
+
+    return contexts
 
 def collect_upcoming_ipo_review_batch(max_items=None):
     """
@@ -4305,6 +4735,12 @@ def collect_upcoming_ipo_review_batch(max_items=None):
       3. Assigns clean SEO URL slug: `{company-name}-ipo-review` (matching Google Trends search queries).
     """
     limit_n = max(1, int(max_items or MAX_UPCOMING_IPO_POSTS_PER_RUN))
+    # PRIORITY #1: Process any user-uploaded IPO PDFs from `ipo_queue.json` / `ipo_pdfs/` FIRST (never blocks other desks if empty!)
+    manual_ctxs = collect_manual_uploaded_ipo_contexts(max_items=limit_n)
+    if manual_ctxs:
+        log.info("🎯 Processing %d user-uploaded IPO PDF review(s) from %s (0 paid search calls)!", len(manual_ctxs), IPO_QUEUE_FILE)
+        return manual_ctxs
+
     ist_now = get_ist_now()
     today_date = ist_now.date()
     nse_sess, nse_hdrs = create_nse_session()
@@ -4697,10 +5133,12 @@ OFFICIAL_BANKING_DOMAINS = (
     "rbi.org.in",
     "pib.gov.in",
     "sebi.gov.in",
+    "npci.org.in",
     "nseindia.com",
     "nsearchives.nseindia.com",
     "bseindia.com",
     "sbi.co.in",
+    "sbicard.com",
     "hdfcbank.com",
     "icicibank.com",
     "bankofbaroda.in",
@@ -4739,19 +5177,47 @@ OFFICIAL_BANKING_DOMAINS = (
     "csb.co.in",
 )
 
-# Direct official first-party bank announcement / press-release / rate-notice pages
+# Direct official first-party RBI, NPCI & ALL Indian Bank announcement / press-release / rate-notice pages
+# (100% direct official URLs — ZERO Google Search required!)
 OFFICIAL_BANK_ANNOUNCEMENT_PAGES = [
+    # RBI Direct HTML Pages (backup alongside official RBI RSS feeds)
+    ("RBI (Reserve Bank of India)", "https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"),
+    ("RBI (Reserve Bank of India)", "https://rbi.org.in/Scripts/NotificationUser.aspx"),
+    # NPCI Official UPI / RuPay Press Releases & Circulars
+    ("NPCI (UPI & RuPay)", "https://www.npci.org.in/media/press-releases"),
+    ("NPCI (UPI & RuPay)", "https://www.npci.org.in/what-we-do/upi/circulars"),
+    # All 12 Public Sector (PSU) Banks + SBI Card
     ("SBI (State Bank of India)", "https://sbi.co.in/web/sbi-in-the-news/press-releases"),
-    ("HDFC Bank", "https://www.hdfcbank.com/personal/about-us/news-room/press-release"),
-    ("ICICI Bank", "https://www.icicibank.com/about-us/news"),
+    ("SBI (State Bank of India)", "https://www.sbicard.com/en/who-we-are/media-releases.page"),
     ("Bank of Baroda (BoB)", "https://www.bankofbaroda.in/media/press-releases"),
     ("Punjab National Bank (PNB)", "https://www.pnbindia.in/press-release.html"),
     ("Union Bank of India", "https://www.unionbankofindia.co.in/english/press-release.aspx"),
+    ("Canara Bank", "https://canarabank.com/pages/press-releases"),
+    ("Bank of India", "https://bankofindia.co.in/press-release"),
     ("Indian Bank", "https://www.indianbank.in/departments/press-release/"),
     ("Central Bank of India", "https://www.centralbankofindia.co.in/en/press-release"),
-    ("IDFC FIRST Bank", "https://www.idfcfirstbank.com/press-release"),
+    ("Indian Overseas Bank (IOB)", "https://www.iob.in/Press-Releases"),
+    ("UCO Bank", "https://www.ucobank.com/en/press-release"),
+    ("Bank of Maharashtra", "https://bankofmaharashtra.in/press-releases"),
+    ("Punjab & Sind Bank", "https://punjabandsindbank.co.in/content/press-releases"),
+    # Major Private Sector & Small Finance Banks
+    ("HDFC Bank", "https://www.hdfcbank.com/personal/about-us/news-room/press-release"),
+    ("ICICI Bank", "https://www.icicibank.com/about-us/news"),
     ("Axis Bank", "https://www.axisbank.com/about-us/press-releases"),
     ("Kotak Mahindra Bank", "https://www.kotak.com/en/about-us/media-press-releases.html"),
+    ("IDFC FIRST Bank", "https://www.idfcfirstbank.com/press-release"),
+    ("IndusInd Bank", "https://www.indusind.com/in/en/about-us/media.html"),
+    ("Yes Bank", "https://www.yesbank.in/about-us/media/press-releases"),
+    ("Federal Bank", "https://www.federalbank.co.in/press-releases"),
+    ("RBL Bank", "https://www.rblbank.com/press-releases"),
+    ("Bandhan Bank", "https://bandhanbank.com/media-centre"),
+    ("IDBI Bank", "https://www.idbibank.in/idbi-bank-press-releases.aspx"),
+    ("AU Small Finance Bank", "https://www.aubank.in/press-release"),
+    ("South Indian Bank", "https://www.southindianbank.com/content/press-releases/3541"),
+    ("Karnataka Bank", "https://karnatakabank.com/media-centre"),
+    ("Karur Vysya Bank", "https://www.kvb.co.in/about-us/media-center/"),
+    ("City Union Bank", "https://www.cityunionbank.com/press-release"),
+    # Regional Rural Banks (Gujarat Gramin Banks)
     ("Gujarat Gramin Bank", "https://www.bggb.in/"),
     ("Gujarat Gramin Bank", "https://www.sgbrrb.org/"),
 ]
@@ -4836,7 +5302,7 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
         return None
 
     # 2. Freshness & Already-Seen Guard
-    if not _is_recent_pub_date(pub_date_str, max_age_days=6):
+    if not _is_recent_pub_date(pub_date_str, max_age_days=7):
         return None
     if is_banking_item_seen(t_clean, link):
         return None
@@ -4895,7 +5361,7 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
         score += 8
 
     # Minimum strict threshold: keep verified high-impact official RBI & Bank updates
-    if score < 40:
+    if score < 35:
         return None
 
     primary_bank = banks[0]
@@ -4927,7 +5393,7 @@ def _scrape_official_bank_press_page(bank_name, page_url, limit=6):
     Directly reads an official Indian bank's own press-release / notice HTML page (first-party domain only).
     Extracts clean announcement links strictly on the same official bank domain.
     """
-    resp = http_get(page_url, timeout=10)
+    resp = http_get(page_url, timeout=7)
     if not resp or not getattr(resp, "text", None):
         return []
     html_txt = resp.text
@@ -4968,7 +5434,7 @@ def _google_search_official_banking_rbi_updates(ist_now):
       - Returns ONLY grounded, verified official RBI / Govt / Indian Bank announcements from the last 5 days.
       - Attaches ONLY verified first-party official RBI / Bank URLs (ZERO third-party media links!).
     """
-    if not GEMINI_API_KEYS or genai_new is None or genai_types is None:
+    if not ENABLE_PAID_GOOGLE_SEARCH or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
         return []
     if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
         return []
@@ -5002,7 +5468,7 @@ Return ONLY valid JSON:
     raw_txt = ""
     chunk_cnt = 0
     models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
-    for key in GEMINI_API_KEYS:
+    for key in _active_gemini_keys():
         for m_name in models_to_try:
             try:
                 client = genai_new.Client(api_key=key)
@@ -5022,6 +5488,7 @@ Return ONLY valid JSON:
                 if raw_txt:
                     break
             except Exception as exc:
+                if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
                 log.warning("Banking Google Search fallback warning (%s): %s", m_name, str(exc)[:110])
                 continue
         if raw_txt:
@@ -5149,14 +5616,26 @@ def collect_banking_rbi_data():
             if scored:
                 candidates.append(scored)
 
-    # 4. Direct First-Party Official Bank Website Press Releases / Announcements
-    for bank_disp, bank_url in OFFICIAL_BANK_ANNOUNCEMENT_PAGES:
-        for it in _scrape_official_bank_press_page(bank_disp, bank_url, limit=6):
-            scored = _score_and_classify_banking_item(
-                it.get("title", ""), it.get("description", ""), f"{bank_disp} Official Website", it.get("link", ""), it.get("pub_date", ""), forced_bank=bank_disp
-            )
-            if scored:
-                candidates.append(scored)
+    # 4. Direct First-Party Official RBI, NPCI & ALL Indian Bank Website Press Releases (Parallel Fast Scan — ZERO Google Search!)
+    def _fetch_one_bank_page(pair):
+        b_disp, b_url = pair
+        found = []
+        try:
+            for it in _scrape_official_bank_press_page(b_disp, b_url, limit=6):
+                found.append((b_disp, it))
+        except Exception:
+            pass
+        return found
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futs = [pool.submit(_fetch_one_bank_page, pair) for pair in OFFICIAL_BANK_ANNOUNCEMENT_PAGES]
+        for fut in as_completed(futs):
+            for bank_disp, it in (fut.result() or []):
+                scored = _score_and_classify_banking_item(
+                    it.get("title", ""), it.get("description", ""), f"{bank_disp} Official Website", it.get("link", ""), it.get("pub_date", ""), forced_bank=bank_disp
+                )
+                if scored:
+                    candidates.append(scored)
 
     # 4B. Live Google Search Fallback ONLY if direct RBI/PIB/Bank RSS/HTML scraping yielded < 2 items
     if len(candidates) < 2:
@@ -5763,13 +6242,26 @@ def _invoke_gemini(active_key, model_name, prompt, temperature):
     raise RuntimeError("Install google-genai or google-generativeai.")
 
 
+def _is_billing_402_error(exc) -> bool:
+    s = str(exc or "").lower()
+    return ("402" in s and ("payment" in s or "prepayment" in s or "credit" in s or "depleted" in s or "resource_exhausted" in s)) or "prepayment credits are depleted" in s
+
+
+def _active_gemini_keys() -> list[str]:
+    return [k for k in GEMINI_API_KEYS if k not in DEPLETED_GEMINI_KEYS]
+
+
 def call_ai_json(prompt, temperature=0.35, preferred_model=None):
-    if GEMINI_API_KEYS:
+    live_keys = _active_gemini_keys()
+    if live_keys:
         if not GEMINI_LIMITER.wait_and_record():
             raise DailyGeminiQuotaExhausted(f"Daily Gemini cap ({GEMINI_MAX_PER_DAY}/day) reached.")
         models = list(dict.fromkeys([m for m in [preferred_model, GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
         for m_name in models:
-            for key in GEMINI_API_KEYS:
+            cur_keys = _active_gemini_keys()
+            if not cur_keys:
+                break
+            for key in cur_keys:
                 try:
                     txt = _invoke_gemini(key, m_name, prompt, temperature)
                     if txt and isinstance(parse_json_safely(txt), dict):
@@ -5782,19 +6274,64 @@ def call_ai_json(prompt, temperature=0.35, preferred_model=None):
                         log.warning("⚠️ [%s] returned malformed JSON — falling back to next model...", m_name)
                         break  # Try next stronger model (e.g. gemini-3.8-flash)
                 except Exception as exc:
+                    if _is_billing_402_error(exc):
+                        DEPLETED_GEMINI_KEYS.add(key)
+                        log.error(
+                            "💳 Gemini API key (...%s) returned 402 Payment Required (prepayment credits depleted) — "
+                            "skipping this key for the rest of the run (%d/%d keys left)!",
+                            key[-6:], len(_active_gemini_keys()), len(GEMINI_API_KEYS),
+                        )
+                        continue
                     log.warning("Gemini warning (%s): %s", m_name, str(exc)[:140])
                     time.sleep(1.2)
+    elif GEMINI_API_KEYS and not OPENROUTER_KEYS and not GROQ_API_KEYS:
+        raise DailyGeminiQuotaExhausted(
+            "ALL Gemini API keys returned 402 Payment Required (prepayment credits depleted). "
+            "Top up credits at https://aistudio.google.com/ OR add a free-tier Gemini / OpenRouter / Groq key in GitHub Secrets."
+        )
+
+    # Automatic Backup #1: OpenRouter (seamless fallback when Gemini credits deplete)
     if OpenAI is not None and OPENROUTER_KEYS:
         for or_key in OPENROUTER_KEYS:
-            for m in ["google/gemini-2.5-flash", "google/gemma-3-27b-it:free"]:
+            for m in ["google/gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"]:
                 try:
                     client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=or_key)
                     c = client.chat.completions.create(model=m, messages=[{"role": "user", "content": prompt}], temperature=temperature, max_tokens=4096)
                     txt = c.choices[0].message.content
-                    if txt and "{" in txt:
+                    if txt and isinstance(parse_json_safely(txt), dict):
+                        log.info("⚡ OpenRouter backup succeeded using model: %s", m)
                         return txt
-                except Exception:
+                except Exception as exc:
+                    log.warning("OpenRouter fallback warning (%s): %s", m, str(exc)[:110])
                     continue
+
+    # Automatic Backup #2: Groq Free API (if GROQ_API_KEY secret is configured)
+    if OpenAI is not None and GROQ_API_KEYS:
+        for gq_key in GROQ_API_KEYS:
+            for m in ["llama-3.3-70b-versatile", "qwen/qwen3-32b"]:
+                try:
+                    client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=gq_key)
+                    c = client.chat.completions.create(
+                        model=m,
+                        messages=[{"role": "user", "content": prompt}],
+                        temperature=temperature,
+                        max_tokens=4096,
+                        response_format={"type": "json_object"},
+                    )
+                    txt = c.choices[0].message.content
+                    if txt and isinstance(parse_json_safely(txt), dict):
+                        log.info("⚡ Groq backup succeeded using model: %s", m)
+                        return txt
+                except Exception as exc:
+                    log.warning("Groq fallback warning (%s): %s", m, str(exc)[:110])
+                    continue
+
+    # If all Gemini keys just depleted in this very call and no backup succeeded, stop cleanly!
+    if GEMINI_API_KEYS and not _active_gemini_keys():
+        raise DailyGeminiQuotaExhausted(
+            "ALL Gemini API keys returned 402 Payment Required (prepayment credits depleted) and no backup AI key succeeded. "
+            "Top up credits at https://aistudio.google.com/ OR add a working Gemini / OpenRouter / Groq key in GitHub Secrets."
+        )
     return None
 
 
@@ -6128,7 +6665,8 @@ def run_python_gate(pack, lang_code, context_data):
                     failures.append(f"[en] Section #{idx_s} repeats the same sentence opener ('{openers[k_op]}') 3 times in a row — rewrite naturally.")
                     break
 
-    if is_full_ipo_review and len(secs) >= 5:
+    has_3y_tbl_ctx = bool((((context_data or {}).get("focused_ipos") or [{}])[0]).get("three_year_financial_table"))
+    if is_full_ipo_review and has_3y_tbl_ctx and len(secs) >= 5:
         sec5_body = str(secs[4].get("body") or "")
         sec5_nums = re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", sec5_body)
         # Filter out pure fiscal year digits like 2024/2025/2026/3 to ensure actual financial metrics are cited!
@@ -6374,7 +6912,7 @@ CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
             best_total = tot_sc
             best_candidate = clean_pack
 
-        if post_py == 100 and ed_sc == 100 and not post_fails and not ed_issues:
+        if post_py == 100 and not post_fails and (ed_sc >= 92 or not ed_issues):
             return clean_pack
         cur = clean_pack
         time.sleep(1.2)
@@ -7714,7 +8252,8 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
 
         try:
             pack = draft_and_verify_language(lc, mode, ctx, fmt_cfg, trends_bundle=trends_bundle)
-        except DailyGeminiQuotaExhausted:
+        except DailyGeminiQuotaExhausted as q_exc:
+            log.error("🛑 %s", q_exc)
             break
         except Exception as exc:
             log.warning("⚠️ [%s] Generation warning: %s", lc.upper(), exc)
@@ -7784,6 +8323,8 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                     "upcoming_ipo_review",
                     [(f"review|{x.get('review_slug') or custom_slug}", x.get("company", "")) for x in (ctx.get("focused_ipos") or [])],
                 )
+                if ctx.get("from_manual_pdf_queue"):
+                    mark_ipo_queue_item_published(custom_slug, live_url=live_url)
 
             if not desk_state.get("telegram_sent") and ("gu" in ready_langs or ("gu" not in ACTIVE_LANGS and "en" in ready_langs)):
                 gu_p = published_packs.get("gu") or published_packs["en"]
