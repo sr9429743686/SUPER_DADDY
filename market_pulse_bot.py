@@ -115,8 +115,9 @@ DEPLETED_GEMINI_KEYS: set[str] = set()
 DB_PATH = os.getenv("PULSE_DB_PATH", "market_pulse_seen.sqlite3")
 STATE_CACHE_FILE = os.getenv("PULSE_STATE_CACHE", ".market_pulse_state.json")
 POST_TO_WEBSITE = os.getenv("POST_TO_WEBSITE", "true").lower() == "true"
-MAX_UPCOMING_IPO_POSTS_PER_RUN = max(1, min(5, int(os.getenv("MAX_UPCOMING_IPO_POSTS_PER_RUN", "1"))))
-MAX_UPCOMING_IPO_POSTS_PER_DAY = max(1, min(10, int(os.getenv("MAX_UPCOMING_IPO_POSTS_PER_DAY", "5"))))
+# Unlimited IPO reviews by default (0 = NO daily / per-run cap on IPO posts)
+MAX_UPCOMING_IPO_POSTS_PER_RUN = 0
+MAX_UPCOMING_IPO_POSTS_PER_DAY = 0
 SEND_TO_TELEGRAM = os.getenv("SEND_TO_TELEGRAM", "true").lower() == "true"
 
 REQUIRED_TOTAL_SCORE = 200
@@ -4534,7 +4535,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
     OR any raw PDFs placed directly inside `ipo_pdfs/`.
     Processes ONLY pending items — ZERO paid Google Search calls!
     """
-    limit_n = max(1, int(max_items or MAX_UPCOMING_IPO_POSTS_PER_RUN))
+    limit_n = int(max_items) if (max_items is not None and int(max_items) > 0) else None
     ist_now = get_ist_now()
     queue_items = _load_ipo_queue_raw()
     published_registry = _build_published_ipo_registry()
@@ -4722,7 +4723,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "from_manual_pdf_queue": True,
             "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never publish unverified GMP promises or buy/sell tips.",
         })
-        if len(contexts) >= limit_n:
+        if limit_n is not None and len(contexts) >= limit_n:
             break
 
     return contexts
@@ -4743,7 +4744,7 @@ def collect_upcoming_ipo_review_batch(max_items=None):
          - Structured 3-Year Financial Table (Total Income, Revenue, Profit/Loss PAT, Assets, Net Worth, Debt)
       3. Assigns clean SEO URL slug: `{company-name}-ipo-review` (matching Google Trends search queries).
     """
-    limit_n = max(1, int(max_items or MAX_UPCOMING_IPO_POSTS_PER_RUN))
+    limit_n = int(max_items) if (max_items is not None and int(max_items) > 0) else None
     # PRIORITY #1: Process any user-uploaded IPO PDFs from `ipo_queue.json` / `ipo_pdfs/` FIRST (never blocks other desks if empty!)
     manual_ctxs = collect_manual_uploaded_ipo_contexts(max_items=limit_n)
     if manual_ctxs:
@@ -4942,12 +4943,13 @@ def collect_upcoming_ipo_review_batch(max_items=None):
 
     candidates.sort(key=lambda x: x.get("priority_score", 0), reverse=True)
     log.info(
-        "📋 Daily 5-IPO Review Queue (%d unseen candidates found across all portals -> target %d full reviews): %s",
-        len(candidates), limit_n, ", ".join(x["company"] for x in candidates[:10]),
+        "📋 Unlimited IPO Review Queue (%d unseen candidates found across all portals -> target %s): %s",
+        len(candidates), str(limit_n) if limit_n is not None else "ALL (No Limit)", ", ".join(x["company"] for x in candidates[:10]),
     )
 
     contexts = []
-    for chosen in candidates[: max(limit_n * 5, 18)]:
+    cand_slice = candidates[: max(limit_n * 5, 18)] if limit_n is not None else candidates
+    for chosen in cand_slice:
         comp_docs = _match_company_official_ipo_docs(chosen["company"], chosen.get("symbol", ""), all_official_filings)
 
         # =================================================================================
@@ -5103,8 +5105,8 @@ def collect_upcoming_ipo_review_batch(max_items=None):
         desk_title = f"{c_clean} IPO Review: Business, 3-Year Results, Strengths, Risks & Verdict"
 
         log.info(
-            "🚀 Prepared Full IPO Review [%d/%d]: %s | Slug=%s | 3Y Table=%d rows | Fin PDFs=%d | Website=%s",
-            len(contexts) + 1, limit_n, chosen["company"], review_slug, len(fin_3yr_table),
+            "🚀 Prepared Full IPO Review [#%d]: %s | Slug=%s | 3Y Table=%d rows | Fin PDFs=%d | Website=%s",
+            len(contexts) + 1, chosen["company"], review_slug, len(fin_3yr_table),
             fin_pdf_cnt, comp_site or "None",
         )
         contexts.append({
@@ -5116,7 +5118,7 @@ def collect_upcoming_ipo_review_batch(max_items=None):
             "focused_ipos": [chosen],
             "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans from official Annual Reports and Financial Statements. Never publish unverified GMP promises or buy/sell tips.",
         })
-        if len(contexts) >= limit_n:
+        if limit_n is not None and len(contexts) >= limit_n:
             break
 
     return contexts
@@ -8092,28 +8094,60 @@ def auto_detect_mode(ist_dt=None):
     return "gold_silver_macro"
 
 
+def _count_pending_manual_ipo_items():
+    """Returns count of pending user-uploaded IPO items in `ipo_queue.json` or loose PDFs in `ipo_pdfs/`."""
+    q_items = _load_ipo_queue_raw()
+    pending_cnt = 0
+    listed_paths = set()
+    for it in q_items:
+        if not isinstance(it, dict):
+            continue
+        for p in (it.get("pdf_paths") or []):
+            listed_paths.add(os.path.normpath(str(p)))
+        if it.get("pdf_path"):
+            listed_paths.add(os.path.normpath(str(it["pdf_path"])))
+        st = str(it.get("status") or "pending").strip().lower()
+        if st not in ("published", "done", "completed", "skipped") and str(it.get("company") or "").strip():
+            pending_cnt += 1
+    if os.path.isdir(IPO_PDF_DIR):
+        for root_d, _dirs, files in os.walk(IPO_PDF_DIR):
+            for fn in files:
+                if fn.lower().endswith(".pdf"):
+                    rel_p = os.path.normpath(os.path.join(root_d, fn))
+                    if rel_p not in listed_paths:
+                        pending_cnt += 1
+    return pending_cnt
+
+
 def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     """
-    STRICT 1-IPO-PER-RUN DEEP REVIEW ENGINE:
-      - Publishes EXACTLY 1 deeply researched, 5-language Upcoming IPO Review per workflow run
-        (default `MAX_UPCOMING_IPO_POSTS_PER_RUN = 1`), up to `MAX_UPCOMING_IPO_POSTS_PER_DAY` (5) per day.
-      - Focusing on 1 IPO per run ensures maximum factual depth, strict numeric accuracy, and fast clean runs!
+    UNLIMITED UPCOMING IPO DEEP REVIEW ENGINE (ZERO Daily / Per-Run Cap!):
+      - Priority #1: Processes ALL pending user-uploaded PDFs in `ipo_queue.json` / `ipo_pdfs/` immediately.
+      - Priority #2: Processes ALL unseen upcoming Mainboard & SME IPOs with verified financial data.
+      - No artificial daily post limit or per-run cap — publishes as many unique IPOs as available.
     """
     init_db()
     today_key = get_ist_now().strftime("%Y-%m-%d")
     already_today = count_upcoming_reviews_published_today(today_key)
-    daily_cap = MAX_UPCOMING_IPO_POSTS_PER_DAY
-    per_run_cap = max(1, int(max_items_override or MAX_UPCOMING_IPO_POSTS_PER_RUN))
-    remaining_today = daily_cap if force_run else max(0, daily_cap - already_today)
-    run_target = min(per_run_cap, remaining_today)
-    if run_target <= 0:
-        log.info("✅ Today's %d/%d Upcoming IPO Reviews are already published — skipping (0 API calls).", already_today, daily_cap)
-        return False
+    run_target = int(max_items_override) if (max_items_override is not None and int(max_items_override) > 0) else None
+    manual_pending = _count_pending_manual_ipo_items()
+
     if not GEMINI_LIMITER.can_call(2):
         log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
         return False
-    log.info("🔍 Starting Upcoming IPO Deep Review (This Run: %d IPO | Done today: %d/%d)...", run_target, already_today, daily_cap)
-    batch_ctxs = collect_upcoming_ipo_review_batch(max_items=run_target)
+
+    if manual_pending > 0:
+        log.info(
+            "📥 Manual IPO PDF Queue has %d pending upload(s) — processing ALL with NO IPO limit (published today so far: %d)!",
+            manual_pending, already_today,
+        )
+        batch_ctxs = collect_manual_uploaded_ipo_contexts(max_items=run_target)
+    else:
+        log.info(
+            "🔍 Starting Unlimited Upcoming IPO Deep Review (No Daily/Run Limit | Done today so far: %d)...",
+            already_today,
+        )
+        batch_ctxs = collect_upcoming_ipo_review_batch(max_items=run_target)
     if not batch_ctxs:
         log.info("ℹ️ No unseen Upcoming Mainboard/SME IPOs left to review right now (0 API calls).")
         return False
@@ -8396,8 +8430,8 @@ def main():
     if not ran and args.mode == "auto" and mode != "upcoming_ipo_review":
         today_key_m = ist_now.strftime("%Y-%m-%d")
         done_up = count_upcoming_reviews_published_today(today_key_m)
-        if done_up < MAX_UPCOMING_IPO_POSTS_PER_DAY and GEMINI_LIMITER.can_call(12):
-            log.info("🔄 Primary desk [%s] had no fresh post — running 1 fallback Upcoming IPO Review (%d/%d today)...", mode.upper(), done_up, MAX_UPCOMING_IPO_POSTS_PER_DAY)
+        if GEMINI_LIMITER.can_call(12):
+            log.info("🔄 Primary desk [%s] had no fresh post — running fallback Upcoming IPO Review (done today: %d, unlimited)...", mode.upper(), done_up)
             if run_desk("upcoming_ipo_review", force_run=args.force):
                 ran = True
 
