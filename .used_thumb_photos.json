@@ -39,10 +39,10 @@
     "canvas:amber_terminal:592",
     "canvas:navy_candles:989",
     "canvas:slate_growth:803",
-    "canvas:indigo_towers:877"
+    "canvas:indigo_towers:877",
+    "canvas:emerald_skyline:283"
   ],
   "used_queries": [
-    "biotech laboratory scientist research",
     "steel manufacturing factory industrial",
     "financial newspaper coffee laptop morning market",
     "city business center skyscrapers aerial view",
@@ -81,7 +81,8 @@
     "mumbai financial skyline skyscrapers business",
     "modern boardroom business meeting finance desk",
     "stock trading graph analytics monitor",
-    "city business center skyscrapers aerial view"
+    "city business center skyscrapers aerial view",
+    "financial newspaper coffee laptop morning"
   ],
-  "updated_at": "2026-12-14T22:09:09+05:30"
+  "updated_at": "2026-12-15T00:29:02+05:30"
 }
