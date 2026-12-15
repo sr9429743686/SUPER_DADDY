@@ -1,61 +1,30 @@
-name: Market Munafa Pulse Desk (Banking/RBI, IPO PDF Queue, Corp Actions, FII/DII, Wraps & Gold/Macro)
+name: Market Munafa Editorial Desk (Manual IPO Review & Today's Banking/RBI)
 
 on:
   push:
     paths:
       - "ipo_queue.json"
       - "ipo_pdfs/**"
-  schedule:
-    # 1. Pre-Market Outlook: 8:35 AM IST (Mon-Fri) = 03:05 UTC
-    - cron: "5 3 * * 1-5"
-    # 1B. Saturday Morning Gold & Silver Rate Update (Final Fri Night COMEX Close): 9:30 AM IST (Sat) = 04:00 UTC
-    - cron: "0 4 * * 6"
-    # 2. Upcoming IPO / Uploaded PDF Queue Review Slot 1: 11:15 AM IST (Daily Mon-Sun) = 05:45 UTC
-    - cron: "45 5 * * *"
-    # 3. Corporate Actions (Dividend, Bonus, Split & Buyback): 12:45 PM IST (Mon-Sat) = 07:15 UTC
-    - cron: "15 7 * * 1-6"
-    # 4. RBI & Indian Banks Official Desk (Repo, Loans, Credit Cards, Notices): 2:15 PM IST (Daily Mon-Sun) = 08:45 UTC
-    - cron: "45 8 * * *"
-    # 5. Market Closing Bell Wrap: 4:10 PM IST (Mon-Fri) = 10:40 UTC
-    - cron: "40 10 * * 1-5"
-    # 6. Daily IPO Desk (Live Subscription & Allotment Status): 5:15 PM IST (Mon-Fri) = 11:45 UTC
-    - cron: "45 11 * * 1-5"
-    # 7. Post-Close IPO Allotment Chances Calculation: 5:45 PM IST (Mon-Fri) = 12:15 UTC
-    - cron: "15 12 * * 1-5"
-    # 8. FII/DII Flows + Bulk & Block Deals: 6:50 PM IST (Mon-Fri) = 13:20 UTC
-    - cron: "20 13 * * 1-5"
-    # 9. Gold, Silver, Crude & Global Markets Update: 8:15 PM IST (Mon-Fri) = 14:45 UTC
-    - cron: "45 14 * * 1-5"
-    # 10. Upcoming IPO / Uploaded PDF Queue Review Slot 2: 9:15 PM IST (Daily Mon-Sun) = 15:45 UTC
-    - cron: "45 15 * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "Select Desk Mode"
+        description: "Select Desk Mode (Manual Only)"
         required: true
-        default: "auto"
+        default: "upcoming_ipo_review"
         type: choice
         options:
-          - auto
-          - pre_market
           - upcoming_ipo_review
-          - corporate_actions
           - banking_rbi
-          - closing_wrap
-          - ipo_desk
-          - ipo_allotment_chances
-          - fii_bulk
-          - gold_silver_macro
 
 permissions:
   contents: write
 
 concurrency:
-  group: market-pulse-bot-run
+  group: market-munafa-editorial-run
   cancel-in-progress: false
 
 jobs:
-  run-pulse-desk:
+  run-editorial-desk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -72,32 +41,17 @@ jobs:
           pip install --upgrade pip
           pip install requests curl_cffi pillow pypdf google-genai openai
 
-      - name: Resolve Exact Desk Mode (Auto-Detect Uploaded PDF Push + Exact Cron Mapping)
+      - name: Resolve Manual Desk Mode
         id: resolve_mode
         shell: bash
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "mode=${{ github.event.inputs.mode || 'auto' }}" >> "$GITHUB_OUTPUT"
           else
-            case "${{ github.event.schedule }}" in
-              "5 3 * * 1-5")   echo "mode=pre_market" >> "$GITHUB_OUTPUT" ;;
-              "0 4 * * 6")     echo "mode=gold_silver_macro" >> "$GITHUB_OUTPUT" ;;
-              "45 5 * * *")    echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT" ;;
-              "15 7 * * 1-6")  echo "mode=corporate_actions" >> "$GITHUB_OUTPUT" ;;
-              "45 8 * * *")    echo "mode=banking_rbi" >> "$GITHUB_OUTPUT" ;;
-              "40 10 * * 1-5") echo "mode=closing_wrap" >> "$GITHUB_OUTPUT" ;;
-              "45 11 * * 1-5") echo "mode=ipo_desk" >> "$GITHUB_OUTPUT" ;;
-              "15 12 * * 1-5") echo "mode=ipo_allotment_chances" >> "$GITHUB_OUTPUT" ;;
-              "20 13 * * 1-5") echo "mode=fii_bulk" >> "$GITHUB_OUTPUT" ;;
-              "45 14 * * 1-5") echo "mode=gold_silver_macro" >> "$GITHUB_OUTPUT" ;;
-              "45 15 * * *")   echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT" ;;
-              *)               echo "mode=auto" >> "$GITHUB_OUTPUT" ;;
-            esac
+            echo "mode=${{ github.event.inputs.mode || 'upcoming_ipo_review' }}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Run Market Pulse Desk Bot
+      - name: Run Editorial Publishing Desk
         env:
           PULSE_MODE: ${{ steps.resolve_mode.outputs.mode }}
           WEB_GH_TOKEN: ${{ secrets.WEB_GH_TOKEN }}
@@ -112,7 +66,7 @@ jobs:
           GEMINI_SAFETY_MODEL: gemini-3.5-flash-lite
           ENABLE_PAID_GOOGLE_SEARCH: "false"
           GEMINI_MAX_PER_DAY: "90"
-          MAX_AUDIT_ROUNDS: "1"
+          MAX_AUDIT_ROUNDS: "2"
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -120,16 +74,14 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PUBLISH_LANGS: en,gu,hi,ta,te
-          MAX_UPCOMING_IPO_POSTS_PER_RUN: "0"
-          MAX_UPCOMING_IPO_POSTS_PER_DAY: "0"
         run: python -u market_pulse_bot.py --mode "$PULSE_MODE"
 
-      - name: Save Bot State & History
+      - name: Save Editorial Queue & History
         if: always()
         run: |
-          git config --local user.name "Market Munafa Bot"
-          git config --local user.email "bot@marketmunafa.com"
+          git config --local user.name "Market Munafa Editorial"
+          git config --local user.email "editor@marketmunafa.com"
           git add ipo_queue.json market_pulse_seen.sqlite3 .market_pulse_state.json .gemini_quota_state.json .used_thumb_photos.json 2>/dev/null || true
-          git diff --cached --quiet || git commit -m "chore: update market pulse desk state [skip ci]"
+          git diff --cached --quiet || git commit -m "chore: update editorial queue & history [skip ci]"
           git pull --rebase || true
           git push || true
