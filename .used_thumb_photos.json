@@ -44,10 +44,10 @@
     "canvas:bank_pillars:616",
     "canvas:crimson_bars:287",
     "canvas:indigo_towers:953",
-    "canvas:emerald_skyline:815"
+    "canvas:emerald_skyline:815",
+    "canvas:navy_candles:585"
   ],
   "used_queries": [
-    "medicine vials pharmaceutical production",
     "consumer goods supermarket aisle business",
     "bank building classical architecture finance",
     "warehouse retail supply chain distribution",
@@ -86,7 +86,8 @@
     "indian rupee banknotes currency finance",
     "investor smartphone stock market chart",
     "financial newspaper coffee laptop morning market",
-    "bullish stock graph tablet finance desk"
+    "bullish stock graph tablet finance desk",
+    "container shipping port cargo cranes"
   ],
-  "updated_at": "2026-12-15T13:26:06+05:30"
+  "updated_at": "2026-12-15T14:29:32+05:30"
 }
