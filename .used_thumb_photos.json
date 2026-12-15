@@ -40,10 +40,10 @@
     "canvas:navy_candles:989",
     "canvas:slate_growth:803",
     "canvas:indigo_towers:877",
-    "canvas:emerald_skyline:283"
+    "canvas:emerald_skyline:283",
+    "canvas:bank_pillars:616"
   ],
   "used_queries": [
-    "steel manufacturing factory industrial",
     "financial newspaper coffee laptop morning market",
     "city business center skyscrapers aerial view",
     "modern boardroom business meeting finance desk",
@@ -82,7 +82,8 @@
     "modern boardroom business meeting finance desk",
     "stock trading graph analytics monitor",
     "city business center skyscrapers aerial view",
-    "financial newspaper coffee laptop morning"
+    "financial newspaper coffee laptop morning",
+    "indian rupee banknotes currency finance"
   ],
-  "updated_at": "2026-12-15T00:29:02+05:30"
+  "updated_at": "2026-12-15T11:10:57+05:30"
 }
