@@ -441,6 +441,7 @@ LANG_UI = {
         "disclaimer_txt": "This Market Munafa desk report is compiled strictly from official NSE/BSE/SEBI disclosures and public market feeds for informational and educational purposes only. It is not SEBI-registered investment advice.",
         "q_prefix": "Q:",
         "links": [
+            ("/ipo-fundamental", "IPO Fundamental Hub (Mainboard & SME Scorecards — Live, Upcoming & Closed)"),
             ("/orders", "Live Corporate Order Wins Tracker (1M, 3M, 6M, 1Y & Debt-Free)"),
             ("/results", "Quarterly Financial Results Dashboard (YoY & QoQ)"),
             ("/tools", "Free Pivot Point, Stock Average, Scorecard & SIP Calculators"),
@@ -455,6 +456,7 @@ LANG_UI = {
         "disclaimer_txt": "Market Munafa નો આ અહેવાલ માત્ર માહિતી અને શૈક્ષણિક હેતુ માટે સત્તાવાર NSE/BSE/SEBI ફાઈલિંગ અને પબ્લિક માર્કેટ ડેટા પર આધારિત છે. આ કોઈ SEBI-રજિસ્ટર્ડ રોકાણ સલાહ નથી.",
         "q_prefix": "પ્ર:",
         "links": [
+            ("/ipo-fundamental", "IPO ફંડામેન્ટલ હબ (Mainboard અને SME સ્કોરકાર્ડ — Live, Upcoming અને Closed)"),
             ("/orders", "લાઈવ કોર્પોરેટ ઓર્ડર ટ્રેકર (1M, 3M, 6M, 1Y અને દેવામુક્ત કંપનીઓ)"),
             ("/results", "લાઈવ ક્વાર્ટરલી રિઝલ્ટ્સ ડેશબોર્ડ (YoY અને QoQ)"),
             ("/tools", "ફ્રી પિવોટ પોઈન્ટ, સ્ટોક એવરેજ, સ્કોરકાર્ડ અને SIP કેલ્ક્યુલેટર"),
@@ -469,6 +471,7 @@ LANG_UI = {
         "disclaimer_txt": "Market Munafa की यह रिपोर्ट केवल जानकारी और शैक्षणिक उद्देश्य के लिए आधिकारिक NSE/BSE/SEBI फाइलिंग और पब्लिक मार्केट डेटा पर आधारित है। यह कोई SEBI-रजिस्टर्ड निवेश सलाह नहीं है।",
         "q_prefix": "प्र:",
         "links": [
+            ("/ipo-fundamental", "IPO फंडामेंटल हब (Mainboard व SME स्कोरकार्ड — Live, Upcoming व Closed)"),
             ("/orders", "लाइव कॉर्पोरेट ऑर्डर ट्रैकर (1M, 3M, 6M, 1Y और कर्ज-मुक्त कंपनियां)"),
             ("/results", "लाइव तिमाही नतीजे डैशबोर्ड (YoY और QoQ)"),
             ("/tools", "फ्री पिवट पॉइंट, स्टॉक एवरेज, स्कोरकार्ड और SIP कैलकुलेटर"),
@@ -483,6 +486,7 @@ LANG_UI = {
         "disclaimer_txt": "Market Munafa-வின் இந்த அறிக்கை அதிகாரப்பூர்வ NSE/BSE/SEBI அறிவிப்புகள் மற்றும் பொது சந்தை தரவுகளின் அடிப்படையில் கல்வி நோக்கத்திற்காக மட்டுமே. இது SEBI முதலீட்டு ஆலோசனை அல்ல.",
         "q_prefix": "கே:",
         "links": [
+            ("/ipo-fundamental", "IPO அடிப்படை மதிப்பீட்டு மையம் (Mainboard & SME)"),
             ("/orders", "நேரடி கார்ப்பரேட் ஆர்டர் டிராக்கர்"),
             ("/results", "காலாண்டு நிதி முடிவுகள் டாஷ்போர்டு"),
             ("/tools", "இலவச பங்கு சந்தை கால்குலேட்டர்கள்"),
@@ -497,6 +501,7 @@ LANG_UI = {
         "disclaimer_txt": "Market Munafa లోని ఈ నివేదిక అధికారిక NSE/BSE/SEBI ఫైలింగ్స్ మరియు పబ్లిక్ డేటా ఆధారంగా కేవలం సమాచారం కోసం మాత్రమే. ఇది SEBI పెట్టుబడి సలహా కాదు.",
         "q_prefix": "ప్ర:",
         "links": [
+            ("/ipo-fundamental", "IPO ఫండమెంటల్ హబ్ (Mainboard & SME స్కోర్‌కార్డ్)"),
             ("/orders", "లైవ్ కార్పొరేట్ ఆర్డర్ ట్రాకర్"),
             ("/results", "త్రైమాసిక ఫలితాల డాష్‌బోర్డ్"),
             ("/tools", "ఉచిత స్టాక్ మార్కెట్ కాలిక్యులేటర్లు"),
@@ -5700,7 +5705,9 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "exact_seo_slug": review_slug,
             "focused_ipos": [chosen_obj],
             "from_manual_pdf_queue": True,
-            "force_republish": bool(item.get("force") or is_incomplete_live),
+            "force_republish": bool(item.get("force")),
+            "resume_incomplete_live": bool(is_incomplete_live),
+            "live_slug_langs": sorted(list(live_slug_langs)),
             "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never publish unverified GMP promises or buy/sell tips.",
         })
         if limit_n is not None and len(contexts) >= limit_n:
@@ -9841,6 +9848,186 @@ def _count_pending_manual_ipo_items():
     return pending_cnt
 
 
+
+def _build_ipo_hub_entry(ipo_obj, custom_slug, all_urls, lang_payloads, thumb_url="", focus_mode=""):
+    """Builds a clean JSON record for `data/ipo-fundamentals.json` on `marketmunafa-web`."""
+    sc = ipo_obj.get("fundamental_scorecard") or {}
+    fin_tbl = ipo_obj.get("three_year_financial_table") or []
+    latest_f = fin_tbl[0] if fin_tbl else {}
+    seg = "SME" if "sme" in str(ipo_obj.get("segment") or "").lower() else "Mainboard"
+
+    # Determine status_hint cleanly from stage/status/dates
+    stage_low = f"{ipo_obj.get('stage', '')} {ipo_obj.get('status', '')} {focus_mode}".lower()
+    if "allotment" in stage_low or "closed" in stage_low or "listed" in stage_low:
+        st_hint = "closed"
+    elif "live" in stage_low or "subscription" in stage_low or stage_low.strip() == "open":
+        st_hint = "live"
+    else:
+        st_hint = "upcoming"
+
+    sc_compact = None
+    if isinstance(sc, dict) and sc.get("rows"):
+        sc_compact = {
+            "score": sc.get("total_score"),
+            "max_score": sc.get("max_possible_score"),
+            "score_display": sc.get("score_display"),
+            "normalized_pct": sc.get("normalized_pct"),
+            "verdict_code": sc.get("verdict_code"),
+            "valuation_code": sc.get("valuation_code"),
+            "ipo_pe": sc.get("ipo_pe"),
+            "peer_median_pe": sc.get("peer_median_pe"),
+            "implied_fair_value_inr": sc.get("implied_peer_fair_value_inr"),
+            "roe_pct": sc.get("roe_pct"),
+            "pat_margin_pct": sc.get("pat_margin_pct"),
+            "rev_growth_yoy_pct": sc.get("rev_growth_yoy_pct"),
+            "pat_growth_yoy_pct": sc.get("pat_growth_yoy_pct"),
+            "debt_to_equity": sc.get("debt_to_equity"),
+            "fresh_issue_pct": sc.get("fresh_issue_pct"),
+            "ofs_pct": sc.get("ofs_pct"),
+            "promoter_holding_pre_pct": sc.get("promoter_holding_pre_pct"),
+            "promoter_holding_post_pct": sc.get("promoter_holding_post_pct"),
+            "cfo_status_code": sc.get("cfo_status_code"),
+            "document_source_label": sc.get("document_source_label"),
+        }
+
+    titles_map = {
+        lc: str((pl or {}).get("title") or "").strip()[:120]
+        for lc, pl in (lang_payloads or {}).items()
+        if isinstance(pl, dict) and pl.get("title")
+    }
+    urls_map = {
+        lc: str(u).strip()
+        for lc, u in (all_urls or {}).items()
+        if u
+    }
+    return {
+        "slug": str(custom_slug or "").strip().lower(),
+        "company": str(ipo_obj.get("company") or "").strip()[:60],
+        "segment": seg,
+        "status_hint": st_hint,
+        "price_band": str(ipo_obj.get("price_band") or "To Be Announced").strip(),
+        "issue_size": str(ipo_obj.get("issue_size") or "-").strip(),
+        "lot_size": int(ipo_obj.get("lot_size") or 0),
+        "open_date": str(ipo_obj.get("open_date") or "TBA").strip(),
+        "close_date": str(ipo_obj.get("close_date") or "TBA").strip(),
+        "registrar": str(ipo_obj.get("registrar") or "").strip()[:60],
+        "latest_period": str(latest_f.get("period") or "").strip(),
+        "revenue": str(latest_f.get("revenue") or latest_f.get("total_income") or "-").strip(),
+        "pat": str(latest_f.get("profit_loss") or "-").strip(),
+        "net_worth": str(latest_f.get("net_worth") or "-").strip(),
+        "borrowings": str(latest_f.get("borrowings") or "-").strip(),
+        "scorecard": sc_compact,
+        "urls": urls_map,
+        "titles": titles_map,
+        "thumbnail": str(thumb_url or "").strip(),
+        "updated_at": get_ist_now().isoformat(timespec="seconds"),
+    }
+
+
+def sync_ipo_fundamental_hub_json(mode, ctx, custom_slug, all_urls, lang_payloads, thumb_url=""):
+    """
+    Automatically syncs every published IPO review (Mainboard & SME) into
+    `data/ipo-fundamentals.json` inside `WEB_REPO` (`sr9429743686/marketmunafa-web`)
+    so `https://marketmunafa.com/ipo-fundamental` updates automatically with zero manual work!
+    """
+    if mode not in ("upcoming_ipo_review", "ipo_desk"):
+        return False
+    focused = (ctx or {}).get("focused_ipos") or []
+    if not focused:
+        return False
+
+    gh_token = (os.getenv("WEB_GH_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip()
+    web_repo = (os.getenv("WEB_REPO") or "sr9429743686/marketmunafa-web").strip()
+    web_branch = (os.getenv("WEB_BRANCH") or "main").strip()
+    if not gh_token or "/" not in web_repo:
+        return False
+
+    import base64 as _b64
+    file_path = "data/ipo-fundamentals.json"
+    api_url = f"https://api.github.com/repos/{web_repo}/contents/{file_path}"
+    hdrs = {
+        "Authorization": f"token {gh_token}",
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json",
+    }
+
+    primary_ipo = focused[0]
+    new_entry = _build_ipo_hub_entry(
+        primary_ipo, custom_slug, all_urls, lang_payloads,
+        thumb_url=thumb_url, focus_mode=str((ctx or {}).get("focus_mode") or ""),
+    )
+
+    for attempt in range(2):
+        try:
+            existing_items = []
+            existing_hidden = []
+            existing_sha = None
+            r_get = requests.get(f"{api_url}?ref={urllib.parse.quote(web_branch)}", headers=hdrs, timeout=14)
+            if r_get.status_code == 200:
+                j_get = r_get.json() or {}
+                existing_sha = j_get.get("sha")
+                raw_b64 = str(j_get.get("content") or "").replace("\n", "")
+                if raw_b64:
+                    parsed = json.loads(_b64.b64decode(raw_b64).decode("utf-8"))
+                    if isinstance(parsed, list):
+                        existing_items = parsed
+                    elif isinstance(parsed, dict):
+                        if isinstance(parsed.get("items"), list):
+                            existing_items = parsed["items"]
+                        if isinstance(parsed.get("hidden_slugs"), list):
+                            existing_hidden = [str(s).strip().lower() for s in parsed["hidden_slugs"] if str(s).strip()]
+
+            # Keep user-deleted slugs hidden unless explicitly force-republished
+            if new_entry["slug"] in existing_hidden and not (ctx or {}).get("force_republish"):
+                log.info("⏭️ Skipping IPO Hub sync for '%s' (marked deleted/hidden in admin panel).", new_entry["slug"])
+                return True
+            existing_hidden = [s for s in existing_hidden if s != new_entry["slug"]]
+
+            # Upsert by slug (preserving any earlier language URLs & admin status_override)
+            idx_hit = next((i for i, x in enumerate(existing_items) if isinstance(x, dict) and str(x.get("slug", "")).lower() == new_entry["slug"]), -1)
+            if idx_hit >= 0:
+                prev = existing_items[idx_hit]
+                new_entry["urls"] = {**(prev.get("urls") or {}), **(new_entry.get("urls") or {})}
+                new_entry["titles"] = {**(prev.get("titles") or {}), **(new_entry.get("titles") or {})}
+                if prev.get("status_override"):
+                    new_entry["status_override"] = prev["status_override"]
+                if not new_entry.get("thumbnail") and prev.get("thumbnail"):
+                    new_entry["thumbnail"] = prev["thumbnail"]
+                existing_items[idx_hit] = new_entry
+            else:
+                existing_items.insert(0, new_entry)
+
+            # Sort newest updated_at first & cap cleanly at 300 IPOs
+            existing_items.sort(key=lambda x: str((x or {}).get("updated_at") or ""), reverse=True)
+            payload_obj = {
+                "updated_at": get_ist_now().isoformat(timespec="seconds"),
+                "total": len(existing_items[:300]),
+                "hidden_slugs": existing_hidden,
+                "items": existing_items[:300],
+            }
+            content_b64 = _b64.b64encode(json.dumps(payload_obj, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")
+            put_body = {
+                "message": f"ipo-hub: update {new_entry['company']} ({new_entry['segment']})",
+                "content": content_b64,
+                "branch": web_branch,
+            }
+            if existing_sha:
+                put_body["sha"] = existing_sha
+            r_put = requests.put(api_url, headers=hdrs, json=put_body, timeout=16)
+            if r_put.status_code in (200, 201):
+                log.info("📊 Synced '%s' (%s) to %s/%s (%d total IPOs).", new_entry["company"], new_entry["segment"], web_repo, file_path, payload_obj["total"])
+                return True
+            if r_put.status_code == 409 and attempt == 0:
+                time.sleep(1.5)
+                continue
+            log.warning("⚠️ IPO Hub JSON sync warning (%s): %s", r_put.status_code, r_put.text[:160])
+            return False
+        except Exception as exc:
+            log.warning("⚠️ IPO Hub JSON sync warning: %s", exc)
+            return False
+    return False
+
+
 def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     """
     UNLIMITED UPCOMING IPO DEEP REVIEW ENGINE (ZERO Daily / Per-Run Cap!):
@@ -9884,7 +10071,7 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
         log.info("📌 [%d/%d] Processing Dedicated Upcoming IPO Review -> %s", idx_u, len(batch_ctxs), single_ctx.get("desk", slug_pref))
         ok = run_desk(
             "upcoming_ipo_review",
-            force_run=force_run,
+            force_run=bool(force_run or single_ctx.get("force_republish")),
             preloaded_ctx=single_ctx,
             override_desk_key=f"upcoming_ipo|{slug_pref}",
             override_state_key=sub_state_key,
@@ -9911,23 +10098,38 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
     desk_key = override_desk_key or f"{today_key}|{mode}"
     state_slot = override_state_key or mode
 
-    if is_desk_complete_in_db(desk_key):
+    is_force_republish = bool(force_run or (preloaded_ctx and preloaded_ctx.get("force_republish")))
+    is_resume_incomplete = bool(preloaded_ctx and preloaded_ctx.get("resume_incomplete_live"))
+
+    if is_desk_complete_in_db(desk_key) and not is_force_republish and not is_resume_incomplete:
         log.info("✅ Desk '%s' (%s) is already published in all languages — skipping.", mode, desk_key)
         return False
 
     if not GEMINI_LIMITER.can_call(2):
         log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
-        return
+        return False
 
     use_day_cache = True
-    state = load_pulse_state(today_key) if use_day_cache else {"date": today_key, "desks": {}}
-    desk_state = dict((state.get("desks") or {}).get(state_slot) or {}) if use_day_cache else {}
-    published_packs = dict(desk_state.get("published_packs") or {})
-    published_times = dict(desk_state.get("published_times") or {})
+    state = load_pulse_state(today_key)
+    if is_force_republish:
+        log.info("🔄 Force Republish active for '%s' (%s) — clearing today's cached draft/DB lock to regenerate all %d languages with updated data!", mode, desk_key, len(ACTIVE_LANGS))
+        desk_state = {}
+        published_packs = {}
+        published_times = {}
+    else:
+        desk_state = dict((state.get("desks") or {}).get(state_slot) or {})
+        published_packs = dict(desk_state.get("published_packs") or {})
+        published_times = dict(desk_state.get("published_times") or {})
+        if is_resume_incomplete and preloaded_ctx and preloaded_ctx.get("live_slug_langs"):
+            live_set = set(preloaded_ctx["live_slug_langs"])
+            published_packs = {k: v for k, v in published_packs.items() if k in live_set}
+            published_times = {k: v for k, v in published_times.items() if k in live_set}
+
     already_done = [lc for lc in ACTIVE_LANGS if lc in published_packs]
     pending = [lc for lc in ACTIVE_LANGS if lc not in already_done]
     if not pending:
-        return
+        log.info("⏭️ Desk '%s' (%s) has 0 pending languages in today's state cache (all %d already cached) — skipping. Tick 'Force Republish' to overwrite.", mode, desk_key, len(already_done))
+        return False
 
     log.info("🚀 Running [%s] | Done: %s | Pending: %s", mode.upper(), already_done or "None", pending)
     recent_posts = fetch_existing_posts(limit=250)
@@ -10120,6 +10322,15 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         )
 
         all_langs_done = all(c in ready_langs for c in ACTIVE_LANGS)
+        if mode in ("upcoming_ipo_review", "ipo_desk"):
+            sync_ipo_fundamental_hub_json(
+                mode=mode,
+                ctx=ctx,
+                custom_slug=custom_slug,
+                all_urls=all_urls,
+                lang_payloads=lang_payloads,
+                thumb_url=desk_state.get("thumb_url") or "",
+            )
         if mode == "upcoming_ipo_review":
             if all_langs_done:
                 mark_desk_items_seen(
