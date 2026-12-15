@@ -45,10 +45,10 @@
     "canvas:crimson_bars:287",
     "canvas:indigo_towers:953",
     "canvas:emerald_skyline:815",
-    "canvas:navy_candles:585"
+    "canvas:navy_candles:585",
+    "canvas:emerald_skyline:485"
   ],
   "used_queries": [
-    "consumer goods supermarket aisle business",
     "bank building classical architecture finance",
     "warehouse retail supply chain distribution",
     "business financial report calculator desk",
@@ -87,7 +87,8 @@
     "investor smartphone stock market chart",
     "financial newspaper coffee laptop morning market",
     "bullish stock graph tablet finance desk",
-    "container shipping port cargo cranes"
+    "container shipping port cargo cranes",
+    "financial district skyscrapers business skyline"
   ],
-  "updated_at": "2026-12-15T14:29:32+05:30"
+  "updated_at": "2026-12-15T15:31:17+05:30"
 }
