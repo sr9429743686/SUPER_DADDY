@@ -1,5 +1,17 @@
 [
   {
+    "company": "JSWONE",
+    "slug": "jswone",
+    "pdf_paths": [],
+    "pdf_urls": [
+      "https://www.jswholdings.in/sites/default/files/assets/industry/holdings/IR/Financial%20Performance/Annual%20Reports/JSWHL-Annual-Report_FY2025-26.pdf",
+      "https://www.jswholdings.in/sites/default/files/assets/industry/holdings/IR/Financial%20Performance/Annual%20Reports/JSWHL-AnnualReport-FY2024-25.pdf",
+      "https://www.jswholdings.in/sites/default/files/assets/industry/holdings/IR/Financial%20Performance/Annual%20Reports/JSWHL-AnnualReport-FY2023-24.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-15T07:40:56.676Z"
+  },
+  {
     "company": "PHONEPE",
     "slug": "phonepe",
     "pdf_paths": [
