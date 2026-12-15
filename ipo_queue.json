@@ -70,19 +70,21 @@
       "https://anjalilabtech.com/wp-content/uploads/2026/07/Annual-Report-2024-25.pdf",
       "https://anjalilabtech.com/wp-content/uploads/2026/07/Annual-Report-2023-24.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-15T17:26:05.170Z",
     "price_band": "₹512 - ₹539",
     "lot_size": 27,
     "issue_size": "1100 CR",
     "open_date": "18 Dec 2026",
     "close_date": "22 Dec 2026",
-    "force": true,
     "published_langs": [
       "en",
       "gu",
-      "hi"
+      "hi",
+      "ta",
+      "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/anjali-labtech-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/anjali-labtech-ipo-review",
+    "published_at": "2026-12-15T23:06:57+05:30"
   }
 ]
