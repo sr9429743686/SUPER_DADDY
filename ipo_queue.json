@@ -97,7 +97,7 @@
     "pdf_urls": [
       "https://investmentbank.kotak.com//kib-cms/sites/default/files/offer-documets/Carlsberg India Limited - RHP.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-15T18:24:11.734Z",
     "price_band": "₹404 - ₹425",
     "lot_size": 35,
@@ -112,7 +112,6 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/carlsberg-ipo-review",
-    "published_at": "2026-12-15T23:52:39+05:30",
-    "force": true
+    "published_at": "2026-12-16T00:03:46+05:30"
   }
 ]
