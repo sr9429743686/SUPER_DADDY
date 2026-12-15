@@ -65,7 +65,7 @@ jobs:
           GEMINI_FALLBACK_MODEL: gemini-3.5-flash-lite
           GEMINI_SAFETY_MODEL: gemini-3.5-flash-lite
           ENABLE_PAID_GOOGLE_SEARCH: "false"
-          GEMINI_MAX_PER_DAY: "90"
+          GEMINI_MAX_PER_DAY: "300"
           MAX_AUDIT_ROUNDS: "2"
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
