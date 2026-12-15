@@ -8236,6 +8236,8 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
             m_bits.append("Turnaround to Profit")
         reading_g = "Consistent growth" if g_sc >= 15 else ("Moderate / mixed growth" if g_sc >= 10 else "Slowdown or earnings pressure")
         rows.append({"key": "growth", "metric": " | ".join(m_bits), "reading": reading_g, "score": g_sc, "max": 20})
+    else:
+        rows.append({"key": "growth", "metric": "TBA", "reading": "Requires at least 2 full fiscal years of Revenue/PAT data", "score": None, "max": 20})
 
     # --- 3. PROFITABILITY (ROE % & PAT Margin % — Max 20 pts) ---
     roe_pct = None
@@ -8271,6 +8273,8 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         if latest_pat_margin is not None:
             pm_bits.append(f"PAT Margin {latest_pat_margin:.2f}%")
         rows.append({"key": "profitability", "metric": " | ".join(pm_bits), "reading": r_p, "score": p_sc, "max": 20})
+    else:
+        rows.append({"key": "profitability", "metric": "TBA", "reading": "Net Profit & Net Worth awaited from audited P&L / RHP", "score": None, "max": 20})
 
     # --- 4. DEBT & OPERATING CASH FLOW (Debt-to-Equity & CFO — Max 15 pts) ---
     debt_to_equity = None
@@ -8300,6 +8304,14 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
             "score": d_sc,
             "max": 15,
         })
+    else:
+        rows.append({
+            "key": "debt_cfo",
+            "metric": "TBA",
+            "reading": "Borrowings & Operating Cash Flow awaited from Balance Sheet / RHP",
+            "score": None,
+            "max": 15,
+        })
 
     # --- 5. ISSUE STRUCTURE (Fresh Issue % vs OFS % — Max 10 pts) ---
     if fresh_pct is not None and ofs_pct is not None:
@@ -8318,6 +8330,14 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
             "metric": f"Fresh {fresh_pct:.0f}% | OFS {ofs_pct:.0f}%",
             "reading": r_i,
             "score": i_sc,
+            "max": 10,
+        })
+    else:
+        rows.append({
+            "key": "issue_structure",
+            "metric": "TBA",
+            "reading": "Fresh Issue vs OFS split awaited from RHP",
+            "score": None,
             "max": 10,
         })
 
@@ -8345,6 +8365,14 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
             "metric": f"{sum(1 for v in pat_vals_valid if v > 0)}/{len(pat_vals_valid)} Profitable FYs",
             "reading": r_q,
             "score": q_sc,
+            "max": 10,
+        })
+    else:
+        rows.append({
+            "key": "quality_balance",
+            "metric": "TBA",
+            "reading": "Multi-year PAT & Cash Flow consistency awaited from RHP",
+            "score": None,
             "max": 10,
         })
 
@@ -9449,7 +9477,62 @@ def _paras_html(text):
     return "".join(f"<p style='margin-bottom:14px;line-height:1.82;'>{html.escape(c)}</p>" for c in chunks)
 
 
-def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None, inline_fin_visual_html=''):
+
+def _build_ipo_hub_cta_banner_html(lang_code="en"):
+    """Prominent 5-language CTA banner linking straight to /ipo-fundamental inside every IPO post."""
+    copy = {
+        "en": (
+            "IPO FUNDAMENTAL HUB",
+            "Compare All Mainboard & SME IPO Fundamentals",
+            "Filter Live, Upcoming & Closed IPOs — check 100-Point Scorecards, P/E vs Peers, ROE & Debt in one place.",
+            "Open IPO Fundamental Hub →",
+        ),
+        "gu": (
+            "IPO ફંડામેન્ટલ હબ",
+            "તમામ Mainboard અને SME IPO ના ફંડામેન્ટલ્સ એકસાથે જુઓ",
+            "Live, Upcoming અને Closed ફિલ્ટર સાથે દરેક IPO નો સ્કોરકાર્ડ, P/E, ROE અને દેવું સરખાવો.",
+            "IPO Fundamental પેજ ખોલો →",
+        ),
+        "hi": (
+            "IPO फंडामेंटल हब",
+            "सभी Mainboard और SME IPO के फंडामेंटल्स एक साथ देखें",
+            "Live, Upcoming और Closed फिल्टर के साथ हर IPO का स्कोरकार्ड, P/E, ROE और कर्ज तुलना करें।",
+            "IPO Fundamental पेज खोलें →",
+        ),
+        "ta": (
+            "IPO அடிப்படை மையம்",
+            "அனைத்து Mainboard & SME IPO அடிப்படைகளையும் ஒப்பிடுங்கள்",
+            "Live, Upcoming & Closed வடிகட்டிகளுடன் P/E, ROE மற்றும் 100-புள்ளி மதிப்பீட்டைப் பாருங்கள்.",
+            "IPO Fundamental பக்கம் →",
+        ),
+        "te": (
+            "IPO ఫండమెంటల్ హబ్",
+            "అన్ని Mainboard & SME IPO ఫండమెంటల్స్ ఒకే చోట చూడండి",
+            "Live, Upcoming & Closed ఫిల్టర్లతో స్కోర్‌కార్డ్, P/E, ROE మరియు అప్పు వివరాలు పోల్చండి.",
+            "IPO Fundamental పేజీ →",
+        ),
+    }
+    badge, headline, sub, btn_lbl = copy.get(lang_code, copy["en"])
+    hub_url = f"{SITE_BASE_URL}/ipo-fundamental?lang={lang_code}"
+    return (
+        f'<div class="mm-ipo-hub-banner" style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 65%,#7f1d1d 100%);'
+        f'color:#ffffff;border-radius:10px;padding:15px 18px;margin:16px 0 20px 0;'
+        f'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;'
+        f'box-shadow:0 4px 14px rgba(15,23,42,0.12);">'
+        f'<div style="flex:1;min-width:220px;">'
+        f'<span style="display:inline-block;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;'
+        f'padding:2px 8px;border-radius:999px;letter-spacing:0.04em;margin-bottom:6px;">{html.escape(badge)}</span>'
+        f'<div style="font-size:16px;font-weight:800;line-height:1.3;margin-bottom:3px;color:#ffffff;">{html.escape(headline)}</div>'
+        f'<div style="font-size:12.8px;color:#cbd5e1;line-height:1.45;">{html.escape(sub)}</div>'
+        f'</div>'
+        f'<a href="{html.escape(hub_url, quote=True)}" style="display:inline-block;background:#ffffff;color:#b91c1c;'
+        f'font-weight:800;font-size:13.5px;padding:10px 16px;border-radius:8px;text-decoration:none;white-space:nowrap;">'
+        f'{html.escape(btn_lbl)}</a>'
+        f'</div>'
+    )
+
+
+def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None, inline_fin_visual_html='', is_ipo_post=False):
     ui = LANG_UI[lang_code]
     iso_date = ist_now.isoformat(timespec="seconds")
     disp_time = ist_now.strftime("%B %d, %Y, %I:%M %p IST")
@@ -9588,7 +9671,7 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
       </div>
       <nav class="mm-langbar" aria-label="Language Switcher" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:#f8fafc;padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:18px;">
         {"".join(lang_links)}
-      </nav>{pending_box}
+      </nav>{pending_box}{(_build_ipo_hub_cta_banner_html(lang_code) if is_ipo_post else "")}
       {arranged}
       <div style="background:#fffafa;border:1px solid #fecaca;border-left:4px solid #b91c1c;border-radius:6px;padding:15px 18px;margin:22px 0;">
         <strong>{html.escape(ui['also_read'])}</strong>
@@ -9875,7 +9958,9 @@ def _build_ipo_hub_entry(ipo_obj, custom_slug, all_urls, lang_payloads, thumb_ur
             "verdict_code": sc.get("verdict_code"),
             "valuation_code": sc.get("valuation_code"),
             "ipo_pe": sc.get("ipo_pe"),
+            "post_ipo_eps": sc.get("post_ipo_eps"),
             "peer_median_pe": sc.get("peer_median_pe"),
+            "pe_vs_peer_pct": sc.get("pe_vs_peer_pct"),
             "implied_fair_value_inr": sc.get("implied_peer_fair_value_inr"),
             "roe_pct": sc.get("roe_pct"),
             "pat_margin_pct": sc.get("pat_margin_pct"),
@@ -9887,7 +9972,22 @@ def _build_ipo_hub_entry(ipo_obj, custom_slug, all_urls, lang_payloads, thumb_ur
             "promoter_holding_pre_pct": sc.get("promoter_holding_pre_pct"),
             "promoter_holding_post_pct": sc.get("promoter_holding_post_pct"),
             "cfo_status_code": sc.get("cfo_status_code"),
+            "cfo_summary": sc.get("cfo_summary"),
+            "cfo_rows": sc.get("cfo_rows") or [],
+            "pre_ipo_margin_jump_alert": sc.get("pre_ipo_margin_jump_alert"),
+            "listed_peers": sc.get("listed_peers") or [],
             "document_source_label": sc.get("document_source_label"),
+            "rows": [
+                {
+                    "key": str(r.get("key") or ""),
+                    "metric": str(r.get("metric") or "TBA"),
+                    "reading": str(r.get("reading") or ""),
+                    "score": r.get("score"),
+                    "max": r.get("max"),
+                }
+                for r in (sc.get("rows") or [])
+                if isinstance(r, dict)
+            ],
         }
 
     titles_map = {
@@ -9934,6 +10034,8 @@ def sync_ipo_fundamental_hub_json(mode, ctx, custom_slug, all_urls, lang_payload
         return False
     focused = (ctx or {}).get("focused_ipos") or []
     if not focused:
+        return False
+    if mode == "ipo_desk" and (len(focused) > 1 or not (focused[0].get("fundamental_scorecard") or {}).get("rows")):
         return False
 
     gh_token = (os.getenv("WEB_GH_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip()
@@ -10276,6 +10378,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         body_html, m_desc = build_article_body_html(
             c, published_packs[c], tables_by_lang.get(c, ""), recent_posts, fmt_cfg, p_dt, ready_langs,
             trends_bundle=trends_bundle, inline_fin_visual_html=fin_visual_by_lang.get(c, ""),
+            is_ipo_post=(mode in ("upcoming_ipo_review", "ipo_desk", "ipo_allotment_chances")),
         )
         lang_payloads[c] = {
             "title": str(published_packs[c]["seo_title"]).strip()[:115],
