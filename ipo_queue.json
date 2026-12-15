@@ -86,5 +86,22 @@
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/anjali-labtech-ipo-review",
     "published_at": "2026-12-15T23:06:57+05:30"
+  },
+  {
+    "company": "Carlsberg India",
+    "slug": "carlsberg-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [
+      "https://investmentbank.kotak.com//kib-cms/sites/default/files/offer-documets/Carlsberg India Limited - RHP.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-15T18:01:06.513Z",
+    "price_band": "₹404 - ₹425",
+    "lot_size": 35,
+    "issue_size": "3672.80",
+    "open_date": "17 Dec 2026",
+    "close_date": "21 Dec 2026",
+    "force": true
   }
 ]
