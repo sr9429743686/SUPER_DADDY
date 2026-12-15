@@ -4563,22 +4563,33 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
         return 1.0
 
     def _parse_periods_from_header(txt):
-        hdr = txt[:1100]
+        hdr = txt[:1400]
         periods = []
-        # Match full column dates like "September 30, 2026" or "March 31, 2026"
-        for m in re.finditer(r"\b(September|Sep|June|Jun|December|Dec|March|Mar)\s+3[01],?\s+(202[1-8])\b", hdr, flags=re.I):
-            mon = m.group(1).lower()[:3]
-            yr = int(m.group(2))
+        def _push_mon_yr(mon_raw, yr_int):
+            mon = mon_raw.lower()[:3]
             if mon == "mar":
-                lbl = f"FY{str(yr)[-2:]}"
+                lbl = f"FY{str(yr_int)[-2:]}"
             elif mon == "sep":
-                lbl = f"H1 FY{str(yr + 1)[-2:]}"
+                lbl = f"H1 FY{str(yr_int + 1)[-2:]}"
             elif mon == "dec":
-                lbl = f"9M FY{str(yr + 1)[-2:]}"
+                lbl = f"9M FY{str(yr_int + 1)[-2:]}"
             else:
-                lbl = f"Q1 FY{str(yr + 1)[-2:]}"
+                lbl = f"Q1 FY{str(yr_int + 1)[-2:]}"
             if lbl not in periods:
                 periods.append(lbl)
+
+        # Match "September 30, 2026" or "March 31, 2026"
+        for m in re.finditer(r"\b(September|Sep|June|Jun|December|Dec|March|Mar)\s+3[01],?\s+(202[1-8])\b", hdr, flags=re.I):
+            _push_mon_yr(m.group(1), int(m.group(2)))
+        # Match Indian format "31st March, 2026", "31 March 2026", "31 Mar 2026", "30 Sep 2025"
+        if len(periods) < 2:
+            for m in re.finditer(r"\b3[01](?:st|th)?\s+(September|Sep|June|Jun|December|Dec|March|Mar)[,\s]+(202[1-8])\b", hdr, flags=re.I):
+                _push_mon_yr(m.group(1), int(m.group(2)))
+        # Match numeric dates "31.03.2026", "31-03-2026", "31/03/2026", "30.09.2026"
+        if len(periods) < 2:
+            for m in re.finditer(r"\b3[01][./\-](03|06|09|12)[./\-](202[1-8])\b", hdr):
+                mon_map = {"03": "mar", "06": "jun", "09": "sep", "12": "dec"}
+                _push_mon_yr(mon_map[m.group(1)], int(m.group(2)))
         if len(periods) >= 2:
             return periods[:5]
         # Fallback: FY26 / FY25 / FY24 / H1 FY27
@@ -4629,8 +4640,8 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
             r"\brestated\s+profit\s*/\s*\(loss\)\s*\(ix\)[^\d\(\)]{0,30}",
             r"\brestated\s+profit\s*/\s*\(loss\)\s+for\s+the\s+(?:period|year)(?!\s+from\s+discontinued)[^\d\(\)]{0,30}",
             r"\brestated\s+profit\s*/\s*\(loss\)\s+from\s+continuing\s+operations\s*\(vii\)[^\d\(\)]{0,30}",
-            r"\bprofit\s*/?\s*\(?loss\)?\s+after\s+tax\b",
-            r"\bprofit\s+for\s+the\s+(?:period|year)\b",
+            r"\bprofit\s*(?:/\s*\(?loss\)?)?\s+after\s+tax\b",
+            r"\bprofit\s*(?:/\s*\(?loss\)?)?\s+for\s+the\s+(?:period|year)\b",
         ],
         len(pl_periods),
     )
@@ -4645,8 +4656,51 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
         ],
         len(bs_periods),
     )
-    dbt_vals = _grab_row_values(bs_clean, [r"\btotal\s+borrowings\b"], len(bs_periods))
-    zero_debt_explicit = bool(re.search(r"does\s+not\s+have\s+any\s+(?:outstanding\s+)?(?:borrowings|loans)|did\s+not\s+have\s+any\s+debt", f"{pl_clean} {bs_clean}", flags=re.I))
+    dbt_vals = _grab_row_values(bs_clean, [r"\btotal\s+borrowings\b", r"\btotal\s+debt\b"], len(bs_periods))
+    if not dbt_vals and bs_clean and len(bs_periods) >= 2:
+        # Indian Schedule-III / Ind-AS Balance Sheets split Debt into Long-term (Non-current) + Short-term (Current) Borrowings!
+        lt_vals = _grab_row_values(
+            bs_clean,
+            [r"\blong[\s-]*term\s+borrowings\b", r"\bnon[\s-]*current\s+borrowings\b"],
+            len(bs_periods),
+        )
+        st_vals = _grab_row_values(
+            bs_clean,
+            [r"\bshort[\s-]*term\s+borrowings\b", r"\bcurrent\s+borrowings\b"],
+            len(bs_periods),
+        )
+        if not lt_vals and not st_vals:
+            # Ind-AS format prints "Borrowings" twice (once under Non-current financial liabilities, once under Current)
+            borr_matches = list(re.finditer(r"(?<!total\s)(?<!term\s)\bborrowings\b", bs_clean, flags=re.I))
+            found_borr_rows = []
+            for bm in borr_matches[:4]:
+                tail = bs_clean[bm.end(): bm.end() + 240]
+                tail = re.sub(r"^\s*(?:\([a-z0-9]+\)|[0-9]{1,2}(?:\([a-z0-9]+\))?)\s+(?=[\(\-]?\d[\d,]*\.\d{2})", "", tail, flags=re.I)
+                v_list = re.findall(r"\(\s*\d[\d,]*\.\d{2}\s*\)|-?\d[\d,]*\.\d{2}", tail)
+                if len(v_list) >= min(2, len(bs_periods)):
+                    p_row = []
+                    for v in v_list[:len(bs_periods)]:
+                        neg = v.startswith("(") or v.startswith("-")
+                        try:
+                            fv = float(re.sub(r"[^0-9.]", "", v))
+                            p_row.append(-fv if neg else fv)
+                        except Exception:
+                            p_row.append(None)
+                    found_borr_rows.append(p_row)
+            if len(found_borr_rows) >= 2:
+                lt_vals, st_vals = found_borr_rows[0], found_borr_rows[1]
+            elif len(found_borr_rows) == 1:
+                lt_vals = found_borr_rows[0]
+        if lt_vals or st_vals:
+            summed_dbt = []
+            for ci in range(len(bs_periods)):
+                lv = lt_vals[ci] if ci < len(lt_vals) and lt_vals[ci] is not None else 0.0
+                sv = st_vals[ci] if ci < len(st_vals) and st_vals[ci] is not None else 0.0
+                has_any = (ci < len(lt_vals) and lt_vals[ci] is not None) or (ci < len(st_vals) and st_vals[ci] is not None)
+                summed_dbt.append(round(max(0.0, lv) + max(0.0, sv), 2) if has_any else None)
+            dbt_vals = summed_dbt
+
+    zero_debt_explicit = bool(re.search(r"does\s+not\s+have\s+any\s+(?:outstanding\s+)?(?:borrowings|loans)|did\s+not\s+have\s+any\s+debt|zero\s+debt|debt[\s-]*free", f"{pl_clean} {bs_clean}", flags=re.I))
 
     def _fmt_cr(v, div):
         if v is None:
@@ -4693,7 +4747,147 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
     return rows
 
 
-def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_label=""):
+
+def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
+    """
+    100% Deterministic Python Fallback Extractor for DRHP / RHP / Annual Report PDFs:
+    Directly extracts verified:
+      - `operating_cash_flow` (Cash Flow from Operating Activities in ₹ Cr)
+      - `post_ipo_eps` (Latest Basic/Diluted EPS from Basis for Issue/Offer Price or P&L)
+      - `fresh_issue_pct` & `ofs_pct` (100% Fresh Issue OR exact Fresh vs OFS share split)
+      - `promoter_holding_pre_pct` & `promoter_holding_post_pct` (Pre/Post-Issue Promoter Holding %)
+    NEVER guesses — returns None/[] for any metric not explicitly printed!
+    """
+    out = {
+        "operating_cash_flow": [],
+        "post_ipo_eps": None,
+        "fresh_issue_pct": None,
+        "ofs_pct": None,
+        "promoter_holding_pre_pct": None,
+        "promoter_holding_post_pct": None,
+    }
+    cf_txt = " ".join(str((sections_dict or {}).get("cash_flow_statement") or "").split())
+    basis_txt = " ".join(str((sections_dict or {}).get("basis_for_issue_price") or "").split())
+    cap_txt = " ".join(str((sections_dict or {}).get("capital_structure_and_issue") or "").split())
+    pl_txt = " ".join(str((sections_dict or {}).get("three_year_financials") or "").split())
+    obj_txt = " ".join(str((sections_dict or {}).get("objects_of_issue") or "").split())
+    cov_txt = " ".join(str(cover_text or "").split())
+
+    def _unit_div(txt):
+        low = txt[:1200].lower()
+        if re.search(r"(?:rs\.?|₹|inr)\s*(?:in\s*)?millions?|amounts?\s+in\s*(?:rs\.?|₹|inr)?\s*millions?", low):
+            return 10.0
+        if re.search(r"(?:rs\.?|₹|inr)\s*(?:in\s*)?lakhs?|amounts?\s+in\s*(?:rs\.?|₹|inr)?\s*lakhs?", low):
+            return 100.0
+        return 1.0
+
+    # A. Operating Cash Flow (CFO) from Cash Flow Statement
+    if len(cf_txt) >= 100:
+        cf_div = _unit_div(cf_txt)
+        cf_periods = []
+        for m in re.finditer(r"\b(?:(September|Sep|March|Mar|December|Dec|June|Jun)\s+3[01],?\s+(202[1-8])|3[01](?:st|th)?\s+(September|Sep|March|Mar|December|Dec|June|Jun)[,\s]+(202[1-8])|3[01][./\-](03|06|09|12)[./\-](202[1-8]))\b", cf_txt[:1500], flags=re.I):
+            mon_s = (m.group(1) or m.group(3) or {"03": "mar", "06": "jun", "09": "sep", "12": "dec"}.get(m.group(5) or "", "")).lower()[:3]
+            yr_s = m.group(2) or m.group(4) or m.group(6)
+            if mon_s and yr_s:
+                yr_i = int(yr_s)
+                lbl = f"FY{str(yr_i)[-2:]}" if mon_s == "mar" else (f"H1 FY{str(yr_i + 1)[-2:]}" if mon_s == "sep" else f"9M FY{str(yr_i + 1)[-2:]}")
+                if lbl not in cf_periods:
+                    cf_periods.append(lbl)
+        if not cf_periods:
+            for m in re.finditer(r"\b((?:H[12]\s*|9M\s*)?FY\s*(?:20)?2[1-8])\b", cf_txt[:1500], flags=re.I):
+                lbl = " ".join(m.group(1).upper().split())
+                if lbl not in cf_periods:
+                    cf_periods.append(lbl)
+        for pat in (
+            r"net\s+cash\s+(?:flow\s+)?(?:generated\s+from|from|used\s+in|\(used\s+in\))\s*(?:/\s*\(?used\s+in\)?)?\s*operating\s+activities(?:\s*\([a1]\))?",
+            r"cash\s+(?:generated\s+from|used\s+in)\s+operating\s+activities(?:\s*\([a1]\))?",
+        ):
+            mc = re.search(pat, cf_txt, flags=re.I)
+            if mc:
+                tail = cf_txt[mc.end(): mc.end() + 260]
+                nums = re.findall(r"\(\s*\d[\d,]*\.\d{2}\s*\)|-?\d[\d,]*\.\d{2}", tail)
+                if nums:
+                    for idx_c, raw_v in enumerate(nums[: min(4, max(len(cf_periods), 1))]):
+                        neg = raw_v.startswith("(") or raw_v.startswith("-")
+                        try:
+                            fv = float(re.sub(r"[^0-9.]", "", raw_v)) / cf_div
+                            c_str = f"-₹{fv:,.2f} Cr" if neg else f"₹{fv:,.2f} Cr"
+                            per_lbl = cf_periods[idx_c] if idx_c < len(cf_periods) else f"Period {idx_c + 1}"
+                            out["operating_cash_flow"].append({"period": per_lbl, "cfo": c_str})
+                        except Exception:
+                            continue
+                    break
+
+    # B. Basic / Diluted EPS from Basis for Issue/Offer Price OR Statement of Profit & Loss
+    for src_t in (basis_txt, pl_txt):
+        if not src_t:
+            continue
+        for pat in (
+            r"weighted\s+average\s+(?:basic\s+)?(?:eps|earnings\s+per\s+(?:equity\s+)?share)[^0-9\(\-]{0,65}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
+            r"(?:basic\s+and\s+diluted|basic)\s+(?:eps|earnings\s+per\s+(?:equity\s+)?share)[^0-9\(\-]{0,65}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
+            r"\bbasic\s*\((?:in\s*)?(?:₹|rs\.?)\)[^0-9\(\-]{0,40}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
+        ):
+            me = re.search(pat, src_t, flags=re.I)
+            if me:
+                raw_e = me.group(1).strip()
+                neg = raw_e.startswith("(") or raw_e.startswith("-")
+                try:
+                    ev = float(re.sub(r"[^0-9.]", "", raw_e))
+                    if 0.01 <= ev <= 2000.0:
+                        out["post_ipo_eps"] = round(-ev if neg else ev, 2)
+                        break
+                except Exception:
+                    continue
+        if out["post_ipo_eps"] is not None:
+            break
+
+    # C. Fresh Issue % vs OFS % from Cover Page / Capital Structure / Objects of Issue
+    issue_blob = f"{cov_txt} {cap_txt[:2200]} {obj_txt[:1500]}"
+    if issue_blob:
+        m_fr = re.search(r"fresh\s+issue\s+of\s+(?:up\s+to\s+)?([0-9,]+(?:\.[0-9]+)?)\s*(lakh|lakhs|million|crore)?\s*equity\s+shares", issue_blob, flags=re.I)
+        m_ofs = re.search(r"offer\s+for\s+sale\s+of\s+(?:up\s+to\s+)?([0-9,]+(?:\.[0-9]+)?)\s*(lakh|lakhs|million|crore)?\s*equity\s+shares", issue_blob, flags=re.I)
+        def _scale_sh(m_obj):
+            if not m_obj:
+                return 0.0
+            v = float(m_obj.group(1).replace(",", ""))
+            u = str(m_obj.group(2) or "").lower()
+            if "crore" in u:
+                return v * 1e7
+            if "million" in u:
+                return v * 1e6
+            if "lakh" in u:
+                return v * 1e5
+            return v
+        fr_sh = _scale_sh(m_fr)
+        ofs_sh = _scale_sh(m_ofs)
+        if fr_sh > 0 and ofs_sh > 0:
+            tot_sh = fr_sh + ofs_sh
+            out["fresh_issue_pct"] = round((fr_sh / tot_sh) * 100.0, 1)
+            out["ofs_pct"] = round((ofs_sh / tot_sh) * 100.0, 1)
+        elif fr_sh > 0 and not re.search(r"\boffer\s+for\s+sale\b", cov_txt, flags=re.I):
+            out["fresh_issue_pct"] = 100.0
+            out["ofs_pct"] = 0.0
+        elif ofs_sh > 0 and not re.search(r"\bfresh\s+issue\b", cov_txt, flags=re.I):
+            out["fresh_issue_pct"] = 0.0
+            out["ofs_pct"] = 100.0
+
+    # D. Promoter Holding Pre-IPO & Post-IPO %
+    prom_blob = f"{cap_txt} {cov_txt}"
+    if prom_blob:
+        mp = re.search(
+            r"promoter(?:s['’]?|['’]s)?\s+(?:and\s+promoter\s+group\s+)?(?:pre[\s-]*issue\s+)?(?:share)?holding[^%]{0,95}?\b(\d{1,3}(?:\.\d{1,2})?)\s*%[^%]{0,120}?(?:post[\s-]*issue|reduced\s+to|will\s+be)[^%]{0,65}?\b(\d{1,3}(?:\.\d{1,2})?)\s*%",
+            prom_blob,
+            flags=re.I,
+        )
+        if mp:
+            v1, v2 = float(mp.group(1)), float(mp.group(2))
+            if 0 < v1 <= 100 and 0 < v2 <= 100:
+                out["promoter_holding_pre_pct"] = round(v1, 2)
+                out["promoter_holding_post_pct"] = round(v2, 2)
+    return out
+
+
+def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_label=""):
     """
     Smart, Scored 3-Layer IPO PDF Reader (DRHP / UDRHP / RHP / Addendum / Annual Report / MCA Form MGT-7):
       1) Reads first 28 pages + Table-of-Contents (TOC) jump targets (MD&A, Business Overview,
@@ -4703,7 +4897,7 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_la
       3) Also extracts PDF AcroForm fields + Adobe LiveCycle XFA XML for MCA Form MGT-7 filings.
     """
     if not pdf_bytes or _PdfReader is None or pdf_bytes[:4] != b"%PDF":
-        return {"source": source_label, "raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0, "mgt7_row": None, "indas_rows": [], "form_fields": ""}
+        return {"source": source_label, "raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0, "mgt7_row": None, "indas_rows": [], "extras": {}, "form_fields": ""}
 
     scored_buckets = {
         "business_and_history": [],
@@ -4711,6 +4905,9 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_la
         "objects_of_issue": [],
         "three_year_financials": [],
         "balance_sheet_and_debt": [],
+        "cash_flow_statement": [],
+        "basis_for_issue_price": [],
+        "capital_structure_and_issue": [],
         "risk_factors": [],
         "future_plans": [],
     }
@@ -4738,39 +4935,41 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_la
             if raw_t:
                 page_cache[idx] = " ".join(raw_t.split())
 
-        # Discover TOC jump pages from first 6 pages (huge win for 100-500 page DRHPs & Addendums!)
-        toc_blob = " ".join(page_cache.get(i, "") for i in range(min(6, num_pages)))
+        # Discover TOC jump pages from first 12 pages (catches SME & Mainboard DRHP/RHP TOCs!)
+        toc_blob = " ".join(page_cache.get(i, "") for i in range(min(12, num_pages)))
         toc_jumps = []
         seen_idx = set(page_cache.keys())
         for m in re.finditer(
-            r"(management['’]?s\s+discussion|business\s+overview|our\s+business|objects\s+of\s+the|"
-            r"basis\s+for\s+offer|financial\s+(?:information|statements?|summary|performance)|"
-            r"restated\s+consolidated|risk\s+factors|history\s+and\s+certain|our\s+promoters)"
+            r"(basis\s+for\s+(?:issue|offer)\s+price|capital\s+structure|summary\s+of\s+(?:the\s+)?(?:issue|offer)|"
+            r"statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement|restated\s+(?:consolidated\s+|standalone\s+)?financial|"
+            r"financial\s+(?:information|statements?|summary|performance)|objects\s+of\s+the\s+(?:issue|offer)|"
+            r"management['’]?s\s+discussion|business\s+overview|our\s+business|"
+            r"risk\s+factors|history\s+and\s+certain|our\s+promoters)"
             r"[^0-9]{0,95}(\d{1,3})\b",
             toc_blob,
             flags=re.I,
         ):
             pg_ref = int(m.group(2))
             if 1 <= pg_ref < num_pages:
-                for off in (0, 2, 3, 4, 5, 6, 8, 9):
+                for off in (-1, 0, 1, 2, 3, 4, 5, 6, 8, 10):
                     cand = pg_ref + off
                     if 0 <= cand < num_pages and cand not in seen_idx:
                         seen_idx.add(cand)
                         toc_jumps.append(cand)
 
-        for idx in toc_jumps[:35]:
-            if (time.monotonic() - t0) > 32.0:
+        for idx in toc_jumps[:65]:
+            if (time.monotonic() - t0) > 40.0:
                 break
             raw_t = (reader.pages[idx].extract_text() or "").strip()
             if raw_t:
                 page_cache[idx] = " ".join(raw_t.split())
 
         # Scan remaining pages if small/medium PDF and time remains
-        if num_pages <= max_scan_pages and (time.monotonic() - t0) < 28.0:
+        if num_pages <= max_scan_pages and (time.monotonic() - t0) < 36.0:
             for idx in range(num_pages):
                 if idx in page_cache:
                     continue
-                if (time.monotonic() - t0) > 34.0:
+                if (time.monotonic() - t0) > 44.0:
                     break
                 raw_t = (reader.pages[idx].extract_text() or "").strip()
                 if raw_t:
@@ -4842,8 +5041,8 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_la
                 bs_score += 45
             if re.search(r"\b(equity\s+attributable\s+to\s+owners|total\s+equity|net\s+worth|reserves\s+and\s+surplus)\b", low):
                 bs_score += 40
-            if re.search(r"\b(total\s+current\s+liabilities|total\s+non-?current\s+assets|total\s+borrowings|paid[- ]?up\s+share\s+capital)\b", low):
-                bs_score += 30
+            if re.search(r"\b(total\s+current\s+liabilities|total\s+non-?current\s+assets|total\s+borrowings|long[\s-]*term\s+borrowings|short[\s-]*term\s+borrowings|shareholders['’]?\s+funds|paid[- ]?up\s+share\s+capital)\b", low):
+                bs_score += 35
             if dec_nums_cnt >= 15:
                 bs_score += 55
             elif dec_nums_cnt >= 6:
@@ -4890,6 +5089,49 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_la
             if fp_score >= 40 and not is_auditor_boilerplate:
                 scored_buckets["future_plans"].append((fp_score, idx, clean[:1600]))
 
+            # 8. SCORED CASH FLOW STATEMENT (Operating Cash Flow / CFO)
+            cf_score = 0
+            if re.search(r"statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement|restated\s+(?:consolidated\s+|standalone\s+)?cash\s+flow", low):
+                cf_score += 75
+            if re.search(r"cash\s+flows?\s+from\s+operating\s+activities|net\s+cash\s+(?:generated\s+from|from|used\s+in)\s*(?:/\s*\(?used\s+in\)?)?\s*operating\s+activities", low):
+                cf_score += 60
+            if dec_nums_cnt >= 10:
+                cf_score += 40
+            elif dec_nums_cnt >= 4:
+                cf_score += 20
+            if is_auditor_boilerplate or is_toc_or_cover:
+                cf_score -= 90
+            if cf_score >= 65:
+                scored_buckets["cash_flow_statement"].append((cf_score, idx, clean[:4400]))
+
+            # 9. SCORED BASIS FOR ISSUE / OFFER PRICE (Basic/Diluted EPS, RoNW, NAV & Listed Industry Peers!)
+            bp_score = 0
+            if re.search(r"basis\s+for\s+(?:issue|offer)\s+price", low):
+                bp_score += 75
+            if re.search(r"comparison\s+with\s+listed\s+(?:industry\s+)?peers?|listed\s+industry\s+peers?|peer\s+group\s+comparison|industry\s+peer", low):
+                bp_score += 65
+            if re.search(r"weighted\s+average\s+eps|basic\s+(?:and\s+diluted\s+)?eps|earnings\s+per\s+(?:equity\s+)?share|return\s+on\s+net\s+worth|p/e\s+ratio", low):
+                bp_score += 45
+            if dec_nums_cnt >= 6:
+                bp_score += 25
+            if is_auditor_boilerplate or is_toc_or_cover:
+                bp_score -= 90
+            if bp_score >= 65:
+                scored_buckets["basis_for_issue_price"].append((bp_score, idx, clean[:4400]))
+
+            # 10. SCORED CAPITAL STRUCTURE & ISSUE DETAILS (Fresh Issue vs OFS + Pre/Post Promoter Holding!)
+            cs_score = 0
+            if re.search(r"\bcapital\s+structure\b|summary\s+of\s+(?:the\s+)?(?:issue|offer)|the\s+issue\s+comprises", low):
+                cs_score += 60
+            if re.search(r"promoter(?:s['’]?|['’]s)?\s+(?:and\s+promoter\s+group\s+)?(?:pre[\s-]*issue|shareholding)|pre[\s-]*issue\s+and\s+post[\s-]*issue", low):
+                cs_score += 50
+            if re.search(r"fresh\s+issue\s+of|offer\s+for\s+sale\s+of|post[\s-]*issue\s+paid[\s-]*up", low):
+                cs_score += 40
+            if is_auditor_boilerplate:
+                cs_score -= 80
+            if cs_score >= 55:
+                scored_buckets["capital_structure_and_issue"].append((cs_score, idx, clean[:3200]))
+
     except Exception as exc:
         log.warning("Uploaded PDF parse warning (%s): %s", source_label or "pdf", exc)
 
@@ -4897,7 +5139,10 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_la
     final_sections = {}
     cap_map = {
         "three_year_financials": (3, 9500),
-        "balance_sheet_and_debt": (2, 7500),
+        "balance_sheet_and_debt": (3, 8500),
+        "cash_flow_statement": (2, 5500),
+        "basis_for_issue_price": (3, 6500),
+        "capital_structure_and_issue": (2, 4200),
         "business_and_history": (3, 4200),
         "promoters_and_strengths": (2, 3000),
         "objects_of_issue": (2, 2800),
@@ -4918,13 +5163,15 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_la
         final_sections.get("three_year_financials", ""),
         final_sections.get("balance_sheet_and_debt", ""),
     )
+    cover_joined = " ".join(cover_parts)[:2400]
+    py_extras = _extract_pdf_fundamental_extras_python(final_sections, cover_text=cover_joined)
 
     if form_fields_blob:
         final_sections["three_year_financials"] = (f"[PDF FORM/XFA DATA] {form_fields_blob[:2600]} | " + final_sections.get("three_year_financials", ""))[:9500]
 
     return {
         "source": source_label,
-        "cover": " ".join(cover_parts)[:2200],
+        "cover": cover_joined,
         "raw_sections": final_sections,
         "website": out_meta["website"],
         "registrar": out_meta["registrar"],
@@ -4932,6 +5179,7 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=160, source_la
         "form_fields": form_fields_blob[:2800],
         "mgt7_row": mgt7_row,
         "indas_rows": indas_rows,
+        "extras": py_extras,
     }
 
 
@@ -4942,7 +5190,7 @@ def _extract_structured_ipo_dossier_from_pdf_text(company_name, pdf_dossier):
     business model, strengths, risks, objects of issue & future plans strictly from the uploaded PDFs!
     Uses strictly `GEMINI_MODEL` (gemini-3.5-flash-lite) — Python Ind-AS & MGT-7 extractors handle table backup at zero AI cost.
     """
-    raw_blob = json.dumps(pdf_dossier, ensure_ascii=False)[:32000]
+    raw_blob = json.dumps(pdf_dossier, ensure_ascii=False)[:44000]
     if len(raw_blob) < 120:
         return {}
 
@@ -4958,7 +5206,13 @@ STRICT ZERO-HALLUCINATION & UNIT CONVERSION RULES:
   * If the PDF states "(in Rs. Lakhs)", divide by 100 for `₹ Cr` OR keep exact `₹ Lakh`.
   * If Form MGT-7 prints raw Indian Rupees (e.g., `1,54,23,00,000`), divide by 1,00,00,000 (`1e7`) to `₹ Cr`.
 - Bracketed numbers like `(27,915.90)` or `(14,444.22)` are LOSSES — ALWAYS prefix with a minus sign (e.g., `-₹2,791.59 Cr`).
-- If the PDF states the company has ZERO outstanding borrowings/debt, put `"₹0 Cr"` in `borrowings`.
+- TOTAL BORROWINGS (DEBT) RULE: If the Balance Sheet splits debt into `Long-term borrowings` (Non-current borrowings) + `Short-term borrowings` (Current borrowings), ALWAYS SUM BOTH for each period and put the combined figure in `borrowings`! If both are zero/nil or the PDF states zero debt, put `"₹0 Cr"`.
+- EXTRACT ALL FUNDAMENTAL SCORECARD FIELDS FROM THE DEDICATED PDF SECTIONS:
+  * `operating_cash_flow`: Read `cash_flow_statement` -> `Net cash generated from / (used in) operating activities` for each period (converted cleanly to `₹ Cr`).
+  * `post_ipo_eps`: Read latest full-year Basic/Diluted EPS from `basis_for_issue_price` or Statement of P&L.
+  * `listed_peers`: Read the `Comparison with Listed Industry Peers` table inside `basis_for_issue_price` (exact Peer Name, P/E, ROE %, Revenue).
+  * `fresh_issue_pct` & `ofs_pct`: Read `cover` / `capital_structure_and_issue` / `objects_of_issue` (if 100% Fresh Issue with no OFS, set `100` and `0`; if both Fresh + OFS shares are given, calculate exact percentage split).
+  * `promoter_holding_pre_pct` & `promoter_holding_post_pct`: Read `capital_structure_and_issue`.
 - Put `"-"` for any metric genuinely NOT present in the PDFs — NEVER invent or guess!
 - Include up to 4 most recent periods in `three_year_financial_table` (newest first, e.g., `H1 FY27`, `FY26`, `FY25`, `FY24`).
 
@@ -5231,14 +5485,34 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         site_profile = _fetch_official_company_site_profile(comp_site) if comp_site else {}
 
         # Preserve full financial statement pages (up to 6,500 chars for P&L / Balance Sheet!) instead of truncating to 2,000!
+        # Merge deterministic Python extras (CFO, EPS, Fresh/OFS %, Promoter Holding) across uploaded PDFs
+        py_extras_merged = {
+            "operating_cash_flow": [],
+            "post_ipo_eps": None,
+            "fresh_issue_pct": None,
+            "ofs_pct": None,
+            "promoter_holding_pre_pct": None,
+            "promoter_holding_post_pct": None,
+        }
+        for pd in per_pdf_dossiers:
+            ex = pd.get("extras") or {}
+            if not py_extras_merged["operating_cash_flow"] and ex.get("operating_cash_flow"):
+                py_extras_merged["operating_cash_flow"] = ex["operating_cash_flow"]
+            for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
+                if py_extras_merged[ek] is None and ex.get(ek) is not None:
+                    py_extras_merged[ek] = ex[ek]
+
         sec_budget = {
             "three_year_financials": 6800,
-            "balance_sheet_and_debt": 5500,
-            "business_and_history": 3000,
-            "promoters_and_strengths": 2200,
+            "balance_sheet_and_debt": 6200,
+            "cash_flow_statement": 4500,
+            "basis_for_issue_price": 5200,
+            "capital_structure_and_issue": 3600,
+            "business_and_history": 2800,
+            "promoters_and_strengths": 2000,
             "objects_of_issue": 2200,
-            "risk_factors": 2200,
-            "future_plans": 1800,
+            "risk_factors": 2000,
+            "future_plans": 1600,
         }
         combined_payload = {
             "company": comp_clean,
@@ -5246,6 +5520,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "website_about": site_profile.get("about_excerpt") or site_profile.get("business_model_and_products") or "",
             "website_financials": site_profile.get("balance_sheet_and_financials_from_website") or "",
             "python_extracted_financial_rows": _sanitize_verified_financial_table(python_extracted_rows),
+            "python_extracted_extras": py_extras_merged,
             "uploaded_pdfs": [
                 {
                     "file": pd.get("source", f"pdf_{i+1}"),
@@ -5267,6 +5542,13 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             if len(py_clean) > len(fin_tbl):
                 fin_tbl = py_clean
             else:
+                py_by_p = {re.sub(r"[^a-z0-9]", "", pr["period"].lower()): pr for pr in py_clean}
+                for r in fin_tbl:
+                    pk = re.sub(r"[^a-z0-9]", "", r["period"].lower())
+                    if pk in py_by_p:
+                        for fk in ("total_income", "revenue", "profit_loss", "total_assets", "net_worth", "borrowings"):
+                            if r.get(fk, "-") == "-" and py_by_p[pk].get(fk, "-") != "-":
+                                r[fk] = py_by_p[pk][fk]
                 have_p = {re.sub(r"[^a-z0-9]", "", r["period"].lower()) for r in fin_tbl}
                 for pr in py_clean:
                     if re.sub(r"[^a-z0-9]", "", pr["period"].lower()) not in have_p:
@@ -5391,12 +5673,12 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "direct_registrar_portal": {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None,
             "review_slug": review_slug,
             "status": "Open / Upcoming",
-            "post_ipo_eps": manual_eps if manual_eps is not None else pdf_struct.get("post_ipo_eps"),
-            "fresh_issue_pct": manual_fresh if manual_fresh is not None else pdf_struct.get("fresh_issue_pct"),
-            "ofs_pct": manual_ofs if manual_ofs is not None else pdf_struct.get("ofs_pct"),
-            "promoter_holding_pre_pct": pdf_struct.get("promoter_holding_pre_pct"),
-            "promoter_holding_post_pct": pdf_struct.get("promoter_holding_post_pct"),
-            "operating_cash_flow": pdf_struct.get("operating_cash_flow") or [],
+            "post_ipo_eps": manual_eps if manual_eps is not None else (pdf_struct.get("post_ipo_eps") if pdf_struct.get("post_ipo_eps") is not None else py_extras_merged.get("post_ipo_eps")),
+            "fresh_issue_pct": manual_fresh if manual_fresh is not None else (pdf_struct.get("fresh_issue_pct") if pdf_struct.get("fresh_issue_pct") is not None else py_extras_merged.get("fresh_issue_pct")),
+            "ofs_pct": manual_ofs if manual_ofs is not None else (pdf_struct.get("ofs_pct") if pdf_struct.get("ofs_pct") is not None else py_extras_merged.get("ofs_pct")),
+            "promoter_holding_pre_pct": pdf_struct.get("promoter_holding_pre_pct") if pdf_struct.get("promoter_holding_pre_pct") is not None else py_extras_merged.get("promoter_holding_pre_pct"),
+            "promoter_holding_post_pct": pdf_struct.get("promoter_holding_post_pct") if pdf_struct.get("promoter_holding_post_pct") is not None else py_extras_merged.get("promoter_holding_post_pct"),
+            "operating_cash_flow": pdf_struct.get("operating_cash_flow") or py_extras_merged.get("operating_cash_flow") or [],
             "listed_peers": pdf_struct.get("listed_peers") or [],
             "document_source_label": pdf_struct.get("document_source_label") or "Official IPO Offer Document / Annual Report PDF",
             "source_origin": "Official IPO Offer Document / Annual Report PDF",
