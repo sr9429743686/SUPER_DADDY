@@ -5017,6 +5017,65 @@ def _extract_official_root_from_pdf_urls(pdf_urls, company_name):
     return ""
 
 
+def _lookup_official_exchange_ipo_price_band(company_name):
+    """
+    Fetches official live Price Band, Open/Close dates, Lot Size & Registrar for a single company
+    strictly from NSE (`nseindia.com`) & BSE (`bseindia.com`) Public Issues APIs when the user
+    left Price Band blank and the uploaded PDF (e.g. DRHP / Annual Report) did not contain it.
+    """
+    core_k, _ = _normalize_ipo_brand_key(company_name)
+    if len(core_k) < 3:
+        return {}
+    try:
+        nse_sess, nse_hdrs = create_nse_session()
+        ipo_hdrs = dict(nse_hdrs)
+        ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
+        for ep in (
+            "https://www.nseindia.com/api/ipo-current-issue",
+            "https://www.nseindia.com/api/all-upcoming-issues?category=ipo",
+        ):
+            r = nse_sess.get(ep, headers=ipo_hdrs, timeout=10)
+            if r.status_code != 200:
+                continue
+            rows = r.json() if isinstance(r.json(), list) else (r.json() or {}).get("data", [])
+            for row in rows[:40]:
+                if not isinstance(row, dict):
+                    continue
+                comp = str(row.get("companyName") or row.get("symbol") or "").strip()
+                ck, _ = _normalize_ipo_brand_key(comp)
+                if ck and (ck == core_k or (len(core_k) >= 5 and (core_k in ck or ck in core_k))):
+                    pb = str(row.get("issuePrice") or row.get("priceRange") or "").strip()
+                    if pb and pb.upper() not in ("TBA", "-", "N/A", "TO BE ANNOUNCED"):
+                        sym = str(row.get("symbol") or "").strip()
+                        series = "SME" if "SME" in str(row.get("series") or "").upper() else "EQ"
+                        det = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, series) if sym else {}
+                        return {
+                            "price_band": pb,
+                            "open_date": str(row.get("issueStartDate") or "").strip(),
+                            "close_date": str(row.get("issueEndDate") or "").strip(),
+                            "lot_size": int(det.get("lot_size") or 0),
+                            "registrar": str(det.get("registrar") or "").strip(),
+                        }
+    except Exception:
+        pass
+    try:
+        for b_item in _fetch_bse_official_public_issues(get_ist_now().date()):
+            ck, _ = _normalize_ipo_brand_key(b_item.get("company") or "")
+            if ck and (ck == core_k or (len(core_k) >= 5 and (core_k in ck or ck in core_k))):
+                pb = str(b_item.get("price_band") or "").strip()
+                if pb and pb.upper() not in ("TBA", "-", "N/A", "TO BE ANNOUNCED"):
+                    return {
+                        "price_band": pb,
+                        "open_date": str(b_item.get("open_date") or "").strip(),
+                        "close_date": str(b_item.get("close_date") or "").strip(),
+                        "lot_size": int(b_item.get("lot_size") or 0),
+                        "registrar": str(b_item.get("registrar") or "").strip(),
+                    }
+    except Exception:
+        pass
+    return {}
+
+
 def collect_manual_uploaded_ipo_contexts(max_items=None):
     """
     Reads pending IPOs uploaded by the user via `ipo-upload.html` (`ipo_queue.json`)
@@ -5237,12 +5296,60 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         if not comp_site and pdf_struct.get("company_website") and _is_verified_company_domain(pdf_struct["company_website"], comp_clean):
             comp_site = pdf_struct["company_website"]
 
-        seg_val = "SME" if "sme" in str(pdf_struct.get("segment") or item.get("segment") or "").lower() else "Mainboard"
-        pb_val = str(pdf_struct.get("price_band") or "To Be Announced").strip() or "To Be Announced"
-        open_d = str(pdf_struct.get("open_date") or "TBA").strip() or "TBA"
-        close_d = str(pdf_struct.get("close_date") or "TBA").strip() or "TBA"
-        reg_val = str(pdf_struct.get("registrar") or combined_meta.get("registrar") or "Check Official RHP").strip()
-        lot_val = int(pdf_struct.get("lot_size") or combined_meta.get("lot_size") or 0)
+        # PRIORITY ORDER FOR IPO PRICE BAND & METADATA:
+        #   1) User-entered verified values from `ipo-upload.html` (`ipo_queue.json`) — TOP PRIORITY!
+        #   2) Values printed inside the uploaded Official PDF (`pdf_struct` / `combined_meta`)
+        #   3) Live Official NSE / BSE Public Issues API lookup (if still TBA)
+        def _clean_manual_str(v):
+            s = " ".join(str(v or "").split()).strip()
+            return "" if s.lower() in ("", "-", "tba", "n/a", "na", "null", "none", "to be announced") else s
+
+        def _clean_manual_num(v):
+            try:
+                if v is None or str(v).strip() in ("", "-", "null", "None"):
+                    return None
+                return round(float(re.sub(r"[^0-9.\-]", "", str(v))), 2)
+            except Exception:
+                return None
+
+        manual_pb = _clean_manual_str(item.get("price_band"))
+        if manual_pb and re.fullmatch(r"\d+(?:\.\d+)?", manual_pb):
+            manual_pb = f"₹{manual_pb}"
+        manual_open = _clean_manual_str(item.get("open_date"))
+        manual_close = _clean_manual_str(item.get("close_date"))
+        manual_issue_sz = _clean_manual_str(item.get("issue_size"))
+        manual_reg = _clean_manual_str(item.get("registrar"))
+        manual_lot = int(_parse_num_safe(item.get("lot_size") or 0))
+        manual_eps = _clean_manual_num(item.get("post_ipo_eps"))
+        manual_fresh = _clean_manual_num(item.get("fresh_issue_pct"))
+        manual_ofs = _clean_manual_num(item.get("ofs_pct"))
+
+        seg_val = "SME" if "sme" in str(item.get("segment") or pdf_struct.get("segment") or "").lower() else "Mainboard"
+        pb_val = manual_pb or _clean_manual_str(pdf_struct.get("price_band")) or "To Be Announced"
+        open_d = manual_open or _clean_manual_str(pdf_struct.get("open_date")) or "TBA"
+        close_d = manual_close or _clean_manual_str(pdf_struct.get("close_date")) or "TBA"
+        issue_sz_raw = manual_issue_sz or _clean_manual_str(pdf_struct.get("issue_size")) or "-"
+        reg_val = manual_reg or _clean_manual_str(pdf_struct.get("registrar")) or _clean_manual_str(combined_meta.get("registrar")) or "Check Official RHP"
+        lot_val = manual_lot or int(pdf_struct.get("lot_size") or combined_meta.get("lot_size") or 0)
+
+        # Auto-check live Official NSE / BSE API ONLY if Price Band is still TBA
+        if pb_val == "To Be Announced":
+            exch_live = _lookup_official_exchange_ipo_price_band(comp_clean)
+            if exch_live:
+                if exch_live.get("price_band"):
+                    pb_val = exch_live["price_band"]
+                if open_d == "TBA" and exch_live.get("open_date"):
+                    open_d = exch_live["open_date"]
+                if close_d == "TBA" and exch_live.get("close_date"):
+                    close_d = exch_live["close_date"]
+                if not lot_val and exch_live.get("lot_size"):
+                    lot_val = int(exch_live["lot_size"])
+                if reg_val == "Check Official RHP" and exch_live.get("registrar"):
+                    reg_val = exch_live["registrar"]
+                log.info("💱 Auto-filled live NSE/BSE Price Band for '%s': %s (Lot: %s)", comp_clean, pb_val, lot_val or "-")
+
+        if manual_pb:
+            log.info("🏷️ Using User-Entered Price Band from ipo_queue.json for '%s': %s", comp_clean, pb_val)
         reg_portal = _match_specific_registrar_portal(reg_val)
 
         def _join_sec(k):
@@ -5267,7 +5374,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "segment": seg_val,
             "stage": f"{seg_val} IPO Review",
             "price_band": pb_val,
-            "issue_size": _format_ipo_issue_size(pdf_struct.get("issue_size") or "-", pb_val),
+            "issue_size": _format_ipo_issue_size(issue_sz_raw, pb_val),
             "open_date": open_d,
             "close_date": close_d,
             "dates": f"{open_d} to {close_d}" if open_d.upper() not in ("TBA", "-") else "Upcoming (Dates TBA)",
@@ -5284,9 +5391,9 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "direct_registrar_portal": {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None,
             "review_slug": review_slug,
             "status": "Open / Upcoming",
-            "post_ipo_eps": pdf_struct.get("post_ipo_eps"),
-            "fresh_issue_pct": pdf_struct.get("fresh_issue_pct"),
-            "ofs_pct": pdf_struct.get("ofs_pct"),
+            "post_ipo_eps": manual_eps if manual_eps is not None else pdf_struct.get("post_ipo_eps"),
+            "fresh_issue_pct": manual_fresh if manual_fresh is not None else pdf_struct.get("fresh_issue_pct"),
+            "ofs_pct": manual_ofs if manual_ofs is not None else pdf_struct.get("ofs_pct"),
             "promoter_holding_pre_pct": pdf_struct.get("promoter_holding_pre_pct"),
             "promoter_holding_post_pct": pdf_struct.get("promoter_holding_post_pct"),
             "operating_cash_flow": pdf_struct.get("operating_cash_flow") or [],
