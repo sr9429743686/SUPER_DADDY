@@ -91,12 +91,14 @@
     "company": "Carlsberg India",
     "slug": "carlsberg-ipo-review",
     "segment": "Mainboard",
-    "pdf_paths": [],
+    "pdf_paths": [
+      "ipo_pdfs/carlsberg/Carlsberg_India_Limited_-_RHP.pdf"
+    ],
     "pdf_urls": [
       "https://investmentbank.kotak.com//kib-cms/sites/default/files/offer-documets/Carlsberg India Limited - RHP.pdf"
     ],
     "status": "pending",
-    "added_at": "2026-12-15T18:01:06.513Z",
+    "added_at": "2026-12-15T18:09:22.009Z",
     "price_band": "₹404 - ₹425",
     "lot_size": 35,
     "issue_size": "3672.80",
