@@ -1,22 +1,17 @@
 """
-market_pulse_bot.py — All-in-One Automated Financial Newsroom Bot
-=================================================================
-Covers 8 Automated Desks for marketmunafa.com:
-  1. `pre_market`        — Pre-Market Outlook (GIFT Nifty, Global cues, US/Asia, Crude, USD/INR, NSE/BSE overnight filings)
-  2. `corporate_actions` — Dividend, Bonus, Stock Split, Buyback & Board Meetings (Official NSE/BSE/SEBI RSS Feeds)
-  3. `closing_wrap`      — Market Closing Bell Wrap (Nifty, Sensex, Bank Nifty, Sectoral Pulse, Top Gainers/Losers)
-  4. `ipo_desk`              — Daily IPO Live Subscription, Allotment Status Links & Guide, Upcoming/Recent IPOs & Official PDF Filings
-  5. `ipo_allotment_chances` — Post-Close IPO Allotment Probability Calculation (100% Python-Verified Retail, sNII, bNII & QIB Odds)
-  6. `fii_bulk`              — FII/DII Cash Market Flows + NSE Bulk/Block Deals + BSE Insider Disclosures
-  7. `gold_silver_macro`     — Gold, Silver, Crude Oil, USD/INR, DXY, GIFT Nifty Evening & SEBI/NSE Macro Circulars
-  8. `banking_rbi`           — RBI Official Notices/Repo Rate & Major/Regional Indian Bank Announcements (HDFC, ICICI, SBI, BoB, PNB, Union, Indian, IDFC, Central, Axis, Kotak, Gujarat Gramin Bank)
+market_pulse_bot.py — Market Munafa Editorial Publishing Engine (Manual Only)
+=============================================================================
+Dedicated 2-Desk Human-Quality Editorial System for marketmunafa.com:
+  1. `upcoming_ipo_review` — Manual IPO Reviews strictly from user-uploaded PDFs
+                             or user-provided links in `ipo_queue.json` / `ipo_pdfs/` ONLY.
+                             (ZERO auto-discovery, ZERO external IPO portals, ZERO paid search.)
+  2. `banking_rbi`         — Official RBI & Indian Bank Announcements strictly from
+                             rbi.org.in, pib.gov.in, official bank websites & exchange filings
+                             published on TODAY'S IST DATE ONLY (ZERO stale/old news).
 
-Features:
-  - 5 Distinct Human Writing Styles & Page Layouts (rotates automatically — never feels like an AI template)
-  - 5 Native Indian Languages (EN, GU, HI, TA, TE) with progressive single-post publishing via `web_publisher.py`
-  - 200/200 Dual Quality Gate (Hard Python Gate + Ruthless Chief Editor Audit) — 0% fake numbers, 0% AI fluff
-  - Real-Photo Editorial 1280x720 Thumbnails via `news_photo_thumb.py` (ZERO author photo)
-  - Auto-mode detection by IST clock or manual `--mode <desk>`
+Removed completely per editorial policy:
+  - GIFT Nifty, Pre-Market, Closing Bell, Corporate Actions, FII/DII, Gold, Silver,
+    Crude Oil, Forex/USD-INR, Global Markets, Auto IPO Subscription & Allotment desks.
 """
 
 import argparse
@@ -25,7 +20,6 @@ import hashlib
 import html
 import io
 import json
-import math
 import logging
 import os
 import re
@@ -74,7 +68,7 @@ from web_publisher import fetch_existing_posts, publish_multilingual_to_website
 from news_photo_thumb import create_editorial_news_thumbnail
 
 # ==========================================
-# 1. CONFIGURATION & OFFICIAL FEEDS
+# 1. CONFIGURATION & OFFICIAL FEEDS (BANKING/RBI & MANUAL IPO ONLY)
 # ==========================================
 IST_TZ = timezone(timedelta(hours=5, minutes=30))
 
@@ -100,7 +94,9 @@ GEMINI_SAFETY_MODEL = os.getenv("GEMINI_SAFETY_MODEL", "gemini-3.5-flash-lite").
 GEMINI_MAX_PER_MINUTE = int(os.getenv("GEMINI_MAX_PER_MINUTE", "14"))
 GEMINI_MAX_PER_DAY = int(os.getenv("GEMINI_MAX_PER_DAY", "400"))
 GEMINI_STATE_FILE = ".gemini_quota_state.json"
-ENABLE_PAID_GOOGLE_SEARCH = os.getenv("ENABLE_PAID_GOOGLE_SEARCH", "false").lower() == "true"
+
+# Paid Google Search is strictly disabled — 100% direct official sources & user-uploaded PDFs/links only
+ENABLE_PAID_GOOGLE_SEARCH = False
 IPO_QUEUE_FILE = os.getenv("IPO_QUEUE_FILE", "ipo_queue.json").strip() or "ipo_queue.json"
 IPO_PDF_DIR = os.getenv("IPO_PDF_DIR", "ipo_pdfs").strip() or "ipo_pdfs"
 
@@ -115,14 +111,13 @@ DEPLETED_GEMINI_KEYS: set[str] = set()
 DB_PATH = os.getenv("PULSE_DB_PATH", "market_pulse_seen.sqlite3")
 STATE_CACHE_FILE = os.getenv("PULSE_STATE_CACHE", ".market_pulse_state.json")
 POST_TO_WEBSITE = os.getenv("POST_TO_WEBSITE", "true").lower() == "true"
-# Unlimited IPO reviews by default (0 = NO daily / per-run cap on IPO posts)
 MAX_UPCOMING_IPO_POSTS_PER_RUN = 0
 MAX_UPCOMING_IPO_POSTS_PER_DAY = 0
 SEND_TO_TELEGRAM = os.getenv("SEND_TO_TELEGRAM", "true").lower() == "true"
 
 REQUIRED_TOTAL_SCORE = 200
-MAX_AUDIT_ROUNDS = max(1, min(4, int(os.getenv("MAX_AUDIT_ROUNDS", "1"))))
-MIN_ENGLISH_WORDS = 360
+MAX_AUDIT_ROUNDS = max(2, min(4, int(os.getenv("MAX_AUDIT_ROUNDS", "2"))))
+MIN_ENGLISH_WORDS = 380
 
 ALL_SUPPORTED_LANGS = ("en", "gu", "hi", "ta", "te")
 _env_langs = [x.strip().lower() for x in os.getenv("PUBLISH_LANGS", "en,gu,hi,ta,te").split(",") if x.strip()]
@@ -137,40 +132,16 @@ SCRIPT_RANGES = {
     "te": r"\u0C00-\u0C7F",
 }
 
-# Official NSE, BSE & SEBI RSS Feeds provided by desk
+# Strictly Official RBI, Govt of India & Exchange Bank Feeds ONLY
 OFFICIAL_FEEDS = {
-    "nse_corp_action": "https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml",
-    "bse_corp_action": "https://www.bseindia.com/Data/XML/CorpActionFeed.aspx",
-    "nse_buyback": "https://nsearchives.nseindia.com/content/RSS/Daily_Buyback.xml",
-    "nse_board_meetings": "https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml",
-    "bse_board_meetings": "https://beta.bseindia.com/Data/XML/BoardMeetingsFeed.xml",
-    "nse_announcements": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml",
-    "bse_announcements": "https://www.bseindia.com/data/xml/announcements.aspx",
-    "bse_notices": "https://www.bseindia.com/data/xml/notices.xml",
-    "bse_sensex": "https://www.bseindia.com/data/xml/sensexrss.xml",
-    "bse_insider": "https://www.bseindia.com/Data/XML/InsiderTradingFeed.aspx",
-    "nse_shareholding": "https://nsearchives.nseindia.com/content/RSS/Shareholding_Pattern.xml",
-    "nse_circulars": "https://nsearchives.nseindia.com/content/RSS/Circulars.xml",
-    "nse_annual_reports": "https://nsearchives.nseindia.com/content/RSS/Annual_Reports.xml",
-    "bse_annual_reports": "https://www.bseindia.com/Data/XML/AnnualReportFeed.aspx",
-    "nse_brsr": "https://nsearchives.nseindia.com/content/RSS/brsr.xml",
-    "sebi_rss": "https://www.sebi.gov.in/sebirss.xml",
     "rbi_press": "https://rbi.org.in/pressreleases_rss.xml",
     "rbi_notifications": "https://rbi.org.in/notifications_rss.xml",
     "rbi_speeches": "https://rbi.org.in/speeches_rss.xml",
     "pib_finance": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
+    "nse_announcements": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml",
+    "bse_announcements": "https://www.bseindia.com/data/xml/announcements.aspx",
+    "bse_notices": "https://www.bseindia.com/data/xml/notices.xml",
 }
-
-OFFICIAL_IPO_PORTALS = [
-    ("BSE IPO Allotment Status", "https://www.bseindia.com/investors/appli_check.aspx"),
-    ("NSE IPO Bid & Allotment Verification", "https://www.nseindia.com/invest/check-trades-bids-verify-ipo-bids"),
-    ("KFin Technologies (Registrar)", "https://ipostatus.kfintech.com/"),
-    ("MUFG Intime / Link Intime (Registrar)", "https://in.mpms.mufg.com/Initial_Offer/public-issues.html"),
-    ("Bigshare Services (Registrar)", "https://ipo.bigshareonline.com/IPO_Status.html"),
-    ("Skyline Financial (Registrar)", "https://www.skylinerta.com/ipo.php"),
-    ("Cameo Corporate Services (Registrar)", "https://ipo.cameoindia.com/"),
-]
-
 
 OFFICIAL_BANK_PORTALS = [
     ("Reserve Bank of India (RBI)", "https://www.rbi.org.in/"),
@@ -189,7 +160,6 @@ OFFICIAL_BANK_PORTALS = [
     ("Saurashtra Gramin Bank", "https://www.sgbrrb.org/"),
 ]
 
-# Priority & All Indian Banks Catalog: (Display Name, Priority Tier 1/2, Regex Aliases)
 TRACKED_BANKS = [
     ("RBI (Reserve Bank of India)", 1, r"\b(rbi|reserve\s+bank\s+of\s+india|reserve\s+bank|mpc|monetary\s+policy\s+committee)\b"),
     ("NPCI (UPI & RuPay)", 1, r"\b(npci|national\s+payments\s+corporation|upi\s+new\s+rule|rupay\s+credit\s+card|rupay\s+debit|fastag|bharat\s+billpay)\b"),
@@ -205,7 +175,6 @@ TRACKED_BANKS = [
     ("Axis Bank", 1, r"\b(axis\s+bank|axisbank)\b"),
     ("Kotak Mahindra Bank", 1, r"\b(kotak\s+mahindra\s+bank|kotak\s+bank|kotakbank)\b"),
     ("Gujarat Gramin Bank", 1, r"\b(gujarat\s+gramin\s+bank|baroda\s+gujarat\s+gramin|saurashtra\s+gramin\s+bank|bggb|sgbrrb)\b"),
-    # Tier 2: Other PSU, Private, Small Finance & Regional Rural Banks
     ("Canara Bank", 2, r"\b(canara\s+bank|canbk)\b"),
     ("Bank of India", 2, r"\b(bank\s+of\s+india|bankindia)\b"),
     ("Indian Overseas Bank (IOB)", 2, r"\b(indian\s+overseas\s+bank|\biob\b)\b"),
@@ -244,7 +213,6 @@ BANKING_JUNK_RE = re.compile(
     flags=re.I,
 )
 
-# Weighted High-Impact Banking Topics: (Bucket Key, Display Category, Weight, Regex)
 BANKING_TOPIC_RULES = [
     ("rbi_and_govt", "RBI Repo / MPC / Policy", 46,
      r"\b(repo\s+rate|reverse\s+repo|mpc|monetary\s+policy|crr|slr|sdf|msf|standing\s+deposit|rbi\s+governor|policy\s+rate|basis\s+points|bps\s+cut|bps\s+hike)\b"),
@@ -271,16 +239,12 @@ BANKING_TOPIC_RULES = [
 ]
 
 ALLOWED_MARKET_LATIN_RE = re.compile(
-    r"\b(nifty|sensex|bank|nse|bse|sebi|fii|fpi|dii|mcx|comex|brent|wti|dxy|usdinr|usd|inr|"
-    r"vix|gift|dow|nasdaq|s&p|nikkei|hang|seng|gold|silver|crude|oil|macro|rbi|fed|cpi|gdp|"
-    r"dividend|bonus|split|buyback|ex[\s-]*date|record[\s-]*date|ratio|bulk|block|deal|deals|"
-    r"insider|gainers?|losers?|large|mid|small|cap|it|auto|pharma|metal|fmcg|realty|energy|"
-    r"ipo|ipos|drhp|rhp|qib|nii|snii|bnii|rii|hni|retail|allotment|subscription|listing|sme|emerge|"
-    r"mainboard|anchor|lot|ofs|pan|upi|asba|demat|kfintech|mufg|intime|bigshare|skyline|cameo|pdf|"
-    r"cmp|ltp|pe|roe|roce|yoy|qoq|cr|rs|oz|kg|gm|10g|ist|am|pm|fy\d{2}|q[1-4]|"
+    r"\b(bank|nse|bse|sebi|rbi|npci|ipo|ipos|drhp|udrhp|rhp|qib|nii|snii|bnii|rii|hni|retail|"
+    r"allotment|subscription|listing|sme|mainboard|anchor|lot|ofs|pan|upi|asba|demat|kfintech|"
+    r"mufg|intime|bigshare|skyline|cameo|pdf|ebitda|pat|roe|roce|yoy|qoq|cr|rs|ist|am|pm|fy\d{2}|h[12]|q[1-4]|"
     r"mpc|repo|crr|slr|sdf|msf|mclr|eblr|rllr|npa|gnpa|nnpa|pcr|emi|fd|rd|kyc|ots|bps|dfs|pib|rrb|psu|cbdc|atm|neft|rtgs|imps|rupay|visa|mastercard|"
-    r"sbi|hdfc|icici|pnb|bob|idfc|first|axis|kotak|union|central|indian|canara|indusind|federal|bandhan|rbl|idbi|uco|iob|gramin|bggb|sgb|md|ceo|hr|da|card|cards|credit|debit|loan|loans|home|offer|offers|lounge|cashback|bank|banks|banking|"
-    r"jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|limited|ltd|india|industries|corp)\b",
+    r"sbi|hdfc|icici|pnb|bob|idfc|first|axis|kotak|union|central|indian|canara|indusind|federal|bandhan|rbl|idbi|uco|iob|gramin|bggb|sgb|md|ceo|hr|da|card|cards|credit|debit|loan|loans|home|offer|offers|lounge|cashback|banks|banking|"
+    r"mgt|cin|roc|mca|indas|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|limited|ltd|india|industries|corp)\b",
     flags=re.I,
 )
 
@@ -305,6 +269,8 @@ BANNED_AI_PHRASES = [
     "market participants", "remains crucial", "it is important to note",
     "on the other hand,", "as a result,", "consequently,", "interestingly,",
     "importantly,", "significantly,", "undoubtedly,", "needless to say",
+    "at the end of the day", "time will tell", "a closer look", "worth noting",
+    "plays a crucial role", "plays a vital role", "a testament to", "stands as a",
     # Fake attributions & SEBI-unsafe claims
     "market observers note", "market observers say", "analysts say", "analysts note",
     "experts say", "experts believe", "sources say",
@@ -313,31 +279,30 @@ BANNED_AI_PHRASES = [
     # Zero self-disclosure of AI / bot / automated generation
     "artificial intelligence", "ai-generated", "ai generated", "automated bot",
     "automated report", "generated by ai", "chatgpt", "gemini ai", "machine generated",
+    "automated system", "ai tool", "language model", "using ai", "by a bot",
     # Robotic / machine-translated Gujarati phrases
     "વધુમાં જણાવીએ તો", "ખાસ નોંધનીય છે કે", "એકંદરે જોઈએ તો", "અંતમાં કહીએ તો",
     "નોંધનીય બાબત એ છે કે", "પરિણામ સ્વરૂપે", "આ લેખમાં આપણે", "ચાલો જાણીએ",
     "ચાલો નજર કરીએ", "આ રિપોર્ટમાં આપણે", "એક મહત્વપૂર્ણ વળાંક",
     "બજારના નિરીક્ષકો", "નિષ્ણાતોનું માનવું છે", "બૌર્સીસ", "ગેરંટીડ નફો", "ટાર્ગેટ પ્રાઇસ",
-    "બોટ દ્વારા", "એઆઈ દ્વારા", "ઓટોમેટેડ રિપોર્ટ",
+    "બોટ દ્વારા", "એઆઈ દ્વારા", "ઓટોમેટેડ રિપોર્ટ", "ઓટોમેટેડ", "આર્ટિફિશિયલ ઇન્ટેલિજન્સ",
     # Robotic / machine-translated Hindi phrases
     "इसके अलावा,", "यह ध्यान देने योग्य है कि", "निष्कर्ष के तौर पर", "संक्षेप में कहें तो",
     "महत्वपूर्ण बात यह है कि", "इस लेख में हम", "आइए जानते हैं", "आइए नजर डालते हैं",
     "परिणामस्वरूप", "एक अहम मोड़", "कुल मिलाकर देखें तो", "अंत में,",
     "बाजार पर्यवेक्षकों", "विशेषज्ञों का मानना है", "टारगेट प्राइस", "शेयर भागेगा",
-    "बॉट द्वारा", "एआई द्वारा", "ऑटोमेटेड रिपोर्ट",
-    # AI finance fluff & brochure cliches
+    "बॉट द्वारा", "एआई द्वारा", "ऑटोमेटेड रिपोर्ट", "ऑटोमेटेड", "आर्टिफिशियल इंटेलिजेंस",
+    # AI finance fluff & brochure clichés
     "robust growth", "strong fundamentals", "solid track record", "well-positioned", "well positioned",
     "strategic expansion", "comprehensive overview", "plays a pivotal role", "significant traction",
     "noteworthy", "healthy margins", "strong market presence", "impressive growth", "stands out as",
-    "a closer look at", "worth watching closely", "investors should keep an eye",
+    "worth watching closely", "investors should keep an eye",
     "મજબૂત ફંડામેન્ટલ્સ", "સારો ટ્રેક રેકોર્ડ", "મહત્વપૂર્ણ ભૂમિકા ભજવે છે", "વ્યાપક વિશ્લેષણ",
     "मजबूत फंडामेंटल", "शानदार ट्रैक रिकॉर्ड", "अहम भूमिका निभाती है", "विस्तृत विश्लेषण",
-    # Robotic / machine-translated Gujarati & Hindi AI calques
     "વિષય બની શકે છે", "એક મહત્વપૂર્ણ પગલું", "સારી સ્થિતિમાં છે", "મજબૂત સ્થિતિમાં છે",
     "રોકાણકારો માટે ધ્યાન ખેંચનારું", "સંતુલિત ચિત્ર રજૂ કરે છે",
     "चिंता का विषय बन सकता है", "एक महत्वपूर्ण कदम है", "अच्छी स्थिति में है",
     "मजबूत स्थिति में है", "संतुलित तस्वीर पेश करता है", "निवेशकों का ध्यान आकर्षित",
-    # Subtle AI phrasing tells & empty textbook financial clichés (English, Gujarati & Hindi)
     "not only", "in today's", "it is important to remember", "caters to", "boasts a",
     "multifaceted", "holistic", "ever-changing", "rapidly evolving", "poised for", "well-equipped",
     "financial health", "bears testament", "clearly outlined in", "essential for investors to understand",
@@ -353,37 +318,38 @@ BANNED_AI_PHRASES = [
     "गौरतलब है कि", "ध्यान देने वाली बात", "इसके अतिरिक्त", "उल्लेखनीय वृद्धि", "व्यापक पोर्टफोलियो", "तेजी से बदलते",
     "साक्षी है", "वित्तीय स्वास्थ्य को समझने के लिए", "नजर डालना बहुत जरूरी है",
     "निवेशकों के लिए समझना आवश्यक है", "स्पष्ट रूप से दी गई है", "ऑपरेशंस का विस्तार किया है", "मजबूत बाजार प्रदर्शन",
-    # Robotic / machine-translated Tamil & Telugu phrases
     "முடிவாக கூறினால்", "குறிப்பிடத்தக்கது என்னவென்றால்", "குறிப்பாக கூற வேண்டுமானால்", "இந்த கட்டுரையில்",
     "ముగింపులో", "గమనించదగిన విషయం ఏమిటంటే", "ముఖ్యంగా చెప్పాలంటే", "ఈ వ్యాసంలో",
 ]
 
 STRICT_HUMAN_WRITING_MANDATE = """
-STRICT 100% HUMAN-WRITTEN FINANCIAL JOURNALISM MANDATE (MUST FEEL LIKE A REAL SENIOR EDITOR — ZERO AI FEEL!):
-- WRITE LIKE A SEASONED HUMAN FINANCIAL REPORTER AT MINT / ECONOMIC TIMES / DIVYA BHASKAR / GUJARAT SAMACHAR / DAINIK BHASKAR explaining a business over morning chai to a smart retail investor.
-- HOOK THE READER IN SENTENCE 1 WITH A SHARP REAL FACT OR BUSINESS TENSION — NEVER AN ENCYCLOPEDIA BIO:
-  * BAD (AI): "XYZ Limited is a leading Indian company engaged in manufacturing..." / "XYZ લિમિટેડ ભારતની એક અગ્રણી કંપની છે..."
-  * GOOD (Human): "FY26 માં ₹118 crore ની આવક સામે ₹38.9 crore નું દેવું — XYZ ના IPO ને સમજવા માટે સૌથી પહેલાં આ જ હિસાબ જોવો પડે." / "Revenue crossed ₹118 crore in FY26, yet ₹38.9 crore of debt still sits on the books. That tension is the real story behind XYZ's upcoming issue."
-- EXPLAIN WHAT THE NUMBERS ACTUALLY MEAN (DON'T JUST READ A TABLE ALOUD):
-  * Connect revenue to profit, debt to net worth, and expansion plans to cash flow using ONLY verified numbers from the data. If a company is growing revenue fast while staying in loss, say it plainly like a human columnist. If debt is low relative to net worth, explain why that gives breathing room.
-- 100% NATURAL REGIONAL VOICE (GUJARATI / HINDI / TAMIL / TELUGU — ZERO LITERAL ENGLISH TRANSLATION!):
-  * Gujarati: Write sharp, real Divya Bhaskar / Gujarat Samachar newsroom Gujarati (ધંધો, ટર્નઓવર, કમાણી, ચોખ્ખો નફો, ખોટ, નેટ વર્થ, દેવું, મૂડી, ખર્ચ, ગ્રાહકો). Keep sentences short, direct, and fact-heavy. ZERO preachy textbook gyaan! NEVER write stiff AI Gujarati like "સાબિત થઈ શકે છે", "હિતાવહ છે", "નાણાકીય સેફ્ટી", "પબ્લિક ડોમેનમાં સંપૂર્ણપણે", "તદુપરાંત", "ઉલ્લેખનીય છે કે", "મજબૂત સ્થિતિમાં છે", "વિષય બની શકે છે", "વધુમાં જણાવીએ તો", "ખાસ નોંધનીય છે કે". If a specific figure (like PAT) is not in an Annual Return (Form MGT-7), state that plainly in ONE crisp factual line (e.g. "Form MGT-7 માં માત્ર ટર્નઓવર અને નેટ વર્થ અપાય છે; ચોખ્ખો નફો ઓડિટેડ P&L / DRHP માં આવશે") — NEVER lecture the reader!
-  * Hindi: Write natural business-daily Hindi (कारोबार, कमाई, शुद्ध मुनाफा, घाटा, कर्ज, खर्च, जोखिम, ग्राहक). Use natural transitions like "अब असली सवाल यहीं आता है", "आंकड़े साफ दिखाते हैं". NEVER use stiff AI lines like "गौरतलब है कि", "इसके अलावा,", "यह ध्यान देने योग्य है कि", "अच्छी स्थिति में है".
-- HUMAN CADENCE & VISUAL BREATHING ROOM:
-  * Mix punchy 7–11 word sentences with grounded 16–22 word analysis. Keep every paragraph tight (2–3 sentences, separated by \\n\\n).
-  * NEVER start 3 consecutive sentences with the same word. NEVER use numbered headings ("1. ...", "2. ...").
-  * Max 2 em-dashes ("—") across the whole article; use normal commas and full stops.
-- ZERO AI/BOT CLICHÉS & ZERO THIRD-PARTY IPO PORTALS:
-  * Strictly forbid: "robust growth", "strong fundamentals", "solid track record", "well-positioned", "strategic expansion", "noteworthy", "caters to", "boasts", "delve into", "tapestry", "game-changer", "testament", "moreover", "furthermore", "additionally", "notably", "in conclusion", "in summary", "cautious optimism", "market participants", "not only", "in today's", "in this article", "આ લેખમાં", "ચાલો જાણીએ", "इस लेख में", "आइए जानते हैं".
-  * NEVER mention AI, bots, scripts, RSS, InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours anywhere.
-- EVERYDAY READER FOCUS (BANKING, RBI, DIVIDENDS & MARKET NEWS): Talk directly to a real Indian reader — if RBI issues a rule or a bank changes rates/fees, state plainly in sentence 1 what changes for an account holder, home-loan borrower, FD depositor, or card user. Never write dry press-release copy.
-- CANDID, BALANCED ENDING: Close by clearly weighing the real positives against real risks or next dates in plain, spoken-style words — ZERO "Apply/Buy/Avoid" advice, ZERO textbook summaries, and ZERO preachy boilerplate.
+STRICT 100% HUMAN-WRITTEN JOURNALISM MANDATE (ADSENSE, GOOGLE DISCOVER, GOOGLE NEWS & SEARCH CONSOLE FIRST):
+- WRITE LIKE A REAL SENIOR INDIAN FINANCIAL JOURNALIST (Mint / Economic Times / Divya Bhaskar / Gujarat Samachar / Dainik Bhaskar) writing an original editorial piece by hand — NEVER robotic, NEVER textbook, NEVER translated-sounding.
+- FIRST SENTENCE = REAL STORY OR DIRECT CONSUMER IMPACT (ZERO GENERIC INTROS!):
+  * NEVER start with "XYZ Limited is a leading Indian company..." or "In today's banking world...".
+  * Start directly with the sharpest verified number, financial turning point, or exact rule change affecting a real person's wallet, EMI, FD, card, or IPO decision.
+- EXPLAIN THE REAL MEANING BEHIND THE NUMBERS:
+  * Do not merely read out table rows. Connect revenue to profit/loss, borrowings to net worth, and IPO fund usage to actual business execution — strictly using ONLY verified figures from the provided data.
+  * For Banking/RBI news: spell out plainly in sentence 1 what changes for an ordinary Indian account holder, home-loan borrower, FD depositor, or credit card user.
+- 100% NATURAL NATIVE HUMAN PROSE (ZERO LITERAL TRANSLATION!):
+  * Gujarati: Crisp, everyday Divya Bhaskar / Gujarat Samachar journalism (ધંધો, ટર્નઓવર, કમાણી, ચોખ્ખો નફો, ખોટ, નેટ વર્થ, દેવું, હપ્તો, વ્યાજ દર, ખાતેદાર). Short, direct sentences. Zero preachy gyaan or stiff AI phrases ("તદુપરાંત", "ઉલ્લેખનીય છે કે", "સાબિત થઈ શકે છે", "હિતાવહ છે", "વધુમાં જણાવીએ તો", "આ લેખમાં આપણે", "ચાલો જાણીએ").
+  * Hindi: Fluent, direct Indian business-newspaper Hindi (कारोबार, कमाई, शुद्ध मुनाफा, घाटा, कर्ज, किस्त, ब्याज दर, खाताधारक). Zero stiff AI calques ("गौरतलब है कि", "इसके अलावा,", "यह ध्यान देने योग्य है कि", "इस लेख में हम").
+  * Tamil & Telugu: Natural contemporary Chennai/Hyderabad financial journalism — never bookish or word-for-word translated from English.
+- NATURAL HUMAN RHYTHM:
+  * Vary sentence lengths naturally (mix crisp 7–11 word sentences with clear 15–21 word explanations).
+  * Keep every paragraph compact (2–3 sentences, separated by \n\n).
+  * NEVER start 3 consecutive sentences with the same opening words. NEVER number headings ("1. ...", "2. ...").
+  * Use normal commas and full stops (maximum 1–2 em-dashes across the entire piece).
+- ABSOLUTE ZERO AI / BOT / THIRD-PARTY FOOTPRINT:
+  * NEVER mention AI, bots, automation, scripts, LLMs, RSS feeds, InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours.
+- BALANCED, PRACTICAL CLOSING:
+  * End calmly by putting the verified strengths next to real risks or next steps for the reader — ZERO "Buy/Apply/Avoid" SEBI-unsafe advice and ZERO preachy boilerplate.
 """.strip()
 
 AUTO_REPLACE_CLICHES = [
     (r"\btestament to\b", "reflection of"),
     (r"\bpaving the way for\b", "opening room for"),
-    (r"\bgame-changer\b", "key trigger"),
+    (r"\bgame-changer\b", "key shift"),
     (r"\bdelve into\b", "look at"),
     (r"\bin a significant development,?\s*", ""),
     (r"\bin a major development,?\s*", ""),
@@ -392,8 +358,6 @@ AUTO_REPLACE_CLICHES = [
     (r"\bin conclusion,?\s*", ""),
     (r"\bin summary,?\s*", ""),
     (r"\blooking ahead,?\s*", ""),
-    (r"\ball eyes are on\b", "investors are watching"),
-    (r"\bonly time will tell\b", "upcoming sessions will clarify"),
     (r"\bmoreover,\s*", "Also, "),
     (r"\bfurthermore,\s*", "On top of that, "),
     (r"\badditionally,\s*", "Also, "),
@@ -424,176 +388,180 @@ INDIC_DIGIT_TRANS = str.maketrans({
 })
 
 PENDING_LANG_MESSAGES = {
-    "en": "⏳ Please wait — the English report is being verified and will appear here shortly.",
-    "gu": "⏳ ઉભા રહો — ગુજરાતી અહેવાલ હાલ લખાઈ રહ્યો છે. થોડી જ મિનિટોમાં અહીં ઉપલબ્ધ થઈ જશે.",
-    "hi": "⏳ कृपया थोड़ा रुकें — हिन्दी रिपोर्ट अभी लिखी जा रही है। कुछ ही मिनटों में यहाँ उपलब्ध होगी।",
-    "ta": "⏳ சற்று காத்திருக்கவும் — தமிழ் அறிக்கை தற்போது எழுதப்பட்டு வருகிறது.",
-    "te": "⏳ దయచేసి కొంచెం ఆగండి — తెలుగు నివేదిక ప్రస్తుతం సిద్ధమవుతోంది.",
+    "en": "The English version of this article is being reviewed by our editorial desk and will be live shortly.",
+    "gu": "આ લેખનું ગુજરાતી સંસ્કરણ હાલ એડિટોરિયલ ચકાસણી હેઠળ છે અને થોડી જ મિનિટોમાં અહીં ઉપલબ્ધ થઈ જશે.",
+    "hi": "इस लेख का हिन्दी संस्करण अभी संपादकीय समीक्षा में है और कुछ ही मिनटों में यहाँ उपलब्ध होगा।",
+    "ta": "இந்தக் கட்டுரையின் தமிழ் பதிப்பு தற்போது ஆசிரியர் குழுவின் சரிபார்ப்பில் உள்ளது; விரைவில் இங்கே வெளியாகும்.",
+    "te": "ఈ కథనం యొక్క తెలుగు వెర్షన్ ప్రస్తుతం ఎడిటోరియల్ పరిశీలనలో ఉంది; కొద్ది నిమిషాల్లో ఇక్కడ అందుబాటులో ఉంటుంది.",
 }
 
 LANG_UI = {
     "en": {
         "name": "English", "btn": "English", "in_lang": "en-IN",
         "font_css": "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-        "updated_lbl": "Updated", "source_lbl": "Official NSE, BSE & Market Data",
+        "updated_lbl": "Updated", "byline_lbl": "By",
+        "source_lbl": "Official Company Filings, RBI & Bank Disclosures",
         "also_read": "Also Read on Market Munafa",
-        "disclaimer_lbl": "Disclaimer",
-        "disclaimer_txt": "This Market Munafa desk report is compiled strictly from official NSE/BSE/SEBI disclosures and public market feeds for informational and educational purposes only. It is not SEBI-registered investment advice.",
+        "disclaimer_lbl": "Editorial Note",
+        "disclaimer_txt": "This article on Market Munafa is written purely for informational and educational reading based on official company filings, RBI notices, and bank disclosures. It is not SEBI-registered investment or financial advice.",
         "q_prefix": "Q:",
         "links": [
-            ("/orders", "Live Corporate Order Wins Tracker (1M, 3M, 6M, 1Y & Debt-Free)"),
-            ("/results", "Quarterly Financial Results Dashboard (YoY & QoQ)"),
-            ("/tools", "Free Pivot Point, Stock Average, Scorecard & SIP Calculators"),
+            ("/orders", "Corporate Order Tracker"),
+            ("/results", "Quarterly Financial Results"),
+            ("/tools", "Free Financial & SIP Calculators"),
         ],
     },
     "gu": {
         "name": "Gujarati", "btn": "ગુજરાતી", "in_lang": "gu-IN",
         "font_css": "'Inter', 'Noto Sans Gujarati', sans-serif",
-        "updated_lbl": "અપડેટ", "source_lbl": "સત્તાવાર NSE, BSE અને માર્કેટ ડેટા",
+        "updated_lbl": "અપડેટ", "byline_lbl": "લેખક",
+        "source_lbl": "સત્તાવાર કંપની દસ્તાવેજો, RBI અને બેન્ક જાહેરાતો",
         "also_read": "Market Munafa પર વધુ વાંચો",
-        "disclaimer_lbl": "ડિસ્ક્લેમર",
-        "disclaimer_txt": "Market Munafa નો આ અહેવાલ માત્ર માહિતી અને શૈક્ષણિક હેતુ માટે સત્તાવાર NSE/BSE/SEBI ફાઈલિંગ અને પબ્લિક માર્કેટ ડેટા પર આધારિત છે. આ કોઈ SEBI-રજિસ્ટર્ડ રોકાણ સલાહ નથી.",
+        "disclaimer_lbl": "નોંધ",
+        "disclaimer_txt": "Market Munafa પરનો આ લેખ સત્તાવાર કંપની ફાઈલિંગ, RBI નોટિસ અને બેન્ક જાહેરાતોના આધારે માત્ર માહિતી અને અભ્યાસ માટે લખાયેલો છે. આ કોઈ SEBI-રજિસ્ટર્ડ રોકાણ કે નાણાકીય સલાહ નથી.",
         "q_prefix": "પ્ર:",
         "links": [
-            ("/orders", "લાઈવ કોર્પોરેટ ઓર્ડર ટ્રેકર (1M, 3M, 6M, 1Y અને દેવામુક્ત કંપનીઓ)"),
-            ("/results", "લાઈવ ક્વાર્ટરલી રિઝલ્ટ્સ ડેશબોર્ડ (YoY અને QoQ)"),
-            ("/tools", "ફ્રી પિવોટ પોઈન્ટ, સ્ટોક એવરેજ, સ્કોરકાર્ડ અને SIP કેલ્ક્યુલેટર"),
+            ("/orders", "કોર્પોરેટ ઓર્ડર ટ્રેકર"),
+            ("/results", "ક્વાર્ટરલી રિઝલ્ટ્સ"),
+            ("/tools", "ફ્રી ફાઇનાન્શિયલ અને SIP કેલ્ક્યુલેટર"),
         ],
     },
     "hi": {
         "name": "Hindi", "btn": "हिन्दी", "in_lang": "hi-IN",
         "font_css": "'Inter', 'Noto Sans Devanagari', sans-serif",
-        "updated_lbl": "अपडेट", "source_lbl": "आधिकारिक NSE, BSE और मार्केट डेटा",
+        "updated_lbl": "अपडेट", "byline_lbl": "लेखक",
+        "source_lbl": "आधिकारिक कंपनी दस्तावेज़, RBI और बैंक घोषणाएं",
         "also_read": "Market Munafa पर यह भी पढ़ें",
-        "disclaimer_lbl": "डिस्क्लेमर",
-        "disclaimer_txt": "Market Munafa की यह रिपोर्ट केवल जानकारी और शैक्षणिक उद्देश्य के लिए आधिकारिक NSE/BSE/SEBI फाइलिंग और पब्लिक मार्केट डेटा पर आधारित है। यह कोई SEBI-रजिस्टर्ड निवेश सलाह नहीं है।",
+        "disclaimer_lbl": "संपादकीय नोट",
+        "disclaimer_txt": "Market Munafa का यह लेख आधिकारिक कंपनी फाइलिंग, RBI नोटिस और बैंक घोषणाओं के आधार पर केवल जानकारी और अध्ययन के लिए लिखा गया है। यह कोई SEBI-रजिस्टर्ड निवेश सलाह नहीं है।",
         "q_prefix": "प्र:",
         "links": [
-            ("/orders", "लाइव कॉर्पोरेट ऑर्डर ट्रैकर (1M, 3M, 6M, 1Y और कर्ज-मुक्त कंपनियां)"),
-            ("/results", "लाइव तिमाही नतीजे डैशबोर्ड (YoY और QoQ)"),
-            ("/tools", "फ्री पिवट पॉइंट, स्टॉक एवरेज, स्कोरकार्ड और SIP कैलकुलेटर"),
+            ("/orders", "कॉर्पोरेट ऑर्डर ट्रैकर"),
+            ("/results", "तिमाही नतीजे डैशबोर्ड"),
+            ("/tools", "फ्री फाइनेंशियल और SIP कैलकुलेटर"),
         ],
     },
     "ta": {
         "name": "Tamil", "btn": "தமிழ்", "in_lang": "ta-IN",
         "font_css": "'Inter', 'Noto Sans Tamil', sans-serif",
-        "updated_lbl": "புதுப்பிப்பு", "source_lbl": "அதிகாரப்பூர்வ NSE, BSE & சந்தை தரவு",
+        "updated_lbl": "புதுப்பிப்பு", "byline_lbl": "எழுதியவர்",
+        "source_lbl": "அதிகாரப்பூர்வ நிறுவன ஆவணங்கள், RBI & வங்கி அறிவிப்புகள்",
         "also_read": "Market Munafa-வில் மேலும் படிக்க",
-        "disclaimer_lbl": "பொறுப்புத் துறப்பு",
-        "disclaimer_txt": "Market Munafa-வின் இந்த அறிக்கை அதிகாரப்பூர்வ NSE/BSE/SEBI அறிவிப்புகள் மற்றும் பொது சந்தை தரவுகளின் அடிப்படையில் கல்வி நோக்கத்திற்காக மட்டுமே. இது SEBI முதலீட்டு ஆலோசனை அல்ல.",
+        "disclaimer_lbl": "குறிப்பு",
+        "disclaimer_txt": "Market Munafa-வின் இந்தக் கட்டுரை அதிகாரப்பூர்வ நிறுவன ஆவணங்கள், RBI மற்றும் வங்கி அறிவிப்புகளின் அடிப்படையில் தகவல் நோக்கத்திற்காக மட்டுமே எழுதப்பட்டது. இது SEBI முதலீட்டு ஆலோசனை அல்ல.",
         "q_prefix": "கே:",
         "links": [
-            ("/orders", "நேரடி கார்ப்பரேட் ஆர்டர் டிராக்கர்"),
-            ("/results", "காலாண்டு நிதி முடிவுகள் டாஷ்போர்டு"),
-            ("/tools", "இலவச பங்கு சந்தை கால்குலேட்டர்கள்"),
+            ("/orders", "கார்ப்பரேட் ஆர்டர் டிராக்கர்"),
+            ("/results", "காலாண்டு நிதி முடிவுகள்"),
+            ("/tools", "இலவச நிதி கால்குலேட்டர்கள்"),
         ],
     },
     "te": {
         "name": "Telugu", "btn": "తెలుగు", "in_lang": "te-IN",
         "font_css": "'Inter', 'Noto Sans Telugu', sans-serif",
-        "updated_lbl": "అప్‌డేట్", "source_lbl": "అధికారిక NSE, BSE & మార్కెట్ డేటా",
-        "also_read": "Market Munafa లో మరిన్ని వార్తలు",
-        "disclaimer_lbl": "గమనిక (Disclaimer)",
-        "disclaimer_txt": "Market Munafa లోని ఈ నివేదిక అధికారిక NSE/BSE/SEBI ఫైలింగ్స్ మరియు పబ్లిక్ డేటా ఆధారంగా కేవలం సమాచారం కోసం మాత్రమే. ఇది SEBI పెట్టుబడి సలహా కాదు.",
+        "updated_lbl": "అప్‌డేట్", "byline_lbl": "రచయిత",
+        "source_lbl": "అధికారిక కంపెనీ పత్రాలు, RBI & బ్యాంక్ ప్రకటనలు",
+        "also_read": "Market Munafa లో మరిన్ని కథనాలు",
+        "disclaimer_lbl": "గమనిక",
+        "disclaimer_txt": "Market Munafa లోని ఈ కథనం అధికారిక కంపెనీ ఫైలింగ్స్, RBI మరియు బ్యాంక్ ప్రకటనల ఆధారంగా కేవలం సమాచారం కోసం మాత్రమే రాయబడింది. ఇది SEBI పెట్టుబడి సలహా కాదు.",
         "q_prefix": "ప్ర:",
         "links": [
-            ("/orders", "లైవ్ కార్పొరేట్ ఆర్డర్ ట్రాకర్"),
+            ("/orders", "కార్పొరేట్ ఆర్డర్ ట్రాకర్"),
             ("/results", "త్రైమాసిక ఫలితాల డాష్‌బోర్డ్"),
-            ("/tools", "ఉచిత స్టాక్ మార్కెట్ కాలిక్యులేటర్లు"),
+            ("/tools", "ఉచిత ఫైనాన్షియల్ కాలిక్యులేటర్లు"),
         ],
     },
 }
 
-# 5 અલગ-અલગ માનવીય લેખન શૈલી અને પેજ ફોર્મેટ
+# 5 Distinct Natural Editorial Styles & Layouts (Zero Repetitive Template Footprint)
 HUMAN_FORMATS = [
     {
         "id": "WIRE_DISPATCH",
-        "name": "Direct Mumbai Newsroom Dispatch",
-        "en_voice": "Write like a crisp Mumbai wire-service financial reporter. Put the single biggest verified number in the first 15 words. Short, direct 10-18 word sentences; zero fluff.",
-        "gu_voice": "સીધો મુંબઈ માર્કેટ ડેસ્ક રિપોર્ટર અંદાજ — કોઈ લાંબી પ્રસ્તાવના વગર પહેલા જ વાક્યમાં આજનો સૌથી મોટો આંકડો અને સીધી વાત.",
-        "hi_voice": "सीधा मुंबई मार्केट डेस्क रिपोर्टर अंदाज — बिना लंबी भूमिका के पहले ही वाक्य में आज का सबसे अहम आंकड़ा और सीधी बात।",
-        "ta_voice": "நேரடி மும்பை சந்தை செய்தி அறை பாணி — முதல் வரியிலேயே முக்கிய எண்ணைத் தெளிவாகக் கூறுங்கள்.",
-        "te_voice": "నేరుగా ముంబై మార్కెట్ న్యూస్‌రూమ్ శైలి — మొదటి వాక్యంలోనే ప్రధాన సంఖ్యను సూటిగా చెప్పండి.",
+        "name": "Direct Mumbai Financial Desk",
+        "en_voice": "Write like a sharp Mumbai financial reporter filing a clean editorial piece. Put the single biggest verified fact in the first 15 words. Short, direct 10-18 word sentences; zero filler.",
+        "gu_voice": "સીધો ગુજરાતી બિઝનેસ રિપોર્ટર અંદાજ — કોઈ લાંબી પ્રસ્તાવના વગર પહેલા જ વાક્યમાં સૌથી મોટો આંકડો કે નિર્ણય અને સીધી સ્પષ્ટ વાત.",
+        "hi_voice": "सीधा भारतीय बिज़नेस रिपोर्टर अंदाज — बिना लंबी भूमिका के पहले ही वाक्य में सबसे बड़ा आंकड़ा या फैसला और सीधी साफ बात।",
+        "ta_voice": "நேரடி நிதி செய்தி அறை நடை — முதல் வரியிலேயே முக்கிய எண்ணையோ அறிவிப்பையோ தெளிவாகக் கூறுங்கள்.",
+        "te_voice": "నేరుగా ఫైనాన్షియల్ న్యూస్‌రూమ్ శైలి — మొదటి వాక్యంలోనే ప్రధాన అంశాన్ని సూటిగా చెప్పండి.",
         "box_labels": {
-            "en": ("Desk Brief", "Top Points on the Tape", "Common Questions"),
-            "gu": ("ડેસ્ક સાર", "આજના સૌથી મહત્વના મુદ્દા", "વારંવાર પૂછાતા પ્રશ્નો"),
-            "hi": ("डेस्क ब्रीफ", "आज की सबसे अहम बातें", "अक्सर पूछे जाने वाले सवाल"),
-            "ta": ("செய்தி சுருக்கம்", "இன்றைய முக்கிய புள்ளிகள்", "பொதுவான கேள்விகள்"),
-            "te": ("డెస్క్ బ్రీఫ్", "నేటి ప్రధాన అంశాలు", "తరచుగా అడిగే ప్రశ్నలు"),
+            "en": ("Editorial Brief", "Key Facts at a Glance", "Common Reader Questions"),
+            "gu": ("મુખ્ય સાર", "એક નજરમાં મહત્વની વાતો", "વાચકોના સામાન્ય પ્રશ્નો"),
+            "hi": ("मुख्य सार", "एक नज़र में अहम बातें", "पाठकों के आम सवाल"),
+            "ta": ("முக்கிய சுருக்கம்", "முக்கிய விவரங்கள்", "பொதுவான கேள்விகள்"),
+            "te": ("ముఖ్య సారాంశం", "ఒక్క చూపులో ప్రధాన అంశాలు", "సాధారణ ప్రశ్నలు"),
         },
     },
     {
         "id": "ANALYST_NOTEBOOK",
-        "name": "Grounded Market Analyst Notebook",
-        "en_voice": "Write like a calm Indian equity analyst sharing practical notebook observations with fellow retail investors. Connect the raw numbers to real market context without giving advice.",
-        "gu_voice": "અનુભવી એનાલિસ્ટની નોટબુક જેવો શાંત અને વિચારશીલ અંદાજ — આંકડા પાછળનું ગણિત અને બજાર પર તેની સીધી અસર સરળ ભાષામાં સમજાવો.",
-        "hi_voice": "अनुभवी एनालिस्ट की नोटबुक जैसा शांत और विचारशील अंदाज — आंकड़ों के पीछे का मतलब और बाजार पर उसका असर सरल भाषा में समझाएं।",
-        "ta_voice": "அனுபவமுள்ள ஆய்வாளரின் குறிப்பு நடை — எண்களின் பின்னால் உள்ள சந்தை சூழலை நிதானமாக விளக்குங்கள்.",
-        "te_voice": "అనుభవజ్ఞుడైన ఎనలిస్ట్ నోట్‌బుక్ శైలి — సంఖ్యల వెనుక ఉన్న అసలు మార్కెట్ అర్థాన్ని ప్రశాంతంగా వివరించండి.",
+        "name": "Grounded Research Notebook",
+        "en_voice": "Write like a seasoned Indian financial editor walking a smart reader through the numbers over morning tea. Explain what the figures mean in plain terms without giving advice.",
+        "gu_voice": "અનુભવી ફાઇનાન્સ એડિટરની નોટબુક જેવો શાંત અને પ્રેક્ટિકલ અંદાજ — આંકડા પાછળનું અસલી ચિત્ર સરળ ગુજરાતીમાં સમજાવો.",
+        "hi_voice": "अनुभवी फाइनेंस एडिटर की नोटबुक जैसा शांत और व्यावहारिक अंदाज — आंकड़ों के पीछे की असली तस्वीर सरल हिन्दी में समझाएं।",
+        "ta_voice": "அனுபவமுள்ள நிதி ஆய்வாளரின் குறிப்பு நடை — எண்களின் பின்னால் உள்ள உண்மை நிலவரத்தை நிதானமாக விளக்குங்கள்.",
+        "te_voice": "అనుభవజ్ఞుడైన ఫైనాన్స్ ఎడిటర్ నోట్‌బుక్ శైలి — గణాంకాల వెనుక ఉన్న అసలు అర్థాన్ని సరళంగా వివరించండి.",
         "box_labels": {
-            "en": ("Analyst Note", "Key Signals to Track", "Investor Q&A"),
-            "gu": ("એનાલિસ્ટ નોટ", "ધ્યાનમાં રાખવા જેવા મુખ્ય સંકેતો", "રોકાણકારોના પ્રશ્નો"),
-            "hi": ("एनालिस्ट नोट", "ध्यान रखने योग्य मुख्य संकेत", "निवेशकों के सवाल"),
-            "ta": ("ஆய்வாளர் குறிப்பு", "கவனிக்க வேண்டிய சமிக்ஞைகள்", "முதலீட்டாளர் கேள்விகள்"),
-            "te": ("ఎనలిస్ట్ నోట్", "గమనించాల్సిన ముఖ్య సంకేతాలు", "ఇన్వెస్టర్ ప్రశ్నలు"),
+            "en": ("Editor's Note", "Points Worth Checking", "Reader Q&A"),
+            "gu": ("એડિટર નોટ", "તપાસવા જેવા મુખ્ય મુદ્દા", "પ્રશ્નો અને જવાબો"),
+            "hi": ("एडिटर नोट", "जांचने लायक मुख्य बातें", "सवाल-जवाब"),
+            "ta": ("ஆசிரியர் குறிப்பு", "கவனிக்க வேண்டிய புள்ளிகள்", "கேள்வி-பதில்"),
+            "te": ("ఎడిటర్ నోట్", "గమనించాల్సిన అంశాలు", "ప్రశ్నలు-సమాధానాలు"),
         },
     },
     {
         "id": "QA_BRIEFING",
-        "name": "Conversational Retail Q&A Briefing",
-        "en_voice": "Write as if answering the exact three questions an Indian investor asks over evening or morning tea. Phrase all 3 section headings as natural human questions and answer each directly in sentence 1.",
-        "gu_voice": "ચા પીતા-પીતા સામાન્ય રોકાણકારના મનમાં ઊઠતા સવાલોના સીધા જવાબ આપતો સંવાદ અંદાજ — ત્રણેય હેડિંગ્સ કુદરતી પ્રશ્નો રૂપે રાખો.",
-        "hi_voice": "चाय पर आम निवेशक के मन में उठने वाले सवालों के सीधे जवाब देने वाली संवादात्मक शैली — तीनों हेडिंग प्राकृतिक सवालों के रूप में हों।",
-        "ta_voice": "சாமானிய முதலீட்டாளரின் கேள்விகளுக்கு நேரடியாகப் பதிலளிக்கும் உரையாடல் நடை — தலைப்புகளை கேள்விகளாக அமையுங்கள்.",
-        "te_voice": "సాధారణ ఇన్వెస్టర్ అడిగే ప్రశ్నలకు సూటిగా సమాధానమిచ్చే సంభాషణ శైలి — హెడ్డింగ్‌లను ప్రశ్నలుగా రాయండి.",
+        "name": "Conversational Reader Q&A",
+        "en_voice": "Write directly to an Indian reader's practical questions. Use natural, direct headings and answer the core question right in the first sentence of every section.",
+        "gu_voice": "સામાન્ય વાચકના મનમાં ઊઠતા સીધા સવાલોના સ્પષ્ટ જવાબ આપતો સંવાદ અંદાજ — દરેક વિભાગના પહેલા જ વાક્યમાં સીધો જવાબ આપો.",
+        "hi_voice": "आम पाठक के मन में उठने वाले सीधे सवालों के साफ जवाब देने वाली संवादात्मक शैली — हर हिस्से के पहले ही वाक्य में सीधा जवाब दें।",
+        "ta_voice": "சாமானிய வாசகரின் கேள்விகளுக்கு நேரடியாகப் பதிலளிக்கும் தெளிவான நடை.",
+        "te_voice": "సాధారణ పాఠకుడి ప్రశ్నలకు సూటిగా సమాధానమిచ్చే సంభాషణ శైలి.",
         "box_labels": {
-            "en": ("At a Glance", "What Matters Most Today", "Quick Q&A"),
-            "gu": ("એક નજરમાં", "આજે સૌથી વધુ શું મહત્વનું છે?", "ઝડપી સવાલ-જવાબ"),
-            "hi": ("एक नज़र में", "आज सबसे जरूरी क्या है?", "फटाफट सवाल-जवाब"),
-            "ta": ("ஒரு பார்வையில்", "இன்று முக்கியமானவை", "விரைவான கேள்வி-பதில்"),
-            "te": ("ఒక్క చూపులో", "నేడు ముఖ్యమైన విషయాలు", "త్వరిత ప్రశ్నలు-సమాధానాలు"),
+            "en": ("Quick Summary", "What Matters Most", "Quick Q&A"),
+            "gu": ("ટૂંકો સાર", "સૌથી મહત્વના મુદ્દા", "ઝડપી સવાલ-જવાબ"),
+            "hi": ("संक्षिप्त सार", "सबसे ज़रूरी बातें", "फटाफट सवाल-जवाब"),
+            "ta": ("சுருக்கமாக", "முக்கியமானவை", "விரைவான கேள்வி-பதில்"),
+            "te": ("సంక్షిప్తంగా", "ముఖ్యమైన విషయాలు", "త్వరిత ప్రశ్నలు"),
         },
     },
     {
         "id": "DATA_FIRST_DESK",
-        "name": "Mint / Bloomberg Data-First Desk",
-        "en_voice": "Write in a sharp data-journalism voice. Let the verified figures, ratios, flows, and dates lead every paragraph, pairing crisp numbers with plain everyday language.",
-        "gu_voice": "ડેટા-જર્નાલિઝમ અંદાજ — દરેક ફકરાની શરૂઆત ચોક્કસ આંકડા, તારીખ કે ફ્લો થી કરો અને સરળ રોજબરોજની ગુજરાતીમાં અર્થ સમજાવો.",
-        "hi_voice": "डेटा-जर्नलिज्म अंदाज — हर पैराग्राफ की शुरुआत सटीक आंकड़ों, तारीख या फ्लो से करें और आम बोलचाल की हिन्दी में मतलब समझाएं।",
+        "name": "Numbers-First Editorial Feature",
+        "en_voice": "Write in a sharp data-journalism voice. Lead every paragraph with verified numbers, dates, or official rules paired with plain everyday explanation.",
+        "gu_voice": "આંકડા-આધારિત રિપોર્ટિંગ અંદાજ — દરેક ફકરાની શરૂઆત ચોક્કસ આંકડા, તારીખ કે સત્તાવાર નિયમથી કરો અને રોજબરોજની ગુજરાતીમાં અર્થ સમજાવો.",
+        "hi_voice": "डेटा-आधारित रिपोर्टिंग अंदाज — हर पैराग्राफ की शुरुआत सटीक आंकड़ों, तारीख या आधिकारिक नियम से करें और आम बोलचाल की हिन्दी में मतलब समझाएं।",
         "ta_voice": "தரவு இதழியல் நடை — துல்லியமான எண்கள் மற்றும் தேதிகளை முன்னிலைப்படுத்தி எளிய தமிழில் எழுதுங்கள்.",
         "te_voice": "డేటా జర్నలిజం శైలి — ఖచ్చితమైన గణాంకాలు మరియు తేదీలను ముందుంచి సరళమైన తెలుగులో రాయండి.",
         "box_labels": {
-            "en": ("Numbers First", "Data Highlights", "Data & Filing FAQs"),
-            "gu": ("મુખ્ય આંકડા", "ડેટા હાઈલાઈટ્સ", "ડેટા અને ફાઈલિંગ પ્રશ્નો"),
-            "hi": ("मुख्य आंकड़े", "डेटा हाइलाइट्स", "डेटा और फाइलिंग सवाल"),
-            "ta": ("முக்கிய எண்கள்", "தரவு சிறப்பம்சங்கள்", "தரவு கேள்விகள்"),
-            "te": ("ముఖ్య గణాంకాలు", "డేటా ముఖ్యాంశాలు", "డేటా & ఫైలింగ్ ప్రశ్నలు"),
+            "en": ("Numbers First", "Key Highlights", "Frequently Asked Questions"),
+            "gu": ("મુખ્ય આંકડા", "ખાસ હાઈલાઈટ્સ", "વારંવાર પૂછાતા પ્રશ્નો"),
+            "hi": ("मुख्य आंकड़े", "प्रमुख हाइलाइट्स", "अक्सर पूछे जाने वाले सवाल"),
+            "ta": ("முக்கிய எண்கள்", "சிறப்பம்சங்கள்", "அடிக்கடி கேட்கப்படும் கேள்விகள்"),
+            "te": ("ముఖ్య గణాంకాలు", "ప్రధాన అంశాలు", "తరచుగా అడిగే ప్రశ్నలు"),
         },
     },
     {
         "id": "COMPACT_BULLETIN",
-        "name": "2-Minute Busy Trader Bulletin",
-        "en_voice": "Write for a busy Indian trader who wants the entire picture cleanly in 2 minutes. Tight 2-sentence paragraphs, concrete names and levels, zero filler.",
-        "gu_voice": "વ્યસ્ત ટ્રેડર માટે ૨ મિનિટમાં પૂરું ચિત્ર સ્પષ્ટ કરતું મુદ્દાસર બુલેટિન — ટૂંકા ૨-વાક્યના ફકરા અને નક્કર માહિતી.",
-        "hi_voice": "व्यस्त ट्रेडर के लिए 2 मिनट में पूरी तस्वीर साफ करने वाला सटीक बुलेटिन — छोटे 2-वाक्य के पैराग्राफ और ठोस जानकारी।",
-        "ta_voice": "2 நிமிடங்களில் முழு நிலவரத்தைத் தரும் சுருக்கமான சந்தை செய்தி அறிக்கை.",
-        "te_voice": "2 నిమిషాల్లో పూర్తి మార్కెట్ చిత్రాన్ని ఇచ్చే సూటిగా ఉండే బులెటిన్.",
+        "name": "Crisp 2-Minute Reader Digest",
+        "en_voice": "Write for a busy reader who wants complete clarity in 2 minutes. Tight 2-sentence paragraphs, concrete names, dates and figures, zero padding.",
+        "gu_voice": "વ્યસ્ત વાચક માટે ૨ મિનિટમાં પૂરું ચિત્ર સ્પષ્ટ કરતું મુદ્દાસર લખાણ — ટૂંકા ૨-વાક્યના ફકરા અને નક્કર માહિતી.",
+        "hi_voice": "व्यस्त पाठक के लिए 2 मिनट में पूरी तस्वीर साफ करने वाला सटीक लेख — छोटे 2-वाक्य के पैराग्राफ और ठोस जानकारी।",
+        "ta_voice": "2 நிமிடங்களில் முழு விவரத்தையும் தெளிவாகத் தரும் சுருக்கமான கட்டுரை நடை.",
+        "te_voice": "2 నిమిషాల్లో పూర్తి స్పష్టత ఇచ్చే సూటిగా ఉండే కథన శైలి.",
         "box_labels": {
-            "en": ("2-Min Bulletin", "Quick Checkpoints", "Quick Answers"),
-            "gu": ("૨-મિનિટ બુલેટિન", "ઝડપી ચેકપોઇન્ટ્સ", "ઝડપી જવાબો"),
-            "hi": ("2-मिनट बुलेटिन", "क्विक चेकपॉइंट्स", "फटाफट जवाब"),
-            "ta": ("2-நிமிட செய்தி", "முக்கிய குறிப்புகள்", "விரைவான பதில்கள்"),
-            "te": ("2-నిమిషాల బులెటిన్", "క్విక్ చెక్‌పాయింట్స్", "త్వరిత సమాధానాలు"),
+            "en": ("In Short", "Quick Checkpoints", "Quick Answers"),
+            "gu": ("ટૂંકમાં", "ઝડપી ચેકપોઇન્ટ્સ", "ઝડપી જવાબો"),
+            "hi": ("संक्षेप में", "क्विक चेकपॉइंट्स", "फटाफट जवाब"),
+            "ta": ("சுருக்கமாக", "முக்கிய குறிப்புகள்", "விரைவான பதில்கள்"),
+            "te": ("క్లుప్తంగా", "ముఖ్య అంశాలు", "త్వరిత సమాధానాలు"),
         },
     },
 ]
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
-log = logging.getLogger("market_pulse_bot")
-
+log = logging.getLogger("market_munafa_editorial")
 
 # ==========================================
-# 2. RATE LIMITER, SQLITE & STATE HELPERS
+# 2. RATE LIMITER, SQLITE & CORE HELPERS
 # ==========================================
 def get_ist_now():
     return datetime.now(IST_TZ)
@@ -928,7 +896,11 @@ def select_human_format(today_key, mode, recent_posts=None):
 # 3. HTTP / NSE / BSE / YAHOO / RSS FETCHERS
 # ==========================================
 HTTP_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+
+# ==========================================
+# 3. HTTP, RSS & PDF UTILITIES
+# ==========================================
+"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
     "Accept": "application/json, application/rss+xml, application/xml, text/xml, text/html, */*",
     "Accept-Language": "en-IN,en;q=0.9",
 }
@@ -1025,650 +997,12 @@ def fetch_rss_items(feed_url, source_tag, limit=40):
     return items
 
 
-def fetch_yahoo_quote(symbol, label, max_stale_hours=20.0):
-    """
-    Fetches live quote from Yahoo Finance AND inspects `regularMarketTime` so we know
-    EXACTLY whether this specific market actually traded recently or is CLOSED / ON HOLIDAY!
-    """
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol, safe='^.=')}?interval=1d&range=5d"
-    resp = http_get(url, timeout=10)
-    if not resp:
-        return None
-    try:
-        res = (resp.json().get("chart", {}).get("result") or [None])[0]
-        if not res:
-            return None
-        meta = res.get("meta") or {}
-        closes = [float(x) for x in (((res.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []) if x is not None]
-        price = float(meta.get("regularMarketPrice") or (closes[-1] if closes else 0))
-        prev = float(meta.get("chartPreviousClose") or meta.get("previousClose") or (closes[-2] if len(closes) >= 2 else price))
-        if price <= 0:
-            return None
-        chg = price - prev
-        pct = (chg / prev) * 100.0 if prev > 0 else 0.0
-
-        timestamps = [int(t) for t in (res.get("timestamp") or []) if t]
-        mkt_ts = int(meta.get("regularMarketTime") or (timestamps[-1] if timestamps else 0))
-        now_utc = datetime.now(timezone.utc)
-        last_trade_ist_str = ""
-        last_trade_date = ""
-        age_hours = 999.0
-        is_live_fresh = False
-        if mkt_ts > 0:
-            trade_utc = datetime.fromtimestamp(mkt_ts, tz=timezone.utc)
-            trade_ist = trade_utc.astimezone(IST_TZ)
-            age_hours = max(0.0, (now_utc - trade_utc).total_seconds() / 3600.0)
-            last_trade_ist_str = trade_ist.strftime("%d %b %Y, %I:%M %p IST")
-            last_trade_date = trade_ist.strftime("%Y-%m-%d")
-            is_live_fresh = age_hours <= float(max_stale_hours)
-
-        return {
-            "name": label,
-            "symbol": symbol,
-            "price": round(price, 2),
-            "price_str": f"{price:,.2f}",
-            "change": round(chg, 2),
-            "change_str": f"{chg:+.2f}",
-            "pct": round(pct, 2),
-            "pct_str": f"{pct:+.2f}%",
-            "last_trade_ts": mkt_ts,
-            "last_trade_ist": last_trade_ist_str,
-            "last_trade_date": last_trade_date,
-            "age_hours": round(age_hours, 2),
-            "is_live_fresh": is_live_fresh,
-        }
-    except Exception:
-        return None
-
 def _parse_num_safe(val):
     try:
         cleaned = re.sub(r"[^0-9.-]", "", str(val or "").replace(",", ""))
         return float(cleaned) if cleaned and cleaned not in ("-", ".", "-.") else 0.0
     except Exception:
         return 0.0
-
-
-def fetch_gift_nifty_quote(nifty_ref_price=None):
-    """
-    Fetches live GIFT Nifty (NSE IX) quote with multi-source fallback and strict ±15% sanity guard
-    against Nifty 50 so a broken or stale feed can NEVER publish a wrong number.
-    """
-    def _build_quote(price, chg, pct, source_name):
-        if price <= 5000:
-            return None
-        if nifty_ref_price and nifty_ref_price > 5000:
-            if not (nifty_ref_price * 0.85 <= price <= nifty_ref_price * 1.15):
-                log.warning("GIFT Nifty sanity check rejected %.2f vs Nifty %.2f", price, nifty_ref_price)
-                return None
-        if pct == 0.0 and chg != 0.0 and (price - chg) > 0:
-            pct = (chg / (price - chg)) * 100.0
-        gap_pts = round(price - nifty_ref_price, 1) if (nifty_ref_price and nifty_ref_price > 5000) else None
-        if gap_pts is not None:
-            if gap_pts >= 35:
-                signal = f"Positive / Gap-Up Cue ({gap_pts:+.1f} pts vs Nifty prev close)"
-            elif gap_pts <= -35:
-                signal = f"Weak / Gap-Down Cue ({gap_pts:+.1f} pts vs Nifty prev close)"
-            else:
-                signal = f"Flat Open Cue ({gap_pts:+.1f} pts vs Nifty prev close)"
-        else:
-            signal = "Live GIFT Nifty Session"
-        return {
-            "name": "GIFT Nifty (NSE IX)",
-            "symbol": "GIFTNIFTY",
-            "price": round(price, 2),
-            "price_str": f"{price:,.2f}",
-            "change": round(chg, 2),
-            "change_str": f"{chg:+.2f}",
-            "pct": round(pct, 2),
-            "pct_str": f"{pct:+.2f}%",
-            "vs_nifty_pts": gap_pts,
-            "opening_signal": signal,
-            "source": source_name,
-        }
-
-    # Optional custom worker / endpoint via env var
-    custom_url = os.getenv("GIFT_NIFTY_API_URL", "").strip('"\' ')
-    if custom_url:
-        r0 = http_get(custom_url, timeout=10)
-        if r0:
-            try:
-                d = r0.json()
-                p = _parse_num_safe(d.get("price") or d.get("last") or d.get("pricecurrent"))
-                c = _parse_num_safe(d.get("change") or d.get("pricechange"))
-                pc = _parse_num_safe(d.get("pct") or d.get("percentChange") or d.get("pricepercentchange"))
-                q = _build_quote(p, c, pc, "Custom GIFT Nifty Feed")
-                if q:
-                    return q
-            except Exception:
-                pass
-
-    # Official NSE IX / Custom Worker Endpoint only (ZERO private third-party media websites)
-    log.info("ℹ️ Continuing with official NSE/BSE & global index data (no private media feeds used).")
-
-    log.info("ℹ️ Live GIFT Nifty quote unavailable right now; continuing with verified Nifty 50 & global cues.")
-    return None
-
-
-# ==========================================
-# 4. FOUR SPECIALIZED DATA COLLECTORS
-# ==========================================
-def collect_corporate_actions_data():
-    """Pulls verified Dividend, Bonus, Stock Split, Buyback & Board Meetings from official NSE/BSE/SEBI feeds."""
-    raw_items = []
-    feed_specs = [
-        ("NSE Corp Action", OFFICIAL_FEEDS["nse_corp_action"]),
-        ("BSE Corp Action", OFFICIAL_FEEDS["bse_corp_action"]),
-        ("NSE Buyback", OFFICIAL_FEEDS["nse_buyback"]),
-        ("NSE Board Meeting", OFFICIAL_FEEDS["nse_board_meetings"]),
-        ("BSE Board Meeting", OFFICIAL_FEEDS["bse_board_meetings"]),
-        ("BSE Notice", OFFICIAL_FEEDS["bse_notices"]),
-    ]
-    for tag, url in feed_specs:
-        raw_items.extend(fetch_rss_items(url, tag, limit=35))
-
-    action_re = re.compile(
-        r"\b(dividend|interim\s+dividend|final\s+dividend|special\s+dividend|"
-        r"bonus|stock\s+split|sub[\s-]*division|split|buy[\s-]*back|buyback|rights\s+issue)\b",
-        flags=re.I,
-    )
-    skip_re = re.compile(r"\b(nav\s+as\s+on|idcw|mutual\s+fund|direct\s+plan|municipal|ncd|debenture|interest\s+payment)\b", flags=re.I)
-
-    categorized = {"Dividend": [], "Bonus": [], "Stock Split": [], "Buyback": [], "Other": []}
-    seen_keys = set()
-
-    # Also fetch NSE Official Corporate Actions JSON API (reliable even when RSS XML feeds lag or return empty)
-    try:
-        nse_sess_ca, nse_hdrs_ca = create_nse_session()
-        r_ca_api = nse_sess_ca.get(
-            "https://www.nseindia.com/api/corporates-corporateActions?index=equities",
-            headers=nse_hdrs_ca,
-            timeout=14,
-        )
-        if r_ca_api.status_code == 200:
-            ca_rows = r_ca_api.json() if isinstance(r_ca_api.json(), list) else []
-            today_d_ca = get_ist_now().date()
-            for crow in ca_rows[:60]:
-                if not isinstance(crow, dict):
-                    continue
-                comp_ca = str(crow.get("comp") or crow.get("symbol") or "").strip()
-                subj_ca = str(crow.get("subject") or "").strip()
-                ex_ca = str(crow.get("exDate") or "").strip()
-                rec_ca = str(crow.get("recDate") or "").strip()
-                if not comp_ca or not subj_ca:
-                    continue
-                ex_dt = _parse_nse_date_safe(ex_ca)
-                if ex_dt and (ex_dt < (today_d_ca - timedelta(days=1)) or ex_dt > (today_d_ca + timedelta(days=21))):
-                    continue
-                raw_items.append({
-                    "source": "NSE Corp Action",
-                    "title": f"{comp_ca} - {subj_ca}",
-                    "description": f"{subj_ca} | Ex-Date: {ex_ca or 'TBA'} | Record Date: {rec_ca or '-'}",
-                    "link": "https://www.nseindia.com/companies-listing/corporate-filings-actions",
-                    "pub_date": get_ist_now().strftime("%d %b %Y"),
-                })
-    except Exception as exc:
-        log.warning("NSE Corporate Actions JSON API warning: %s", exc)
-
-    is_weekend_now = get_ist_now().weekday() in (5, 6)
-    max_age_ca = 2 if is_weekend_now else 5
-
-    for it in raw_items:
-        if not _is_recent_pub_date(it.get("pub_date", ""), max_age_days=max_age_ca):
-            continue
-        blob = f"{it['title']} {it['description']}"
-        if skip_re.search(blob):
-            continue
-        if it["source"] not in ("NSE Corp Action", "BSE Corp Action", "NSE Buyback") and not action_re.search(blob):
-            continue
-        low = blob.lower()
-        if "bonus" in low:
-            atype = "Bonus"
-        elif "split" in low or "sub-division" in low or "sub division" in low:
-            atype = "Stock Split"
-        elif "buyback" in low or "buy-back" in low or it["source"] == "NSE Buyback":
-            atype = "Buyback"
-        elif "dividend" in low:
-            atype = "Dividend"
-        else:
-            continue
-
-        comp = re.split(r"\s[-–—:|]\s", it["title"], maxsplit=1)[0].strip()[:44]
-        dedup_k = f"{atype}|{re.sub(r'[^a-z0-9]', '', comp.lower())[:16]}"
-        if dedup_k in seen_keys or len(comp) < 2:
-            continue
-        if is_desk_item_seen("corporate_actions", it["title"], it.get("link", "")):
-            continue
-        seen_keys.add(dedup_k)
-
-        # Extract Ex-Date / Record Date / Amount / Ratio cleanly if printed
-        ex_m = re.search(r"(?:ex[\s-]*date|record\s*date)\s*[:\-]?\s*([0-9]{1,2}[\s/\-][A-Za-z0-9]{2,9}[\s/\-]?20\d{2})", blob, flags=re.I)
-        amt_m = re.search(r"(?:rs\.?|₹|inr)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:per\s+share|/-)?", blob, flags=re.I)
-        ratio_m = re.search(r"\b(\d+\s*:\s*\d+)\b", blob)
-
-        detail_str = ""
-        if ratio_m and atype in ("Bonus", "Stock Split"):
-            detail_str = f"Ratio {ratio_m.group(1)}"
-        elif amt_m and atype == "Dividend":
-            detail_str = f"₹{amt_m.group(1)}/share"
-        else:
-            detail_str = (it["description"] or it["title"])[:95]
-
-        categorized[atype].append({
-            "company": comp,
-            "action_type": atype,
-            "details": detail_str,
-            "key_date": ex_m.group(1) if ex_m else (it["pub_date"][:16] or "See Filing"),
-            "source": it["source"],
-            "link": it["link"],
-        })
-
-    sebi_items = fetch_rss_items(OFFICIAL_FEEDS["sebi_rss"], "SEBI", limit=6)
-    all_rows = (
-        categorized["Bonus"][:6]
-        + categorized["Stock Split"][:6]
-        + categorized["Buyback"][:6]
-        + categorized["Dividend"][:12]
-    )
-    return {
-        "desk": "Corporate Actions (Dividend, Bonus, Stock Split & Buyback)",
-        "date": get_ist_now().strftime("%d %b %Y"),
-        "counts": {k: len(v) for k, v in categorized.items() if k != "Other"},
-        "actions": all_rows[:24],
-        "sebi_updates": [{"title": s["title"], "date": s["pub_date"][:16]} for s in sebi_items[:4]],
-    }
-
-
-def collect_fii_bulk_data():
-    """Fetches official NSE FII/DII daily cash market net flow + NSE Bulk/Block Deals + BSE Insider Trades."""
-    nse_sess, nse_hdrs = create_nse_session()
-
-    fii_dii = []
-    try:
-        r = nse_sess.get("https://www.nseindia.com/api/fiidiiTradeReact", headers=nse_hdrs, timeout=15)
-        if r.status_code == 200:
-            rows = r.json() if isinstance(r.json(), list) else []
-            for row in rows:
-                cat = str(row.get("category") or "").strip()
-                if not cat:
-                    continue
-                fii_dii.append({
-                    "category": cat,
-                    "date": str(row.get("date") or get_ist_now().strftime("%d-%b-%Y")),
-                    "buy_cr": round(float(str(row.get("buyValue") or "0").replace(",", "")), 2),
-                    "sell_cr": round(float(str(row.get("sellValue") or "0").replace(",", "")), 2),
-                    "net_cr": round(float(str(row.get("netValue") or "0").replace(",", "")), 2),
-                })
-    except Exception as exc:
-        log.warning("NSE FII/DII API warning: %s", exc)
-
-    deals = []
-    for ep, dtype in [
-        ("https://www.nseindia.com/api/snapshot-capital-market-largedeal", "Bulk/Block"),
-        ("https://www.nseindia.com/api/live-analysis-block-deal", "Block Deal"),
-    ]:
-        try:
-            r = nse_sess.get(ep, headers=nse_hdrs, timeout=15)
-            if r.status_code != 200:
-                continue
-            payload = r.json()
-            buckets = []
-            if isinstance(payload, dict):
-                for k in ("BULK_DEALS_DATA", "BLOCK_DEALS_DATA", "data"):
-                    if isinstance(payload.get(k), list):
-                        buckets.extend((k, x) for x in payload[k])
-            elif isinstance(payload, list):
-                buckets.extend((dtype, x) for x in payload)
-
-            for bucket_name, d in buckets:
-                if not isinstance(d, dict):
-                    continue
-                sym = str(d.get("symbol") or d.get("name") or "").strip()
-                client = str(d.get("clientName") or d.get("client") or "Institutional Desk").strip()
-                qty = float(str(d.get("qty") or d.get("quantity") or d.get("totalTradedVolume") or "0").replace(",", "") or 0)
-                price = float(str(d.get("watp") or d.get("price") or d.get("lastPrice") or "0").replace(",", "") or 0)
-                side = str(d.get("buySell") or d.get("type") or ("Block" if "BLOCK" in bucket_name.upper() else "Bulk")).strip().upper()
-                if not sym or price <= 0 or qty <= 0:
-                    continue
-                val_cr = round((qty * price) / 1e7, 2)
-                deals.append({
-                    "symbol": sym,
-                    "client": client[:42],
-                    "deal_type": "Block Deal" if "BLOCK" in bucket_name.upper() else "Bulk Deal",
-                    "side": side,
-                    "qty": int(qty),
-                    "price": round(price, 2),
-                    "value_cr": val_cr,
-                })
-            if deals:
-                break
-        except Exception as exc:
-            log.warning("NSE Bulk/Block API warning (%s): %s", ep, exc)
-
-    deals.sort(key=lambda x: x["value_cr"], reverse=True)
-    bse_insider = fetch_rss_items(OFFICIAL_FEEDS["bse_insider"], "BSE Insider", limit=10)
-
-    combined_net = round(sum(x["net_cr"] for x in fii_dii), 2) if fii_dii else None
-    return {
-        "desk": "FII/DII Institutional Flows & Bulk/Block Deals",
-        "date": get_ist_now().strftime("%d %b %Y"),
-        "fii_dii": fii_dii,
-        "combined_net_cr": combined_net,
-        "large_deals": deals[:12],
-        "bse_insider_highlights": [{"title": b["title"], "date": b["pub_date"][:16]} for b in bse_insider[:6]],
-    }
-
-
-def collect_market_wrap_data(is_pre_market=True):
-    """Collects Pre-Market global cues OR Closing Bell domestic indices, sectors & top gainers/losers."""
-    nse_sess, nse_hdrs = create_nse_session()
-
-    domestic_syms = [
-        ("^NSEI", "Nifty 50"),
-        ("^BSESN", "BSE Sensex"),
-        ("^NSEBANK", "Bank Nifty"),
-        ("^CNXIT", "Nifty IT"),
-        ("^INDIAVIX", "India VIX"),
-        ("INR=X", "USD/INR"),
-    ]
-    domestic = [q for sym, lbl in domestic_syms if (q := fetch_yahoo_quote(sym, lbl))]
-    nse_all_idx_payload = None
-    if len(domestic) < 3 or not is_pre_market:
-        try:
-            r_all_idx = nse_sess.get("https://www.nseindia.com/api/allIndices", headers=nse_hdrs, timeout=14)
-            if r_all_idx.status_code == 200:
-                nse_all_idx_payload = r_all_idx.json() or {}
-        except Exception:
-            nse_all_idx_payload = None
-
-    # Fallback to NSE Official allIndices if Yahoo Finance failed or rate-limited Indian benchmarks
-    if nse_all_idx_payload and isinstance(nse_all_idx_payload.get("data"), list):
-        have_names = {x["name"].lower() for x in domestic}
-        nse_ts_raw = str(nse_all_idx_payload.get("timestamp") or "").strip()
-        nse_dt_parsed = _parse_nse_date_safe(nse_ts_raw[:11]) if nse_ts_raw else None
-        nse_date_iso = nse_dt_parsed.strftime("%Y-%m-%d") if nse_dt_parsed else ""
-        nse_map = {
-            "NIFTY 50": ("^NSEI", "Nifty 50"),
-            "NIFTY BANK": ("^NSEBANK", "Bank Nifty"),
-            "NIFTY IT": ("^CNXIT", "Nifty IT"),
-            "INDIA VIX": ("^INDIAVIX", "India VIX"),
-        }
-        for row in nse_all_idx_payload["data"]:
-            idx_k = str(row.get("index") or "").upper().strip()
-            if idx_k in nse_map and nse_map[idx_k][1].lower() not in have_names:
-                lp = _parse_num_safe(row.get("last"))
-                if lp <= 0:
-                    continue
-                chg = _parse_num_safe(row.get("variation"))
-                pct = _parse_num_safe(row.get("percentChange"))
-                domestic.append({
-                    "name": nse_map[idx_k][1],
-                    "symbol": nse_map[idx_k][0],
-                    "price": round(lp, 2),
-                    "price_str": f"{lp:,.2f}",
-                    "change": round(chg, 2),
-                    "change_str": f"{chg:+.2f}",
-                    "pct": round(pct, 2),
-                    "pct_str": f"{pct:+.2f}%",
-                    "last_trade_date": nse_date_iso,
-                    "is_live_fresh": True,
-                })
-                have_names.add(nse_map[idx_k][1].lower())
-
-    nifty_ref = next((x["price"] for x in domestic if x.get("name") == "Nifty 50"), None)
-    gift_nifty = fetch_gift_nifty_quote(nifty_ref_price=nifty_ref) if is_pre_market else None
-
-    global_cues = []
-    closed_global_markets = []
-    if is_pre_market:
-        if gift_nifty:
-            global_cues.append(gift_nifty)
-        for sym, lbl in [
-            ("^GSPC", "S&P 500 (US)"),
-            ("^IXIC", "Nasdaq Composite"),
-            ("^DJI", "Dow Jones"),
-            ("^N225", "Nikkei 225"),
-            ("BZ=F", "Brent Crude (USD/bbl)"),
-            ("GC=F", "Gold Spot (USD/oz)"),
-        ]:
-            q = fetch_yahoo_quote(sym, lbl, max_stale_hours=24.0)
-            if not q:
-                continue
-            if q.get("is_live_fresh"):
-                global_cues.append(q)
-            else:
-                closed_global_markets.append(f"{lbl} (Closed / Holiday — last traded {q.get('last_trade_ist') or 'earlier'})")
-
-    gainers, losers, sectors = [], [], []
-    if not is_pre_market:
-        try:
-            r = nse_sess.get("https://www.nseindia.com/api/equity-stockIndices?index=NIFTY%2050", headers=nse_hdrs, timeout=15)
-            if r.status_code == 200:
-                rows = [
-                    {
-                        "symbol": str(x.get("symbol") or ""),
-                        "price": round(float(x.get("lastPrice") or 0), 2),
-                        "pct": round(float(x.get("pChange") or 0), 2),
-                    }
-                    for x in (r.json() or {}).get("data", [])
-                    if x.get("symbol") and str(x.get("symbol")).upper() != "NIFTY 50" and float(x.get("lastPrice") or 0) > 0
-                ]
-                rows.sort(key=lambda z: z["pct"], reverse=True)
-                gainers = rows[:5]
-                losers = sorted(rows[-5:], key=lambda z: z["pct"])
-        except Exception as exc:
-            log.warning("NSE Nifty 50 gainers/losers warning: %s", exc)
-
-        try:
-            r2 = nse_sess.get("https://www.nseindia.com/api/allIndices", headers=nse_hdrs, timeout=15)
-            if r2.status_code == 200:
-                sec_keep = {"NIFTY BANK", "NIFTY IT", "NIFTY PHARMA", "NIFTY AUTO", "NIFTY METAL", "NIFTY FMCG", "NIFTY ENERGY", "NIFTY REALTY"}
-                for row in (r2.json() or {}).get("data", []):
-                    nm = str(row.get("index") or "").upper().strip()
-                    if nm in sec_keep:
-                        sectors.append({
-                            "name": nm.title(),
-                            "level": round(float(row.get("last") or 0), 1),
-                            "pct": round(float(row.get("percentChange") or 0), 2),
-                        })
-                sectors.sort(key=lambda z: z["pct"], reverse=True)
-        except Exception as exc:
-            log.warning("NSE sectoral indices warning: %s", exc)
-
-    # Overnight / Intraday corporate headlines from user's official NSE/BSE RSS feeds
-    corp_news = []
-    for tag, url in [
-        ("BSE Sensex", OFFICIAL_FEEDS["bse_sensex"]),
-        ("NSE Filing", OFFICIAL_FEEDS["nse_announcements"]),
-        ("BSE Filing", OFFICIAL_FEEDS["bse_announcements"]),
-    ]:
-        for it in fetch_rss_items(url, tag, limit=8):
-            if not re.search(r"\b(loss of share|trading window|regulation 74|nav as on)\b", it["title"], flags=re.I):
-                corp_news.append({"source": tag, "title": it["title"]})
-            if len(corp_news) >= 8:
-                break
-
-    today_iso = get_ist_now().strftime("%Y-%m-%d")
-    nifty_q = next((x for x in domestic if x.get("symbol") == "^NSEI"), None)
-    market_traded_today = True
-    if not is_pre_market and nifty_q and nifty_q.get("last_trade_date"):
-        market_traded_today = (nifty_q["last_trade_date"] == today_iso)
-        if not market_traded_today and nse_all_idx_payload:
-            ts_nse = str(nse_all_idx_payload.get("timestamp") or "").strip()
-            dt_nse = _parse_nse_date_safe(ts_nse[:11]) if ts_nse else None
-            if dt_nse and dt_nse.strftime("%Y-%m-%d") == today_iso:
-                market_traded_today = True
-        if not market_traded_today:
-            log.info("🛑 Closing Wrap Live-Trade Guard: Nifty 50 last traded on %s (not today %s — Indian Market Holiday).", nifty_q["last_trade_date"], today_iso)
-
-    return {
-        "desk": "Pre-Market Outlook & Global Cues" if is_pre_market else "Market Closing Bell Wrap",
-        "sub_mode": "pre_market" if is_pre_market else "closing_wrap",
-        "date": get_ist_now().strftime("%d %b %Y"),
-        "market_traded_today": market_traded_today,
-        "gift_nifty": gift_nifty,
-        "domestic_indices": domestic,
-        "global_cues": global_cues,
-        "closed_global_markets": closed_global_markets,
-        "top_gainers": gainers,
-        "top_losers": losers,
-        "sectoral_indices": sectors,
-        "key_filings": corp_news[:6],
-    }
-
-
-def is_comex_global_bullion_open(ist_dt=None):
-    """
-    Human-like live check for International Bullion (COMEX Gold/Silver), Crude & Global Markets:
-      - Mon–Fri: COMEX/MCX Gold & Silver open (except early Monday before 4:00 AM IST).
-      - Saturday Morning (before 11:30 AM IST): ALLOWED for 1 Saturday Morning Weekend Gold/Silver
-        Rate Update based on the fresh Friday-night / early-Saturday (~2:30-3:30 AM IST) COMEX close
-        for Indian physical Sarafa bullion buyers. Blocked on Saturday after 11:30 AM IST.
-      - Sunday: STRICTLY CLOSED all day (MCX, COMEX, IBJA & wholesale bullion markets closed).
-      - Global Holidays: 1 Jan (New Year's Day), 25 Dec (Christmas).
-    Returns (is_open: bool, reason: str).
-    """
-    dt = ist_dt or get_ist_now()
-    wd = dt.weekday()  # Mon=0 .. Sat=5, Sun=6
-    mins = dt.hour * 60 + dt.minute
-
-    if wd == 5 and mins >= 11 * 60 + 30:
-        return False, "Saturday Afternoon/Evening (શનિવાર સવારનો બુલિયન સ્લોટ પૂર્ણ — હવે MCX/COMEX બંધ છે)"
-    if wd == 6:
-        return False, "Sunday (રવિવાર — MCX, COMEX અને સરાફા ગોલ્ડ/સિલ્વર માર્કેટ બંધ છે)"
-    if wd == 0 and mins < 4 * 60:
-        return False, "Early Monday before COMEX reopen (ગોલ્ડ/સિલ્વર માર્કેટ હજુ ખુલ્યું નથી)"
-
-    mmdd = dt.strftime("%m-%d")
-    if mmdd == "01-01":
-        return False, "New Year's Day (1 Jan — Global Bullion & Equity Markets Closed)"
-    if mmdd == "12-25":
-        return False, "Christmas (25 Dec — Global Bullion & Equity Markets Closed)"
-
-    return True, ""
-
-
-def collect_gold_silver_macro_data():
-    """
-    Fetches live Gold, Silver, Crude Oil, USD/INR, DXY, US 10Y Yield & Global Stock Markets —
-    ONLY after verifying each individual market is ACTUALLY OPEN / TRADED TODAY (zero stale weekend/holiday data!).
-    """
-    ist_now = get_ist_now()
-    bullion_open, closed_reason = is_comex_global_bullion_open(ist_now)
-    if not bullion_open:
-        log.info("🛑 Gold/Silver/Global Market Guard: %s — skipping with 0 API calls.", closed_reason)
-        return {
-            "desk": "Gold, Silver, Crude Oil & Global Macro Update",
-            "date": ist_now.strftime("%d %b %Y"),
-            "bullion_market_open": False,
-            "skip_reason": closed_reason,
-            "commodities_and_fx": [],
-            "global_markets": [],
-        }
-
-    specs = [
-        ("GC=F", "Gold Futures (COMEX USD/oz)"),
-        ("SI=F", "Silver Futures (COMEX USD/oz)"),
-        ("BZ=F", "Brent Crude Oil (USD/bbl)"),
-        ("CL=F", "WTI Crude Oil (USD/bbl)"),
-        ("INR=X", "USD / INR Spot"),
-        ("DX-Y.NYB", "US Dollar Index (DXY)"),
-        ("^TNX", "US 10-Year Yield (%)"),
-    ]
-    quotes = {}
-    rows = []
-    closed_or_holiday_markets = []
-
-    for sym, lbl in specs:
-        q = fetch_yahoo_quote(sym, lbl, max_stale_hours=18.0)
-        if not q:
-            continue
-        if q.get("is_live_fresh"):
-            quotes[sym] = q
-            rows.append(q)
-        else:
-            closed_or_holiday_markets.append(f"{lbl} (Closed / Holiday — last traded {q.get('last_trade_ist') or 'earlier'})")
-
-    # HARD LIVE-DATA GUARD: If BOTH COMEX Gold & Silver are stale/closed (e.g., US Good Friday / Thanksgiving / Holiday),
-    # DO NOT publish a fake/stale Gold & Silver post!
-    if "GC=F" not in quotes and "SI=F" not in quotes:
-        reason = "COMEX Gold & Silver quotes are stale/closed (Holiday detected via regularMarketTime)"
-        log.info("🛑 Gold/Silver Live-Trade Guard: %s — skipping with 0 API calls.", reason)
-        return {
-            "desk": "Gold, Silver, Crude Oil & Global Macro Update",
-            "date": ist_now.strftime("%d %b %Y"),
-            "bullion_market_open": False,
-            "skip_reason": reason,
-            "commodities_and_fx": [],
-            "global_markets": [],
-            "closed_or_holiday_markets": closed_or_holiday_markets,
-        }
-
-    # Transparent implied domestic bullion parity (1 troy oz = 31.1035g)
-    implied_india = {}
-    if "GC=F" in quotes and "INR=X" in quotes:
-        gold_10g_base = (quotes["GC=F"]["price"] / 31.1035) * 10.0 * quotes["INR=X"]["price"]
-        implied_india["gold_24k_10g_parity_inr"] = round(gold_10g_base, 0)
-    if "SI=F" in quotes and "INR=X" in quotes:
-        silver_1kg_base = (quotes["SI=F"]["price"] / 31.1035) * 1000.0 * quotes["INR=X"]["price"]
-        implied_india["silver_1kg_parity_inr"] = round(silver_1kg_base, 0)
-
-    macro_circulars = []
-    for tag, url in [("SEBI", OFFICIAL_FEEDS["sebi_rss"]), ("NSE Circular", OFFICIAL_FEEDS["nse_circulars"])]:
-        for it in fetch_rss_items(url, tag, limit=4):
-            if _is_recent_pub_date(it.get("pub_date", ""), max_age_days=2):
-                macro_circulars.append({"source": tag, "title": it["title"], "date": it["pub_date"][:16]})
-
-    # Per-exchange freshness check for Global Stock Markets (ONLY include markets that actually traded in last 24h!)
-    global_specs = [
-        ("^GSPC", "S&P 500 (US)"),
-        ("^IXIC", "Nasdaq Composite (US)"),
-        ("^DJI", "Dow Jones (US)"),
-        ("^N225", "Nikkei 225 (Japan)"),
-        ("^HSI", "Hang Seng (Hong Kong)"),
-        ("^FTSE", "FTSE 100 (UK)"),
-    ]
-    global_markets = []
-    for sym, lbl in global_specs:
-        q = fetch_yahoo_quote(sym, lbl, max_stale_hours=24.0)
-        if not q:
-            continue
-        if q.get("is_live_fresh"):
-            global_markets.append(q)
-        else:
-            closed_or_holiday_markets.append(f"{lbl} (Closed / Holiday — last traded {q.get('last_trade_ist') or 'earlier'})")
-
-    if closed_or_holiday_markets:
-        log.info("ℹ️ Closed/Holiday markets excluded from today's table: %s", "; ".join(closed_or_holiday_markets[:4]))
-
-    nifty_spot = fetch_yahoo_quote("^NSEI", "Nifty 50", max_stale_hours=24.0)
-    gift_eve = fetch_gift_nifty_quote(nifty_ref_price=(nifty_spot["price"] if nifty_spot else None))
-    if gift_eve:
-        rows.append(gift_eve)
-
-    is_sat_morning = (ist_now.weekday() == 5)
-    desk_name = (
-        "Saturday Morning Gold, Silver & Global Markets Update (Final Friday COMEX Close)"
-        if is_sat_morning else
-        "Gold, Silver, Crude Oil & Global Macro Update"
-    )
-    out_ctx = {
-        "desk": desk_name,
-        "date": ist_now.strftime("%d %b %Y"),
-        "bullion_market_open": True,
-        "is_saturday_sarafa_edition": is_sat_morning,
-        "gift_nifty_evening": gift_eve,
-        "commodities_and_fx": rows,
-        "global_markets": global_markets,
-        "closed_or_holiday_markets": closed_or_holiday_markets,
-        "implied_india_parity_ex_duty_gst": implied_india,
-        "regulatory_and_macro_circulars": macro_circulars[:6],
-    }
-    if is_sat_morning:
-        out_ctx["saturday_context_note"] = (
-            "COMEX international Gold/Silver and US equity markets closed early Saturday morning IST after Friday's session; "
-            "MCX and IBJA are closed over the weekend, while Indian physical Sarafa bullion markets remain open on Saturday using these final global closing cues plus local duties, GST and jeweller premiums."
-        )
-    return out_ctx
 
 def extract_pdf_snippet(pdf_url, max_pages=3, max_chars=1600):
     """Downloads an official BSE/NSE/SEBI PDF notice and extracts a clean factual text excerpt."""
@@ -1693,533 +1027,6 @@ def extract_pdf_snippet(pdf_url, max_pages=3, max_chars=1600):
     except Exception as exc:
         log.warning("IPO PDF extract warning (%s): %s", pdf_url[:65], exc)
         return ""
-
-
-def extract_ipo_rhp_intelligence(pdf_url, max_scan_pages=50):
-    """
-    Smart DRHP / RHP / Restated Financial PDF Scanner (Official SEBI/NSE/BSE/Company PDFs ONLY).
-    Scans up to 50 pages of the Summary of Offer Document (time-capped at 18s) to capture:
-      - company_history_and_business (Incorporation year, history, products, plants, core business)
-      - issue_structure_and_dilution (Fresh Issue vs OFS, % stake diluted)
-      - board_decisions (Latest Board Meeting & EGM/AGM shareholder approvals)
-      - objects_of_issue (Why the company is launching the IPO: debt repayment, capex, working capital)
-      - three_year_financials (Last 3 fiscal years: Revenue, EBITDA, PAT)
-      - balance_sheet_details (Total Assets, Net Worth, Reserves & Surplus, Total Borrowings, Trade Receivables, Inventory, Cash & Cash Flow)
-      - debt_and_risk_factors (Total debt, litigations, client concentration, pre-IPO problems/risks)
-      - company_website (Official first-party website printed on Cover or General Information pages)
-    """
-    out = {
-        "company_history_and_business": "",
-        "issue_structure_and_dilution": "",
-        "board_decisions": "",
-        "objects_of_issue": "",
-        "three_year_financials": "",
-        "balance_sheet_details": "",
-        "debt_and_risk_factors": "",
-        "company_website": "",
-        "registrar_name": "",
-        "lot_size": 0,
-        "cover_summary": "",
-    }
-    if not pdf_url or _PdfReader is None:
-        return out
-    if not str(pdf_url).lower().split("?")[0].endswith(".pdf"):
-        return out
-    resp = http_get(pdf_url, timeout=20)
-    if not resp or not getattr(resp, "content", None) or resp.content[:4] != b"%PDF":
-        return out
-    if len(resp.content) > 35 * 1024 * 1024:
-        log.warning("DRHP/RHP PDF too large (%.1f MB), skipping deep scan.", len(resp.content) / (1024 * 1024))
-        return out
-
-    t_start = time.monotonic()
-    buckets = {
-        "company_history_and_business": [],
-        "issue_structure_and_dilution": [],
-        "board_decisions": [],
-        "objects_of_issue": [],
-        "three_year_financials": [],
-        "balance_sheet_details": [],
-        "debt_and_risk_factors": [],
-    }
-    cover_parts = []
-    try:
-        reader = _PdfReader(io.BytesIO(resp.content))
-        total_p = min(len(reader.pages), max_scan_pages)
-        for idx in range(total_p):
-            if (time.monotonic() - t_start) > 18.0:
-                break
-            raw_txt = (reader.pages[idx].extract_text() or "").strip()
-            if not raw_txt:
-                continue
-            clean_txt = " ".join(raw_txt.split())
-            low = clean_txt.lower()
-
-            if idx < 4:
-                cover_parts.append(clean_txt[:700])
-            if idx < 18 and not out["company_website"]:
-                out["company_website"] = _extract_company_website_from_text(clean_txt)
-            if idx < 12 and not out["registrar_name"]:
-                reg_m = re.search(
-                    r"\b(Bigshare\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
-                    r"KFin\s+Technologies(?:\s+Limited|\s+Ltd\.?)?|"
-                    r"MUFG\s+Intime(?:\s+India)?(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
-                    r"Link\s+Intime(?:\s+India)?(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
-                    r"Skyline\s+Financial\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
-                    r"Cameo\s+Corporate\s+Services(?:\s+Limited|\s+Ltd\.?)?|"
-                    r"Maashitla\s+Securities(?:\s+Private\s+Limited)?|"
-                    r"Purva\s+Sharegistry(?:\s+India)?(?:\s+Private\s+Limited)?|"
-                    r"Mas\s+Services\s+Limited|"
-                    r"Accurate\s+Securities(?:\s+and\s+Registry)?)\b",
-                    clean_txt,
-                    flags=re.I,
-                )
-                if reg_m:
-                    out["registrar_name"] = reg_m.group(1).strip()
-            if idx < 15 and not out["lot_size"]:
-                lot_m = re.search(r"(?:minimum\s+(?:of|bid\s+lot\s+of)|market\s+lot\s+(?:size\s+)?of|in\s+multiples\s+of)\s+([0-9,]{2,6})\s+equity\s+shares", low)
-                if lot_m:
-                    lv = int(_parse_num_safe(lot_m.group(1)))
-                    if 1 <= lv <= 20000:
-                        out["lot_size"] = lv
-
-            # 1. Company History, Incorporation Year & Core Business
-            if len(buckets["company_history_and_business"]) < 2 and re.search(
-                r"\b(originally\s+incorporated\s+on|incorporated\s+as|incorporated\s+on|engaged\s+in\s+the\s+business\s+of|summary\s+of\s+our\s+business|our\s+company\s+was\s+incorporated|manufacturing\s+facilit(?:y|ies)|principal\s+products)\b",
-                low,
-            ):
-                buckets["company_history_and_business"].append(clean_txt[:950])
-
-            # 2. Issue Structure, Fresh Issue vs OFS, Dilution %
-            if len(buckets["issue_structure_and_dilution"]) < 2 and re.search(
-                r"\b(fresh\s+issue|offer\s+for\s+sale|post[- ]issue\s+paid[- ]up|constitut(?:e|ing)\s+\d+(?:\.\d+)?%|promoter\s+holding|face\s+value\s+of\s+₹|net\s+issue\s+to\s+the\s+public)\b",
-                low,
-            ):
-                buckets["issue_structure_and_dilution"].append(clean_txt[:850])
-
-            # 3. Board Meeting & Shareholder Approvals
-            if len(buckets["board_decisions"]) < 2 and re.search(
-                r"\b(board\s+of\s+directors\s+(?:at\s+its\s+meeting|approved|authorised|authorized)|extra-?ordinary\s+general\s+meeting|egm\s+held\s+on|shareholders['’]?\s+resolution|special\s+resolution\s+passed)\b",
-                low,
-            ):
-                buckets["board_decisions"].append(clean_txt[:800])
-
-            # 4. Objects of the Issue (Why IPO?)
-            if len(buckets["objects_of_issue"]) < 2 and re.search(
-                r"\b(objects\s+of\s+the\s+(?:issue|offer)|repayment\s+or\s+pre-?payment|funding\s+(?:of\s+)?(?:capital\s+expenditure|working\s+capital)|general\s+corporate\s+purposes|net\s+proceeds)\b",
-                low,
-            ):
-                buckets["objects_of_issue"].append(clean_txt[:950])
-
-            # 5. Last 3 Years Restated P&L Financials (Revenue, EBITDA, PAT)
-            if len(buckets["three_year_financials"]) < 2 and re.search(
-                r"\b(restated\s+(?:consolidated\s+|standalone\s+)?financial|summary\s+of\s+financial\s+information|revenue\s+from\s+operations.*profit\s+(?:after|for\s+the)|ebitda)\b",
-                low,
-            ) and re.search(r"\b(202[3-7]|fy\s*2[3-7]|march\s+31,\s*202[3-7])\b", low):
-                buckets["three_year_financials"].append(clean_txt[:1150])
-
-            # 6. Full Balance Sheet & Cash Flow Metrics (Assets, Net Worth, Reserves, Borrowings, Receivables, Cash Flow)
-            if len(buckets["balance_sheet_details"]) < 2 and re.search(
-                r"\b(total\s+assets|reserves\s+and\s+surplus|other\s+equity|trade\s+receivables|cash\s+and\s+cash\s+equivalents|net\s+cash\s+(?:generated|used)\s+(?:from|in)\s+operating|debt[\s-]*to[\s-]*equity|total\s+liabilities|current\s+assets)\b",
-                low,
-            ) and re.search(r"\b(total\s+borrowings|net\s+worth|total\s+assets|equity\s+share\s+capital)\b", low):
-                buckets["balance_sheet_details"].append(clean_txt[:1150])
-
-            # 7. Debt, Problems & Risk Factors before IPO
-            if len(buckets["debt_and_risk_factors"]) < 2 and re.search(
-                r"\b(risk\s+factors|internal\s+risk\s+factors|outstanding\s+litigation|total\s+borrowings|negative\s+cash\s+flow|top\s+(?:5|10)\s+customers|revenue\s+concentration|working\s+capital\s+requirements)\b",
-                low,
-            ):
-                buckets["debt_and_risk_factors"].append(clean_txt[:950])
-
-            if all(len(v) >= 1 for v in buckets.values()) and idx >= 15:
-                break
-
-        out["cover_summary"] = " ".join(cover_parts)[:1100]
-        for k, vals in buckets.items():
-            out[k] = " | ".join(vals)[:1350]
-    except Exception as exc:
-        log.warning("DRHP/RHP deep scan warning (%s): %s", pdf_url[:65], exc)
-    return out
-
-def _parse_upper_price(price_band_str):
-    """Extracts the upper cut-off price from strings like '₹400 - ₹422' or '422'."""
-    nums = [float(x.replace(",", "")) for x in re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", str(price_band_str or ""))]
-    valid = [n for n in nums if n > 0]
-    return max(valid) if valid else 0.0
-
-
-def _parse_nse_date_safe(date_str):
-    s = " ".join(str(date_str or "").replace(",", " ").split()).strip()
-    if not s or s in ("-", "TBA", "N/A"):
-        return None
-    for fmt in ("%d-%b-%Y", "%d %b %Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%Y", "%d-%B-%Y", "%d %B %Y"):
-        try:
-            return datetime.strptime(s, fmt).date()
-        except Exception:
-            continue
-    return None
-
-
-def _fetch_nse_ipo_detail_breakdown(nse_sess, nse_hdrs, symbol, series="EQ"):
-    """
-    Fetches category-wise IPO subscription (QIB, NII, sNII, bNII, Retail, Total),
-    exact application counts (if exposed by NSE), lot size, and registrar from NSE.
-    """
-    out = {
-        "qib": "-", "nii": "-", "snii": "-", "bnii": "-", "retail": "-", "total": "-",
-        "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
-        "retail_offered": 0, "retail_apps": 0, "snii_offered": 0, "snii_apps": 0, "bnii_offered": 0, "bnii_apps": 0,
-        "lot_size": 0, "registrar": "", "issue_size": "", "rhp_url": "", "company_website": "", "lead_managers": "",
-    }
-    if not symbol:
-        return out
-    try:
-        url = f"https://www.nseindia.com/api/ipo-detail?symbol={urllib.parse.quote(symbol)}&series={urllib.parse.quote(series or 'EQ')}"
-        r = nse_sess.get(url, headers=nse_hdrs, timeout=12)
-        if r.status_code != 200:
-            return out
-        data = r.json() or {}
-        issue_info = data.get("issueInfo") or {}
-        if isinstance(issue_info, dict):
-            reg = str(issue_info.get("registrar") or issue_info.get("registrarName") or "").strip()
-            if reg:
-                out["registrar"] = reg[:55]
-            lot_raw = issue_info.get("minOrderQuantity") or issue_info.get("marketLot") or issue_info.get("lotSize") or issue_info.get("bidLot")
-            if lot_raw:
-                lot_i = int(_parse_num_safe(lot_raw))
-                if lot_i > 0:
-                    out["lot_size"] = lot_i
-            isz = str(issue_info.get("issueSize") or issue_info.get("totalIssueSize") or "").strip()
-            if isz:
-                out["issue_size"] = isz[:50]
-            lm = str(issue_info.get("leadManagers") or issue_info.get("bookRunningLeadManagers") or "").strip()
-            if lm:
-                out["lead_managers"] = lm[:120]
-            for rk in ("rhpLink", "prospectusLink", "offerDocumentLink", "rhpUrl", "drhpLink"):
-                rv = str(issue_info.get(rk) or "").strip()
-                if rv.startswith("http"):
-                    out["rhp_url"] = rv
-                    break
-            for wk in ("website", "companyWebsite", "url", "webSite"):
-                wv = str(issue_info.get(wk) or "").strip()
-                if wv and "." in wv and not any(b in wv.lower() for b in ("nseindia.com", "bseindia.com", "sebi.gov.in")):
-                    out["company_website"] = wv if wv.startswith("http") else f"https://{wv.lstrip('/')}"
-                    break
-
-        bid_rows = []
-        for k in ("activeCat", "bidDetails", "subscriptionDetails"):
-            v = data.get(k)
-            if isinstance(v, list):
-                bid_rows.extend(v)
-            elif isinstance(v, dict):
-                for sub_v in v.values():
-                    if isinstance(sub_v, list):
-                        bid_rows.extend(sub_v)
-
-        for row in bid_rows:
-            if not isinstance(row, dict):
-                continue
-            cat = str(row.get("category") or row.get("srNo") or row.get("investorCategory") or "").lower()
-            times_val = row.get("noOfTime") or row.get("times") or row.get("subscription") or row.get("noOfTimeOfTotalMeantForTheCategory")
-            offered_i = int(_parse_num_safe(row.get("noOfSharesOffered") or row.get("sharesOffered") or 0))
-            apps_i = int(_parse_num_safe(row.get("noOfApplication") or row.get("noOfApplications") or row.get("totalApplications") or 0))
-            t_num = _parse_num_safe(times_val) if times_val is not None and str(times_val).strip() not in ("", "-", "N/A") else 0.0
-            t_disp = f"{t_num:.2f}x" if t_num > 0 else "-"
-
-            if "qualified" in cat or "qib" in cat:
-                if t_num > 0:
-                    out["qib"], out["qib_num"] = t_disp, round(t_num, 2)
-            elif "small" in cat or "snii" in cat or "2 lakh" in cat or "below 10" in cat or "upto 10" in cat:
-                if t_num > 0:
-                    out["snii"], out["snii_num"] = t_disp, round(t_num, 2)
-                if offered_i > 0:
-                    out["snii_offered"] = offered_i
-                if apps_i > 0:
-                    out["snii_apps"] = apps_i
-            elif "big" in cat or "bnii" in cat or "above 10" in cat or "more than 10" in cat:
-                if t_num > 0:
-                    out["bnii"], out["bnii_num"] = t_disp, round(t_num, 2)
-                if offered_i > 0:
-                    out["bnii_offered"] = offered_i
-                if apps_i > 0:
-                    out["bnii_apps"] = apps_i
-            elif "non-institutional" in cat or "non institutional" in cat or "nii" in cat:
-                if out["nii_num"] == 0.0 and t_num > 0:
-                    out["nii"], out["nii_num"] = t_disp, round(t_num, 2)
-            elif "retail" in cat or "rii" in cat:
-                if t_num > 0:
-                    out["retail"], out["retail_num"] = t_disp, round(t_num, 2)
-                if offered_i > 0:
-                    out["retail_offered"] = offered_i
-                if apps_i > 0:
-                    out["retail_apps"] = apps_i
-            elif "total" in cat:
-                if t_num > 0:
-                    out["total"], out["total_num"] = t_disp, round(t_num, 2)
-    except Exception:
-        pass
-    return out
-
-
-def compute_ipo_allotment_probabilities(ipo_item):
-    """
-    100% Deterministic Python SEBI-Compliant IPO Allotment Probability Calculator.
-    ZERO AI arithmetic — every percentage, odds ratio, and lot factor is computed in Python
-    strictly from verified NSE/BSE subscription data and SEBI's T+3 lottery/proportionate rules.
-    """
-    segment = str(ipo_item.get("segment") or "Mainboard")
-    lot_size = int(ipo_item.get("lot_size") or 0)
-    upper_price = _parse_upper_price(ipo_item.get("price_band", ""))
-    lot_value = round(lot_size * upper_price, 2) if (lot_size > 0 and upper_price > 0) else 0.0
-
-    retail_num = float(ipo_item.get("retail_num") or 0.0)
-    retail_offered = int(ipo_item.get("retail_offered") or 0)
-    retail_apps = int(ipo_item.get("retail_apps") or 0)
-    snii_num = float(ipo_item.get("snii_num") or 0.0)
-    bnii_num = float(ipo_item.get("bnii_num") or 0.0)
-    nii_num = float(ipo_item.get("nii_num") or 0.0)
-    qib_num = float(ipo_item.get("qib_num") or 0.0)
-
-    res = {
-        "lot_size": lot_size if lot_size > 0 else None,
-        "upper_price_inr": upper_price if upper_price > 0 else None,
-        "min_retail_investment_inr": lot_value if lot_value > 0 else None,
-        "retail": None,
-        "snii": None,
-        "bnii": None,
-        "nii_combined": None,
-        "qib": None,
-        "formula_notes": [],
-    }
-
-    # 1. Retail Individual Investor (RII — Lottery basis if oversubscribed, 1 lot per allottee)
-    if retail_num > 0:
-        if retail_num <= 1.0:
-            res["retail"] = {
-                "subscription": f"{retail_num:.2f}x",
-                "chance_pct": 100.0,
-                "chance_str": "100.00%",
-                "odds_ratio": "1 in 1 (Full Allotment for valid bids)",
-                "basis": "Undersubscribed / Fully Covered (<= 1.00x)",
-            }
-        elif retail_offered > 0 and lot_size > 0 and retail_apps > 0:
-            max_allottees = int(retail_offered // lot_size)
-            if max_allottees > 0:
-                if retail_apps <= max_allottees:
-                    pct, one_in = 100.0, 1.0
-                    odds_txt = "1 in 1 (All valid applicants covered)"
-                else:
-                    pct = round((max_allottees / retail_apps) * 100.0, 2)
-                    one_in = round(retail_apps / max_allottees, 2)
-                    odds_txt = f"1 in {one_in:.2f} applicants"
-                res["retail"] = {
-                    "subscription": f"{retail_num:.2f}x",
-                    "max_allottees": max_allottees,
-                    "valid_applications": retail_apps,
-                    "chance_pct": pct,
-                    "chance_str": f"{pct:.2f}%",
-                    "odds_ratio": odds_txt,
-                    "basis": "Exact Application-Wise (Max Retail Lots / Total Applications)",
-                }
-                res["formula_notes"].append(
-                    f"Retail Exact Calculation: {max_allottees:,} available 1-lot allotments / {retail_apps:,} applications = {pct:.2f}% ({odds_txt})."
-                )
-        if res["retail"] is None:
-            pct = round(100.0 / retail_num, 2)
-            res["retail"] = {
-                "subscription": f"{retail_num:.2f}x",
-                "chance_pct": pct,
-                "chance_str": f"{pct:.2f}%",
-                "odds_ratio": f"1 in {retail_num:.2f} (1-lot share-wise baseline)",
-                "basis": "Share-Wise 1-Lot Baseline (100 / Retail Sub; actual application-wise chance may be slightly higher if multi-lot bids exist)",
-            }
-            res["formula_notes"].append(
-                f"Retail Share-Wise Baseline: 100 / {retail_num:.2f}x = {pct:.2f}% (1 in {retail_num:.2f} assuming 1-lot bids; actual application-wise odds may improve if investors bid for multiple lots)."
-            )
-
-    # 2. sNII (₹2 Lakh to ₹10 Lakh — Mainboard Lottery)
-    if snii_num > 0:
-        if snii_num <= 1.0:
-            res["snii"] = {
-                "subscription": f"{snii_num:.2f}x",
-                "chance_pct": 100.0,
-                "chance_str": "100.00%",
-                "odds_ratio": "1 in 1 (Full Allotment for valid bids)",
-                "basis": "Undersubscribed / Fully Covered",
-            }
-        else:
-            pct = round(100.0 / snii_num, 2)
-            res["snii"] = {
-                "subscription": f"{snii_num:.2f}x",
-                "chance_pct": pct,
-                "chance_str": f"{pct:.2f}%",
-                "odds_ratio": f"1 in {snii_num:.2f} (min ₹2L+ bid basis)",
-                "basis": "SEBI Mainboard sNII Lottery Baseline (100 / sNII Sub)",
-            }
-            res["formula_notes"].append(f"sNII (₹2L-₹10L) Calculation: 100 / {snii_num:.2f}x = {pct:.2f}% (1 in {snii_num:.2f}).")
-
-    # 3. bNII (Above ₹10 Lakh — Mainboard SEBI Lottery where min allotment is >₹2L lot block)
-    if bnii_num > 0:
-        if bnii_num <= 1.0:
-            res["bnii"] = {
-                "subscription": f"{bnii_num:.2f}x",
-                "chance_pct": 100.0,
-                "chance_str": "100.00%",
-                "odds_ratio": "1 in 1 (Full Allotment for valid bids)",
-                "basis": "Undersubscribed / Fully Covered",
-            }
-        elif segment == "Mainboard" and lot_value > 0:
-            min_allot_lots = math.ceil(200001.0 / lot_value)
-            min_bid_lots = math.ceil(1000001.0 / lot_value)
-            lot_factor = round(min_bid_lots / min_allot_lots, 4)
-            eff_sub = round(bnii_num / lot_factor, 2)
-            if eff_sub <= 1.0:
-                pct = 100.0
-                odds_txt = "1 in 1 (Min 1 bNII lot block covered)"
-            else:
-                pct = round(100.0 / eff_sub, 2)
-                odds_txt = f"1 in {eff_sub:.2f} (min ₹10L+ bids)"
-            res["bnii"] = {
-                "subscription": f"{bnii_num:.2f}x",
-                "min_bid_lots": min_bid_lots,
-                "min_allot_lots": min_allot_lots,
-                "effective_sub": f"{eff_sub:.2f}x",
-                "chance_pct": pct,
-                "chance_str": f"{pct:.2f}%",
-                "odds_ratio": odds_txt,
-                "basis": f"SEBI Mainboard bNII Lottery ({min_bid_lots} bid lots / {min_allot_lots} allot lots factor)",
-            }
-            res["formula_notes"].append(
-                f"bNII (>₹10L) SEBI Rule: Min bid = {min_bid_lots} lots vs min allotment = {min_allot_lots} lots ({lot_factor:.2f}x factor); effective sub = {bnii_num:.2f} / {lot_factor:.2f} = {eff_sub:.2f}x -> {pct:.2f}% chance."
-            )
-        else:
-            pct = round(100.0 / bnii_num, 2)
-            res["bnii"] = {
-                "subscription": f"{bnii_num:.2f}x",
-                "chance_pct": pct,
-                "chance_str": f"{pct:.2f}%",
-                "odds_ratio": f"1 in {bnii_num:.2f} (share-wise basis)",
-                "basis": "Share-Wise Basis (exact lot size unavailable)",
-            }
-
-    # 4. Combined NII fallback when NSE does not split sNII / bNII separately
-    if nii_num > 0 and not res["snii"] and not res["bnii"]:
-        if nii_num <= 1.0:
-            res["nii_combined"] = {
-                "subscription": f"{nii_num:.2f}x",
-                "chance_pct": 100.0,
-                "chance_str": "100.00%",
-                "odds_ratio": "1 in 1 (Full Allotment for valid bids)",
-                "basis": "Undersubscribed / Fully Covered",
-            }
-        else:
-            pct = round(100.0 / nii_num, 2)
-            res["nii_combined"] = {
-                "subscription": f"{nii_num:.2f}x",
-                "chance_pct": pct,
-                "chance_str": f"{pct:.2f}%",
-                "odds_ratio": f"1 in {nii_num:.2f} (share-wise combined NII)",
-                "basis": "Share-Wise Combined NII Baseline (100 / NII Sub)",
-            }
-
-    # 5. QIB (Proportionate allocation)
-    if qib_num > 0:
-        pct = 100.0 if qib_num <= 1.0 else round(100.0 / qib_num, 2)
-        res["qib"] = {
-            "subscription": f"{qib_num:.2f}x",
-            "chance_pct": pct,
-            "chance_str": f"{pct:.2f}%",
-            "odds_ratio": "100% (Full)" if qib_num <= 1.0 else f"{pct:.2f}% proportionate share allocation",
-            "basis": "Proportionate Basis (SEBI QIB Rule)",
-        }
-
-    return res
-
-
-def collect_ipo_allotment_chances_data():
-    """
-    Runs after 5:00 PM IST IPO closing window to detect IPOs whose subscription window
-    just closed (today or last 2 days before allotment) and computes 100% Python-verified
-    Retail, sNII, bNII & QIB allotment probability tables.
-    Returns empty `closed_ipos` if no IPO closed recently (so bot skips with 0 API calls).
-    """
-    nse_sess, nse_hdrs = create_nse_session()
-    ipo_hdrs = dict(nse_hdrs)
-    ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
-    today_date = get_ist_now().date()
-
-    candidates = []
-    seen_syms = set()
-    for ep in ("https://www.nseindia.com/api/ipo-current-issue", "https://www.nseindia.com/api/ipo-past-issues"):
-        try:
-            r = nse_sess.get(ep, headers=ipo_hdrs, timeout=15)
-            if r.status_code != 200:
-                continue
-            payload = r.json()
-            rows = payload if isinstance(payload, list) else (payload.get("data", []) if isinstance(payload, dict) else [])
-            for row in rows[:20]:
-                if not isinstance(row, dict):
-                    continue
-                sym = str(row.get("symbol") or "").strip()
-                comp = str(row.get("companyName") or row.get("company") or sym).strip()
-                sec_type = str(row.get("series") or row.get("securityType") or "EQ").upper()
-                if not comp or not sym or sym in seen_syms or any(b in sec_type for b in ("DEBT", "NCD", "BOND")):
-                    continue
-                end_str = str(row.get("issueEndDate") or row.get("ipoEndDate") or "").strip()
-                end_dt = _parse_nse_date_safe(end_str)
-                # Pick ONLY IPOs whose closing date is today or within the last 2 days (post-close pre-allotment window)
-                if end_dt is None:
-                    continue
-                days_since_close = (today_date - end_dt).days
-                if not (0 <= days_since_close <= 2):
-                    continue
-                seen_syms.add(sym)
-                series_clean = "SME" if "SME" in sec_type else "EQ"
-                detail = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, series_clean)
-                sub_fallback = _parse_num_safe(row.get("noOfTime") or row.get("subscription") or 0)
-                total_num = detail["total_num"] or round(sub_fallback, 2)
-                if total_num <= 0 and detail["retail_num"] <= 0:
-                    continue
-                item = {
-                    "company": comp[:52],
-                    "symbol": sym,
-                    "segment": "SME" if series_clean == "SME" else "Mainboard",
-                    "price_band": str(row.get("issuePrice") or row.get("priceRange") or "-").strip(),
-                    "open_date": str(row.get("issueStartDate") or row.get("ipoStartDate") or "-").strip(),
-                    "close_date": end_str,
-                    "listing_date": str(row.get("listingDate") or "As per SEBI T+3").strip(),
-                    "registrar": detail["registrar"] or "Check Official Exchange / RHP",
-                    "lot_size": detail["lot_size"],
-                    "qib_sub": detail["qib"],
-                    "snii_sub": detail["snii"],
-                    "bnii_sub": detail["bnii"],
-                    "nii_sub": detail["nii"],
-                    "retail_sub": detail["retail"],
-                    "total_sub": f"{total_num:.2f}x" if total_num > 0 else detail["total"],
-                    "qib_num": detail["qib_num"],
-                    "snii_num": detail["snii_num"],
-                    "bnii_num": detail["bnii_num"],
-                    "nii_num": detail["nii_num"],
-                    "retail_num": detail["retail_num"],
-                    "total_num": total_num,
-                    "retail_offered": detail["retail_offered"],
-                    "retail_apps": detail["retail_apps"],
-                }
-                item["allotment_math"] = compute_ipo_allotment_probabilities(item)
-                candidates.append(item)
-        except Exception as exc:
-            log.warning("Closed IPO scan warning (%s): %s", ep, exc)
-
-    return {
-        "desk": "IPO Allotment Chances & Final Subscription Calculation (Post-Close)",
-        "date": get_ist_now().strftime("%d %b %Y"),
-        "closed_ipos": candidates[:6],
-        "official_allotment_portals": [{"name": n, "url": u} for n, u in OFFICIAL_IPO_PORTALS],
-        "sebi_t3_timeline_rule": "Under SEBI's T+3 rule, Basis of Allotment is finalised on T+1 (next working day after close), UPI mandate unblocking/refunds & Demat share credit happen on T+2, and listing takes place on T+3.",
-        "accuracy_disclaimer": "Allotment probability percentages are mathematically derived from official NSE/BSE closing subscription figures. Final allotment odds may vary slightly after registrars remove rejected/duplicate PAN applications and process multi-lot retail bids.",
-    }
-
 
 def _match_specific_registrar_portal(registrar_name):
     """Maps an IPO's registrar name to its exact official allotment check URL."""
@@ -2410,120 +1217,6 @@ def _is_verified_company_domain(url, company_name=""):
     return True
 
 
-def _resolve_redirect_url(url, timeout=6):
-    """Resolves Google Grounding redirect URLs (vertexaisearch.cloud.google.com/...) to the real final official URL."""
-    u = str(url or "").strip()
-    if not u.startswith("http"):
-        return ""
-    if "vertexaisearch.cloud.google.com" not in u.lower() and "google.com/url" not in u.lower():
-        return _clean_tracking_query_params(u)
-    try:
-        r = requests.head(u, headers=HTTP_HEADERS, allow_redirects=True, timeout=timeout)
-        final_u = str(getattr(r, "url", "") or "").strip()
-        if final_u and "vertexaisearch.cloud.google.com" not in final_u.lower():
-            return _clean_tracking_query_params(final_u)
-    except Exception:
-        pass
-    try:
-        r2 = requests.get(u, headers=HTTP_HEADERS, allow_redirects=True, stream=True, timeout=timeout)
-        final_u = str(getattr(r2, "url", "") or "").strip()
-        r2.close()
-        if final_u and "vertexaisearch.cloud.google.com" not in final_u.lower():
-            return _clean_tracking_query_params(final_u)
-    except Exception:
-        pass
-    return ""
-
-
-def _search_web_urls(query, max_results=8):
-    """
-    Multi-engine HTTP web search fallback (Serper / Google CSE if keys set, plus DuckDuckGo Lite,
-    DuckDuckGo HTML, Bing & Yahoo Search) to locate official company Annual Reports,
-    Financial Balance Sheets, and Annual Results PDFs.
-    """
-    q_clean = " ".join(str(query or "").split()).strip()
-    if not q_clean:
-        return []
-    found = []
-    seen = set()
-
-    def _push(u):
-        u_c = _clean_tracking_query_params(html.unescape(str(u or "").strip()))
-        if not u_c.startswith("http"):
-            return
-        low = u_c.lower()
-        if any(b in low for b in ("duckduckgo.com", "bing.com/ck/", "microsoft.com", "google.com/search", "gstatic.com", "w3.org", "yahoo.com/yhs", "r.search.yahoo.com")):
-            return
-        if u_c not in seen:
-            seen.add(u_c)
-            found.append(u_c)
-
-    # 0A. Optional Serper.dev Google Search API (if SERPER_API_KEY env var is set)
-    serper_key = os.getenv("SERPER_API_KEY", "").strip('"\' ')
-    if serper_key:
-        try:
-            rs = requests.post(
-                "https://google.serper.dev/search",
-                headers={"X-API-KEY": serper_key, "Content-Type": "application/json"},
-                json={"q": q_clean, "gl": "in", "hl": "en", "num": max_results},
-                timeout=10,
-            )
-            if rs.status_code == 200:
-                for item in (rs.json() or {}).get("organic", [])[:max_results]:
-                    _push(item.get("link"))
-                if found:
-                    return found[:max_results]
-        except Exception:
-            pass
-
-    # 0B. Optional Google Custom Search JSON API (if GOOGLE_CSE_API_KEY & GOOGLE_CSE_CX are set)
-    gcse_key = os.getenv("GOOGLE_CSE_API_KEY", "").strip('"\' ')
-    gcse_cx = os.getenv("GOOGLE_CSE_CX", "").strip('"\' ')
-    if gcse_key and gcse_cx:
-        try:
-            rg = http_get(
-                f"https://www.googleapis.com/customsearch/v1?key={urllib.parse.quote(gcse_key)}&cx={urllib.parse.quote(gcse_cx)}&gl=in&q={urllib.parse.quote(q_clean)}&num={min(10, max_results)}",
-                timeout=10,
-            )
-            if rg:
-                for item in (rg.json() or {}).get("items", [])[:max_results]:
-                    _push(item.get("link"))
-                if found:
-                    return found[:max_results]
-        except Exception:
-            pass
-
-    # 1. DuckDuckGo Lite + HTML fallback
-    for ddg_u in (
-        f"https://lite.duckduckgo.com/lite/?q={urllib.parse.quote(q_clean)}",
-        f"https://html.duckduckgo.com/html/?q={urllib.parse.quote(q_clean)}",
-    ):
-        r1 = http_get(ddg_u, timeout=10)
-        if r1 and getattr(r1, "text", None):
-            for m in re.finditer(r'uddg=([^&"\'\s]+)', r1.text, flags=re.I):
-                _push(urllib.parse.unquote(m.group(1)))
-                if len(found) >= max_results:
-                    return found
-            for m in re.finditer(r'class=["\'][^"\']*(?:result__a|result-link)[^"\']*["\'][^>]*href=["\'](https?://[^"\']+)["\']', r1.text, flags=re.I):
-                _push(m.group(1))
-                if len(found) >= max_results:
-                    return found
-        if len(found) >= 3:
-            break
-
-    # 2. Bing Search HTML fallback
-    if len(found) < 3:
-        bing_u = f"https://www.bing.com/search?q={urllib.parse.quote(q_clean)}&cc=IN&setlang=en-IN"
-        r2 = http_get(bing_u, timeout=10)
-        if r2 and getattr(r2, "text", None):
-            for m in re.finditer(r'<li[^>]+class=["\'][^"\']*b_algo[^"\']*["\'][^>]*>.*?<a[^>]+href=["\'](https?://[^"\']+)["\']', r2.text, flags=re.I | re.S):
-                _push(m.group(1))
-                if len(found) >= max_results:
-                    return found
-
-    return found
-
-
 def _sanitize_verified_financial_table(raw_tbl):
     """
     STRICT UPCOMING-IPO NUMERIC SANITIZER:
@@ -2573,319 +1266,6 @@ def _sanitize_verified_financial_table(raw_tbl):
     return clean_rows
 
 
-def _google_search_company_financials(company_name, missing_fields=None):
-    """
-    LIVE GOOGLE SEARCH ENGINE (via Gemini Google Search Grounding — works 100% on GitHub Actions!):
-    Searches Google directly for:
-      - '<Company Name> annual report'
-      - '<Company Name> financial balance sheet'
-      - '<Company Name> annual result pdf'
-      - '<Company Name> investor relations financial reports'
-    STRICT ANTI-HALLUCINATION GUARD:
-      - Verifies that real Google Search grounding chunks were returned (`grounding_verified`)
-        before accepting financial tables or numbers from search!
-      - Blocks ALL third-party IPO portals (ipoplatform, investorgain, chittorgarh, ipowatch, zerodha, angelone)!
-    """
-    res = {
-        "company_website": "",
-        "investor_urls": [],
-        "annual_report_pdfs": [],
-        "three_year_financial_table": [],
-        "business_and_history": "",
-        "promoters_and_leadership": "",
-        "plants_and_network": "",
-        "margins_and_cashflow": "",
-        "strengths": "",
-        "risks_and_debt": "",
-        "ipo_objects": "",
-        "future_plans": "",
-        "financial_summary_text": "",
-        "grounding_verified": False,
-        "grounding_sources_count": 0,
-    }
-    comp = " ".join(str(company_name or "").split()).strip()
-    if not ENABLE_PAID_GOOGLE_SEARCH or len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
-        return res
-    if not GEMINI_LIMITER.can_call(1):
-        return res
-
-    missing_note = (
-        "PRIORITY MISSING DETAILS NEEDED (not found on the official website yet): "
-        + ", ".join(str(x) for x in missing_fields)
-        if missing_fields else
-        "Fetch ALL complete verified financial, business, margins, cash, cost, segment & IPO details."
-    )
-    search_prompt = f"""
-Use Google Search right now to do deep, factual equity research on the Indian company: "{comp}".
-{missing_note}
-
-Run Google searches equivalent to:
-1. {comp} official website investor relations annual report
-2. {comp} latest financial results H1 FY27 FY26 FY25 FY24 revenue profit PAT crore
-3. {comp} balance sheet net worth borrowings total assets cash balance free cash flow
-4. {comp} operating costs gross margin EBITDA segment revenue growth
-5. {comp} IPO update DRHP objects of issue promoters business model strengths risks future plans
-
-STRICT ZERO-HALLUCINATION & ZERO THIRD-PARTY LINK RULES:
-- Extract ALL verified public facts found on Google Search — including latest half-yearly/interim results (e.g., H1 FY27 vs H1 FY26) AND the last 2 to 3 full financial years (FY26, FY25, FY24, FY23): Operating Revenue, Total Income, Net Profit/Loss (PAT), Gross/EBITDA Margins, Free Cash Flow & Bank/Cash Balances, Operating Cost shifts, Segment Revenue growth, Total Assets, Net Worth, Borrowings/Debt, IPO updates, Promoters, Strengths, Risks & Future Plans.
-- NEVER include ANY third-party news website URLs or third-party portal names (no Livemint, Moneycontrol, Entrackr, Inc42, IndianTelevision, Economic Times, Chittorgarh, InvestorGain, IPOWatch, IPOPlatform, Zerodha, Angel One) in your returned text or URL lists!
-- In `official_website`, `investor_relations_urls`, and `financial_pdf_urls`, return ONLY the company's OWN official first-party website URLs (NEVER news articles or third-party portals).
-- EVERY SINGLE NUMBER (revenue, income, profit/loss, cash, costs, assets, net worth, borrowings, margin %, YoY %) MUST come directly from live Google Search results. If a metric is NOT explicitly present in search results, put "-" (for table cells) or "" (for text). NEVER estimate, round up, or invent ANY number!
-
-Return ONLY a valid JSON object (no markdown fences) with these exact keys:
-{{
-  "official_website": "https://... (ONLY the company's own root domain, e.g. https://phonepe.com or https://atomberg.com, or empty string)",
-  "investor_relations_urls": ["ONLY exact official investor-relations / financial-reports page URLs on company domain"],
-  "financial_pdf_urls": ["ONLY direct official company Annual Report / Balance Sheet / Financial Results PDFs"],
-  "three_year_financial_table": [
-    {{"period": "H1 FY27 or FY26 or FY25", "total_income": "exact value with unit e.g. ₹4,888.7 Cr or -", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
-  ],
-  "business_and_history": "4-6 concrete factual sentences: exact incorporation year (only if found), core products/services, key revenue segments (with verified segment revenue/share if found), business model and market presence",
-  "promoters_and_leadership": "2-3 factual sentences on founders, promoters, MD/CEO and management background (if found)",
-  "plants_and_network": "2-3 factual sentences on manufacturing plants, tech/R&D infrastructure, capacities, offices, merchant/retail/distribution reach or export markets (if found)",
-  "margins_and_cashflow": "3-4 factual sentences on Gross/EBITDA/PAT margins, free cash flow, cash & bank balances/investments, operating cost discipline, working capital or debt-to-equity trend (only verified figures)",
-  "strengths": "3-4 concrete factual sentences on key verified strengths backed by business/financial facts",
-  "risks_and_debt": "3-4 concrete factual sentences on borrowings/debt, past losses or margin pressures, customer/regulatory/segment concentration, competition or key risks",
-  "ipo_objects": "2-3 factual sentences on latest IPO status & why the company is raising funds (Fresh Issue vs OFS, capex, debt repayment, working capital, general corporate purposes — only if verified)",
-  "future_plans": "2-3 factual sentences on stated expansion plans, new business verticals, product launches or growth roadmap (only if verified)",
-  "financial_summary_text": "Detailed factual paragraph summarizing latest H1/FY results and last 2-3 years Total Income, Operating Revenue, Profit/Loss (PAT), Cash/Investments, Operating Costs, Total Assets, Net Worth and Borrowings with exact units"
-}}
-"""
-    raw_txt = ""
-    grounding_urls = []
-    grounding_chunk_count = 0
-    best_attempt = None  # (score_tuple, txt, urls, chunk_cnt)
-    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
-
-    if not GEMINI_LIMITER.wait_and_record():
-        return res
-
-    for m_name in models_to_try:
-        got_strong = False
-        for key in _active_gemini_keys():
-            try:
-                client = genai_new.Client(api_key=key)
-                resp = client.models.generate_content(
-                    model=m_name,
-                    contents=search_prompt,
-                    config=genai_types.GenerateContentConfig(
-                        tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
-                        temperature=0.08,
-                    ),
-                )
-                cand_txt = getattr(resp, "text", "") or ""
-                cand_urls = []
-                cand_chunks_cnt = 0
-                cands_g = getattr(resp, "candidates", None) or []
-                if cands_g:
-                    gm = getattr(cands_g[0], "grounding_metadata", None)
-                    chunks = getattr(gm, "grounding_chunks", None) or []
-                    cand_chunks_cnt = len(chunks)
-                    for ch in chunks[:14]:
-                        web_obj = getattr(ch, "web", None)
-                        uri = str(getattr(web_obj, "uri", "") or "").strip()
-                        title_dom = str(getattr(web_obj, "title", "") or "").strip()
-                        if uri:
-                            resolved = ""
-                            if title_dom and _is_verified_company_domain(f"https://{title_dom}", comp):
-                                resolved = _resolve_redirect_url(uri, timeout=6)
-                            elif any(cd in title_dom.lower() for cd in PDF_CDN_ALLOWED_HOSTS) or ".pdf" in title_dom.lower():
-                                resolved = _resolve_redirect_url(uri, timeout=6)
-                            if resolved:
-                                cand_urls.append(resolved)
-
-                parsed_try = parse_json_safely(cand_txt) if cand_txt else None
-                tbl_len = len(_sanitize_verified_financial_table(parsed_try.get("three_year_financial_table") or [])) if isinstance(parsed_try, dict) else 0
-                att_score = (1 if cand_chunks_cnt >= 1 else 0, tbl_len, 1 if isinstance(parsed_try, dict) else 0, cand_chunks_cnt)
-                if best_attempt is None or att_score > best_attempt[0]:
-                    best_attempt = (att_score, cand_txt, cand_urls, cand_chunks_cnt)
-
-                # Only stop early if grounded + valid JSON + >= 2 verified financial rows!
-                # Otherwise escalate from 3.5-flash-lite -> 3.5-flash-lite automatically!
-                if cand_chunks_cnt >= 1 and isinstance(parsed_try, dict) and tbl_len >= 2:
-                    got_strong = True
-                    break
-                log.info(
-                    "🔄 Google Search [%s] for '%s' got chunks=%d, 3Y_rows=%d — escalating to next fallback model...",
-                    m_name, comp[:28], cand_chunks_cnt, tbl_len,
-                )
-                break  # Move to next stronger model (e.g. gemini-3.5-flash-lite)
-            except Exception as exc:
-                if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
-                log.warning("Google Search Grounding warning (%s | %s): %s", comp[:28], m_name, str(exc)[:130])
-                continue
-        if got_strong:
-            break
-
-    if best_attempt is not None:
-        _, raw_txt, grounding_urls, grounding_chunk_count = best_attempt
-
-    res["grounding_sources_count"] = grounding_chunk_count
-    res["grounding_verified"] = grounding_chunk_count >= 1
-
-    parsed = parse_json_safely(raw_txt) if raw_txt else None
-    if isinstance(parsed, dict):
-        # 1. Verified Official Website
-        cand_w = _clean_tracking_query_params(str(parsed.get("official_website") or "").strip())
-        if cand_w and _is_verified_company_domain(cand_w, comp):
-            p_w = urllib.parse.urlparse(cand_w)
-            res["company_website"] = f"{p_w.scheme}://{p_w.netloc}".rstrip("/")
-
-        # 2. Collect candidate IR pages & Annual Report / Balance Sheet / Financial Result PDFs
-        url_pool = (
-            list(parsed.get("investor_relations_urls") or [])
-            + list(parsed.get("financial_pdf_urls") or [])
-            + grounding_urls
-        )
-        for u_raw in url_pool:
-            u = _clean_tracking_query_params(str(u_raw or "").strip())
-            if not u.startswith("http"):
-                continue
-            p = urllib.parse.urlparse(u)
-            host = (p.hostname or "").lower()
-            clean_path = p.path.lower()
-            is_company_dom = _is_verified_company_domain(u, comp)
-            is_cdn_pdf = clean_path.endswith(".pdf") and any(host == cd or host.endswith("." + cd) for cd in PDF_CDN_ALLOWED_HOSTS)
-
-            if is_company_dom and not res["company_website"]:
-                res["company_website"] = f"{p.scheme}://{p.netloc}".rstrip("/")
-
-            if clean_path.endswith(".pdf") and (is_company_dom or is_cdn_pdf):
-                if u not in res["annual_report_pdfs"]:
-                    res["annual_report_pdfs"].append(u)
-            elif is_company_dom and re.search(r"(investor|annual|financial|report|balance|result|disclosure|governance|statement)", f"{clean_path}?{p.query.lower()}"):
-                if u not in res["investor_urls"]:
-                    res["investor_urls"].append(u)
-
-        # 3. STRICT GROUNDING CHECK: Accept 3-year financial table & numeric summary ONLY if live Google Search returned real grounding chunks!
-        if res["grounding_verified"]:
-            res["three_year_financial_table"] = _sanitize_verified_financial_table(parsed.get("three_year_financial_table") or [])
-            for fk in (
-                "business_and_history", "promoters_and_leadership", "plants_and_network",
-                "margins_and_cashflow", "strengths", "risks_and_debt",
-                "ipo_objects", "future_plans", "financial_summary_text",
-            ):
-                val = " ".join(str(parsed.get(fk) or "").split()).strip()
-                if val and not FORBIDDEN_PORTAL_MENTIONS_RE.search(val):
-                    res[fk] = val[:1350]
-        else:
-            log.warning("⚠️ Google Search returned 0 grounding chunks for '%s' — rejecting ungrounded financial numbers to prevent hallucination!", comp)
-
-    if res["company_website"] or res["annual_report_pdfs"] or res["three_year_financial_table"]:
-        log.info(
-            "🔎 Google Search [%s, %d sources] for '%s': Site=%s | IR=%d | PDFs=%d | 3Y Table=%d rows",
-            "VERIFIED" if res["grounding_verified"] else "UNGROUNDED",
-            res["grounding_sources_count"],
-            comp, res["company_website"] or "None", len(res["investor_urls"]),
-            len(res["annual_report_pdfs"]), len(res["three_year_financial_table"]),
-        )
-    return res
-
-def _search_official_company_ir_and_annual_reports(company_name, missing_fields=None):
-    """
-    Secondary / Fallback Live Google + Web Search (called AFTER crawling the official company website!):
-    Fills ONLY the missing financial, H1/FY results, balance sheet, margins/cash, business, strengths,
-    risks, IPO objects & future plans details that were not available on the company's official website.
-    Strictly returns ONLY first-party company URLs — ZERO third-party links!
-    """
-    out = _google_search_company_financials(company_name, missing_fields=missing_fields)
-    comp = " ".join(str(company_name or "").split()).strip()
-    if len(comp) < 3:
-        return out
-
-    # Supplement with direct HTTP web search if Google Grounding didn't return IR/PDF links yet
-    if not out.get("annual_report_pdfs") or not out.get("company_website"):
-        queries = [
-            f"{comp} annual report pdf",
-            f"{comp} financial balance sheet annual result",
-            f"{comp} investor relations financial reports",
-        ]
-        all_urls = []
-        for q in queries:
-            for u in _search_web_urls(q, max_results=6):
-                if u not in all_urls:
-                    all_urls.append(u)
-
-        for u in all_urls:
-            p = urllib.parse.urlparse(u)
-            host = (p.hostname or "").lower()
-            clean_path = p.path.lower()
-            is_company_dom = _is_verified_company_domain(u, comp)
-            is_cdn_pdf = clean_path.endswith(".pdf") and any(host == cd or host.endswith("." + cd) for cd in PDF_CDN_ALLOWED_HOSTS)
-            if not (is_company_dom or is_cdn_pdf):
-                continue
-
-            if is_company_dom and not out["company_website"]:
-                out["company_website"] = f"{p.scheme}://{p.netloc}".rstrip("/")
-
-            if clean_path.endswith(".pdf"):
-                if u not in out["annual_report_pdfs"]:
-                    out["annual_report_pdfs"].append(u)
-            elif is_company_dom and re.search(r"(investor|annual|financial|report|balance|disclosure|result|statement)", f"{clean_path}?{p.query.lower()}"):
-                if u not in out["investor_urls"]:
-                    out["investor_urls"].append(u)
-
-    return out
-
-
-def _discover_official_company_website(company_name):
-    """
-    100% Verified First-Party Official Domain Discovery (Shopify / JS-friendly!):
-      1. Probes single distinctive brand domain first (`atomberg.com`) + joined/hyphenated forms.
-      2. Tries both bare `https://domain` and `https://www.domain`.
-      3. Inspects `<title>`, `<meta>` tags AND up to 120 KB of stripped body text so modern Shopify/React
-         sites (like Atomberg) with large `<head>` sections are NEVER wrongly skipped!
-    """
-    all_words, distinctive = _extract_company_brand_tokens(company_name)
-    if not all_words:
-        return ""
-    cands = []
-    if distinctive and len(distinctive[0]) >= 5:
-        cands.append(distinctive[0])
-    cands.extend([
-        "".join(all_words[:3]),
-        "".join(all_words[:2]) if len(all_words) >= 2 else "",
-        "-".join(all_words[:2]) if len(all_words) >= 2 else "",
-    ])
-    slugs = list(dict.fromkeys([x for x in cands if 4 <= len(x) <= 32]))
-
-    parked_re = re.compile(
-        r"\b(domain\s+is\s+for\s+sale|buy\s+this\s+domain|sedoparking|godaddy\s+domain|hugedomains|dan\.com|afternic|parked\s+free|coming\s+soon\s+page)\b",
-        flags=re.I,
-    )
-    first_word = distinctive[0] if distinctive else all_words[0]
-    for sl in slugs[:3]:
-        for tld in (".com", ".in", ".co.in"):
-            for prefix in ("https://", "https://www."):
-                cand_url = f"{prefix}{sl}{tld}"
-                if not _is_verified_company_domain(cand_url, company_name):
-                    continue
-                resp = http_get(cand_url, timeout=9)
-                if not resp or not getattr(resp, "text", None) or len(resp.text) < 350:
-                    continue
-                final_u = _clean_tracking_query_params(str(getattr(resp, "url", cand_url) or cand_url)).rstrip("/")
-                if not _is_verified_company_domain(final_u, company_name):
-                    continue
-                head_body = resp.text[:120000]
-                # Extract <title> + <meta content> + cleaned body text (removing huge Shopify <script>/<style> first!)
-                meta_blob = " ".join(
-                    " ".join(x) for x in re.findall(
-                        r'<title[^>]*>(.*?)</title>|<meta[^>]+content=["\']([^"\']{3,300})["\']',
-                        head_body[:35000],
-                        flags=re.I | re.S,
-                    )
-                )
-                no_js = re.sub(r"<(script|style|svg|noscript)[^>]*>.*?</\1>", " ", head_body, flags=re.I | re.S)
-                txt_low = f"{meta_blob} {strip_html(no_js[:45000])}".lower()
-                if parked_re.search(txt_low):
-                    continue
-                if first_word in txt_low:
-                    log.info("🌐 Auto-discovered verified official company website for '%s': %s", company_name, final_u)
-                    return final_u
-                break
-    return ""
-
-
 def _extract_company_website_from_text(text, company_name=""):
     """Finds an official company website URL inside an official filing snippet (strictly blocking third-party/aggregator domains)."""
     for m in re.finditer(r"(?:https?://)?(?:www\.)?([a-z0-9][a-z0-9\-]{2,40}\.(?:com|in|co\.in|org|net|io))\b", str(text or ""), flags=re.I):
@@ -2909,822 +1289,6 @@ def _extract_html_financial_tables_text(html_text, max_chars=950):
             if len(cells) >= 2:
                 out_rows.append(" | ".join(cells[:6]))
     return " ; ".join(out_rows)[:max_chars]
-
-
-def _extract_annual_report_financial_excerpt(pdf_url, max_scan_pages=45):
-    """
-    Scans an official company Annual Report, Balance Sheet, or Annual Financial Result PDF
-    (up to 45 pages, 15s cap) specifically extracting:
-      - Statement of Profit and Loss (Total Income, Revenue from Operations, PAT / Net Profit)
-      - Balance Sheet (Total Assets, Net Worth / Total Equity, Reserves, Total Borrowings / Debt)
-      - Cash Flow & Key Highlights
-    """
-    if not pdf_url or _PdfReader is None:
-        return ""
-    if not str(pdf_url).lower().split("?")[0].endswith(".pdf"):
-        return ""
-    resp = http_get(pdf_url, timeout=18)
-    if not resp or not getattr(resp, "content", None) or resp.content[:4] != b"%PDF":
-        return ""
-    if len(resp.content) > 35 * 1024 * 1024:
-        return ""
-    t0 = time.monotonic()
-    pl_hits, bs_hits, gen_hits = [], [], []
-    try:
-        reader = _PdfReader(io.BytesIO(resp.content))
-        total_p = min(len(reader.pages), max_scan_pages)
-        for idx in range(total_p):
-            if (time.monotonic() - t0) > 15.0 or (len(pl_hits) >= 2 and len(bs_hits) >= 2):
-                break
-            raw = (reader.pages[idx].extract_text() or "").strip()
-            if not raw:
-                continue
-            clean = " ".join(raw.split())
-            low = clean.lower()
-            has_yr = bool(re.search(r"\b(202[2-7]|fy\s*2[2-7]|march\s+31|31\s+mar)\b", low))
-            if len(pl_hits) < 2 and has_yr and re.search(r"\b(statement\s+of\s+profit\s+and\s+loss|revenue\s+from\s+operations|total\s+income|profit\s+after\s+tax|profit\s+for\s+the\s+year|loss\s+for\s+the\s+year)\b", low):
-                pl_hits.append(clean[:1000])
-            elif len(bs_hits) < 2 and has_yr and re.search(r"\b(balance\s+sheet|total\s+assets|total\s+equity|net\s+worth|total\s+borrowings|non-?current\s+liabilities|current\s+assets)\b", low):
-                bs_hits.append(clean[:1000])
-            elif idx < 4 and len(gen_hits) < 2:
-                gen_hits.append(clean[:500])
-    except Exception as exc:
-        log.warning("Annual Report / Balance Sheet PDF scan warning (%s): %s", pdf_url[:65], exc)
-    combined = pl_hits + bs_hits + (gen_hits if not (pl_hits or bs_hits) else [])
-    return " | ".join(combined)[:2400]
-
-
-def _fetch_official_company_site_profile(company_url, extra_seed_urls=None, extra_annual_pdfs=None):
-    """
-    DEEP OFFICIAL COMPANY WEBSITE & FINANCIAL REPORT CRAWLER (100% First-Party Domain + Official CDN PDFs):
-    Focuses on Annual Reports, Financial Balance Sheets, Annual Results & Business Profile (NO RHP/DRHP chase!):
-      1. Homepage + About Us / Products -> Incorporation year, history, business, products
-      2. Investor Relations / Financial Reports / Annual Reports / Balance Sheet pages -> HTML tables & PDFs
-      3. Downloads & scans up to 3 official Annual Report / Balance Sheet / Financial Result PDFs!
-    """
-    if not company_url or not company_url.startswith("http"):
-        return {}
-    company_url = _clean_tracking_query_params(company_url)
-    out = {
-        "website": company_url,
-        "incorporation_and_history": "",
-        "business_model_and_products": "",
-        "about_excerpt": "",
-        "latest_board_meetings_and_decisions": "",
-        "ipo_purpose_from_website": "",
-        "balance_sheet_and_financials_from_website": "",
-        "financial_highlights": "",
-        "company_hosted_docs": [],
-        "website_3yr_financial_table": [],
-    }
-    resp = http_get(company_url, timeout=10)
-    if not resp or not getattr(resp, "text", None):
-        if not extra_seed_urls and not extra_annual_pdfs:
-            return out
-        raw_html = ""
-    else:
-        raw_html = resp.text
-
-    if raw_html:
-        meta_desc_m = re.search(r'<meta[^>]+(?:name=["\']description["\']|property=["\']og:description["\'])[^>]+content=["\']([^"\']{20,360})["\']', raw_html, flags=re.I)
-        if meta_desc_m:
-            out["about_excerpt"] = " ".join(html.unescape(meta_desc_m.group(1)).split()).strip()[:320]
-
-    base_host = (urllib.parse.urlparse(company_url).hostname or "").lower()
-    root_dom = base_host[4:] if base_host.startswith("www.") else base_host
-
-    def _same_official_domain(u):
-        h = (urllib.parse.urlparse(u).hostname or "").lower()
-        return bool(h) and (h == root_dom or h.endswith("." + root_dom))
-
-    def _is_allowed_pdf_host(u):
-        if _same_official_domain(u):
-            return True
-        h = (urllib.parse.urlparse(u).hostname or "").lower()
-        return any(h == cd or h.endswith("." + cd) for cd in PDF_CDN_ALLOWED_HOSTS)
-
-    page_buckets = {"investors": [], "board": [], "about": [], "products": []}
-    seen_u = {company_url.rstrip("/")}
-    discovered_pdfs = []
-    seen_pdfs = set()
-
-    for pdf_u in (extra_annual_pdfs or []):
-        pu = _clean_tracking_query_params(pdf_u)
-        if pu and pu not in seen_pdfs and _is_allowed_pdf_host(pu):
-            seen_pdfs.add(pu)
-            discovered_pdfs.append(("Annual Report / Balance Sheet PDF", "Official Annual Report / Financial PDF", pu, 98))
-
-    for seed_u in (extra_seed_urls or []):
-        su = _clean_tracking_query_params(seed_u)
-        if su and _same_official_domain(su) and su.rstrip("/") not in seen_u:
-            seen_u.add(su.rstrip("/"))
-            page_buckets["investors"].insert(0, su)
-
-    def _collect_links_from_html(page_u, page_html):
-        # 1. Standard <a> links
-        for am in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', page_html, flags=re.I | re.S):
-            href = html.unescape(am.group(1)).strip()
-            lbl = " ".join(html.unescape(strip_html(am.group(2))).split()).strip()
-            if not href or href.lower().startswith(("mailto:", "tel:", "javascript:")):
-                continue
-            cand = _clean_tracking_query_params(urllib.parse.urljoin(page_u, href))
-            blob_l = f"{lbl.lower()} {href.lower()}"
-            clean_path = cand.lower().split("?")[0]
-
-            # Prioritize Annual Report, Balance Sheet & Financial Result PDFs (Company domain OR Shopify/AWS/CloudFront CDN!)
-            if clean_path.endswith(".pdf"):
-                if cand in seen_pdfs or not _is_allowed_pdf_host(cand):
-                    continue
-                if re.search(r"(annual[-_ ]?report|balance[-_ ]?sheet|financial[-_ ]?report|financial[-_ ]?result|financial[-_ ]?statement|annual[-_ ]?result|audited|p&l|profit|restated|fy[-_ ]?2[2-7]|202[3-7])", blob_l):
-                    seen_pdfs.add(cand)
-                    prio = 100 if re.search(r"(annual[-_ ]?report|balance[-_ ]?sheet|financial[-_ ]?statement|annual[-_ ]?result|audited)", blob_l) else 94
-                    discovered_pdfs.append(("Annual Report / Balance Sheet PDF", lbl or "Audited Financial Report PDF", cand, prio))
-                elif re.search(r"\b(board[-_ ]?meetings?|outcomes?|egm|agm|notices?)\b", blob_l):
-                    seen_pdfs.add(cand)
-                    discovered_pdfs.append(("Board Meeting / AGM Notice PDF", lbl or "Board Disclosure PDF", cand, 82))
-                continue
-
-            if not _same_official_domain(cand):
-                continue
-            norm_c = cand.rstrip("/")
-            if norm_c in seen_u:
-                continue
-            if re.search(r"(investor|financial[-_ ]?report|financial[-_ ]?result|annual[-_ ]?report|balance[-_ ]?sheet|annual[-_ ]?result|financials|results?)", blob_l):
-                seen_u.add(norm_c)
-                page_buckets["investors"].append(cand)
-            elif re.search(r"\b(board[-_ ]?meetings?|outcomes?|governance|agm|egm|notices?|disclosures?)\b", blob_l):
-                seen_u.add(norm_c)
-                page_buckets["board"].append(cand)
-            elif re.search(r"\b(about|history|overview|company|profile|journey|who[-_ ]?we[-_ ]?are)\b", blob_l):
-                seen_u.add(norm_c)
-                page_buckets["about"].append(cand)
-            elif re.search(r"\b(products?|services?|business|segments?|verticals?|manufactur\w*|plants?|solutions?)\b", blob_l):
-                seen_u.add(norm_c)
-                page_buckets["products"].append(cand)
-
-        # 2. Detect embedded JSON / Shopify-script Annual Report / Balance Sheet / Financial Result PDF URLs!
-        for pm in re.finditer(r'(https?://[^"\'\s<>\\]+\.pdf(?:\?[^"\'\s<>\\]*)?)', page_html, flags=re.I):
-            pdf_cand = _clean_tracking_query_params(html.unescape(pm.group(1)).replace("\\/", "/"))
-            if pdf_cand in seen_pdfs or not _is_allowed_pdf_host(pdf_cand):
-                continue
-            pl = pdf_cand.lower()
-            if re.search(r"(annual|financial|balance|result|report|fy2|fy_2|fy-2|audit|statement)", pl):
-                seen_pdfs.add(pdf_cand)
-                discovered_pdfs.append(("Annual Report / Balance Sheet PDF", "Official Annual / Financial Report PDF", pdf_cand, 96))
-
-    if raw_html:
-        _collect_links_from_html(company_url, raw_html)
-
-    # Crawl Investor Relations / Financial Reports / Annual Reports / Balance Sheet paths directly!
-    crawl_queue = []
-    for bk, cap in [("investors", 4), ("about", 1), ("products", 1), ("board", 1)]:
-        for u in page_buckets[bk][:cap]:
-            if u not in crawl_queue:
-                crawl_queue.append(u)
-    if len(page_buckets["investors"]) < 2:
-        for common_p in (
-            "/pages/investor-relations?tab=financial-reports",
-            "/pages/investor-relations",
-            "/investor-relations",
-            "/investors",
-            "/annual-reports",
-            "/financial-results",
-            "/financials",
-            "/balance-sheet",
-            "/about-us",
-        ):
-            cu = urllib.parse.urljoin(company_url.rstrip("/") + "/", common_p.lstrip("/"))
-            if cu not in crawl_queue:
-                crawl_queue.append(cu)
-
-    history_sents, biz_sents, board_sents, ipo_sents, bs_sents, table_snippets = [], [], [], [], [], []
-    pages_to_read = [(company_url, raw_html)] if raw_html else []
-    for sub_u in crawl_queue[:8]:
-        r2 = http_get(sub_u, timeout=9)
-        if r2 and getattr(r2, "text", None):
-            _collect_links_from_html(sub_u, r2.text)
-            pages_to_read.append((sub_u, r2.text))
-
-    for _pg_u, pg_html in pages_to_read:
-        if not out["website_3yr_financial_table"]:
-            parsed_tbl = _parse_3yr_financial_tables_from_html(pg_html)
-            if parsed_tbl:
-                out["website_3yr_financial_table"] = parsed_tbl
-        t_snip = _extract_html_financial_tables_text(pg_html, max_chars=750)
-        if t_snip and t_snip not in table_snippets:
-            table_snippets.append(t_snip)
-
-        clean_t = re.sub(r"<(script|style|noscript|nav|footer|header)[^>]*>.*?</\1>", " ", pg_html, flags=re.I | re.S)
-        clean_t = re.sub(r"</?(?:p|div|li|tr|h[1-6]|br|section|article)[^>]*>", ". ", clean_t, flags=re.I)
-        clean_t = " ".join(html.unescape(strip_html(clean_t)).split())
-        for sent in re.split(r"(?<=[.!?])\s+", clean_t):
-            if not (32 <= len(sent) <= 270):
-                continue
-            if len(history_sents) < 4 and re.search(
-                r"\b(established\s+in|founded\s+in|incorporated\s+(?:in|on)|since\s+(?:19|20)\d{2}|started\s+in\s+(?:19|20)\d{2}|commenced\s+operations|decade|years\s+of\s+experience|journey\s+began)\b",
-                sent, flags=re.I,
-            ):
-                if sent not in history_sents:
-                    history_sents.append(sent)
-            if len(biz_sents) < 5 and re.search(
-                r"\b(manufactur|engages?\s+in|engaged\s+in|specializ|specialis|provider\s+of|supplier\s+of|products?\s+include|manufacturing\s+(?:plant|unit|facility)|capacity|exports?\s+to|clients?|customers?\s+across)\b",
-                sent, flags=re.I,
-            ):
-                if sent not in biz_sents:
-                    biz_sents.append(sent)
-            if len(board_sents) < 5 and re.search(
-                r"\b(board\s+meetings?|board\s+of\s+directors|outcome\s+of|approved\s+(?:the|raising|ipo|issue|allotment|financial)|egm|agm|extra-?ordinary\s+general\s+meeting|resolution\s+passed|managing\s+director|promoter)\b",
-                sent, flags=re.I,
-            ):
-                if sent not in board_sents:
-                    board_sents.append(sent)
-            if len(ipo_sents) < 4 and re.search(
-                r"\b(initial\s+public\s+offer|\bipo\b|objects\s+of\s+the\s+issue|fresh\s+issue|offer\s+for\s+sale|utilis|utiliz|proceeds|repayment\s+of\s+borrowings|working\s+capital|capital\s+expenditure)\b",
-                sent, flags=re.I,
-            ):
-                if sent not in ipo_sents:
-                    ipo_sents.append(sent)
-            if len(bs_sents) < 6 and re.search(
-                r"\b(balance\s+sheet|total\s+assets|net\s+worth|reserves\s+and\s+surplus|total\s+borrowings|total\s+debt|trade\s+receivables|cash\s+flow|revenue|turnover|profit\s+after\s+tax|\bpat\b|ebitda|crore|lakh|fy\s*2[2-7])\b",
-                sent, flags=re.I,
-            ):
-                if sent not in bs_sents:
-                    bs_sents.append(sent)
-
-    # Read up to 3 highest-value Annual Report / Balance Sheet / Annual Financial Result PDFs!
-    discovered_pdfs.sort(key=lambda x: x[3], reverse=True)
-    pdf_reads = 0
-    for doc_type, doc_lbl, doc_url, _prio in discovered_pdfs:
-        out["company_hosted_docs"].append({"type": doc_type, "title": doc_lbl[:110], "url": doc_url})
-        if pdf_reads < 3:
-            if "Annual" in doc_type or "Balance" in doc_type or "Financial" in doc_type:
-                snip = _extract_annual_report_financial_excerpt(doc_url, max_scan_pages=45)
-            else:
-                snip = extract_pdf_snippet(doc_url, max_pages=3, max_chars=1100)
-            if snip:
-                pdf_reads += 1
-                if "Board" in doc_type:
-                    board_sents.insert(0, f"[{doc_lbl}] {snip[:700]}")
-                else:
-                    bs_sents.insert(0, f"[{doc_lbl}] {snip[:1400]}")
-
-    out["company_hosted_docs"] = out["company_hosted_docs"][:6]
-    if history_sents:
-        out["incorporation_and_history"] = " ".join(history_sents[:3])[:650]
-    if biz_sents:
-        out["business_model_and_products"] = " ".join(biz_sents[:4])[:800]
-    if board_sents:
-        out["latest_board_meetings_and_decisions"] = " ".join(board_sents[:4])[:1000]
-    if ipo_sents:
-        out["ipo_purpose_from_website"] = " ".join(ipo_sents[:4])[:750]
-
-    bs_combined = " | ".join(([t for t in table_snippets[:2]]) + bs_sents[:6])
-    if bs_combined:
-        out["balance_sheet_and_financials_from_website"] = bs_combined[:2400]
-        out["financial_highlights"] = bs_combined[:1400]
-    return out
-
-def _compute_ipo_bidding_day(open_date_str, close_date_str, today_date):
-    o_dt = _parse_nse_date_safe(open_date_str)
-    c_dt = _parse_nse_date_safe(close_date_str)
-    if o_dt and c_dt:
-        if today_date < o_dt:
-            return "Upcoming"
-        if today_date > c_dt:
-            return "Closed"
-        # Count weekdays between open_date and today_date
-        day_num = 1
-        cur = o_dt
-        while cur < today_date:
-            cur += timedelta(days=1)
-            if cur.weekday() < 5:
-                day_num += 1
-        return f"Day {day_num} (Final Day)" if today_date == c_dt else f"Day {day_num}"
-    return "Live"
-
-
-def _match_company_official_ipo_docs(company_name, symbol, all_filings):
-    """Filters BSE/NSE/SEBI official PDF notices to ONLY those belonging to THIS focused IPO company."""
-    stop = {"limited", "ltd", "india", "industries", "private", "pvt", "enterprises", "technologies", "devices", "services", "infra", "solutions"}
-    tokens = [w for w in re.findall(r"[a-z0-9]+", str(company_name or "").lower()) if len(w) >= 3 and w not in stop]
-    sym_low = str(symbol or "").strip().lower()
-    matched = []
-    for f in (all_filings or []):
-        tl = str(f.get("title") or "").lower()
-        if (sym_low and len(sym_low) >= 3 and re.search(rf"\b{re.escape(sym_low)}\b", tl)) or (
-            tokens and all(re.search(rf"\b{re.escape(tok)}\b", tl) for tok in tokens[:2])
-        ):
-            matched.append(f)
-    return matched[:4]
-
-
-def collect_ipo_desk_data():
-    """
-    GOOGLE DISCOVER SINGLE-TOPIC IPO DESK (1 Focused IPO or Max 2 Active IPOs — ZERO Khichdi!):
-      Priority Order:
-        1. Active/Open Mainboard IPOs (live NSE/BSE Day-wise Subscription + Retail Odds + Official RHP/Website Financials)
-        2. Recently Closed Mainboard IPOs on Allotment Day (T+1 / T+2) with Basis of Allotment PDF & Direct Registrar Link
-        3. Imminent Mainboard IPO Opening Tomorrow (with confirmed Price Band & Dates — NEVER vague 'Forthcoming' TBA!)
-        4. Active/Open SME IPO (ONLY if NO Mainboard IPO is active/allotment-ready — max 1-2 focused IPOs)
-      - NEVER dumps Active + Forthcoming + Closed + 10 random filings together into one unfocused post!
-      - If nothing is genuinely open, closing, or on allotment day (e.g., only vague 'Forthcoming' TBA SMEs), SKIPS with 0 API calls!
-    """
-    ist_now = get_ist_now()
-    today_date = ist_now.date()
-    is_mkt_closed, _ = check_indian_market_holiday(ist_now)
-
-    nse_sess, nse_hdrs = create_nse_session()
-    ipo_hdrs = dict(nse_hdrs)
-    ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
-
-    # 1. Fetch Active/Open IPOs from NSE
-    active_ipos = []
-    try:
-        r = nse_sess.get("https://www.nseindia.com/api/ipo-current-issue", headers=ipo_hdrs, timeout=15)
-        if r.status_code == 200:
-            rows = r.json() if isinstance(r.json(), list) else (r.json() or {}).get("data", [])
-            for row in rows:
-                if not isinstance(row, dict):
-                    continue
-                sym = str(row.get("symbol") or "").strip()
-                comp = str(row.get("companyName") or sym).strip()
-                series = str(row.get("series") or "EQ").strip().upper()
-                if not comp or series in ("DEBT", "NCD", "BOND"):
-                    continue
-                price_band = str(row.get("issuePrice") or row.get("priceRange") or "-").strip()
-                start_dt = str(row.get("issueStartDate") or "-").strip()
-                end_dt = str(row.get("issueEndDate") or "-").strip()
-                s_parsed = _parse_nse_date_safe(start_dt)
-                e_parsed = _parse_nse_date_safe(end_dt)
-                # Keep only genuinely open today (or closing today)
-                if s_parsed and today_date < s_parsed:
-                    continue
-                if e_parsed and today_date > e_parsed:
-                    continue
-                sub_raw = row.get("noOfTime") or row.get("subscription") or ""
-                total_sub = f"{_parse_num_safe(sub_raw):.2f}x" if str(sub_raw).strip() not in ("", "-", "0") else "-"
-                detail = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, series)
-                if detail["total"] != "-":
-                    total_sub = detail["total"]
-                bidding_day = _compute_ipo_bidding_day(start_dt, end_dt, today_date)
-                item = {
-                    "company": comp[:58],
-                    "symbol": sym,
-                    "segment": "SME" if series == "SME" else "Mainboard",
-                    "stage": f"Live Subscription — {bidding_day}",
-                    "price_band": price_band,
-                    "issue_size": detail["issue_size"] or str(row.get("issueSize") or "-").strip(),
-                    "open_date": start_dt,
-                    "close_date": end_dt,
-                    "dates": f"{start_dt} to {end_dt}",
-                    "lot_size": detail["lot_size"],
-                    "qib_sub": detail["qib"],
-                    "nii_sub": detail["nii"],
-                    "snii_sub": detail["snii"],
-                    "bnii_sub": detail["bnii"],
-                    "retail_sub": detail["retail"],
-                    "total_sub": total_sub,
-                    "qib_num": detail["qib_num"],
-                    "nii_num": detail["nii_num"],
-                    "snii_num": detail["snii_num"],
-                    "bnii_num": detail["bnii_num"],
-                    "retail_num": detail["retail_num"],
-                    "total_num": detail["total_num"] or round(_parse_num_safe(sub_raw), 2),
-                    "retail_offered": detail["retail_offered"],
-                    "retail_apps": detail["retail_apps"],
-                    "registrar": detail["registrar"] or "Check Official RHP / BSE / NSE",
-                    "lead_managers": detail["lead_managers"],
-                    "rhp_url": detail["rhp_url"],
-                    "company_website": detail["company_website"],
-                    "status": "Open",
-                }
-                prob = compute_ipo_allotment_probabilities(item)
-                item["retail_allotment_chance"] = (prob["retail"] or {}).get("chance_str", "-")
-                item["allotment_math"] = prob
-                active_ipos.append(item)
-    except Exception as exc:
-        log.warning("NSE active IPO API warning: %s", exc)
-
-    # 2. Fetch Recently Closed IPOs (Allotment Day Window: closed 1-2 days ago)
-    allotment_ready_ipos = []
-    try:
-        r_past = nse_sess.get("https://www.nseindia.com/api/ipo-past-issues", headers=ipo_hdrs, timeout=15)
-        if r_past.status_code == 200:
-            payload = r_past.json()
-            rows = payload if isinstance(payload, list) else (payload.get("data", []) if isinstance(payload, dict) else [])
-            for row in rows[:18]:
-                if not isinstance(row, dict):
-                    continue
-                sym = str(row.get("symbol") or "").strip()
-                comp = str(row.get("company") or row.get("companyName") or sym).strip()
-                sec_type = str(row.get("securityType") or row.get("series") or "EQ").upper()
-                if not comp or any(b in sec_type for b in ("DEBT", "NCD", "BOND")):
-                    continue
-                close_s = str(row.get("ipoEndDate") or row.get("issueEndDate") or "-").strip()
-                c_dt = _parse_nse_date_safe(close_s)
-                if c_dt is None or not (1 <= (today_date - c_dt).days <= 3):
-                    continue
-                series_c = "SME" if "SME" in sec_type else "EQ"
-                detail = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, series_c)
-                item = {
-                    "company": comp[:58],
-                    "symbol": sym,
-                    "segment": "SME" if series_c == "SME" else "Mainboard",
-                    "stage": "Allotment & Listing Status",
-                    "price_band": str(row.get("priceRange") or row.get("issuePrice") or "-").strip(),
-                    "issue_size": detail["issue_size"] or "-",
-                    "open_date": str(row.get("ipoStartDate") or row.get("issueStartDate") or "-").strip(),
-                    "close_date": close_s,
-                    "dates": f"{row.get('ipoStartDate') or '-'} to {close_s}",
-                    "listing_date": str(row.get("listingDate") or "As per SEBI T+3").strip(),
-                    "lot_size": detail["lot_size"],
-                    "qib_sub": detail["qib"],
-                    "nii_sub": detail["nii"],
-                    "snii_sub": detail["snii"],
-                    "bnii_sub": detail["bnii"],
-                    "retail_sub": detail["retail"],
-                    "total_sub": detail["total"],
-                    "qib_num": detail["qib_num"],
-                    "nii_num": detail["nii_num"],
-                    "snii_num": detail["snii_num"],
-                    "bnii_num": detail["bnii_num"],
-                    "retail_num": detail["retail_num"],
-                    "total_num": detail["total_num"],
-                    "retail_offered": detail["retail_offered"],
-                    "retail_apps": detail["retail_apps"],
-                    "registrar": detail["registrar"] or "Check Official RHP / BSE / NSE",
-                    "lead_managers": detail["lead_managers"],
-                    "rhp_url": detail["rhp_url"],
-                    "company_website": detail["company_website"],
-                    "status": "Allotment / Listing",
-                }
-                prob = compute_ipo_allotment_probabilities(item)
-                item["retail_allotment_chance"] = (prob["retail"] or {}).get("chance_str", "-")
-                item["allotment_math"] = prob
-                allotment_ready_ipos.append(item)
-    except Exception as exc:
-        log.warning("NSE past IPO API warning: %s", exc)
-
-    # 3. Fetch Imminent Confirmed Mainboard IPOs Opening Within Next 2 Days (NEVER vague 'Forthcoming' TBA!)
-    opening_soon_mainboard = []
-    try:
-        r_up = nse_sess.get("https://www.nseindia.com/api/all-upcoming-issues?category=ipo", headers=ipo_hdrs, timeout=15)
-        if r_up.status_code == 200:
-            rows = r_up.json() if isinstance(r_up.json(), list) else (r_up.json() or {}).get("data", [])
-            for row in rows:
-                if not isinstance(row, dict):
-                    continue
-                sym = str(row.get("symbol") or "").strip()
-                comp = str(row.get("companyName") or sym).strip()
-                series = str(row.get("series") or "EQ").strip().upper()
-                if not comp or series in ("DEBT", "NCD", "BOND", "SME"):
-                    continue
-                pb = str(row.get("issuePrice") or row.get("priceRange") or "").strip()
-                open_s = str(row.get("issueStartDate") or "").strip()
-                close_s = str(row.get("issueEndDate") or "").strip()
-                o_dt = _parse_nse_date_safe(open_s)
-                # Must have confirmed price band AND open within 1-2 days (no vague Forthcoming TBA!)
-                if not pb or pb.upper() in ("TBA", "-", "N/A") or o_dt is None:
-                    continue
-                days_until = (o_dt - today_date).days
-                if not (1 <= days_until <= 2):
-                    continue
-                detail = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, "EQ")
-                opening_soon_mainboard.append({
-                    "company": comp[:58],
-                    "symbol": sym,
-                    "segment": "Mainboard",
-                    "stage": f"IPO Review & Preview (Opens {open_s})",
-                    "price_band": pb,
-                    "issue_size": detail["issue_size"] or str(row.get("issueSize") or "-").strip(),
-                    "open_date": open_s,
-                    "close_date": close_s,
-                    "dates": f"{open_s} to {close_s}",
-                    "lot_size": detail["lot_size"],
-                    "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
-                    "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
-                    "registrar": detail["registrar"] or "Check Official RHP / BSE / NSE",
-                    "lead_managers": detail["lead_managers"],
-                    "rhp_url": detail["rhp_url"],
-                    "company_website": detail["company_website"],
-                    "status": f"Opens {open_s}",
-                    "retail_allotment_chance": "-",
-                    "allotment_math": {},
-                })
-    except Exception as exc:
-        log.warning("NSE upcoming IPO API warning: %s", exc)
-
-    # 4. Scan Official BSE/NSE/SEBI IPO PDF Filings (Basis of Allotment PDF, RHP, Anchor Book, Listing Notice)
-    ipo_kw_re = re.compile(
-        r"\b(ipo|initial\s+public\s+offer|basis\s+of\s+allotment|allotment\s+of\s+equity|"
-        r"drhp|rhp|draft\s+red\s+herring|red\s+herring|anchor\s+investor|listing\s+of\s+equity\s+shares|"
-        r"public\s+issue|price\s+band|pre-issue\s+advertisement|sme\s+ipo)\b",
-        flags=re.I,
-    )
-    skip_ipo_re = re.compile(r"\b(esop|esos|warrants?|preferential|ncd|debenture|mutual\s+fund|nav\s+as\s+on)\b", flags=re.I)
-    all_official_filings = []
-    seen_titles = set()
-
-    today_ymd = ist_now.strftime("%Y%m%d")
-    prev_ymd = (ist_now - timedelta(days=3)).strftime("%Y%m%d")
-    bse_api_url = (
-        f"https://api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w"
-        f"?pageno=1&strCat=-1&strPrevDate={prev_ymd}&strScrip=&strSearch=P&strToDate={today_ymd}&strType=C&subcategory=-1"
-    )
-    r_bse = http_get(bse_api_url, timeout=14)
-    if r_bse:
-        try:
-            for item in (r_bse.json() or {}).get("Table", [])[:80]:
-                comp = str(item.get("SLONGNAME") or "").strip()
-                sub = str(item.get("NEWSSUB") or item.get("HEADLINE") or "").strip()
-                attach = str(item.get("ATTACHMENTNAME") or "").strip()
-                dt_s = str(item.get("NEWS_DT") or item.get("DT_TM") or "").strip()[:16]
-                blob = f"{comp} {sub}"
-                if not sub or skip_ipo_re.search(blob) or not ipo_kw_re.search(blob):
-                    continue
-                tk = re.sub(r"[^a-z0-9]", "", blob.lower())[:36]
-                if tk in seen_titles:
-                    continue
-                seen_titles.add(tk)
-                pdf_link = f"https://www.bseindia.com/xml-data/corpfiling/AttachLive/{attach}" if attach.lower().endswith(".pdf") else ""
-                all_official_filings.append({
-                    "source": "BSE Official IPO PDF" if pdf_link else "BSE Filing",
-                    "title": f"{comp} — {sub}"[:180] if comp else sub[:180],
-                    "date": dt_s or ist_now.strftime("%d %b %Y"),
-                    "link": pdf_link,
-                })
-        except Exception as exc:
-            log.warning("BSE IPO API scan warning: %s", exc)
-
-    for tag, feed_u in [
-        ("SEBI IPO Filing", OFFICIAL_FEEDS["sebi_rss"]),
-        ("BSE Listing Notice", OFFICIAL_FEEDS["bse_notices"]),
-        ("NSE IPO Notice", OFFICIAL_FEEDS["nse_announcements"]),
-    ]:
-        for it in fetch_rss_items(feed_u, tag, limit=25):
-            blob = f"{it['title']} {it['description']}"
-            if skip_ipo_re.search(blob) or not ipo_kw_re.search(blob):
-                continue
-            tk = re.sub(r"[^a-z0-9]", "", it["title"].lower())[:36]
-            if tk in seen_titles:
-                continue
-            seen_titles.add(tk)
-            all_official_filings.append({
-                "source": tag,
-                "title": it["title"][:180],
-                "date": it["pub_date"][:16] or ist_now.strftime("%d %b %Y"),
-                "link": it.get("link") or "",
-            })
-
-    # 5. SINGLE-TOPIC GOOGLE DISCOVER SELECTION (Mainboard First, Max 1–2 Focused IPOs!)
-    open_mainboard = sorted([x for x in active_ipos if x["segment"] == "Mainboard"], key=lambda z: z.get("total_num", 0.0), reverse=True)
-    open_sme = sorted([x for x in active_ipos if x["segment"] == "SME"], key=lambda z: z.get("total_num", 0.0), reverse=True)
-    allot_mainboard = [x for x in allotment_ready_ipos if x["segment"] == "Mainboard"]
-    allot_sme = [x for x in allotment_ready_ipos if x["segment"] == "SME"]
-
-    selected_ipos = []
-    focus_mode = ""
-
-    if open_mainboard and (not is_mkt_closed or any(x.get("total_num", 0) > 0 for x in open_mainboard)):
-        selected_ipos = open_mainboard[:2]
-        focus_mode = "LIVE_MAINBOARD_SUBSCRIPTION"
-    elif open_sme and (not is_mkt_closed or any(x.get("total_num", 0) > 0 for x in open_sme)):
-        selected_ipos = open_sme[:2]
-        focus_mode = "LIVE_SME_SUBSCRIPTION"
-    elif allot_mainboard:
-        fresh_am = [x for x in allot_mainboard if not is_desk_item_seen("ipo_desk", f"allot|{x['company']}", x.get("close_date", ""))]
-        selected_ipos = (fresh_am or allot_mainboard)[:1]
-        focus_mode = "MAINBOARD_ALLOTMENT_STATUS"
-    elif allot_sme:
-        fresh_as = [x for x in allot_sme if not is_desk_item_seen("ipo_desk", f"allot|{x['company']}", x.get("close_date", ""))]
-        if fresh_as:
-            selected_ipos = fresh_as[:1]
-            focus_mode = "SME_ALLOTMENT_STATUS"
-    elif opening_soon_mainboard:
-        fresh_up = [x for x in opening_soon_mainboard if not is_desk_item_seen("ipo_desk", f"preview|{x['company']}", x.get("open_date", ""))]
-        if fresh_up:
-            selected_ipos = fresh_up[:1]
-            focus_mode = "MAINBOARD_IPO_REVIEW"
-
-    if not selected_ipos:
-        log.info("🔄 No live subscription/allotment IPO right now — automatically pivoting to Advance Upcoming IPO Deep-Dive (Mainboard & SME)...")
-        return collect_upcoming_ipo_review_data()
-
-    # 6. Enrich EACH selected focused IPO with ITS OWN Official PDF Excerpt (RHP/Allotment/Anchor) + Official Company Website Financials!
-    for ipo in selected_ipos:
-        comp_docs = _match_company_official_ipo_docs(ipo["company"], ipo.get("symbol", ""), all_official_filings)
-        rhp_intel = {}
-        pdf_snippets = []
-        allotment_pdf_url = ""
-        primary_pdf = ipo.get("rhp_url") or ""
-        for doc in comp_docs[:4]:
-            lnk = doc.get("link") or ""
-            t_low_d = doc.get("title", "").lower()
-            if "allotment" in t_low_d and lnk:
-                allotment_pdf_url = lnk
-            if not primary_pdf and lnk.lower().split("?")[0].endswith(".pdf") and any(w in t_low_d for w in ("rhp", "drhp", "prospectus", "offer", "ipo")):
-                primary_pdf = lnk
-            elif lnk.lower().split("?")[0].endswith(".pdf") and len(pdf_snippets) < 2:
-                snip = extract_pdf_snippet(lnk, max_pages=3, max_chars=1200)
-                if snip:
-                    pdf_snippets.append(f"[{doc['source']}] {snip}")
-
-        if primary_pdf and primary_pdf.lower().split("?")[0].endswith(".pdf"):
-            rhp_intel = extract_ipo_rhp_intelligence(primary_pdf, max_scan_pages=45)
-            ipo["rhp_url"] = primary_pdf
-
-        ir_search_d = _search_official_company_ir_and_annual_reports(ipo["company"])
-        cand_sites_d = [
-            ipo.get("company_website"),
-            ir_search_d.get("company_website"),
-            rhp_intel.get("company_website"),
-            _extract_company_website_from_text(" ".join(pdf_snippets), company_name=ipo["company"]) if pdf_snippets else "",
-        ]
-        comp_site = next((u for u in cand_sites_d if u and _is_verified_company_domain(u, ipo["company"])), "")
-        if not comp_site:
-            comp_site = _discover_official_company_website(ipo["company"])
-        site_profile = _fetch_official_company_site_profile(
-            comp_site,
-            extra_seed_urls=ir_search_d.get("investor_urls"),
-            extra_annual_pdfs=ir_search_d.get("annual_report_pdfs"),
-        ) if comp_site else {}
-        ipo["issue_size"] = _format_ipo_issue_size(ipo.get("issue_size"), ipo.get("price_band"))
-
-        # If company's own official website hosts the DRHP/RHP PDF and we didn't have one yet, scan it now!
-        if not rhp_intel.get("three_year_financials") and site_profile.get("company_hosted_rhp_pdf"):
-            hosted_pdf = site_profile["company_hosted_rhp_pdf"]
-            rhp_intel = extract_ipo_rhp_intelligence(hosted_pdf, max_scan_pages=45)
-            if not ipo.get("rhp_url"):
-                ipo["rhp_url"] = hosted_pdf
-
-        reg_portal = _match_specific_registrar_portal(ipo.get("registrar", ""))
-        ipo["company_official_pdfs"] = comp_docs
-        ipo["allotment_pdf_url"] = allotment_pdf_url
-        ipo["rhp_deep_intelligence"] = {k: v for k, v in rhp_intel.items() if v}
-        ipo["official_pdf_financial_excerpt"] = " ".join(pdf_snippets)[:1800]
-        ipo["company_website"] = comp_site
-        ipo["company_website_financial_profile"] = site_profile
-        ipo["direct_registrar_portal"] = {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None
-
-    primary_ipo = selected_ipos[0]
-    p_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", primary_ipo["company"], flags=re.I).strip()
-    if len(selected_ipos) == 2:
-        p2_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", selected_ipos[1]["company"], flags=re.I).strip()
-        desk_title = f"{p_clean} & {p2_clean} IPO: Live Subscription, Financials, Review & Allotment Status"
-        slug_base = re.sub(r"[^a-z0-9]+", "-", f"{p_clean}-{p2_clean}-ipo-subscription-review".lower()).strip("-")[:58]
-    else:
-        desk_title = f"{p_clean} IPO ({primary_ipo['stage']}): Subscription, Financials, Review & Allotment Check"
-        slug_base = re.sub(r"[^a-z0-9]+", "-", f"{p_clean}-ipo-subscription-financials-allotment".lower()).strip("-")[:58]
-
-    log.info("🎯 Single-Topic IPO Desk selected [%s]: %s", focus_mode, ", ".join(x["company"] for x in selected_ipos))
-    return {
-        "desk": desk_title,
-        "date": ist_now.strftime("%d %b %Y"),
-        "focus_mode": focus_mode,
-        "custom_slug_prefix": slug_base,
-        "focused_ipos": selected_ipos,
-        "active_ipos_live_subscription": selected_ipos if "SUBSCRIPTION" in focus_mode else [],
-        "sebi_t3_timeline_rule": "Under SEBI's T+3 IPO timeline, Basis of Allotment is finalised on T+1 (next working day after close), UPI/ASBA refunds & Demat credit occur by T+2, and listing takes place on T+3.",
-        "gmp_policy_note": "Grey Market Premium (GMP) is an unofficial, unregulated market figure not verified by NSE, BSE, or SEBI. Always evaluate official QIB/NII/Retail subscription demand, RHP financials, and valuation instead of relying on unofficial GMP rumours.",
-    }
-
-
-def _extract_company_from_sebi_drhp_title(title):
-    """Extracts clean company name from SEBI RSS DRHP/RHP titles like 'ABC Limited - DRHP' or 'XYZ Industries Ltd. - RHP'."""
-    t = str(title or "").strip()
-    t = re.sub(r"\s*[-–—:|]\s*(?:draft\s+red\s+herring\s+prospectus|red\s+herring\s+prospectus|drhp|rhp|addendum|corrigendum|final\s+observations?|offer\s+document).*$", "", t, flags=re.I).strip()
-    t = re.sub(r"^(?:drhp|rhp|draft\s+red\s+herring\s+prospectus|red\s+herring\s+prospectus)\s*(?:of|for|-|:)?\s*", "", t, flags=re.I).strip()
-    return t[:60]
-
-
-def _fetch_bse_official_public_issues(today_date):
-    """
-    100% OFFICIAL BSE Public Issues / IPO Calendar Fetcher (bseindia.com ONLY):
-    Fetches Current & Forthcoming Mainboard + BSE SME IPOs directly from BSE's official portal:
-      1) BSE Public Issues JSON API (`api.bseindia.com/BseIndiaAPI/api/GetPublicIssue/w`)
-      2) Official BSE Public Issues HTML page (`bseindia.com/markets/publicissues/ipoissues?expandable=4&id=1&Type=p`)
-    Captures BSE-exclusive SME & Mainboard IPOs that do NOT appear on NSE!
-    """
-    out = []
-    seen = set()
-
-    def _push_bse_row(comp, open_s, close_s, price_s, size_s, is_sme, status_lbl, rhp_u=""):
-        comp_c = " ".join(str(comp or "").split()).strip()
-        if len(comp_c) < 3:
-            return
-        if re.search(r"\b(ncd|bond|debenture|sovereign\s+gold|sgb|rights\s+issue|offer\s+for\s+sale\s+-\s+ofs)\b", comp_c, flags=re.I):
-            return
-        nk = re.sub(r"[^a-z0-9]", "", comp_c.lower())[:24]
-        if nk in seen:
-            return
-        c_dt = _parse_nse_date_safe(close_s)
-        if c_dt and c_dt < today_date:
-            return
-        seen.add(nk)
-        pb_c = " ".join(str(price_s or "To Be Announced").split()).strip() or "To Be Announced"
-        op_c = " ".join(str(open_s or "TBA").split()).strip() or "TBA"
-        cl_c = " ".join(str(close_s or "TBA").split()).strip() or "TBA"
-        seg = "SME" if is_sme else "Mainboard"
-        stage_lbl = (
-            f"Upcoming {seg} IPO (BSE — Opens {op_c})"
-            if op_c.upper() not in ("TBA", "-", "N/A")
-            else f"Upcoming {seg} IPO (BSE Official Calendar)"
-        )
-        o_dt = _parse_nse_date_safe(op_c)
-        prio = 60 if not is_sme else 50
-        if pb_c.upper() not in ("TBA", "-", "N/A", "TO BE ANNOUNCED"):
-            prio += 25
-        if o_dt is not None:
-            days_away = (o_dt - today_date).days
-            if 0 <= days_away <= 7:
-                prio += 30
-            elif 8 <= days_away <= 21:
-                prio += 15
-        out.append({
-            "company": comp_c[:58],
-            "symbol": "",
-            "segment": seg,
-            "stage": stage_lbl,
-            "price_band": pb_c,
-            "issue_size": str(size_s or "-").strip(),
-            "open_date": op_c,
-            "close_date": cl_c,
-            "dates": f"{op_c} to {cl_c}" if op_c != "TBA" else "Upcoming (Dates TBA)",
-            "lot_size": 0,
-            "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
-            "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
-            "registrar": "Check Official DRHP / RHP",
-            "lead_managers": "",
-            "rhp_url": rhp_u if str(rhp_u or "").lower().endswith(".pdf") else "",
-            "company_website": "",
-            "status": status_lbl or "Upcoming",
-            "priority_score": prio,
-            "source_origin": "BSE Official Public Issues Portal",
-        })
-
-    # A. Official BSE Public Issues JSON API (Type: P = Public/IPO, Forthcoming & Current)
-    bse_json_eps = [
-        ("https://api.bseindia.com/BseIndiaAPI/api/GetPublicIssue/w?Type=P&Status=F", "Forthcoming"),
-        ("https://api.bseindia.com/BseIndiaAPI/api/GetPublicIssue/w?Type=P&Status=L", "Open"),
-    ]
-    for api_u, st_lbl in bse_json_eps:
-        r = http_get(api_u, timeout=12)
-        if not r:
-            continue
-        try:
-            payload = r.json()
-            rows = payload if isinstance(payload, list) else (payload.get("Table") or payload.get("data") or [])
-            for row in rows[:25]:
-                if not isinstance(row, dict):
-                    continue
-                comp = row.get("SecurityName") or row.get("CompanyName") or row.get("IssueName") or row.get("SCRIP_NAME") or ""
-                itype = str(row.get("IssueType") or row.get("Category") or row.get("Segment") or "").upper()
-                if any(b in itype for b in ("DEBT", "NCD", "BOND", "RIGHTS")):
-                    continue
-                is_sme = ("SME" in itype or "SME" in str(comp).upper())
-                op_s = row.get("StartDate") or row.get("IssueStartDate") or row.get("OpenDate") or "TBA"
-                cl_s = row.get("EndDate") or row.get("IssueEndDate") or row.get("CloseDate") or "TBA"
-                pb_s = row.get("PriceBand") or row.get("OfferPrice") or row.get("IssuePrice") or "To Be Announced"
-                sz_s = row.get("IssueSize") or row.get("TotalShares") or "-"
-                rhp_u = row.get("RHPUrl") or row.get("ProspectusUrl") or ""
-                _push_bse_row(comp, op_s, cl_s, pb_s, sz_s, is_sme, st_lbl, rhp_u)
-        except Exception as exc:
-            log.warning("BSE Public Issues JSON parse warning (%s): %s", st_lbl, exc)
-
-    # B. Official BSE Public Issues HTML page fallback (exact URL shared: ipoissues?expandable=4&id=1&Type=p)
-    if not out:
-        r_html = http_get("https://www.bseindia.com/markets/publicissues/ipoissues?expandable=4&id=1&Type=p", timeout=14)
-        if r_html and getattr(r_html, "text", None):
-            for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", r_html.text, flags=re.I | re.S):
-                cells = [" ".join(html.unescape(strip_html(c)).split()).strip() for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)]
-                if len(cells) < 4:
-                    continue
-                comp = cells[0]
-                if len(comp) < 4 or comp.lower() in ("security name", "company name", "name of company"):
-                    continue
-                row_blob = " ".join(cells).upper()
-                if any(b in row_blob for b in ("NCD", "DEBT", "BOND", "RIGHTS ISSUE")):
-                    continue
-                is_sme = ("SME" in row_blob)
-                op_s = cells[1] if len(cells) > 1 else "TBA"
-                cl_s = cells[2] if len(cells) > 2 else "TBA"
-                pb_s = cells[3] if len(cells) > 3 else "To Be Announced"
-                _push_bse_row(comp, op_s, cl_s, pb_s, "-", is_sme, "Upcoming")
-
-    if out:
-        log.info("✅ Fetched %d official BSE Public Issues (Mainboard & BSE SME).", len(out))
-    return out
-
-
-
-IPO_DISCOVERY_PORTALS = {
-    "investorgain": "https://www.investorgain.com/report/ipo-gmp-live/331/",
-    "chittorgarh": "https://www.chittorgarh.com/ipo/ipo_dashboard.asp",
-    "ipowatch": "https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/",
-    "zerodha": "https://zerodha.com/ipo/",
-    "angelone": "https://www.angelone.in/upcoming-ipo",
-}
-
 
 def _clean_ipo_company_name(raw_name):
     s = " ".join(html.unescape(strip_html(str(raw_name or ""))).split()).strip()
@@ -3911,126 +1475,6 @@ def _extract_3yr_table_from_official_text(text_blob):
     return recs if any(r["profit_loss"] != "-" or r["total_income"] != "-" for r in recs) else []
 
 
-def _discover_upcoming_ipos_from_user_portals(today_date):
-    """
-    STRICT DISCOVERY-ONLY SCANNER (IPO NAMES & SEGMENT ONLY!):
-      The 5 IPO tracking URLs below are used STRICTLY AND EXCLUSIVELY to see WHICH IPOs
-      are currently open or upcoming (Company Name + Mainboard/SME segment ONLY):
-        1. https://zerodha.com/ipo/
-        2. https://www.chittorgarh.com/ipo/ipo_dashboard.asp
-        3. https://www.angelone.in/upcoming-ipo
-        4. https://www.investorgain.com/report/ipo-gmp-live/331/
-        5. https://ipowatch.in/ipo-grey-market-premium-latest-ipo-gmp/
-      STRICT RULE:
-        - NEVER visit their detail pages for article prose, financials, or reviews!
-        - NEVER copy GMP, opinions, descriptions, or links from these 5 websites!
-        - ALL actual IPO facts, 3-year financials, balance sheet & business analysis MUST
-          be fetched strictly from Official NSE/BSE/SEBI filings and the Company's OWN Official Website!
-    """
-    discovered = []
-    seen_k = set()
-
-    def _add_name_only(comp, seg="Mainboard", origin="", prio=68):
-        c_clean = _clean_ipo_company_name(comp)
-        if len(c_clean) < 3 or re.search(r"\b(ncd|bond|debenture|invit|reit|investment\s+trust|rights\s+issue|buyback|ofs|sme\s+ipo\s+list|mainboard\s+ipo|company\s+name|ipo\s+name|upcoming\s+ipo|closed\s+ipo)\b", c_clean, flags=re.I):
-            return
-        nk = re.sub(r"[^a-z0-9]", "", c_clean.lower())[:24]
-        if len(nk) < 3 or nk in seen_k:
-            return
-        seen_k.add(nk)
-        is_sme = ("sme" in str(seg).lower() or "sme" in str(comp).lower())
-        discovered.append({
-            "company": c_clean,
-            "symbol": "",
-            "segment": "SME" if is_sme else "Mainboard",
-            "stage": f"{'SME' if is_sme else 'Mainboard'} IPO Review",
-            "price_band": "To Be Announced",
-            "issue_size": "-",
-            "open_date": "TBA",
-            "close_date": "TBA",
-            "dates": "Check Official NSE/BSE/RHP",
-            "lot_size": 0,
-            "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
-            "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
-            "registrar": "Check Official DRHP / RHP",
-            "lead_managers": "",
-            "rhp_url": "",
-            "company_website": "",
-            "status": "Open / Upcoming",
-            "priority_score": prio,
-            "source_origin": f"IPO Watchlist Discovery ({origin})",
-        })
-
-    # 1. Zerodha IPO Page (IPO name + segment ONLY)
-    r_z = http_get(IPO_DISCOVERY_PORTALS["zerodha"], timeout=12)
-    if r_z and getattr(r_z, "text", None):
-        for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", r_z.text, flags=re.I | re.S):
-            m_a = re.search(r'<a\b[^>]*href=["\']([^"\']*/ipo/[^"\']+)["\'][^>]*>(.*?)</a>', tr, flags=re.I | re.S)
-            if not m_a:
-                continue
-            cells = [" ".join(html.unescape(strip_html(c)).split()).strip() for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)]
-            comp = strip_html(m_a.group(2)) or (cells[0] if cells else "")
-            row_txt = " ".join(cells).lower()
-            if "closed" in row_txt and not re.search(r"\b(open|upcoming|apply)\b", row_txt):
-                continue
-            _add_name_only(comp, seg=("SME" if "sme" in row_txt else "Mainboard"), origin="Zerodha", prio=80)
-
-    # 2. Chittorgarh IPO Dashboard (IPO name + segment ONLY)
-    r_ch = http_get(IPO_DISCOVERY_PORTALS["chittorgarh"], timeout=14)
-    if r_ch and getattr(r_ch, "text", None):
-        for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", r_ch.text, flags=re.I | re.S):
-            m_a = re.search(r'<a\b[^>]*href=["\']([^"\']*/ipo/[^"\']+)["\'][^>]*>(.*?)</a>', tr, flags=re.I | re.S)
-            if not m_a:
-                continue
-            href_c = html.unescape(m_a.group(1)).lower()
-            if any(x in href_c for x in ("ipo_dashboard", "report", "subscription", "gmp", "calendar")):
-                continue
-            comp = strip_html(m_a.group(2))
-            cells = [" ".join(html.unescape(strip_html(c)).split()).strip() for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)]
-            row_txt = " ".join(cells).lower()
-            if "listed" in row_txt or "closed" in row_txt:
-                continue
-            _add_name_only(comp, seg=("SME" if ("sme" in row_txt or "sme" in comp.lower()) else "Mainboard"), origin="Chittorgarh", prio=78)
-
-    # 3. Angel One Upcoming IPO Page (IPO name + segment ONLY)
-    r_ao = http_get(IPO_DISCOVERY_PORTALS["angelone"], timeout=12)
-    if r_ao and getattr(r_ao, "text", None):
-        for m_a in re.finditer(r'<a\b[^>]*href=["\']([^"\']*/upcoming-ipo/[^"\']+|[^"\']*/ipo/[^"\']+)["\'][^>]*>(.*?)</a>', r_ao.text, flags=re.I | re.S):
-            lbl = strip_html(m_a.group(2))
-            if len(lbl) < 4 or len(lbl) > 75 or "upcoming ipo" in lbl.lower():
-                continue
-            _add_name_only(lbl, seg=("SME" if "sme" in lbl.lower() else "Mainboard"), origin="Angel One", prio=74)
-
-    # 4. InvestorGain IPO List (IPO name + segment ONLY — ZERO GMP/content!)
-    r_ig = http_get(IPO_DISCOVERY_PORTALS["investorgain"], timeout=14)
-    if r_ig and getattr(r_ig, "text", None):
-        for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", r_ig.text, flags=re.I | re.S):
-            cells = [" ".join(html.unescape(strip_html(c)).split()).strip() for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)]
-            if len(cells) < 2:
-                continue
-            comp = cells[0]
-            row_txt = " ".join(cells).lower()
-            if re.search(r"\b(listed|closed|allotment\s+out)\b", row_txt) and not re.search(r"\b(open|upcoming)\b", row_txt):
-                continue
-            _add_name_only(comp, seg=("SME" if ("sme" in row_txt or "sme" in comp.lower()) else "Mainboard"), origin="InvestorGain", prio=72)
-
-    # 5. IPOWatch IPO List (IPO name + segment ONLY — ZERO GMP/content!)
-    r_iw = http_get(IPO_DISCOVERY_PORTALS["ipowatch"], timeout=12)
-    if r_iw and getattr(r_iw, "text", None):
-        for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", r_iw.text, flags=re.I | re.S):
-            cells = [" ".join(html.unescape(strip_html(c)).split()).strip() for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)]
-            if len(cells) < 2:
-                continue
-            comp = cells[0]
-            row_txt = " ".join(cells).lower()
-            if "listed" in row_txt:
-                continue
-            _add_name_only(comp, seg=("SME" if "sme" in row_txt else "Mainboard"), origin="IPOWatch", prio=70)
-
-    if discovered:
-        log.info("👀 Discovery-Only Scan found %d IPO names across watchlist portals (names ONLY — 0%% third-party content copied).", len(discovered))
-    return discovered
-
 def _normalize_ipo_brand_key(text):
     """Strips corporate suffixes & IPO boilerplate to get a clean comparable company key (e.g. 'Carlsberg India Private Limited' -> 'carlsberg')."""
     s = str(text or "").lower()
@@ -4158,173 +1602,6 @@ def _is_ipo_already_published(company_name, review_slug, registry):
 
     return False, ""
 
-
-def _google_search_company_3yr_table_fallback(company_name):
-    """
-    Focused 2nd-pass Live Google Search specifically targeting audited 3-year Profit & Loss
-    and Balance Sheet numbers (Total Income, Revenue, PAT, Total Assets, Net Worth, Borrowings)
-    when the initial search returned prose without a structured 3-year table!
-    """
-    comp = " ".join(str(company_name or "").split()).strip()
-    if not ENABLE_PAID_GOOGLE_SEARCH or len(comp) < 3 or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
-        return []
-    if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
-        return []
-
-    prompt = f"""
-Use Google Search right now to find the EXACT reported financial numbers (latest half-year H1 FY27 / H1 FY26 AND last 2 to 3 financial years: FY26, FY25, FY24, FY23) for "{comp}" in India.
-
-Search specifically for:
-- {comp} H1 FY27 FY26 FY25 FY24 operating revenue net profit PAT crore
-- {comp} financial results balance sheet net worth borrowings total assets cash
-
-STRICT ZERO-HALLUCINATION RULES:
-- Return ONLY numbers directly verified in live Google Search results (Annual Reports, audited statements, credit ratings ICRA/CRISIL/CARE, MCA/RoC filings, or official financial news).
-- Put "-" for any field not explicitly found. NEVER estimate, guess, or invent ANY number!
-- Mention the unit clearly in every non-empty cell (e.g. "₹1,245.6 Cr" or "₹842.1 Lakh").
-
-Return ONLY valid JSON:
-{{
-  "three_year_financial_table": [
-    {{"period": "FY25", "total_income": "...", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
-  ]
-}}
-"""
-    best_tbl = []
-    best_chunks = 0
-    best_model_used = ""
-    models_to_try = list(dict.fromkeys([m for m in [GEMINI_FALLBACK_MODEL, GEMINI_MODEL, GEMINI_SAFETY_MODEL] if m]))
-    for m_name in models_to_try:
-        for key in _active_gemini_keys():
-            try:
-                client = genai_new.Client(api_key=key)
-                resp = client.models.generate_content(
-                    model=m_name,
-                    contents=prompt,
-                    config=genai_types.GenerateContentConfig(
-                        tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
-                        temperature=0.05,
-                    ),
-                )
-                raw_txt = getattr(resp, "text", "") or ""
-                cands_g = getattr(resp, "candidates", None) or []
-                chunk_cnt = len(getattr(getattr(cands_g[0], "grounding_metadata", None), "grounding_chunks", None) or []) if cands_g else 0
-                if chunk_cnt >= 1 and raw_txt:
-                    parsed = parse_json_safely(raw_txt)
-                    if isinstance(parsed, dict):
-                        tbl = _sanitize_verified_financial_table(parsed.get("three_year_financial_table") or [])
-                        if len(tbl) > len(best_tbl):
-                            best_tbl, best_chunks, best_model_used = tbl, chunk_cnt, m_name
-                        if len(best_tbl) >= 2:
-                            break
-                break  # Try next model if this model returned empty/ungrounded
-            except Exception as exc:
-                if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
-                log.warning("3Y Table Fallback Search warning (%s | %s): %s", comp[:28], m_name, str(exc)[:110])
-                continue
-        if len(best_tbl) >= 2:
-            break
-
-    if best_tbl:
-        log.info("📊 Focused 3Y Financial Table Search [%s] found %d verified years for '%s' (%d live sources).", best_model_used, len(best_tbl), comp, best_chunks)
-    return best_tbl
-
-
-
-def _google_search_upcoming_ipos_india(today_date):
-    """
-    Live Google Search Fallback for discovering Open & Upcoming Mainboard & SME IPOs in India
-    (uses gemini-3.5-flash-lite -> gemini-3.5-flash-lite -> gemini-3.5-flash-lite) whenever NSE/BSE/portals
-    return too few unseen IPOs on GitHub Actions cloud IPs.
-    """
-    if not ENABLE_PAID_GOOGLE_SEARCH or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
-        return []
-    if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
-        return []
-
-    today_disp = today_date.strftime("%d %B %Y")
-    prompt = f"""
-Use Google Search right now to list the top 15 currently OPEN or UPCOMING Mainboard and SME IPOs in India around {today_disp} (including companies that filed DRHP/RHP or have upcoming IPO dates).
-Do NOT include already listed or closed IPOs.
-Return ONLY valid JSON:
-{{
-  "ipos": [
-    {{
-      "company": "Exact Company Name Limited",
-      "segment": "Mainboard or SME",
-      "price_band": "₹... - ₹... or To Be Announced",
-      "open_date": "DD Mon YYYY or TBA",
-      "close_date": "DD Mon YYYY or TBA"
-    }}
-  ]
-}}
-"""
-    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
-    out = []
-    for m_name in models_to_try:
-        for key in _active_gemini_keys():
-            try:
-                client = genai_new.Client(api_key=key)
-                resp = client.models.generate_content(
-                    model=m_name,
-                    contents=prompt,
-                    config=genai_types.GenerateContentConfig(
-                        tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
-                        temperature=0.08,
-                    ),
-                )
-                raw_txt = getattr(resp, "text", "") or ""
-                cands_g = getattr(resp, "candidates", None) or []
-                chunk_cnt = len(getattr(getattr(cands_g[0], "grounding_metadata", None), "grounding_chunks", None) or []) if cands_g else 0
-                if chunk_cnt < 1 or not raw_txt:
-                    break
-                parsed = parse_json_safely(raw_txt)
-                if isinstance(parsed, dict) and isinstance(parsed.get("ipos"), list):
-                    for row in parsed["ipos"][:18]:
-                        if not isinstance(row, dict):
-                            continue
-                        comp = _clean_ipo_company_name(row.get("company") or "")
-                        if len(comp) < 3:
-                            continue
-                        is_sme = "sme" in str(row.get("segment") or "").lower()
-                        op_s = str(row.get("open_date") or "TBA").strip() or "TBA"
-                        cl_s = str(row.get("close_date") or "TBA").strip() or "TBA"
-                        pb_s = str(row.get("price_band") or "To Be Announced").strip() or "To Be Announced"
-                        out.append({
-                            "company": comp,
-                            "symbol": "",
-                            "segment": "SME" if is_sme else "Mainboard",
-                            "stage": f"{'SME' if is_sme else 'Mainboard'} IPO Review",
-                            "price_band": pb_s,
-                            "issue_size": "-",
-                            "open_date": op_s,
-                            "close_date": cl_s,
-                            "dates": f"{op_s} to {cl_s}" if op_s.upper() not in ("TBA", "-") else "Upcoming (Dates TBA)",
-                            "lot_size": 0,
-                            "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
-                            "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
-                            "registrar": "Check Official DRHP / RHP",
-                            "lead_managers": "",
-                            "rhp_url": "",
-                            "company_website": "",
-                            "status": "Open / Upcoming",
-                            "priority_score": 76 if not is_sme else 64,
-                            "source_origin": "Live Google Search Upcoming IPO Discovery",
-                        })
-                if out:
-                    log.info("🔎 Live Google Search IPO Discovery [%s] found %d upcoming Indian IPOs (%d live sources).", m_name, len(out), chunk_cnt)
-                    return out
-                break
-            except Exception as exc:
-                if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
-                log.warning("Live IPO Discovery warning (%s): %s", m_name, str(exc)[:110])
-                continue
-    return out
-
-
-# ==========================================
-# 4A-QUEUE. MANUAL IPO PDF QUEUE ENGINE (ipo_queue.json + ipo_pdfs/)
-# ==========================================
 def _load_ipo_queue_raw():
     if os.path.exists(IPO_QUEUE_FILE):
         try:
@@ -5004,22 +2281,49 @@ def _extract_official_root_from_pdf_urls(pdf_urls, company_name):
                 return f"{p.scheme}://{p.netloc}".rstrip("/")
     return ""
 
+def _extract_user_webpage_dossier(page_url, source_label=""):
+    """
+    If the user pasted an official company/filing WEBPAGE link (instead of a direct .pdf link)
+    in `ipo_queue.json`, extracts clean text, HTML financial tables, and any linked PDFs from THAT exact user-supplied link.
+    """
+    r = http_get(page_url, timeout=16)
+    if not r or not getattr(r, "text", None):
+        return {"source": source_label, "cover": "", "raw_sections": {}, "website": "", "registrar": "", "lot_size": 0, "form_fields": "", "mgt7_row": None, "indas_rows": [], "html_table_rows": []}
+    html_txt = r.text
+    tbl_rows = _parse_3yr_financial_tables_from_html(html_txt)
+    tbl_snip = _extract_html_financial_tables_text(html_txt, max_chars=2400)
+    clean_t = re.sub(r"<(script|style|noscript|nav|footer|header)[^>]*>.*?</\1>", " ", html_txt, flags=re.I | re.S)
+    clean_t = " ".join(html.unescape(strip_html(clean_t)).split())
+    return {
+        "source": source_label or page_url,
+        "cover": clean_t[:2200],
+        "raw_sections": {
+            "three_year_financials": (tbl_snip + " | " + clean_t[:4500])[:6500],
+            "business_and_history": clean_t[:3500],
+        },
+        "website": page_url,
+        "registrar": "",
+        "lot_size": 0,
+        "form_fields": "",
+        "mgt7_row": None,
+        "indas_rows": [],
+        "html_table_rows": tbl_rows,
+    }
+
 
 def collect_manual_uploaded_ipo_contexts(max_items=None):
     """
-    Reads pending IPOs uploaded by the user via `ipo-upload.html` (`ipo_queue.json`)
-    OR any raw PDFs placed directly inside `ipo_pdfs/`.
-    Processes ONLY pending items — ZERO paid Google Search calls!
-    Supports 1 DRHP/UDRHP/RHP/Addendum PDF OR 3 separate yearly PDFs (Annual Reports / Form MGT-7).
-    STRICT QUALITY GUARD: Refuses to publish an empty 0-result AI fluff post if NO financial figures
-    could be extracted from the uploaded PDFs!
+    STRICT MANUAL-ONLY IPO REVIEW COLLECTOR:
+    Reads ONLY pending IPOs explicitly uploaded by the user in `ipo_queue.json` (PDF files or user-supplied links)
+    OR PDFs placed directly inside `ipo_pdfs/`.
+    - ZERO auto-discovery from NSE, BSE, SEBI, Zerodha, Chittorgarh, InvestorGain, IPOWatch, Angel One, or Google Search.
+    - If nothing is pending in `ipo_queue.json` / `ipo_pdfs/`, returns [] cleanly with 0 API calls.
     """
     limit_n = int(max_items) if (max_items is not None and int(max_items) > 0) else None
     ist_now = get_ist_now()
     queue_items = _load_ipo_queue_raw()
     published_registry = _build_published_ipo_registry()
 
-    # Also auto-detect any loose `.pdf` files dropped directly in `ipo_pdfs/` if not listed in ipo_queue.json
     listed_paths = set()
     for qit in queue_items:
         if isinstance(qit, dict):
@@ -5073,7 +2377,6 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         if is_incomplete_live:
             log.info("🔄 Manual IPO Queue: '%s' is missing languages %s on live site — resuming to complete all %d languages!", comp_clean, [x.upper() for x in missing_live_langs], len(ACTIVE_LANGS))
 
-        # Gather all PDF bytes (local repo paths + optional direct PDF URLs)
         pdf_paths = list(item.get("pdf_paths") or [])
         if item.get("pdf_path") and item["pdf_path"] not in pdf_paths:
             pdf_paths.insert(0, item["pdf_path"])
@@ -5084,9 +2387,9 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         per_pdf_dossiers = []
         python_extracted_rows = []
         combined_meta = {"website": "", "registrar": "", "lot_size": 0}
-        pdf_sources_loaded = 0
+        sources_loaded = 0
 
-        for lp in pdf_paths[:4]:
+        for lp in pdf_paths[:5]:
             lp_norm = str(lp or "").strip().lstrip("/")
             if lp_norm and os.path.exists(lp_norm):
                 try:
@@ -5095,7 +2398,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     lbl = os.path.basename(lp_norm)
                     d = _extract_raw_pdf_dossier_from_bytes(b_data, source_label=lbl)
                     if d["cover"] or d["raw_sections"] or d.get("form_fields"):
-                        pdf_sources_loaded += 1
+                        sources_loaded += 1
                         per_pdf_dossiers.append(d)
                         if d.get("mgt7_row"):
                             python_extracted_rows.append(d["mgt7_row"])
@@ -5108,22 +2411,22 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                         if d["lot_size"] and not combined_meta["lot_size"]:
                             combined_meta["lot_size"] = d["lot_size"]
                         log.info(
-                            "📄 Loaded uploaded local PDF for '%s': %s (%d KB | MGT7=%s | IndAS=%d rows)",
+                            "📄 Loaded uploaded PDF for '%s': %s (%d KB | MGT7=%s | IndAS=%d rows)",
                             comp_clean, lp_norm, len(b_data) // 1024, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
                         )
                 except Exception as exc:
-                    log.warning("Failed reading local PDF %s: %s", lp_norm, exc)
+                    log.warning("Failed reading uploaded PDF %s: %s", lp_norm, exc)
 
-        for pu in pdf_urls[:4]:
+        for pu in pdf_urls[:5]:
             pu_c = str(pu or "").strip()
             if not pu_c.startswith("http"):
                 continue
-            r_pdf = http_get(pu_c, timeout=22)
-            if r_pdf and getattr(r_pdf, "content", None) and r_pdf.content[:4] == b"%PDF":
+            r_doc = http_get(pu_c, timeout=22)
+            if r_doc and getattr(r_doc, "content", None) and r_doc.content[:4] == b"%PDF":
                 lbl = urllib.parse.unquote(urllib.parse.urlparse(pu_c).path.rsplit("/", 1)[-1]) or "uploaded.pdf"
-                d = _extract_raw_pdf_dossier_from_bytes(r_pdf.content, source_label=lbl)
+                d = _extract_raw_pdf_dossier_from_bytes(r_doc.content, source_label=lbl)
                 if d["cover"] or d["raw_sections"] or d.get("form_fields"):
-                    pdf_sources_loaded += 1
+                    sources_loaded += 1
                     per_pdf_dossiers.append(d)
                     if d.get("mgt7_row"):
                         python_extracted_rows.append(d["mgt7_row"])
@@ -5136,48 +2439,45 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     if d["lot_size"] and not combined_meta["lot_size"]:
                         combined_meta["lot_size"] = d["lot_size"]
                     log.info(
-                        "📄 Downloaded PDF link for '%s': %s (%d KB | MGT7=%s | IndAS=%d rows)",
-                        comp_clean, pu_c[:75], len(r_pdf.content) // 1024, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
+                        "📄 Loaded user-provided PDF link for '%s': %s (%d KB | MGT7=%s | IndAS=%d rows)",
+                        comp_clean, pu_c[:75], len(r_doc.content) // 1024, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
                     )
+            elif r_doc and getattr(r_doc, "text", None) and len(r_doc.text) > 300:
+                d_web = _extract_user_webpage_dossier(pu_c, source_label=pu_c[:80])
+                if d_web["cover"] or d_web["raw_sections"]:
+                    sources_loaded += 1
+                    per_pdf_dossiers.append(d_web)
+                    if d_web.get("html_table_rows"):
+                        python_extracted_rows.extend(d_web["html_table_rows"])
+                    log.info("🌐 Loaded user-provided link for '%s': %s", comp_clean, pu_c[:75])
             else:
-                log.warning("⚠️ Could not download PDF URL for '%s': %s", comp_clean, pu_c[:80])
+                log.warning("⚠️ Could not read user-provided link for '%s': %s", comp_clean, pu_c[:80])
 
-        if pdf_sources_loaded == 0:
-            log.warning("⚠️ Manual IPO Queue item '%s' has no readable PDF yet — skipping.", comp_clean)
+        if sources_loaded == 0:
+            log.warning("⚠️ Manual IPO Queue item '%s' has no readable uploaded PDF or link — skipping.", comp_clean)
             continue
 
-        # Official Company Website Priority:
-        # 1) Exact host of uploaded `pdf_urls` (e.g. https://www.parleglobal.com or https://ir.phonepe.com)
-        # 2) Official website printed inside the uploaded PDFs
-        # 3) Verified domain auto-discovery fallback
+        # Official Company Website strictly from user's uploaded link host or printed inside the uploaded PDF
         comp_site = _extract_official_root_from_pdf_urls(pdf_urls, comp_clean)
         if not comp_site and combined_meta.get("website") and _is_verified_company_domain(combined_meta["website"], comp_clean):
             comp_site = combined_meta["website"]
-        if not comp_site:
-            comp_site = _discover_official_company_website(comp_clean)
 
-        # Lightly crawl the verified company website for About/Products/Financial Statements (0 paid search calls!)
-        site_profile = _fetch_official_company_site_profile(comp_site) if comp_site else {}
-
-        # Preserve full financial statement pages (up to 6,500 chars for P&L / Balance Sheet!) instead of truncating to 2,000!
         sec_budget = {
             "three_year_financials": 6800,
             "balance_sheet_and_debt": 5500,
-            "business_and_history": 3000,
-            "promoters_and_strengths": 2200,
-            "objects_of_issue": 2200,
-            "risk_factors": 2200,
-            "future_plans": 1800,
+            "business_and_history": 3200,
+            "promoters_and_strengths": 2400,
+            "objects_of_issue": 2400,
+            "risk_factors": 2400,
+            "future_plans": 2000,
         }
         combined_payload = {
             "company": comp_clean,
             "official_website": comp_site,
-            "website_about": site_profile.get("about_excerpt") or site_profile.get("business_model_and_products") or "",
-            "website_financials": site_profile.get("balance_sheet_and_financials_from_website") or "",
             "python_extracted_financial_rows": _sanitize_verified_financial_table(python_extracted_rows),
-            "uploaded_pdfs": [
+            "uploaded_documents": [
                 {
-                    "file": pd.get("source", f"pdf_{i+1}"),
+                    "file": pd.get("source", f"doc_{i+1}"),
                     "cover": (pd.get("cover") or "")[:1500],
                     "form_fields": (pd.get("form_fields") or "")[:1800],
                     "sections": {k: v[: sec_budget.get(k, 2200)] for k, v in (pd.get("raw_sections") or {}).items()},
@@ -5186,11 +2486,9 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             ],
         }
 
-        # Extract structured facts + 3-year financial table strictly from the uploaded PDFs (ZERO paid GoogleSearch!)
         pdf_struct = _extract_structured_ipo_dossier_from_pdf_text(comp_clean, combined_payload)
         fin_tbl = _sanitize_verified_financial_table(pdf_struct.get("three_year_financial_table") or [])
 
-        # Merge deterministic Python Ind-AS / MGT-7 rows if AI missed any year or returned fewer rows!
         if python_extracted_rows:
             py_clean = _sanitize_verified_financial_table(python_extracted_rows)
             if len(py_clean) > len(fin_tbl):
@@ -5201,8 +2499,6 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     if re.sub(r"[^a-z0-9]", "", pr["period"].lower()) not in have_p:
                         fin_tbl.append(pr)
 
-        if len(fin_tbl) < 2 and site_profile.get("website_3yr_financial_table"):
-            fin_tbl = _sanitize_verified_financial_table(site_profile["website_3yr_financial_table"])
         if len(fin_tbl) < 2:
             raw_fin_txt = " ".join(
                 (pd.get("raw_sections") or {}).get("three_year_financials", "") + " " + (pd.get("raw_sections") or {}).get("balance_sheet_and_debt", "")
@@ -5212,12 +2508,10 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             if len(fb_tbl) > len(fin_tbl):
                 fin_tbl = fb_tbl
 
-        # HARD ZERO-FLUFF FINANCIAL GUARD:
-        # Never publish a hollow AI article with ZERO extracted financial numbers (0 rows)!
         if len(fin_tbl) == 0:
             log.error(
-                "🛑 BLOCKED empty-results post for '%s': Uploaded PDF(s) yielded 0 financial rows (no Revenue/Turnover/PAT/Net Worth found). "
-                "Please upload a text-selectable DRHP/RHP, Audited Annual Report (P&L + Balance Sheet), or Form MGT-7 containing Turnover & Net Worth.",
+                "🛑 Skipped '%s': Uploaded document(s) yielded 0 financial rows (no Revenue/Turnover/PAT/Net Worth found). "
+                "Please upload a text-selectable DRHP/RHP, Audited Annual Report, or Form MGT-7.",
                 comp_clean,
             )
             continue
@@ -5238,14 +2532,14 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
 
         intel_obj = {
             k: v for k, v in {
-                "company_history_and_business": pdf_struct.get("company_history_and_business") or site_profile.get("business_model_and_products") or _join_sec("business_and_history"),
+                "company_history_and_business": pdf_struct.get("company_history_and_business") or _join_sec("business_and_history"),
                 "promoters_and_leadership": pdf_struct.get("promoters_and_leadership") or _join_sec("promoters_and_strengths"),
                 "strengths": pdf_struct.get("strengths") or _join_sec("promoters_and_strengths"),
                 "debt_and_risk_factors": pdf_struct.get("debt_and_risk_factors") or _join_sec("risk_factors"),
                 "objects_of_issue": pdf_struct.get("objects_of_issue") or _join_sec("objects_of_issue"),
                 "future_plans": pdf_struct.get("future_plans") or _join_sec("future_plans"),
                 "three_year_financials": pdf_struct.get("financial_summary_text") or _join_sec("three_year_financials"),
-                "balance_sheet_details": _join_sec("balance_sheet_and_debt") or site_profile.get("balance_sheet_and_financials_from_website", ""),
+                "balance_sheet_details": _join_sec("balance_sheet_and_debt"),
             }.items() if v
         }
 
@@ -5260,27 +2554,24 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "close_date": close_d,
             "dates": f"{open_d} to {close_d}" if open_d.upper() not in ("TBA", "-") else "Upcoming (Dates TBA)",
             "lot_size": lot_val,
-            "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
-            "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
             "registrar": reg_val,
-            "lead_managers": "",
             "rhp_url": pdf_urls[0] if pdf_urls else "",
             "company_website": comp_site,
-            "company_website_financial_profile": site_profile or ({"website": comp_site} if comp_site else {}),
+            "company_website_financial_profile": {"website": comp_site} if comp_site else {},
             "annual_report_and_balance_sheet_intel": intel_obj,
             "three_year_financial_table": fin_tbl,
             "direct_registrar_portal": {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None,
             "review_slug": review_slug,
             "status": "Open / Upcoming",
-            "source_origin": "Official IPO Offer Document / Annual Report PDF",
+            "source_origin": "Official Offer Document / Annual Report PDF",
             "from_manual_pdf_queue": True,
         }
 
         c_clean_title = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip() or comp_clean
-        desk_title = f"{c_clean_title} IPO Review: Business, 3-Year Results, Strengths, Risks & Verdict"
+        desk_title = f"{c_clean_title} IPO Review: Business, 3-Year Results, Strengths, Risks & Outlook"
         log.info(
-            "📥 Manual PDF Queue Ready: %s | Slug=%s | Site=%s | PDFs=%d | 3Y Table=%d rows",
-            comp_clean, review_slug, comp_site or "None", pdf_sources_loaded, len(fin_tbl),
+            "📥 Manual IPO Review Ready: %s | Slug=%s | Site=%s | Docs=%d | 3Y Table=%d rows",
+            comp_clean, review_slug, comp_site or "None", sources_loaded, len(fin_tbl),
         )
         contexts.append({
             "desk": desk_title,
@@ -5291,483 +2582,50 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "focused_ipos": [chosen_obj],
             "from_manual_pdf_queue": True,
             "force_republish": bool(item.get("force") or is_incomplete_live),
-            "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never publish unverified GMP promises or buy/sell tips.",
+            "editorial_note": "Strictly use verified facts and numbers from the uploaded official PDF / link. Never invent figures or publish buy/sell calls.",
         })
         if limit_n is not None and len(contexts) >= limit_n:
             break
 
     return contexts
+
 
 def collect_upcoming_ipo_review_batch(max_items=None):
     """
-    COMPLETE DAILY 5-IPO DEEP REVIEW ENGINE (MAINBOARD & SME — ZERO TIME/CACHE BLOCK):
-      1. Discovers ALL Upcoming & Open IPOs from:
-         - Official NSE Upcoming & Current Issues APIs (`nseindia.com`)
-         - Official BSE Public Issues Portal (`bseindia.com`)
-         - Official SEBI DRHP / RHP Filings RSS (`sebi.gov.in`)
-         - All 5 IPO Discovery Portals: Zerodha, Chittorgarh, Angel One, InvestorGain, IPOWatch
-      2. For each of the top `max_items` (default 5) unpublished IPOs, deeply fetches:
-         - Official Company Website (`_discover_official_company_website` + `_fetch_official_company_site_profile`):
-           Business model, history, products, Balance Sheet HTML tables & hosted Balance Sheet / Annual Report / Board PDFs
-         - Official DRHP / RHP PDF (`extract_ipo_rhp_intelligence`):
-           Company History, Objects of Issue, Last 3 Years Financials, Balance Sheet, Debt, Risks & Future Plans
-         - Structured 3-Year Financial Table (Total Income, Revenue, Profit/Loss PAT, Assets, Net Worth, Debt)
-      3. Assigns clean SEO URL slug: `{company-name}-ipo-review` (matching Google Trends search queries).
+    STRICTLY MANUAL IPO QUEUE ONLY:
+    Never searches or auto-discovers any IPO on its own. Processes ONLY user-uploaded PDFs / links.
     """
-    limit_n = int(max_items) if (max_items is not None and int(max_items) > 0) else None
-    # PRIORITY #1: Process any user-uploaded IPO PDFs from `ipo_queue.json` / `ipo_pdfs/` FIRST (never blocks other desks if empty!)
-    manual_ctxs = collect_manual_uploaded_ipo_contexts(max_items=limit_n)
-    if manual_ctxs:
-        log.info("🎯 Processing %d user-uploaded IPO PDF review(s) from %s (0 paid search calls)!", len(manual_ctxs), IPO_QUEUE_FILE)
-        return manual_ctxs
-
-    ist_now = get_ist_now()
-    today_date = ist_now.date()
-    nse_sess, nse_hdrs = create_nse_session()
-    ipo_hdrs = dict(nse_hdrs)
-    ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
-
-    # FIRST check ALL existing published posts on marketmunafa.com + local SQLite DB
-    # so NO IPO is ever reviewed 2 or 3 times!
-    published_registry = _build_published_ipo_registry()
-
-    candidates = []
-    seen_map = {}
-
-    def _add_or_merge_cand(item):
-        comp_s = _clean_ipo_company_name(item.get("company") or "")
-        if len(comp_s) < 3 or re.search(r"\b(invit|reit|investment\s+trust|ncd|debenture|bond)\b", comp_s, flags=re.I):
-            return
-        nm, _ = _normalize_ipo_brand_key(comp_s)
-        if len(nm) < 3:
-            nm = re.sub(r"[^a-z0-9]", "", comp_s.lower())[:24]
-        if len(nm) < 3:
-            return
-        c_slug = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_s, flags=re.I).strip().lower()).strip("-")[:48]
-        review_slug = f"{c_slug}-ipo-review" if c_slug else f"{nm}-ipo-review"
-
-        # STRICT DUPLICATE GUARD: Check Live Website existing posts + SQLite DB BEFORE selecting!
-        already_pub, match_reason = _is_ipo_already_published(comp_s, review_slug, published_registry)
-        if already_pub or is_desk_complete_in_db(f"upcoming_ipo|{review_slug}") or is_desk_item_seen("upcoming_ipo_review", f"review|{review_slug}", ""):
-            log.info("⏭️ Skipping already-published IPO '%s' (%s) — zero duplicate reviews!", comp_s, match_reason or "SQLite DB")
-            return
-
-        item["company"] = comp_s[:58]
-        item["review_slug"] = review_slug
-
-        if nm in seen_map:
-            existing = seen_map[nm]
-            # Merge richer fields (portal_detail_url, rhp_url, company_website, price_band, dates, lot_size)
-            for fk in ("portal_detail_url", "rhp_url", "company_website", "sebi_filing_url", "lead_managers"):
-                if not existing.get(fk) and item.get(fk):
-                    existing[fk] = item[fk]
-            if existing.get("price_band", "").lower() in ("", "-", "tba", "to be announced") and item.get("price_band", "").lower() not in ("", "-", "tba", "to be announced"):
-                existing["price_band"] = item["price_band"]
-            if existing.get("open_date", "").upper() in ("", "-", "TBA") and item.get("open_date", "").upper() not in ("", "-", "TBA"):
-                existing["open_date"] = item["open_date"]
-                existing["close_date"] = item.get("close_date") or existing.get("close_date") or "TBA"
-                existing["dates"] = item.get("dates") or existing["dates"]
-            if not existing.get("lot_size") and item.get("lot_size"):
-                existing["lot_size"] = item["lot_size"]
-            existing["priority_score"] = max(existing.get("priority_score", 0), item.get("priority_score", 0)) + 6
-            return
-
-        seen_map[nm] = item
-        candidates.append(item)
-
-    # 1. Official NSE Upcoming + Open IPOs (Mainboard & SME)
-    for nse_ep, src_lbl in [
-        ("https://www.nseindia.com/api/ipo-current-issue", "NSE Official Open IPO"),
-        ("https://www.nseindia.com/api/all-upcoming-issues?category=ipo", "NSE Official Upcoming IPO"),
-    ]:
-        try:
-            r_up = nse_sess.get(nse_ep, headers=ipo_hdrs, timeout=15)
-            if r_up.status_code == 200:
-                rows = r_up.json() if isinstance(r_up.json(), list) else (r_up.json() or {}).get("data", [])
-                for row in rows[:30]:
-                    if not isinstance(row, dict):
-                        continue
-                    sym = str(row.get("symbol") or "").strip()
-                    comp = str(row.get("companyName") or sym).strip()
-                    series = str(row.get("series") or "EQ").strip().upper()
-                    if not comp or series in ("DEBT", "NCD", "BOND"):
-                        continue
-                    pb = str(row.get("issuePrice") or row.get("priceRange") or "To Be Announced").strip()
-                    open_s = str(row.get("issueStartDate") or "TBA").strip()
-                    close_s = str(row.get("issueEndDate") or "TBA").strip()
-                    c_dt = _parse_nse_date_safe(close_s)
-                    if c_dt and c_dt < today_date:
-                        continue
-                    is_sme = ("SME" in series)
-                    detail = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, "SME" if is_sme else "EQ")
-                    prio = 75 if not is_sme else 62
-                    if pb and pb.upper() not in ("TBA", "-", "N/A", "TO BE ANNOUNCED"):
-                        prio += 20
-                    if detail.get("rhp_url"):
-                        prio += 15
-                    _add_or_merge_cand({
-                        "company": comp,
-                        "symbol": sym,
-                        "segment": "SME" if is_sme else "Mainboard",
-                        "stage": f"{'SME' if is_sme else 'Mainboard'} IPO Review",
-                        "price_band": pb,
-                        "issue_size": detail["issue_size"] or str(row.get("issueSize") or "-").strip(),
-                        "open_date": open_s,
-                        "close_date": close_s,
-                        "dates": f"{open_s} to {close_s}" if open_s != "TBA" else "Upcoming (Dates TBA)",
-                        "lot_size": detail["lot_size"],
-                        "qib_sub": detail["qib"], "nii_sub": detail["nii"], "snii_sub": detail["snii"], "bnii_sub": detail["bnii"], "retail_sub": detail["retail"], "total_sub": detail["total"],
-                        "qib_num": detail["qib_num"], "nii_num": detail["nii_num"], "snii_num": detail["snii_num"], "bnii_num": detail["bnii_num"], "retail_num": detail["retail_num"], "total_num": detail["total_num"],
-                        "registrar": detail["registrar"] or "Check Official DRHP / RHP",
-                        "lead_managers": detail["lead_managers"],
-                        "rhp_url": detail["rhp_url"],
-                        "company_website": detail["company_website"],
-                        "status": "Open / Upcoming",
-                        "priority_score": prio,
-                        "source_origin": src_lbl,
-                    })
-        except Exception as exc:
-            log.warning("NSE IPO scan warning (%s): %s", src_lbl, exc)
-
-    # 2. Official BSE Public Issues Portal (Mainboard & BSE SME)
-    for bse_item in _fetch_bse_official_public_issues(today_date):
-        _add_or_merge_cand(bse_item)
-
-    # 3. All 5 IPO Discovery Portals (Zerodha, Chittorgarh, Angel One, InvestorGain, IPOWatch)
-    for p_item in _discover_upcoming_ipos_from_user_portals(today_date):
-        _add_or_merge_cand(p_item)
-
-    # 4. Official SEBI DRHP / RHP RSS + BSE/NSE Official IPO Notices
-    sebi_drhp_re = re.compile(r"\b(drhp|rhp|draft\s+red\s+herring|red\s+herring|offer\s+document|public\s+issue)\b", flags=re.I)
-    sebi_skip_re = re.compile(r"\b(mutual\s+fund|ncd|debenture|reit|invit|rights\s+issue|buyback|open\s+offer|adjudication|order\s+in\s+the\s+matter)\b", flags=re.I)
-    all_official_filings = []
-
-    for it in fetch_rss_items(OFFICIAL_FEEDS["sebi_rss"], "SEBI Official DRHP/RHP", limit=40):
-        blob = f"{it['title']} {it['description']}"
-        if sebi_skip_re.search(blob) or not sebi_drhp_re.search(blob):
-            continue
-        all_official_filings.append({
-            "source": "SEBI Official Filing",
-            "title": it["title"][:180],
-            "date": it["pub_date"][:16] or ist_now.strftime("%d %b %Y"),
-            "link": it.get("link") or "",
-        })
-        comp_nm = _extract_company_from_sebi_drhp_title(it["title"])
-        if len(comp_nm) < 4:
-            continue
-        is_sme = bool(re.search(r"\b(sme|emerge)\b", blob, flags=re.I))
-        is_rhp = bool(re.search(r"\brhp\b|red\s+herring\s+prospectus", blob, flags=re.I)) and not bool(re.search(r"\bdrhp\b|draft\s+red", blob, flags=re.I))
-        lnk = it.get("link") or ""
-        _add_or_merge_cand({
-            "company": comp_nm,
-            "symbol": "",
-            "segment": "SME" if is_sme else "Mainboard",
-            "stage": f"Upcoming {'SME' if is_sme else 'Mainboard'} IPO ({'RHP Filed' if is_rhp else 'DRHP Filed'})",
-            "price_band": "To Be Announced",
-            "issue_size": "-",
-            "open_date": "TBA",
-            "close_date": "TBA",
-            "dates": f"SEBI Filing: {it['pub_date'][:16] or ist_now.strftime('%d %b %Y')}",
-            "lot_size": 0,
-            "qib_sub": "-", "nii_sub": "-", "snii_sub": "-", "bnii_sub": "-", "retail_sub": "-", "total_sub": "-",
-            "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
-            "registrar": "Check Official DRHP / RHP",
-            "lead_managers": "",
-            "rhp_url": lnk if lnk.lower().split("?")[0].endswith(".pdf") else "",
-            "sebi_filing_url": lnk,
-            "company_website": "",
-            "status": "RHP Filed" if is_rhp else "DRHP Filed",
-            "priority_score": (70 if is_rhp else 56) - (6 if is_sme else 0),
-            "source_origin": "SEBI Official DRHP/RHP RSS",
-        })
-
-    for tag, feed_u in [("BSE Listing Notice", OFFICIAL_FEEDS["bse_notices"]), ("NSE IPO Notice", OFFICIAL_FEEDS["nse_announcements"])]:
-        for it in fetch_rss_items(feed_u, tag, limit=25):
-            blob = f"{it['title']} {it['description']}"
-            if sebi_skip_re.search(blob) or not re.search(r"\b(ipo|drhp|rhp|public\s+issue|red\s+herring|anchor|sme\s+ipo)\b", blob, flags=re.I):
-                continue
-            all_official_filings.append({
-                "source": tag,
-                "title": it["title"][:180],
-                "date": it["pub_date"][:16] or ist_now.strftime("%d %b %Y"),
-                "link": it.get("link") or "",
-            })
-
-    # 5. Live Google Search Upcoming IPO Discovery Fallback if < 8 unseen candidates came from NSE/BSE/portals
-    if len(candidates) < 8:
-        for g_item in _google_search_upcoming_ipos_india(today_date):
-            _add_or_merge_cand(g_item)
-
-    if not candidates:
-        log.info("ℹ️ No unseen Upcoming/Open IPO found across NSE/BSE/SEBI, portals & live Google Search today.")
+    manual_ctxs = collect_manual_uploaded_ipo_contexts(max_items=max_items)
+    if not manual_ctxs:
+        log.info("ℹ️ No pending user-uploaded IPO PDF or link found in %s / %s — skipping cleanly (0 API calls).", IPO_QUEUE_FILE, IPO_PDF_DIR)
         return []
-
-    # Google Trends India spike priority boost
-    r_tr = http_get("https://trends.google.com/trending/rss?geo=IN", timeout=6)
-    trending_blob = (r_tr.text.lower() if (r_tr and getattr(r_tr, "text", None)) else "")
-    for c in candidates:
-        c_core = re.sub(r"\b(limited|ltd|india|industries|private|pvt)\b", "", c["company"], flags=re.I).strip().lower()
-        if len(c_core) >= 4 and c_core in trending_blob:
-            c["priority_score"] += 35
-            c["google_trends_spike"] = True
-
-    candidates.sort(key=lambda x: x.get("priority_score", 0), reverse=True)
-    log.info(
-        "📋 Unlimited IPO Review Queue (%d unseen candidates found across all portals -> target %s): %s",
-        len(candidates), str(limit_n) if limit_n is not None else "ALL (No Limit)", ", ".join(x["company"] for x in candidates[:10]),
-    )
-
-    contexts = []
-    cand_slice = candidates[: max(limit_n * 5, 18)] if limit_n is not None else candidates
-    for chosen in cand_slice:
-        comp_docs = _match_company_official_ipo_docs(chosen["company"], chosen.get("symbol", ""), all_official_filings)
-
-        # =================================================================================
-        # STEP 1 (STRICT FIRST PRIORITY): OFFICIAL COMPANY WEBSITE FIRST!
-        # Always discover & crawl the company's own official website, Investor Relations,
-        # Annual Reports & Balance Sheet pages FIRST before touching Google Search!
-        # =================================================================================
-        comp_site = chosen.get("company_website") or ""
-        if comp_site and not _is_verified_company_domain(comp_site, chosen["company"]):
-            comp_site = ""
-        if not comp_site:
-            comp_site = _discover_official_company_website(chosen["company"])
-
-        site_profile = _fetch_official_company_site_profile(comp_site) if comp_site else {}
-
-        # Extract multi-year financial table from the Official Company Website FIRST
-        site_fin_table = list(site_profile.get("website_3yr_financial_table") or [])
-        if not site_fin_table and site_profile.get("balance_sheet_and_financials_from_website"):
-            site_fin_table = _extract_3yr_table_from_official_text(site_profile["balance_sheet_and_financials_from_website"])
-        site_fin_table = _sanitize_verified_financial_table(site_fin_table)
-
-        # Check which details are STILL missing after crawling the Official Company Website
-        missing_fields = []
-        if not comp_site:
-            missing_fields.append("official company website")
-        if len(site_fin_table) < 2:
-            missing_fields.append("3-year & latest H1/FY revenue, PAT profit/loss, assets, net worth, borrowings table")
-        if not (site_profile.get("incorporation_and_history") or site_profile.get("business_model_and_products")):
-            missing_fields.append("company history, business model, core products & segment revenue")
-        if not site_profile.get("ipo_purpose_from_website"):
-            missing_fields.append("IPO objects of issue & latest IPO updates")
-        # Always enrich with margins/cash/cost discipline, promoters, plants/network, strengths, risks & future plans if missing
-        missing_fields.extend([
-            "gross/EBITDA margins, free cash flow, bank/cash balances & operating cost shifts",
-            "promoters/founders, plants/network, key strengths, debt/risks & future growth plans",
-        ])
-
-        # =================================================================================
-        # STEP 2 (FALLBACK / GAP-FILLING ONLY): LIVE GOOGLE SEARCH FOR MISSING DETAILS!
-        # =================================================================================
-        ir_search = {}
-        if missing_fields:
-            log.info(
-                "🔎 Official Website first pass for '%s' (Site=%s | Website 3Y rows=%d) — using Google Search fallback for remaining details...",
-                chosen["company"], comp_site or "Not found", len(site_fin_table),
-            )
-            ir_search = _search_official_company_ir_and_annual_reports(chosen["company"], missing_fields=missing_fields)
-
-            # If Google Search discovered the official company website OR official IR/PDF links missed in Step 1,
-            # crawl the official company website now so first-party official data ALWAYS takes top priority!
-            found_site = ir_search.get("company_website") or ""
-            if found_site and _is_verified_company_domain(found_site, chosen["company"]):
-                if not comp_site:
-                    comp_site = found_site
-                    site_profile = _fetch_official_company_site_profile(
-                        comp_site,
-                        extra_seed_urls=ir_search.get("investor_urls"),
-                        extra_annual_pdfs=ir_search.get("annual_report_pdfs"),
-                    )
-                elif ir_search.get("investor_urls") or ir_search.get("annual_report_pdfs"):
-                    if len(site_fin_table) < 2:
-                        site_profile = _fetch_official_company_site_profile(
-                            comp_site,
-                            extra_seed_urls=ir_search.get("investor_urls"),
-                            extra_annual_pdfs=ir_search.get("annual_report_pdfs"),
-                        )
-                if len(site_fin_table) < 2:
-                    site_fin_table = list(site_profile.get("website_3yr_financial_table") or [])
-                    if not site_fin_table and site_profile.get("balance_sheet_and_financials_from_website"):
-                        site_fin_table = _extract_3yr_table_from_official_text(site_profile["balance_sheet_and_financials_from_website"])
-                    site_fin_table = _sanitize_verified_financial_table(site_fin_table)
-
-        # Merge verified Google Search findings ONLY into fields that are empty on the Official Website!
-        if ir_search.get("business_and_history") and not site_profile.get("business_model_and_products"):
-            site_profile["business_model_and_products"] = ir_search["business_and_history"]
-        if ir_search.get("ipo_objects") and not site_profile.get("ipo_purpose_from_website"):
-            site_profile["ipo_purpose_from_website"] = ir_search["ipo_objects"]
-        if ir_search.get("financial_summary_text") and not site_profile.get("balance_sheet_and_financials_from_website"):
-            site_profile["balance_sheet_and_financials_from_website"] = ir_search["financial_summary_text"]
-
-        chosen["issue_size"] = _format_ipo_issue_size(chosen.get("issue_size"), chosen.get("price_band"))
-
-        # =================================================================================
-        # STEP 3: STRUCTURED FINANCIAL TABLE (OFFICIAL WEBSITE FIRST -> GOOGLE SEARCH FALLBACK)
-        # =================================================================================
-        fin_3yr_table = list(site_fin_table)
-        if len(fin_3yr_table) < 2 and ir_search.get("three_year_financial_table"):
-            fin_3yr_table = _sanitize_verified_financial_table(ir_search["three_year_financial_table"])
-        if len(fin_3yr_table) < 2 and ir_search.get("financial_summary_text"):
-            fin_3yr_table = _sanitize_verified_financial_table(_extract_3yr_table_from_official_text(ir_search["financial_summary_text"]))
-        if len(fin_3yr_table) < 2:
-            fallback_tbl = _google_search_company_3yr_table_fallback(chosen["company"])
-            if len(fallback_tbl) > len(fin_3yr_table):
-                fin_3yr_table = fallback_tbl
-
-        # Build combined research intel — OFFICIAL COMPANY WEBSITE FIRST, Google Search fills gaps!
-        def _merge_site_then_google(site_txt, google_txt, max_c=1450):
-            s_t = " ".join(str(site_txt or "").split()).strip()
-            g_t = " ".join(str(google_txt or "").split()).strip()
-            if s_t and g_t and g_t.lower() not in s_t.lower():
-                return f"{s_t} | {g_t}"[:max_c]
-            return (s_t or g_t)[:max_c]
-
-        annual_report_intel = {
-            k: v for k, v in {
-                "company_history_and_business": _merge_site_then_google(
-                    site_profile.get("incorporation_and_history") or site_profile.get("business_model_and_products"),
-                    ir_search.get("business_and_history"),
-                ),
-                "promoters_and_leadership": ir_search.get("promoters_and_leadership") or "",
-                "plants_and_network": ir_search.get("plants_and_network") or "",
-                "margins_and_cashflow": ir_search.get("margins_and_cashflow") or "",
-                "strengths": ir_search.get("strengths") or "",
-                "debt_and_risk_factors": ir_search.get("risks_and_debt") or "",
-                "objects_of_issue": _merge_site_then_google(
-                    site_profile.get("ipo_purpose_from_website"),
-                    ir_search.get("ipo_objects"),
-                ),
-                "future_plans": ir_search.get("future_plans") or "",
-                "three_year_financials": _merge_site_then_google(
-                    site_profile.get("balance_sheet_and_financials_from_website"),
-                    ir_search.get("financial_summary_text"),
-                    max_c=1800,
-                ),
-            }.items() if v
-        }
-
-        reg_portal = _match_specific_registrar_portal(chosen.get("registrar", ""))
-        fin_pdf_cnt = len(site_profile.get("company_hosted_docs") or []) + len(ir_search.get("annual_report_pdfs") or [])
-
-        # Strip `source_origin` of any third-party watchlist name before passing to AI so AI never mentions it!
-        chosen["source_origin"] = "Official Company Website, Annual Reports & Audited Financial Statements"
-        chosen["company_official_pdfs"] = comp_docs
-        chosen["annual_report_and_balance_sheet_intel"] = annual_report_intel
-        chosen["company_website"] = comp_site
-        chosen["company_website_financial_profile"] = site_profile
-        chosen["three_year_financial_table"] = fin_3yr_table
-        chosen["direct_registrar_portal"] = {"name": reg_portal[0], "url": reg_portal[1]} if reg_portal else None
-
-        # MANDATORY VERIFIED FINANCIAL TABLE GATE:
-        # Never publish an empty numberless IPO review! Require at least 2 verified fiscal years in `three_year_financial_table`
-        # so EVERY Upcoming IPO Review has a real BSE_PDF_BOT-style numbered table + visual Bar Chart (સ્તંભ આલેખ)!
-        has_verified_fin_table = len(fin_3yr_table) >= 2
-        if not has_verified_fin_table:
-            log.info(
-                "ℹ️ Skipping '%s' for now — verified multi-year financial numbers table not found yet (got %d rows; need >=2 rows for numbered table & bar chart).",
-                chosen["company"], len(fin_3yr_table),
-            )
-            continue
-
-        c_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", chosen["company"], flags=re.I).strip() or chosen["company"]
-        review_slug = chosen["review_slug"]  # Exact clean slug: company-name-ipo-review
-        desk_title = f"{c_clean} IPO Review: Business, 3-Year Results, Strengths, Risks & Verdict"
-
-        log.info(
-            "🚀 Prepared Full IPO Review [#%d]: %s | Slug=%s | 3Y Table=%d rows | Fin PDFs=%d | Website=%s",
-            len(contexts) + 1, chosen["company"], review_slug, len(fin_3yr_table),
-            fin_pdf_cnt, comp_site or "None",
-        )
-        contexts.append({
-            "desk": desk_title,
-            "date": ist_now.strftime("%d %b %Y"),
-            "focus_mode": "FULL_7POINT_IPO_REVIEW",
-            "custom_slug_prefix": review_slug,
-            "exact_seo_slug": review_slug,
-            "focused_ipos": [chosen],
-            "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans from official Annual Reports and Financial Statements. Never publish unverified GMP promises or buy/sell tips.",
-        })
-        if limit_n is not None and len(contexts) >= limit_n:
-            break
-
-    return contexts
-
-def collect_upcoming_ipo_review_data():
-    """Returns the single top unseen Upcoming IPO context (used when ipo_desk auto-pivots)."""
-    batch = collect_upcoming_ipo_review_batch(max_items=1)
-    if batch:
-        return batch[0]
-    return {
-        "desk": "Advance Upcoming IPO Deep-Dive Review",
-        "date": get_ist_now().strftime("%d %b %Y"),
-        "focus_mode": "",
-        "focused_ipos": [],
-    }
+    log.info("🎯 Processing %d user-uploaded IPO review(s) strictly from %s.", len(manual_ctxs), IPO_QUEUE_FILE)
+    return manual_ctxs
 
 # ==========================================
-# 4A-BANK. BANKING, RBI, LOANS & CREDIT CARD OFFICIAL DESK COLLECTOR (100% OFFICIAL SOURCES ONLY)
+# 4B. OFFICIAL RBI & BANK WEBSITES COLLECTOR (STRICTLY TODAY'S DATE ONLY!)
 # ==========================================
-# Strict first-party domain whitelist: ONLY RBI, Govt of India (PIB), SEBI, NSE, BSE, and Official Bank Websites.
-# Strictly 100% first-party official domains only — ZERO third-party or private media websites!
 OFFICIAL_BANKING_DOMAINS = (
-    "rbi.org.in",
-    "pib.gov.in",
-    "sebi.gov.in",
-    "npci.org.in",
-    "nseindia.com",
-    "nsearchives.nseindia.com",
-    "bseindia.com",
-    "sbi.co.in",
-    "sbicard.com",
-    "hdfcbank.com",
-    "icicibank.com",
-    "bankofbaroda.in",
-    "pnbindia.in",
-    "unionbankofindia.co.in",
-    "indianbank.in",
-    "idfcfirstbank.com",
-    "centralbankofindia.co.in",
-    "axisbank.com",
-    "kotak.com",
-    "bggb.in",
-    "sgbrrb.org",
-    "canarabank.com",
-    "bankofindia.co.in",
-    "iob.in",
-    "ucobank.com",
-    "bankofmaharashtra.in",
-    "punjabandsindbank.co.in",
-    "indusind.com",
-    "yesbank.in",
-    "federalbank.co.in",
-    "rblbank.com",
-    "bandhanbank.com",
-    "idbibank.in",
-    "aubank.in",
-    "ujjivansfb.in",
-    "equitasbank.com",
-    "suryodaybank.com",
-    "southindianbank.com",
-    "karnatakabank.com",
-    "kvb.co.in",
-    "cityunionbank.com",
-    "jkbank.com",
-    "tmb.in",
-    "dcbbank.com",
-    "csb.co.in",
+    "rbi.org.in", "pib.gov.in", "sebi.gov.in", "npci.org.in",
+    "nseindia.com", "nsearchives.nseindia.com", "bseindia.com",
+    "sbi.co.in", "sbicard.com", "hdfcbank.com", "icicibank.com",
+    "bankofbaroda.in", "pnbindia.in", "unionbankofindia.co.in",
+    "indianbank.in", "idfcfirstbank.com", "centralbankofindia.co.in",
+    "axisbank.com", "kotak.com", "bggb.in", "sgbrrb.org",
+    "canarabank.com", "bankofindia.co.in", "iob.in", "ucobank.com",
+    "bankofmaharashtra.in", "punjabandsindbank.co.in", "indusind.com",
+    "yesbank.in", "federalbank.co.in", "rblbank.com", "bandhanbank.com",
+    "idbibank.in", "aubank.in", "ujjivansfb.in", "equitasbank.com",
+    "suryodaybank.com", "southindianbank.com", "karnatakabank.com",
+    "kvb.co.in", "cityunionbank.com", "jkbank.com", "tmb.in",
+    "dcbbank.com", "csb.co.in",
 )
 
-# Direct official first-party RBI, NPCI & ALL Indian Bank announcement / press-release / rate-notice pages
-# (100% direct official URLs — ZERO Google Search required!)
 OFFICIAL_BANK_ANNOUNCEMENT_PAGES = [
-    # RBI Direct HTML Pages (backup alongside official RBI RSS feeds)
     ("RBI (Reserve Bank of India)", "https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"),
     ("RBI (Reserve Bank of India)", "https://rbi.org.in/Scripts/NotificationUser.aspx"),
-    # NPCI Official UPI / RuPay Press Releases & Circulars
     ("NPCI (UPI & RuPay)", "https://www.npci.org.in/media/press-releases"),
     ("NPCI (UPI & RuPay)", "https://www.npci.org.in/what-we-do/upi/circulars"),
-    # All 12 Public Sector (PSU) Banks + SBI Card
     ("SBI (State Bank of India)", "https://sbi.co.in/web/sbi-in-the-news/press-releases"),
     ("SBI (State Bank of India)", "https://www.sbicard.com/en/who-we-are/media-releases.page"),
     ("Bank of Baroda (BoB)", "https://www.bankofbaroda.in/media/press-releases"),
@@ -5781,7 +2639,6 @@ OFFICIAL_BANK_ANNOUNCEMENT_PAGES = [
     ("UCO Bank", "https://www.ucobank.com/en/press-release"),
     ("Bank of Maharashtra", "https://bankofmaharashtra.in/press-releases"),
     ("Punjab & Sind Bank", "https://punjabandsindbank.co.in/content/press-releases"),
-    # Major Private Sector & Small Finance Banks
     ("HDFC Bank", "https://www.hdfcbank.com/personal/about-us/news-room/press-release"),
     ("ICICI Bank", "https://www.icicibank.com/about-us/news"),
     ("Axis Bank", "https://www.axisbank.com/about-us/press-releases"),
@@ -5798,7 +2655,6 @@ OFFICIAL_BANK_ANNOUNCEMENT_PAGES = [
     ("Karnataka Bank", "https://karnatakabank.com/media-centre"),
     ("Karur Vysya Bank", "https://www.kvb.co.in/about-us/media-center/"),
     ("City Union Bank", "https://www.cityunionbank.com/press-release"),
-    # Regional Rural Banks (Gujarat Gramin Banks)
     ("Gujarat Gramin Bank", "https://www.bggb.in/"),
     ("Gujarat Gramin Bank", "https://www.sgbrrb.org/"),
 ]
@@ -5812,47 +2668,74 @@ def _is_official_banking_url(url):
         host = (urllib.parse.urlparse(u).hostname or "").lower()
     except Exception:
         return False
-    if not host:
-        return False
-    return any(host == dom or host.endswith("." + dom) for dom in OFFICIAL_BANKING_DOMAINS)
+    return bool(host) and any(host == dom or host.endswith("." + dom) for dom in OFFICIAL_BANKING_DOMAINS)
 
 
-def _is_recent_pub_date(pub_str, max_age_days=4):
-    """Returns True if pub_str is within max_age_days IST (or if no parseable date is provided)."""
-    s = str(pub_str or "").strip()
+def _parse_date_only(pub_str):
+    """Parses a wide variety of Indian official RSS / HTML date formats into a `datetime.date` or None."""
+    s = " ".join(str(pub_str or "").replace(",", " ").split()).strip()
     if not s:
-        return True
+        return None
     s_clean = re.sub(r"\s+(?:IST|GMT|UTC|[+-]\d{4})$", "", s, flags=re.I).strip()
-    dt = None
     for fmt in (
-        "%a, %d %b %Y %H:%M:%S",
+        "%a %d %b %Y %H:%M:%S",
         "%d %b %Y %H:%M:%S",
         "%d-%b-%Y %H:%M:%S",
         "%d-%b-%Y",
         "%d %b %Y",
+        "%d %B %Y",
+        "%b %d %Y",
+        "%B %d %Y",
         "%Y-%m-%dT%H:%M:%S",
         "%Y-%m-%d %H:%M:%S",
         "%Y-%m-%d",
         "%d/%m/%Y",
         "%d-%m-%Y",
+        "%d.%m.%Y",
     ):
         try:
-            dt = datetime.strptime(s_clean[:25].strip(), fmt)
-            break
+            return datetime.strptime(s_clean[:26].strip(), fmt).date()
         except Exception:
             continue
-    if dt is None:
-        m = re.search(r"(\d{1,2})[\s\-/](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/](20\d{2})", s, flags=re.I)
-        if m:
-            try:
-                dt = datetime.strptime(f"{m.group(1)} {m.group(2)[:3]} {m.group(3)}", "%d %b %Y")
-            except Exception:
-                pass
-    if dt is None:
-        return True
-    today_d = get_ist_now().date()
-    age = (today_d - dt.date()).days
-    return -1 <= age <= max_age_days
+
+    m1 = re.search(r"\b(\d{1,2})[\s\-/\.]+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/\.]+(20\d{2})\b", s, flags=re.I)
+    if m1:
+        try:
+            return datetime.strptime(f"{m1.group(1)} {m1.group(2)[:3]} {m1.group(3)}", "%d %b %Y").date()
+        except Exception:
+            pass
+    m2 = re.search(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/\.]+(\d{1,2})[\s\-/\.]+(20\d{2})\b", s, flags=re.I)
+    if m2:
+        try:
+            return datetime.strptime(f"{m2.group(2)} {m2.group(1)[:3]} {m2.group(3)}", "%d %b %Y").date()
+        except Exception:
+            pass
+    m3 = re.search(r"\b(\d{1,2})[/\-.](\d{1,2})[/\-.](20\d{2})\b", s)
+    if m3:
+        try:
+            return datetime(int(m3.group(3)), int(m3.group(2)), int(m3.group(1))).date()
+        except Exception:
+            pass
+    m4 = re.search(r"\b(20\d{2})[/\-.](\d{1,2})[/\-.](\d{1,2})\b", s)
+    if m4:
+        try:
+            return datetime(int(m4.group(1)), int(m4.group(2)), int(m4.group(3))).date()
+        except Exception:
+            pass
+    return None
+
+
+def _is_today_ist_date(pub_str, today_date=None):
+    """
+    STRICT TODAY-ONLY DATE GUARD:
+    Returns True ONLY when `pub_str` contains an explicit, parseable date equal to TODAY's IST date.
+    Empty/missing dates or yesterday/older dates ALWAYS return False — zero stale news ever!
+    """
+    parsed_d = _parse_date_only(pub_str)
+    if parsed_d is None:
+        return False
+    td = today_date or get_ist_now().date()
+    return parsed_d == td
 
 
 def _detect_banks_in_text(text):
@@ -5865,36 +2748,28 @@ def _detect_banks_in_text(text):
     return hits, best_tier
 
 
-def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_str="", forced_bank="", pdf_excerpt=""):
+def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_str="", forced_bank="", pdf_excerpt="", today_date=None):
     """
-    100% OFFICIAL-ONLY Deterministic Quality Scorer & Junk Filter:
-      - STRICTLY rejects any non-official / third-party private news URL (any non-whitelisted domain is strictly rejected)
-      - Rejects stale items older than 4 days or already published items in SQLite
-      - Rejects routine compliance spam (loss of share, trading window, NCD record date, ESOP, etc.)
-      - Keeps ONLY genuine, high-impact official updates from RBI, PIB Govt of India, NSE/BSE Bank Filings & Official Bank Websites.
+    STRICT OFFICIAL + TODAY-ONLY BANKING SCORER:
+      1) Whitelisted Official RBI / PIB / Bank / Exchange domain ONLY.
+      2) Explicit TODAY's IST Date ONLY (ZERO yesterday or old updates!).
+      3) Already-seen SQLite dedup guard + hard junk compliance filter.
     """
     t_clean = " ".join(str(title or "").split()).strip()
     s_clean = " ".join(str(summary or "").split()).strip()
     if len(t_clean) < 18:
         return None
-
-    # 1. STRICT OFFICIAL DOMAIN GUARD — zero private third-party media links ever allowed!
     if link and not _is_official_banking_url(link):
         return None
-
-    # 2. Freshness & Already-Seen Guard
-    if not _is_recent_pub_date(pub_date_str, max_age_days=7):
+    if not _is_today_ist_date(pub_date_str, today_date=today_date):
         return None
     if is_banking_item_seen(t_clean, link):
         return None
 
     blob = f"{t_clean} {s_clean} {pdf_excerpt[:500]}"
-
-    # 3. Hard Junk / Routine Paperwork Filter
     if BANKING_JUNK_RE.search(blob):
         return None
 
-    # 4. Detect Banks & RBI
     banks, best_tier = _detect_banks_in_text(blob)
     if forced_bank and forced_bank not in banks:
         banks.insert(0, forced_bank)
@@ -5903,11 +2778,9 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
     if is_rbi_source and "RBI (Reserve Bank of India)" not in banks:
         banks.insert(0, "RBI (Reserve Bank of India)")
         best_tier = 1
-
     if not banks:
         return None
 
-    # 5. Match High-Impact Banking Topic Rules
     best_bucket = ""
     best_cat = ""
     best_weight = 0
@@ -5920,7 +2793,6 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
                 best_bucket = bucket
                 best_cat = cat_lbl
 
-    # Allow genuine RBI press releases / notifications that affect banks/customers
     if best_weight == 0:
         if is_rbi_source and re.search(
             r"\b(bank|banks|banking|nbfc|credit|loan|deposit|upi|payment|rupee|forex|reserve|money\s+market|customer|lending|penalty|direction|guideline|policy|rate|currency|g-sec|atm|kyc)\b",
@@ -5933,19 +2805,10 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
         else:
             return None
 
-    score = best_weight + 15  # Verified 100% official first-party source bonus
-    if matched_topics >= 2:
-        score += 8
-    if best_tier == 1:
-        score += 15
-    elif best_tier == 2:
-        score += 8
-
-    # Minimum strict threshold: keep verified high-impact official RBI & Bank updates
+    score = best_weight + 15 + (8 if matched_topics >= 2 else 0) + (15 if best_tier == 1 else (8 if best_tier == 2 else 0))
     if score < 35:
         return None
 
-    primary_bank = banks[0]
     short_detail = s_clean if (s_clean and s_clean.lower() not in t_clean.lower()) else ""
     if not short_detail and pdf_excerpt:
         short_detail = pdf_excerpt[:220]
@@ -5953,7 +2816,7 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
         short_detail = short_detail[:227].rsplit(" ", 1)[0] + "..."
 
     item_out = {
-        "bank": primary_bank,
+        "bank": banks[0],
         "all_banks": banks[:3],
         "bucket": best_bucket,
         "category": best_cat,
@@ -5969,28 +2832,46 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
     return item_out
 
 
-def _scrape_official_bank_press_page(bank_name, page_url, limit=6):
+DATE_EXTRACT_RE = re.compile(
+    r"\b(?:\d{1,2}[\s\-/\.]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/\.]+20\d{2}|"
+    r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/\.]+\d{1,2},?[\s\-/\.]+20\d{2}|"
+    r"\d{1,2}[/\-.]\d{1,2}[/\-.]20\d{2}|20\d{2}[/\-.]\d{1,2}[/\-.]\d{1,2})\b",
+    flags=re.I,
+)
+
+
+def _scrape_official_bank_press_page(bank_name, page_url, today_date, limit=6):
     """
-    Directly reads an official Indian bank's own press-release / notice HTML page (first-party domain only).
-    Extracts clean announcement links strictly on the same official bank domain.
+    Directly reads an official Indian bank's / RBI's own press-release page (first-party domain ONLY)
+    and extracts ONLY announcements whose printed date matches TODAY's IST date!
     """
-    resp = http_get(page_url, timeout=7)
+    resp = http_get(page_url, timeout=8)
     if not resp or not getattr(resp, "text", None):
         return []
     html_txt = resp.text
     out = []
     seen_t = set()
-    # Extract anchor links with substantial editorial headline text (>= 26 chars)
     for m in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', html_txt, flags=re.I | re.S):
         href = html.unescape(m.group(1)).strip()
         label = " ".join(html.unescape(strip_html(m.group(2))).split()).strip()
-        if len(label) < 26 or len(label) > 210:
+        if len(label) < 24 or len(label) > 210:
             continue
         if re.search(r"\b(cookie|privacy policy|terms and conditions|skip to|click here to|login|netbanking|apply online|careers|locate us|sitemap|feedback|copyright)\b", label, flags=re.I):
             continue
         full_url = urllib.parse.urljoin(page_url, href)
         if not _is_official_banking_url(full_url):
             continue
+
+        # Look for an explicit date inside the link text OR its immediate surrounding HTML context (±280 chars)
+        ctx_win = strip_html(html_txt[max(0, m.start() - 280): min(len(html_txt), m.end() + 280)])
+        date_hit = ""
+        for dm in DATE_EXTRACT_RE.finditer(f"{label} {ctx_win}"):
+            if _is_today_ist_date(dm.group(0), today_date=today_date):
+                date_hit = dm.group(0).strip()
+                break
+        if not date_hit:
+            continue  # Strictly ignore undated or older announcements!
+
         tk = re.sub(r"[^a-z0-9]", "", label.lower())[:40]
         if tk in seen_t:
             continue
@@ -5999,135 +2880,28 @@ def _scrape_official_bank_press_page(bank_name, page_url, limit=6):
             "title": label,
             "description": "",
             "link": full_url,
-            "pub_date": "",
+            "pub_date": date_hit,
         })
         if len(out) >= limit:
             break
     return out
 
 
-
-def _google_search_official_banking_rbi_updates(ist_now):
-    """
-    Verified Live Google Search Grounding Fallback for `banking_rbi` desk when direct
-    rbi.org.in / bank websites block GitHub Actions cloud IPs or render via JavaScript.
-    STRICT RULES:
-      - Returns ONLY grounded, verified official RBI / Govt / Indian Bank announcements from the last 5 days.
-      - Attaches ONLY verified first-party official RBI / Bank URLs (ZERO third-party media links!).
-    """
-    if not ENABLE_PAID_GOOGLE_SEARCH or not GEMINI_API_KEYS or genai_new is None or genai_types is None:
-        return []
-    if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
-        return []
-
-    today_disp = ist_now.strftime("%d %B %Y")
-    prompt = f"""
-Use Google Search right now to find the latest VERIFIED official Indian banking & RBI updates announced around {today_disp} (last 3-5 days) from:
-- Reserve Bank of India (RBI): repo rate, MPC, monetary penalties, circulars, UPI/KYC rules, bank directives
-- Major Indian Banks: SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank of India, IDFC FIRST Bank, Axis Bank, Kotak Mahindra Bank, Gujarat Gramin Bank (home loan / MCLR / FD interest rate changes, credit card rule/fee/benefit updates, mergers, MD/CEO appointments, NPA updates).
-
-STRICT ZERO-HALLUCINATION & ZERO THIRD-PARTY LINK RULES:
-- Include ONLY real, dated announcements verified in live Google Search results.
-- NEVER include any third-party news website URLs or media names in your response!
-- For `official_url`, put ONLY the official first-party RBI/bank website (e.g., https://www.rbi.org.in/ or https://sbi.co.in/ or https://www.hdfcbank.com/) or empty string.
-
-Return ONLY valid JSON:
-{{
-  "updates": [
-    {{
-      "bank": "Exact Bank or RBI name",
-      "bucket": "rbi_and_govt OR rates_loans_cards OR governance_and_major",
-      "category": "e.g. RBI Directive / Home Loan & FD Rates / Credit Card Rules / Leadership / NPA",
-      "title": "Crisp factual 10-16 word official announcement headline",
-      "summary": "2 factual sentences with exact verified dates, basis points, rates, penalties, or rules",
-      "date": "DD Mon YYYY",
-      "official_url": "https://www.rbi.org.in/ or official bank root URL"
-    }}
-  ]
-}}
-"""
-    raw_txt = ""
-    chunk_cnt = 0
-    models_to_try = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
-    for key in _active_gemini_keys():
-        for m_name in models_to_try:
-            try:
-                client = genai_new.Client(api_key=key)
-                resp = client.models.generate_content(
-                    model=m_name,
-                    contents=prompt,
-                    config=genai_types.GenerateContentConfig(
-                        tools=[genai_types.Tool(google_search=genai_types.GoogleSearch())],
-                        temperature=0.08,
-                    ),
-                )
-                raw_txt = getattr(resp, "text", "") or ""
-                cands_g = getattr(resp, "candidates", None) or []
-                if cands_g:
-                    gm = getattr(cands_g[0], "grounding_metadata", None)
-                    chunk_cnt = len(getattr(gm, "grounding_chunks", None) or [])
-                if raw_txt:
-                    break
-            except Exception as exc:
-                if _is_billing_402_error(exc): DEPLETED_GEMINI_KEYS.add(key)
-                log.warning("Banking Google Search fallback warning (%s): %s", m_name, str(exc)[:110])
-                continue
-        if raw_txt:
-            break
-
-    if chunk_cnt < 1 or not raw_txt:
-        return []
-    parsed = parse_json_safely(raw_txt)
-    if not isinstance(parsed, dict):
-        return []
-
-    out_items = []
-    for u in (parsed.get("updates") or [])[:6]:
-        if not isinstance(u, dict):
-            continue
-        ttl = " ".join(str(u.get("title") or "").split()).strip()[:180]
-        summ = " ".join(str(u.get("summary") or "").split()).strip()[:230]
-        bnk = " ".join(str(u.get("bank") or "RBI (Reserve Bank of India)").split()).strip()[:50]
-        bkt = str(u.get("bucket") or "rbi_and_govt").strip()
-        if bkt not in ("rbi_and_govt", "rates_loans_cards", "governance_and_major"):
-            bkt = "rbi_and_govt"
-        cat = " ".join(str(u.get("category") or "Official Banking Update").split()).strip()[:45]
-        lnk = str(u.get("official_url") or "").strip()
-        if lnk and not _is_official_banking_url(lnk):
-            lnk = ""
-        if len(ttl) < 18 or is_banking_item_seen(ttl, lnk) or FORBIDDEN_PORTAL_MENTIONS_RE.search(f"{ttl} {summ}"):
-            continue
-        out_items.append({
-            "bank": bnk,
-            "all_banks": [bnk],
-            "bucket": bkt,
-            "category": cat,
-            "title": ttl,
-            "summary": summ,
-            "source": "Official RBI / Bank Release",
-            "date": str(u.get("date") or ist_now.strftime("%d %b %Y"))[:22],
-            "link": lnk,
-            "score": 58,
-        })
-    if out_items:
-        log.info("🔎 Banking Live Google Search fallback found %d verified official RBI/Bank updates (%d live sources).", len(out_items), chunk_cnt)
-    return out_items
-
 def collect_banking_rbi_data():
     """
-    Collects, filters, scores, and deduplicates ONLY 100% OFFICIAL First-Party Banking & RBI announcements:
-      1. Official RBI RSS Feeds (rbi.org.in: Press Releases, Notifications/Circulars & Speeches)
-      2. Official Government of India PIB Finance Ministry RSS (pib.gov.in)
-      3. Official BSE Bank Announcements JSON API (with direct AttachLive PDF excerpt extraction) + Official NSE & BSE RSS Feeds
-      4. Direct First-Party Official Bank Websites (SBI, HDFC, ICICI, BoB, PNB, Union, Indian, Central, IDFC FIRST, Axis, Kotak, Gujarat Gramin Bank)
-      5. Live Bank Nifty, Nifty PSU Bank & Nifty Private Bank index snapshots
-    Strictly 100% first-party official domains only — ZERO third-party or private media websites!
-    If NO fresh official updates exist today, returns total_verified_updates=0 so bot skips with 0 API calls.
+    Collects ONLY 100% OFFICIAL First-Party Banking & RBI announcements published TODAY (IST):
+      1. Official RBI RSS Feeds (rbi.org.in: Press Releases, Notifications, Speeches)
+      2. Official PIB Ministry of Finance RSS (pib.gov.in)
+      3. Official BSE Bank Announcements JSON API (TODAY ONLY) + Official NSE/BSE RSS Bank Filings
+      4. Direct First-Party Official RBI, NPCI & Indian Bank Websites (TODAY's date explicitly verified)
+    ZERO old/yesterday news, ZERO third-party media, ZERO stock/forex/gold indices, ZERO paid search!
     """
     ist = get_ist_now()
+    today_d = ist.date()
+    today_ymd = ist.strftime("%Y%m%d")
     candidates = []
 
-    # 1. Official RBI RSS Feeds (Primary Authority — rbi.org.in)
+    # 1. Official RBI RSS Feeds (TODAY ONLY)
     for tag, url in [
         ("RBI Press Release", OFFICIAL_FEEDS["rbi_press"]),
         ("RBI Notification", OFFICIAL_FEEDS["rbi_notifications"]),
@@ -6135,25 +2909,23 @@ def collect_banking_rbi_data():
     ]:
         for it in fetch_rss_items(url, tag, limit=25):
             scored = _score_and_classify_banking_item(
-                it.get("title", ""), it.get("description", ""), tag, it.get("link", ""), it.get("pub_date", "")
+                it.get("title", ""), it.get("description", ""), tag, it.get("link", ""), it.get("pub_date", ""), today_date=today_d
             )
             if scored:
                 candidates.append(scored)
 
-    # 2. Official PIB Ministry of Finance / Banking Directives (pib.gov.in)
+    # 2. Official PIB Ministry of Finance RSS (TODAY ONLY)
     for it in fetch_rss_items(OFFICIAL_FEEDS["pib_finance"], "PIB Govt of India", limit=35):
         scored = _score_and_classify_banking_item(
-            it.get("title", ""), it.get("description", ""), "PIB Govt of India", it.get("link", ""), it.get("pub_date", "")
+            it.get("title", ""), it.get("description", ""), "PIB Govt of India", it.get("link", ""), it.get("pub_date", ""), today_date=today_d
         )
         if scored:
             candidates.append(scored)
 
-    # 3A. Official BSE Corporate Announcements JSON API (direct official bank filings + AttachLive PDFs, last 3 days)
-    today_ymd = ist.strftime("%Y%m%d")
-    prev_ymd = (ist - timedelta(days=3)).strftime("%Y%m%d")
+    # 3A. Official BSE Bank Announcements JSON API — STRICTLY TODAY ONLY (strPrevDate=today_ymd&strToDate=today_ymd)
     bse_bank_api = (
         f"https://api.bseindia.com/BseIndiaAPI/api/AnnSubCategoryGetData/w"
-        f"?pageno=1&strCat=-1&strPrevDate={prev_ymd}&strScrip=&strSearch=P&strToDate={today_ymd}&strType=C&subcategory=-1"
+        f"?pageno=1&strCat=-1&strPrevDate={today_ymd}&strScrip=&strSearch=P&strToDate={today_ymd}&strType=C&subcategory=-1"
     )
     r_bse = http_get(bse_bank_api, timeout=14)
     pdf_reads_done = 0
@@ -6171,7 +2943,7 @@ def collect_banking_rbi_data():
                     continue
                 pdf_link = f"https://www.bseindia.com/xml-data/corpfiling/AttachLive/{attach}" if attach.lower().endswith(".pdf") else "https://www.bseindia.com/"
                 full_title = f"{comp} — {sub}"
-                pre_check = _score_and_classify_banking_item(full_title, "", "BSE Official Bank Filing", pdf_link, dt_s)
+                pre_check = _score_and_classify_banking_item(full_title, "", "BSE Official Bank Filing", pdf_link, dt_s, today_date=today_d)
                 if pre_check:
                     if pdf_link.lower().endswith(".pdf") and pdf_reads_done < 3:
                         snippet = extract_pdf_snippet(pdf_link, max_pages=2, max_chars=900)
@@ -6184,7 +2956,7 @@ def collect_banking_rbi_data():
         except Exception as exc:
             log.warning("BSE official bank filings API warning: %s", exc)
 
-    # 3B. Official NSE & BSE RSS Corporate Filings (strictly official bank filings only)
+    # 3B. Official NSE & BSE RSS Corporate Filings (TODAY ONLY)
     for tag, url in [
         ("NSE Official Bank Filing", OFFICIAL_FEEDS["nse_announcements"]),
         ("BSE Official Bank Filing", OFFICIAL_FEEDS["bse_announcements"]),
@@ -6192,17 +2964,17 @@ def collect_banking_rbi_data():
     ]:
         for it in fetch_rss_items(url, tag, limit=60):
             scored = _score_and_classify_banking_item(
-                it.get("title", ""), it.get("description", ""), tag, it.get("link", ""), it.get("pub_date", "")
+                it.get("title", ""), it.get("description", ""), tag, it.get("link", ""), it.get("pub_date", ""), today_date=today_d
             )
             if scored:
                 candidates.append(scored)
 
-    # 4. Direct First-Party Official RBI, NPCI & ALL Indian Bank Website Press Releases (Parallel Fast Scan — ZERO Google Search!)
+    # 4. Direct Official RBI, NPCI & Indian Bank Website Press Releases (STRICTLY TODAY'S DATE ONLY!)
     def _fetch_one_bank_page(pair):
         b_disp, b_url = pair
         found = []
         try:
-            for it in _scrape_official_bank_press_page(b_disp, b_url, limit=6):
+            for it in _scrape_official_bank_press_page(b_disp, b_url, today_date=today_d, limit=6):
                 found.append((b_disp, it))
         except Exception:
             pass
@@ -6213,27 +2985,18 @@ def collect_banking_rbi_data():
         for fut in as_completed(futs):
             for bank_disp, it in (fut.result() or []):
                 scored = _score_and_classify_banking_item(
-                    it.get("title", ""), it.get("description", ""), f"{bank_disp} Official Website", it.get("link", ""), it.get("pub_date", ""), forced_bank=bank_disp
+                    it.get("title", ""), it.get("description", ""), f"{bank_disp} Official Website",
+                    it.get("link", ""), it.get("pub_date", ""), forced_bank=bank_disp, today_date=today_d
                 )
                 if scored:
                     candidates.append(scored)
 
-    # 4B. Live Google Search Fallback ONLY if direct RBI/PIB/Bank RSS/HTML scraping yielded < 2 items
-    if len(candidates) < 2:
-        candidates.extend(_google_search_official_banking_rbi_updates(ist))
-
-    # 5. Deduplicate similar stories & keep ONLY the best, highest-scoring official updates
+    # 5. Deduplicate & select top verified TODAY-ONLY official banking updates
     candidates.sort(key=lambda x: x["score"], reverse=True)
     selected = []
     for cand in candidates:
         norm_new = " ".join(re.findall(r"[a-z0-9]+", cand["title"].lower()))
-        is_dup = False
-        for kept in selected:
-            norm_old = " ".join(re.findall(r"[a-z0-9]+", kept["title"].lower()))
-            if difflib.SequenceMatcher(None, norm_new, norm_old).ratio() >= 0.56:
-                is_dup = True
-                break
-        if is_dup:
+        if any(difflib.SequenceMatcher(None, norm_new, " ".join(re.findall(r"[a-z0-9]+", kept["title"].lower()))).ratio() >= 0.56 for kept in selected):
             continue
         selected.append(cand)
         if len(selected) >= 10:
@@ -6243,18 +3006,6 @@ def collect_banking_rbi_data():
     rates_loans_cards = [x for x in selected if x["bucket"] == "rates_loans_cards"][:5]
     governance_and_major = [x for x in selected if x["bucket"] == "governance_and_major"][:5]
 
-    # 6. Banking Indices Live Context (Bank Nifty, Nifty PSU Bank, Nifty Private Bank)
-    bank_indices = []
-    for sym, lbl in [
-        ("^NSEBANK", "Bank Nifty"),
-        ("^CNXPSUBANK", "Nifty PSU Bank"),
-        ("NIFTY_PVT_BANK.NS", "Nifty Private Bank"),
-    ]:
-        q = fetch_yahoo_quote(sym, lbl)
-        if q:
-            bank_indices.append(q)
-
-    # Identify top highlighted banks & dominant theme for dynamic thumbnail & SEO
     banks_in_focus = []
     for item in selected:
         for b in item.get("all_banks") or [item["bank"]]:
@@ -6263,16 +3014,15 @@ def collect_banking_rbi_data():
     dominant_category = selected[0]["category"] if selected else "RBI & Indian Banking Updates"
 
     log.info(
-        "🏦 Banking & RBI Desk (100%% Official Sources Only) collected %d fresh verified updates (RBI/Govt: %d | Rates/Loans/Cards: %d | Merger/CEO/NPA/Staff: %d)",
-        len(selected), len(rbi_and_govt), len(rates_loans_cards), len(governance_and_major),
+        "🏦 Official Banking & RBI Desk [TODAY %s ONLY]: %d verified updates (RBI/Govt: %d | Rates/Loans/Cards: %d | Governance/Major: %d)",
+        ist.strftime("%d %b %Y"), len(selected), len(rbi_and_govt), len(rates_loans_cards), len(governance_and_major),
     )
     return {
-        "desk": "RBI Official Directives, Bank Interest Rates, Credit Cards & Official Bank Announcements",
+        "desk": "RBI Official Notices, Bank Interest Rates, Credit Cards & Today's Bank Announcements",
         "date": ist.strftime("%d %b %Y"),
         "snapshot_time_ist": ist.strftime("%I:%M %p IST"),
         "dominant_topic": dominant_category,
         "banks_in_focus": banks_in_focus[:8],
-        "banking_indices": bank_indices,
         "rbi_and_govt_updates": rbi_and_govt,
         "rates_loans_and_cards": rates_loans_cards,
         "bank_announcements_and_governance": governance_and_major,
@@ -6280,65 +3030,12 @@ def collect_banking_rbi_data():
         "official_bank_portals": [{"name": n, "url": u} for n, u in OFFICIAL_BANK_PORTALS],
     }
 
-# Rotating visual photo themes per desk so NO two posts ever get the same thumbnail back-to-back!
 DYNAMIC_THUMB_THEMES = {
-    "gold_silver_macro": [
-        ("gold_bars_vault", "Gold Bullion Bars Vault Precious Metal Finance", "Gold & Silver"),
-        ("silver_bullion_coins", "Silver Coins Bullion Precious Metals Commodity", "Silver & Bullion"),
-        ("crude_oil_refinery", "Crude Oil Refinery Energy Petroleum Industry", "Crude Oil & Macro"),
-        ("currency_rupee_usd", "Indian Rupee US Dollar Currency Exchange Finance", "Rupee & Bullion"),
-        ("global_wall_street", "Wall Street Financial District Global Stock Market", "Global Markets & Gold"),
-        ("gold_jewelry_india", "Gold Jewelry Coins Indian Bullion Market Luxury", "Gold Rates India"),
-    ],
-    "pre_market": [
-        ("morning_desk_screen", "Morning Stock Market Trading Screen Coffee Desk", "Pre-Market Cues"),
-        ("mumbai_sunrise_skyline", "Mumbai Business District Skyline Sunrise Finance", "Nifty & Sensex"),
-        ("global_tokyo_ny", "Global Stock Exchange New York Tokyo Finance", "Global Market Cues"),
-        ("candlestick_analytics", "Stock Chart Candlestick Technical Analysis Monitor", "GIFT Nifty & Cues"),
-        ("dalal_street_morning", "Financial Newspaper Morning Coffee Market Desk", "Morning Market Desk"),
-    ],
-    "closing_wrap_up": [
-        ("bull_green_chart", "Stock Market Bullish Green Rising Chart Monitor", "Market Rally"),
-        ("mumbai_sunset_towers", "Mumbai Financial Towers Skyline Sunset Business", "Nifty & Sensex Close"),
-        ("trading_floor_green", "Stock Exchange Trading Desk Rising Graph Finance", "Closing Bell"),
-        ("investor_tablet_up", "Equity Growth Analytics Tablet Screen Business", "Dalal Street Close"),
-    ],
-    "closing_wrap_down": [
-        ("red_volatility_chart", "Stock Market Red Declining Chart Volatility Screen", "Market Selloff"),
-        ("finance_desk_analysis", "Financial Newspaper Glasses Market Analysis Desk", "Closing Bell"),
-        ("city_dusk_exchange", "Stock Exchange Financial District Evening Dusk", "Nifty & Sensex Close"),
-        ("trader_monitor_caution", "Stock Trader Multi Screen Chart Analysis Office", "Market Closing Wrap"),
-    ],
-    "corporate_actions": [
-        ("dividend_payout_coins", "Dividend Income Coins Cash Finance Growth Desk", "Dividend & Bonus"),
-        ("boardroom_corporate", "Corporate Boardroom Business Meeting Documents", "Corporate Actions"),
-        ("equity_share_split", "Stock Split Equity Share Certificate Calculator", "Bonus & Stock Split"),
-        ("corporate_headquarters", "Modern Corporate Glass Tower Mumbai Business", "NSE/BSE Actions"),
-        ("financial_report_pen", "Annual Financial Report Signing Pen Desk", "Shareholder Payouts"),
-    ],
-    "fii_bulk": [
-        ("institutional_desk", "Institutional Investors Multi Screen Trading Floor", "FII / DII Flows"),
-        ("foreign_capital_city", "Global Financial Center Skyscrapers Capital Flow", "FII & Bulk Deals"),
-        ("block_trade_data", "Financial Data Analytics Screen Large Trade Volume", "NSE Bulk Deals"),
-        ("mumbai_bkc_towers", "Modern Banking Towers Business District India", "Institutional Desk"),
-    ],
-    "ipo_desk": [
-        ("ipo_bell_listing", "Stock Exchange Bell Listing Ceremony Finance", "IPO Desk"),
-        ("mobile_ipo_apply", "Smartphone Stock Market App Investor Applying", "IPO Subscription"),
-        ("ipo_prospectus_desk", "Financial Prospectus Document Calculator Desk", "IPO & Allotment"),
-        ("modern_office_growth", "Corporate Office Building Startup Listing India", "Mainboard & SME IPO"),
-    ],
     "upcoming_ipo_review": [
-        ("ipo_prospectus_analysis", "Financial Report Prospectus Analysis Calculator Desk", "Upcoming IPO Review"),
+        ("ipo_prospectus_analysis", "Financial Report Prospectus Analysis Calculator Desk", "IPO Review"),
         ("corporate_tower_listing", "Modern Corporate Glass Skyscraper Business District", "IPO Deep-Dive"),
         ("financial_growth_laptop", "Financial Statement Chart Laptop Office Analytics", "3-Year Financials"),
-        ("stock_exchange_bell", "Stock Market Exchange Hall Financial Architecture", "Upcoming IPO"),
-    ],
-    "ipo_allotment_chances": [
-        ("calculator_odds_desk", "Financial Calculator Percentage Chart Analysis Desk", "IPO Allotment Odds"),
-        ("smartphone_allotment", "Investor Checking Mobile Phone Financial Status", "Allotment Chances"),
-        ("stock_exchange_papers", "Stock Market Listing Data Sheet Pen Analytics", "SEBI Allotment Math"),
-        ("business_laptop_stats", "Financial Statistics Dashboard Laptop Screen", "IPO Probability"),
+        ("stock_exchange_bell", "Stock Market Exchange Hall Financial Architecture", "IPO Analysis"),
     ],
     "banking_rbi_rbi": [
         ("rbi_policy_arch", "Reserve Bank Architecture Classical Pillar Finance", "RBI Policy Desk"),
@@ -6364,60 +3061,44 @@ DYNAMIC_THUMB_THEMES = {
 
 
 def _pick_non_repeating_thumb_theme(mode, pool_key, seed_str):
-    pool = DYNAMIC_THUMB_THEMES.get(pool_key) or DYNAMIC_THUMB_THEMES["pre_market"]
+    pool = DYNAMIC_THUMB_THEMES.get(pool_key) or DYNAMIC_THUMB_THEMES["upcoming_ipo_review"]
     recent_keys = set(get_recent_thumb_themes(mode, limit=min(4, max(1, len(pool) - 1))))
     fresh_pool = [item for item in pool if item[0] not in recent_keys] or pool
     idx = int(hashlib.md5(seed_str.encode("utf-8")).hexdigest()[:6], 16) % len(fresh_pool)
     chosen = fresh_pool[idx]
     record_thumb_theme(mode, chosen[0])
-    return chosen  # (theme_key, photo_query, default_comp)
+    return chosen
 
 
 def build_banking_thumbnail_meta(ctx, en_pack, today_key=""):
-    """
-    Dynamically picks a NON-REPEATING visual theme & photo query tailored to today's #1 banking story.
-    """
     top_banks = [b.split("(")[0].strip() for b in (ctx.get("banks_in_focus") or [])][:3]
     dom = str(ctx.get("dominant_topic") or "").lower()
-
     if "credit card" in dom or "offer" in dom:
-        pool_key = "banking_rbi_cards"
-        default_badge = "CREDIT CARDS & BANKING"
+        pool_key, default_badge = "banking_rbi_cards", "CREDIT CARDS & BANKING"
         default_comp = " & ".join(top_banks[:2]) if top_banks else "Bank Credit Cards"
     elif "home loan" in dom or "interest" in dom or "mclr" in dom:
-        pool_key = "banking_rbi_loans"
-        default_badge = "LOANS & INTEREST RATES"
+        pool_key, default_badge = "banking_rbi_loans", "LOANS & INTEREST RATES"
         default_comp = " & ".join(top_banks[:2]) if top_banks else "Home Loan & FD Rates"
     elif "repo" in dom or "rbi" in dom or "govt" in dom:
-        pool_key = "banking_rbi_rbi"
-        default_badge = "RBI & BANKING UPDATES"
+        pool_key, default_badge = "banking_rbi_rbi", "RBI & BANKING UPDATES"
         default_comp = "RBI & Indian Banks"
     else:
-        pool_key = "banking_rbi_major"
-        default_badge = "BANKING DESK • OFFICIAL"
+        pool_key, default_badge = "banking_rbi_major", "BANKING UPDATES"
         default_comp = " & ".join(top_banks[:2]) if top_banks else "Indian Banking Updates"
-
     t_key, photo_q, _ = _pick_non_repeating_thumb_theme("banking_rbi", pool_key, f"banking_rbi|{today_key}|{dom}")
-    comp_label = default_comp[:28]
     badge = str((en_pack or {}).get("thumb_badge") or default_badge).strip()[:28]
     sub_hl = str((en_pack or {}).get("thumb_headline") or ctx.get("dominant_topic") or "RBI & BANKING UPDATES").strip()
-    return comp_label, photo_q, badge, sub_hl, t_key
+    return default_comp[:28], photo_q, badge, sub_hl, t_key
 
 
 def _short_title_hook_for_thumb(raw_hook, seo_title, company_clean="", max_words=6):
-    """
-    Creates a crisp 3-6 word short thumbnail subtitle aligned directly with the article title,
-    stripping redundant company name / 'IPO Review:' prefixes so the thumbnail never repeats itself!
-    """
     cand = " ".join(str(raw_hook or "").split()).strip()
     if not cand or len(cand.split()) > 9:
         t = " ".join(str(seo_title or "").split()).strip()
-        if ":" in t:
-            cand = t.split(":", 1)[1].strip()
-        elif " - " in t:
-            cand = t.split(" - ", 1)[1].strip()
-        elif " — " in t:
-            cand = t.split(" — ", 1)[1].strip()
+        for sep in (":", " - ", " — "):
+            if sep in t:
+                cand = t.split(sep, 1)[1].strip()
+                break
         else:
             cand = t
     if company_clean:
@@ -6430,150 +3111,48 @@ def _short_title_hook_for_thumb(raw_hook, seo_title, company_clean="", max_words
 
 
 def build_dynamic_thumbnail_meta(mode, ctx, en_pack, today_key):
-    """
-    Generates a fresh, story-specific, NON-REPEATING 1280x720 thumbnail spec for EVERY desk
-    with BIG bold title-aligned short text & verified fact pills!
-      - For `upcoming_ipo_review`: unmistakable "IPO REVIEW" badge, "<Company> IPO Review" hero,
-        short 3-6 word title-aligned hook, and verified Segment / Revenue / PAT pills!
-    Returns (company_label, photo_query, badge_text, sub_headline, exchange_tag, theme_key, pills).
-    """
     en_p = en_pack or {}
-    meta = DESK_META[mode]
     seo_t = str(en_p.get("seo_title") or ctx.get("desk", "")).strip()
     raw_sub = str(en_p.get("thumb_headline") or "").strip()
-    badge = str(en_p.get("thumb_badge") or meta["thumb_badge"]).strip()[:28]
 
     if mode == "banking_rbi":
         c_lbl, p_q, bdg, s_hl, tk = build_banking_thumbnail_meta(ctx, en_p, today_key=today_key)
         short_s = _short_title_hook_for_thumb(s_hl, seo_t, max_words=6) or "Latest RBI & Bank Rules"
-        b_pills = [str(ctx.get("dominant_topic") or "Official Banking")[:26]]
-        b_idx = (ctx.get("banking_indices") or [])
-        if b_idx:
-            b_pills.append(f"{b_idx[0]['name']} {b_idx[0]['pct']:+.2f}%")
-        return c_lbl, p_q, bdg, short_s, "RBI / BANKS", tk, b_pills[:2]
+        b_pills = [str(ctx.get("dominant_topic") or "Official Banking")[:26], ctx.get("date", "")]
+        return c_lbl, p_q, bdg, short_s, "RBI / BANKS", tk, [p for p in b_pills if p][:2]
 
-    if mode == "closing_wrap":
-        nifty_q = next((x for x in (ctx.get("domestic_indices") or []) if "nifty 50" in str(x.get("name", "")).lower()), None)
-        sensex_q = next((x for x in (ctx.get("domestic_indices") or []) if "sensex" in str(x.get("name", "")).lower()), None)
-        bn_q = next((x for x in (ctx.get("domestic_indices") or []) if "bank nifty" in str(x.get("name", "")).lower()), None)
-        is_up = (float(nifty_q["change"]) >= 0) if nifty_q else True
-        pool_key = "closing_wrap_up" if is_up else "closing_wrap_down"
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, pool_key, f"{mode}|{today_key}|{seo_t}")
-        comp_lbl = f"Nifty {nifty_q['price']:,.0f} ({nifty_q['pct_str']})"[:30] if nifty_q else def_comp
-        short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Top Gainers, Losers & Sectors"
-        pills = []
-        if sensex_q:
-            pills.append(f"Sensex {sensex_q['price']:,.0f} ({sensex_q['pct_str']})")
-        if bn_q:
-            pills.append(f"Bank Nifty {bn_q['pct_str']}")
-        return comp_lbl, photo_q, "CLOSING BELL", short_s, "NSE/BSE", tk, pills[:2]
+    # upcoming_ipo_review
+    ipo_list = ctx.get("focused_ipos") or []
+    first_obj = ipo_list[0] if ipo_list else {}
+    first_ipo = str(first_obj.get("company") or "").strip()
+    first_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", first_ipo, flags=re.I).strip()
+    biz_hint = " ".join([
+        first_clean,
+        str((first_obj.get("annual_report_and_balance_sheet_intel") or {}).get("company_history_and_business") or "")[:120],
+    ]).strip()
+    tk, photo_q, _ = _pick_non_repeating_thumb_theme("upcoming_ipo_review", "upcoming_ipo_review", f"ipo|{today_key}|{first_clean}|{seo_t}")
+    enriched_q = f"{biz_hint[:140]} {photo_q}".strip() if biz_hint else photo_q
 
-    if mode == "gold_silver_macro":
-        comm = ctx.get("commodities_and_fx") or []
-        gold_q = next((x for x in comm if x.get("symbol") == "GC=F"), None)
-        silver_q = next((x for x in comm if x.get("symbol") == "SI=F"), None)
-        crude_q = next((x for x in comm if x.get("symbol") == "BZ=F"), None)
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "gold_silver_macro", f"{mode}|{today_key}|{seo_t}")
-        if gold_q:
-            comp_lbl = f"Gold ${gold_q['price']:,.0f} ({gold_q['pct_str']})"[:30]
-        else:
-            comp_lbl = def_comp
-        short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Silver, Crude Oil & Rupee Rates"
-        pills = []
-        if silver_q:
-            pills.append(f"Silver ${silver_q['price']:.2f} ({silver_q['pct_str']})")
-        if crude_q:
-            pills.append(f"Brent ${crude_q['price']:.2f}")
-        return comp_lbl, photo_q, "GOLD & SILVER", short_s, "COMEX / GLOBAL", tk, pills[:2]
+    seg_lbl = f"{str(first_obj.get('segment') or 'MAINBOARD').upper()} IPO"
+    fin_tbl = first_obj.get("three_year_financial_table") or []
+    latest_f = fin_tbl[0] if fin_tbl else {}
+    rev_v = latest_f.get("revenue") if (latest_f.get("revenue") and latest_f.get("revenue") != "-") else latest_f.get("total_income", "")
+    pat_v = latest_f.get("profit_loss", "")
+    pb_v = str(first_obj.get("price_band") or "").strip()
 
-    if mode == "corporate_actions":
-        acts = ctx.get("actions") or []
-        top_names = [a["company"].split()[0] for a in acts[:2] if a.get("company")]
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "corporate_actions", f"{mode}|{today_key}|{','.join(top_names)}")
-        comp_lbl = (" & ".join(top_names) + " Actions")[:30] if top_names else "Dividend & Bonus Alert"
-        short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Dividend, Bonus & Split Dates"
-        counts = ctx.get("counts") or {}
-        pills = [f"{k}: {v}" for k, v in counts.items() if v][:3]
-        return comp_lbl, photo_q, "CORPORATE ACTIONS", short_s, "NSE/BSE", tk, pills[:3]
+    pills = [seg_lbl]
+    if pb_v and pb_v.lower() not in ("-", "tba", "n/a", "to be announced"):
+        pills.append(f"Band: {pb_v[:18]}")
+    if rev_v and rev_v != "-":
+        pills.append(f"Rev: {rev_v}")
+    if pat_v and pat_v != "-":
+        pills.append(f"PAT: {pat_v}")
 
-    if mode in ("ipo_desk", "upcoming_ipo_review", "ipo_allotment_chances"):
-        ipo_list = ctx.get("focused_ipos") or ctx.get("closed_ipos") or ctx.get("active_ipos_live_subscription") or []
-        first_obj = ipo_list[0] if ipo_list else {}
-        first_ipo = str(first_obj.get("company") or "").strip()
-        first_clean = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", first_ipo, flags=re.I).strip()
-        biz_hint = " ".join([
-            first_clean,
-            str((first_obj.get("company_website_financial_profile") or {}).get("about_excerpt") or "")[:90],
-            str((first_obj.get("company_website_financial_profile") or {}).get("business_model_and_products") or "")[:90],
-            str((first_obj.get("annual_report_and_balance_sheet_intel") or first_obj.get("rhp_deep_intelligence") or {}).get("company_history_and_business") or "")[:90],
-        ]).strip()
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, mode, f"{mode}|{today_key}|{first_clean}|{seo_t}")
-        enriched_q = f"{biz_hint[:140]} {photo_q}".strip() if biz_hint else photo_q
-
-        seg_lbl = f"{str(first_obj.get('segment') or 'MAINBOARD').upper()} IPO"
-        fin_tbl = first_obj.get("three_year_financial_table") or []
-        latest_f = fin_tbl[0] if fin_tbl else {}
-        rev_v = latest_f.get("revenue") if (latest_f.get("revenue") and latest_f.get("revenue") != "-") else latest_f.get("total_income", "")
-        pat_v = latest_f.get("profit_loss", "")
-        pb_v = str(first_obj.get("price_band") or "").strip()
-
-        pills = [seg_lbl]
-        if pb_v and pb_v.lower() not in ("-", "tba", "n/a", "to be announced"):
-            pills.append(f"Band: {pb_v[:18]}")
-        if rev_v and rev_v != "-":
-            pills.append(f"Rev: {rev_v}")
-        if pat_v and pat_v != "-":
-            pills.append(f"PAT: {pat_v}")
-
-        if mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
-            comp_lbl = f"{first_clean[:24]} IPO Review" if first_clean else "Upcoming IPO Review"
-            ipo_badge = "IPO REVIEW"
-            short_s = _short_title_hook_for_thumb(raw_sub, seo_t, company_clean=first_clean, max_words=6)
-            if not short_s:
-                short_s = "3-Year Results, Debt & Risks"
-        elif mode == "ipo_allotment_chances":
-            comp_lbl = f"{first_clean[:22]} Allotment Odds" if first_clean else "IPO Allotment Odds"
-            ipo_badge = "IPO ALLOTMENT"
-            ret_ch = ((first_obj.get("allotment_math") or {}).get("retail") or {}).get("chance_str") or ""
-            short_s = _short_title_hook_for_thumb(raw_sub, seo_t, company_clean=first_clean, max_words=6) or (f"Retail Chance {ret_ch} | Final Sub" if ret_ch else "Retail & HNI Allotment Odds")
-            if first_obj.get("total_sub") and first_obj["total_sub"] != "-":
-                pills.append(f"Total Sub: {first_obj['total_sub']}")
-        else:
-            comp_lbl = f"{first_clean[:24]} IPO" if first_clean else def_comp
-            f_mode = str(ctx.get("focus_mode") or "")
-            ipo_badge = "IPO ALLOTMENT" if "ALLOTMENT" in f_mode else ("IPO REVIEW" if "REVIEW" in f_mode else "LIVE IPO")
-            short_s = _short_title_hook_for_thumb(raw_sub, seo_t, company_clean=first_clean, max_words=6) or str(first_obj.get("stage") or "Live Subscription & Review")
-            if first_obj.get("total_sub") and first_obj["total_sub"] != "-":
-                pills.append(f"Sub: {first_obj['total_sub']}")
-
-        return comp_lbl[:34], enriched_q, ipo_badge, short_s, "NSE/BSE IPO", tk, pills[:3]
-
-    if mode == "fii_bulk":
-        fii_row = next((x for x in (ctx.get("fii_dii") or []) if "fii" in str(x.get("category", "")).lower() or "fpi" in str(x.get("category", "")).lower()), None)
-        dii_row = next((x for x in (ctx.get("fii_dii") or []) if "dii" in str(x.get("category", "")).lower()), None)
-        tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "fii_bulk", f"{mode}|{today_key}|{seo_t}")
-        comp_lbl = f"FII Net Rs. {fii_row['net_cr']:+,.0f} Cr"[:30] if fii_row else def_comp
-        short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "DII Flows & Top Bulk Deals"
-        pills = []
-        if dii_row:
-            pills.append(f"DII: Rs. {dii_row['net_cr']:+,.0f} Cr")
-        if ctx.get("large_deals"):
-            pills.append(f"Top Deal: {ctx['large_deals'][0]['symbol']}")
-        return comp_lbl, photo_q, "FII / DII DATA", short_s, "NSE/BSE", tk, pills[:2]
-
-    # Default: pre_market
-    tk, photo_q, def_comp = _pick_non_repeating_thumb_theme(mode, "pre_market", f"{mode}|{today_key}|{seo_t}")
-    gn = ctx.get("gift_nifty")
-    nifty_q = next((x for x in (ctx.get("domestic_indices") or []) if "nifty 50" in str(x.get("name", "")).lower()), None)
-    comp_lbl = f"GIFT Nifty {gn['price']:,.0f}"[:30] if gn else (f"Nifty 50 {nifty_q['price']:,.0f}"[:30] if nifty_q else "Nifty & Sensex Cues")
-    short_s = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Global Markets & Key Triggers"
-    pills = [f"{g['name'].split('(')[0].strip()} {g['pct_str']}" for g in (ctx.get("global_cues") or [])[:2]]
-    return comp_lbl, photo_q, "PRE-MARKET CUES", short_s, "NSE/BSE", tk, pills[:2]
+    comp_lbl = f"{first_clean[:24]} IPO Review" if first_clean else "IPO Review"
+    short_s = _short_title_hook_for_thumb(raw_sub, seo_t, company_clean=first_clean, max_words=6) or "3-Year Results, Debt & Risks"
+    return comp_lbl[:34], enriched_q, "IPO REVIEW", short_s, "IPO ANALYSIS", tk, pills[:3]
 
 
-# ==========================================
-# 4B. GOOGLE TRENDS INDIA + 5-LANGUAGE KEYWORD ENGINE
-# ==========================================
 UNSAFE_TREND_TERMS = (
     "target", "buy call", "sell call", "prediction", "multibagger", "forecast",
     "jackpot", "sure shot", "tomorrow prediction", "2027 target", "2028 target",
@@ -6581,73 +3160,17 @@ UNSAFE_TREND_TERMS = (
 )
 
 MODE_FINANCE_TREND_MATCH = {
-    "pre_market": ("nifty", "sensex", "gift nifty", "bank nifty", "share market", "stock market", "us market", "nasdaq", "dow", "crude", "rbi", "fed"),
-    "corporate_actions": ("dividend", "bonus", "split", "buyback", "record date", "ex date", "share", "stock", "nse", "bse"),
-    "closing_wrap": ("nifty", "sensex", "bank nifty", "share market", "stock market", "gainers", "losers", "market crash", "market rally", "it stocks", "psu"),
-    "fii_bulk": ("fii", "dii", "bulk deal", "block deal", "nifty", "sensex", "share market", "stock", "nse", "bse", "insider"),
-    "gold_silver_macro": ("gold", "silver", "mcx", "crude", "oil", "dollar", "rupee", "inr", "rbi", "fed", "inflation", "cpi", "gdp", "bullion", "sona", "chandi"),
-    "ipo_desk": ("ipo", "allotment", "subscription", "listing", "drhp", "rhp", "kfintech", "mufg", "link intime", "bigshare", "sme ipo", "mainboard", "share"),
-    "upcoming_ipo_review": ("ipo", "drhp", "rhp", "upcoming ipo", "ipo review", "sme ipo", "mainboard ipo", "gmp", "allotment", "share"),
-    "ipo_allotment_chances": ("ipo", "allotment", "chance", "chances", "probability", "subscription", "basis of allotment", "kfintech", "mufg", "link intime", "bigshare"),
+    "upcoming_ipo_review": ("ipo", "drhp", "rhp", "upcoming ipo", "ipo review", "sme ipo", "mainboard ipo"),
     "banking_rbi": ("rbi", "repo rate", "home loan", "credit card", "hdfc bank", "icici bank", "sbi", "bank of baroda", "pnb", "union bank", "idfc first", "axis bank", "kotak", "fd rate", "bank merger", "npa", "loan waiver", "bank holiday", "bank salary"),
 }
 
 MODE_SUGGEST_SEEDS = {
-    "pre_market": {
-        "en": ["gift nifty today", "nifty 50 outlook today", "stock market today india", "sensex today news"],
-        "gu": ["આજનું શેરબજાર", "નિફ્ટી 50 આજે", "ગિફ્ટ નિફ્ટી"],
-        "hi": ["आज का शेयर बाजार", "गिफ्ट निफ्टी आज", "निफ्टी 50 लेवल्स"],
-        "ta": ["இன்றைய பங்குச்சந்தை", "நிஃப்டி 50 இன்று"],
-        "te": ["నేటి స్టాక్ మార్కెట్", "నిఫ్టీ 50 ఈరోజు"],
-    },
-    "corporate_actions": {
-        "en": ["dividend stocks this week india", "bonus share news today", "stock split news india", "buyback stocks india"],
-        "gu": ["ડિવિડન્ડ શેર", "બોનસ શેર ન્યૂઝ", "સ્ટોક સ્પ્લિટ"],
-        "hi": ["डिविडेंड शेयर न्यूज़", "बोनस शेयर आज", "स्टॉक स्प्लिट न्यूज़"],
-        "ta": ["டிவிடெண்ட் பங்குகள்", "போனஸ் பங்கு செய்திகள்"],
-        "te": ["డివిడెండ్ షేర్లు", "బోనస్ షేర్ వార్తలు"],
-    },
-    "closing_wrap": {
-        "en": ["nifty 50 closing today", "sensex today closing", "top gainers today nse", "share market closing news"],
-        "gu": ["શેરબજાર બંધ આજે", "સેન્સેક્સ નિફ્ટી આજે", "આજના ટોપ ગેઇનર્સ"],
-        "hi": ["शेयर बाजार बंद आज", "सेंसेक्स निफ्टी क्लोजिंग", "आज के टॉप गेनर्स"],
-        "ta": ["பங்குச்சந்தை நிலவரம் இன்று", "சென்செக்ஸ் நிஃப்டி இன்று"],
-        "te": ["స్టాక్ మార్కెట్ క్లోజింగ్", "సెన్సెక్స్ నిఫ్టీ ఈరోజు"],
-    },
-    "fii_bulk": {
-        "en": ["fii dii data today", "nse bulk deals today", "block deals today india", "fii buying selling today"],
-        "gu": ["FII DII ડેટા આજે", "બલ્ક ડીલ શેરબજાર"],
-        "hi": ["FII DII डेटा आज", "बल्क डील शेयर बाजार"],
-        "ta": ["FII DII தரவு இன்று", "பங்குச்சந்தை பல்க் டீல்"],
-        "te": ["FII DII డేటా ఈరోజు", "బల్క్ డీల్స్ స్టాక్ మార్కెట్"],
-    },
-    "gold_silver_macro": {
-        "en": ["gold rate today india", "silver rate today india", "crude oil price today", "usd to inr today"],
-        "gu": ["આજનો સોનાનો ભાવ", "ચાંદીનો ભાવ આજે", "ડોલર ભાવ આજે"],
-        "hi": ["आज सोने का भाव", "चांदी का भाव आज", "कच्चे तेल का भाव"],
-        "ta": ["இன்றைய தங்கம் விலை", "வெள்ளி விலை இன்று"],
-        "te": ["ఈరోజు బంగారం ధర", "వెండి ధర ఈరోజు"],
-    },
-    "ipo_desk": {
-        "en": ["ipo allotment status today", "ipo subscription status live", "upcoming ipo india", "how to check ipo allotment on bse nse"],
-        "gu": ["આજનો IPO સબસ્ક્રિપ્શન", "IPO અલોટમેન્ટ સ્ટેટસ કેવી રીતે ચેક કરવું", "આવનારા IPO 2026"],
-        "hi": ["आज का IPO सब्सक्रिप्शन", "IPO अलॉटमेंट स्टेटस कैसे चेक करें", "अपकमिंग IPO इंडिया"],
-        "ta": ["இன்றைய IPO நிலவரம்", "IPO ஒதுக்கீடு நிலை பார்க்க"],
-        "te": ["ఈరోజు IPO సబ్‌స్క్రిప్షన్", "IPO అలాట్‌మెంట్ స్టేటస్ చెక్"],
-    },
     "upcoming_ipo_review": {
-        "en": ["upcoming ipo india 2026", "upcoming sme ipo review", "new ipo drhp rhp financials", "upcoming mainboard ipo dates"],
-        "gu": ["આવનારા IPO 2026", "નવો IPO રિવ્યૂ", "અપકમિંગ IPO ડેટ અને ફાઇનાન્શિયલ"],
-        "hi": ["अपकमिंग IPO इंडिया 2026", "नया IPO रिव्यू और फाइनेंशियल", "आने वाले IPO की तारीख"],
-        "ta": ["வரவிருக்கும் IPO 2026", "புதிய IPO விவரங்கள்"],
-        "te": ["రాబోయే IPO 2026", "కొత్త IPO వివరాలు రివ్యూ"],
-    },
-    "ipo_allotment_chances": {
-        "en": ["ipo allotment chances calculation", "ipo allotment probability retail hni", "ipo final subscription status today", "how to check ipo allotment status"],
-        "gu": ["IPO લાગવાના ચાન્સ કેટલા", "IPO અલોટમેન્ટ ગણતરી", "IPO અલોટમેન્ટ સ્ટેટસ કેવી રીતે ચેક કરવું"],
-        "hi": ["IPO मिलने के चांस कितने हैं", "IPO अलॉटमेंट कैलकुलेशन", "IPO फाइनल सब्सक्रिप्शन डेटा"],
-        "ta": ["IPO கிடைக்கும் வாய்ப்பு எவ்வளவு", "IPO ஒதுக்கீடு கணக்கீடு"],
-        "te": ["IPO వచ్చే ఛాన్స్ ఎంత", "IPO అలాట్‌మెంట్ లెక్కింపు"],
+        "en": ["upcoming ipo india 2026", "ipo review financials", "drhp rhp analysis"],
+        "gu": ["આવનારા IPO 2026", "IPO રિવ્યૂ", "કંપની ફાઇનાન્શિયલ રિઝલ્ટ"],
+        "hi": ["अपकमिंग IPO इंडिया 2026", "IPO रिव्यू और फाइनेंशियल", "कंपनी IPO विश्लेषण"],
+        "ta": ["வரவிருக்கும் IPO 2026", "புதிய IPO விமர்சனம்"],
+        "te": ["రాబోయే IPO 2026", "కొత్త IPO రివ్యూ"],
     },
     "banking_rbi": {
         "en": ["rbi latest news today", "home loan interest rate india", "sbi hdfc icici credit card news", "bank fd interest rates india"],
@@ -6661,41 +3184,16 @@ MODE_SUGGEST_SEEDS = {
 
 def _is_safe_keyword(q_text):
     low = str(q_text or "").strip().lower()
-    if len(low) < 3 or len(low) > 85:
-        return False
-    return not any(u in low for u in UNSAFE_TREND_TERMS)
+    return (3 <= len(low) <= 85) and not any(u in low for u in UNSAFE_TREND_TERMS)
 
 
 def _extract_context_entities(mode, ctx):
-    """Extracts live stock/company names from today's desk context to query Google Trends & Suggest."""
     entities = []
-    if mode == "corporate_actions":
-        for a in (ctx.get("actions") or [])[:4]:
-            c = str(a.get("company") or "").strip()
+    if mode == "upcoming_ipo_review":
+        for ipo in (ctx.get("focused_ipos") or [])[:2]:
+            c = re.sub(r"\b(limited|ltd|india|industries|private|pvt)\b", "", str(ipo.get("company") or ""), flags=re.I).strip()
             if len(c) >= 3:
                 entities.append(c)
-    elif mode == "fii_bulk":
-        for d in (ctx.get("large_deals") or [])[:4]:
-            s = str(d.get("symbol") or "").strip()
-            if len(s) >= 2:
-                entities.append(s)
-    elif mode == "closing_wrap":
-        for g in (ctx.get("top_gainers") or [])[:2] + (ctx.get("top_losers") or [])[:2]:
-            s = str(g.get("symbol") or "").strip()
-            if len(s) >= 2:
-                entities.append(s)
-    elif mode in ("ipo_desk", "upcoming_ipo_review"):
-        for ipo in (ctx.get("focused_ipos") or ctx.get("active_ipos_live_subscription") or [])[:2]:
-            c = str(ipo.get("company") or ipo.get("symbol") or "").strip()
-            c_clean = re.sub(r"\b(limited|ltd|india|industries|private|pvt)\b", "", c, flags=re.I).strip()
-            if len(c_clean) >= 3:
-                entities.append(c_clean)
-    elif mode == "ipo_allotment_chances":
-        for ipo in (ctx.get("closed_ipos") or [])[:4]:
-            c = str(ipo.get("company") or ipo.get("symbol") or "").strip()
-            c_clean = re.sub(r"\b(limited|ltd|india|industries|private|pvt)\b", "", c, flags=re.I).strip()
-            if len(c_clean) >= 3:
-                entities.append(c_clean)
     elif mode == "banking_rbi":
         for b in (ctx.get("banks_in_focus") or [])[:4]:
             b_clean = b.split("(")[0].strip()
@@ -6705,19 +3203,13 @@ def _extract_context_entities(mode, ctx):
 
 
 def fetch_google_trends_and_keywords(mode, ctx):
-    """
-    Fetches live Google Trends India Daily RSS + localized Google Suggest (gl=in) keywords
-    across EN, GU, HI, TA, TE so each post gets fresh trending angles & high-CTR search keywords
-    (strictly filtered for Google News & SEBI policy safety).
-    """
     trends_india = []
     seen_tr = set()
-    match_terms = list(MODE_FINANCE_TREND_MATCH.get(mode, ("nifty", "sensex", "stock market", "gold")))
+    match_terms = list(MODE_FINANCE_TREND_MATCH.get(mode, ("ipo", "rbi", "bank")))
     ctx_entities = _extract_context_entities(mode, ctx)
     entity_lows = [e.lower() for e in ctx_entities if len(e) >= 3]
 
-    # 1. Google Trends India Daily Trending Searches RSS
-    r_tr = http_get("https://trends.google.com/trending/rss?geo=IN", timeout=8)
+    r_tr = http_get("https://trends.google.com/trending/rss?geo=IN", timeout=7)
     if r_tr and getattr(r_tr, "content", None):
         try:
             root = ET.fromstring(r_tr.content)
@@ -6734,44 +3226,23 @@ def fetch_google_trends_and_keywords(mode, ctx):
                     trends_india.append(t_txt)
                 if len(trends_india) >= 8:
                     break
-        except Exception as exc:
-            log.warning("Google Trends RSS parse warning: %s", exc)
+        except Exception:
+            pass
 
-    # 2. Localized Google Suggest (India) keywords per active language
     keywords_by_lang = {lc: [] for lc in ALL_SUPPORTED_LANGS}
-    mode_seeds = MODE_SUGGEST_SEEDS.get(mode) or MODE_SUGGEST_SEEDS["pre_market"]
-
-    # Dynamic seed refinement based on live market direction / entities
+    mode_seeds = MODE_SUGGEST_SEEDS.get(mode) or MODE_SUGGEST_SEEDS["upcoming_ipo_review"]
     en_seeds = list(mode_seeds.get("en", []))
-    if mode == "closing_wrap":
-        nifty_q = next((x for x in (ctx.get("domestic_indices") or []) if "nifty 50" in str(x.get("name", "")).lower()), None)
-        if nifty_q and float(nifty_q.get("change", 0)) < 0:
-            en_seeds.append("why stock market fell today india")
-        elif nifty_q and float(nifty_q.get("change", 0)) > 0:
-            en_seeds.append("why stock market up today india")
     for ent in ctx_entities[:2]:
-        if mode == "corporate_actions":
-            en_seeds.append(f"{ent} dividend bonus news")
-        elif mode == "fii_bulk":
-            en_seeds.append(f"{ent} bulk deal news")
-        elif mode == "closing_wrap":
-            en_seeds.append(f"{ent} share news today")
-        elif mode == "ipo_desk":
-            en_seeds.append(f"{ent} ipo subscription allotment status")
-        elif mode == "upcoming_ipo_review":
-            en_seeds.extend([f"{ent} ipo review financials", f"{ent} ipo dates price band"])
-        elif mode == "ipo_allotment_chances":
-            en_seeds.append(f"{ent} ipo allotment chances")
+        if mode == "upcoming_ipo_review":
+            en_seeds.extend([f"{ent} ipo review", f"{ent} financials"])
+        elif mode == "banking_rbi":
+            en_seeds.append(f"{ent} latest news today")
 
     for lc in ACTIVE_LANGS:
         seeds = en_seeds if lc == "en" else list(mode_seeds.get(lc, []))
-        seen_k = set()
-        out_k = []
-        for seed in seeds[:5]:
-            ac_url = (
-                "https://suggestqueries.google.com/complete/search"
-                f"?client=firefox&gl=in&hl={lc}&q={urllib.parse.quote(seed)}"
-            )
+        seen_k, out_k = set(), []
+        for seed in seeds[:4]:
+            ac_url = f"https://suggestqueries.google.com/complete/search?client=firefox&gl=in&hl={lc}&q={urllib.parse.quote(seed)}"
             resp = http_get(ac_url, timeout=6)
             if not resp:
                 continue
@@ -6785,24 +3256,16 @@ def fetch_google_trends_and_keywords(mode, ctx):
                         out_k.append(s_clean)
             except Exception:
                 continue
-        # Fallback to clean seeds if Suggest returns empty
         if not out_k:
             out_k = [s for s in seeds if _is_safe_keyword(s)][:4]
         keywords_by_lang[lc] = out_k[:8]
 
     top_seo_keywords = list(dict.fromkeys(trends_india[:4] + keywords_by_lang.get("en", [])[:6]))[:10]
-    log.info(
-        "📈 Google Trends India (%d hits): %s | EN Keywords: %s",
-        len(trends_india),
-        ", ".join(trends_india[:4]) or "Using live Suggest keywords",
-        ", ".join(keywords_by_lang.get("en", [])[:4]),
-    )
     return {
         "google_trends_india": trends_india[:8],
         "keywords_by_lang": keywords_by_lang,
         "top_seo_keywords": top_seo_keywords,
     }
-
 
 # ==========================================
 # 5. AI ENGINE & 200/200 QUALITY GATE (5 LANGUAGES)
@@ -7150,6 +3613,13 @@ FORBIDDEN_PORTAL_MENTIONS_RE = re.compile(
     flags=re.I,
 )
 
+FORBIDDEN_PORTAL_MENTIONS_RE = re.compile(
+    r"\b(investorgain|chittorgarh|ipowatch|ipoplatform|zerodha|angel\s*one|angelone|"
+    r"livemint|moneycontrol|entrackr|inc42|indiantelevision|techcrunch|business\s*standard|"
+    r"economic\s*times|financial\s*express|cnbctv18|ndtv\s*profit|mintgenie|tofler|zaubacorp|tracxn)\b",
+    flags=re.I,
+)
+
 
 def run_python_gate(pack, lang_code, context_data):
     failures = []
@@ -7172,7 +3642,7 @@ def run_python_gate(pack, lang_code, context_data):
             failures.append(f"EN meta_description ({len(meta_d)} chars) must be 80-155 chars.")
         wc = len(re.findall(r"[A-Za-z0-9]+", flat))
         if wc < min_en_words_use:
-            failures.append(f"EN report too short ({wc} words; minimum {min_en_words_use} for rich deep-dive coverage).")
+            failures.append(f"EN article too short ({wc} words; minimum {min_en_words_use}).")
     else:
         rng = SCRIPT_RANGES[lang_code]
         tc, tr = script_stats(seo_t, rng)
@@ -7186,7 +3656,7 @@ def run_python_gate(pack, lang_code, context_data):
             failures.append(f"[{lang_code}] full text too short or leaked into English (chars={ac}, min={min_indic_chars_use}, ratio={ar:.2f}).")
 
     if len(pack.get("highlights") or []) < min_highlights_use:
-        failures.append(f"[{lang_code}] highlights must have at least {min_highlights_use} detailed fact-rich points.")
+        failures.append(f"[{lang_code}] highlights must have at least {min_highlights_use} fact-rich points.")
     min_secs = 7 if is_full_ipo_review else 3
     secs = pack.get("sections") or []
     if len(secs) < min_secs:
@@ -7207,106 +3677,102 @@ def run_python_gate(pack, lang_code, context_data):
         failures.append(f"[{lang_code}] Raw markdown (** or ##) found.")
     banned = [p for p in BANNED_AI_PHRASES if p in flat.lower()]
     if banned:
-        failures.append(f"[{lang_code}] Banned AI/robotic/SEBI-unsafe phrases found: {banned[:4]}. Rewrite in plain human language.")
+        failures.append(f"[{lang_code}] Robotic/AI/policy phrases found: {banned[:4]}. Rewrite in plain human language.")
 
-    # STRICT ZERO THIRD-PARTY PORTAL/MEDIA GUARD: Never mention third-party portals/media or paste external URLs!
     ctx_low = json.dumps(context_data or {}, ensure_ascii=False).lower()
     if FORBIDDEN_PORTAL_MENTIONS_RE.search(flat):
         m_bad = FORBIDDEN_PORTAL_MENTIONS_RE.search(flat).group(0)
-        failures.append(f"[{lang_code}] Third-party IPO portal/media '{m_bad}' mentioned — strictly forbidden in article text! Keep ONLY verified facts & the company's own official link.")
+        failures.append(f"[{lang_code}] Third-party portal/media '{m_bad}' mentioned — strictly remove it.")
     if is_full_ipo_review:
         f_comp = ((context_data or {}).get("focused_ipos") or [{}])[0].get("company", "")
-        for um in re.finditer(r"https?://[^\s\"\'<>)]+", flat, flags=re.I):
-            u_found = um.group(0)
-            if not _is_verified_company_domain(u_found, f_comp):
-                failures.append(f"[{lang_code}] External non-company link '{u_found[:60]}' found in prose — strictly ONLY the company's own official link is allowed!")
+        for um in re.finditer(r'https?://[^\s"\'<>)]+', flat, flags=re.I):
+            if not _is_verified_company_domain(um.group(0), f_comp):
+                failures.append(f"[{lang_code}] External non-company link '{um.group(0)[:60]}' found in prose — remove it.")
                 break
 
-    # Hard Anti-AI / Anti-Bot Footprint Checks
-    if re.search(r"\b(chatgpt|openai|gemini|llm|bot)\b", flat, flags=re.I) and not re.search(r"\b(bot)\b", ctx_low):
-        failures.append(f"[{lang_code}] Bot/AI self-reference detected — article must read 100% human-written.")
+    # Strict Anti-AI / Anti-Bot Word Guard
+    if re.search(r"\b(chatgpt|openai|gemini|llm|bot|automated|automation|algorithm)\b", flat, flags=re.I) and not re.search(r"\b(automated|automation|algorithm|bot)\b", ctx_low):
+        failures.append(f"[{lang_code}] AI/bot/automation wording detected — remove completely so article reads 100% human-written.")
     if re.search(r"\bAI\b", flat) and not re.search(r"\bai\b", ctx_low):
         failures.append(f"[{lang_code}] Stray 'AI' word detected outside verified company context — remove it.")
 
     body_only = " ".join(str(s.get("body") or "") for s in secs) + " " + str(pack.get("lead") or "")
-    em_dash_cnt = body_only.count("—")
-    if em_dash_cnt > 3:
-        failures.append(f"[{lang_code}] Em-dash spam ({em_dash_cnt} '—' found in prose). Replace with plain commas or full stops.")
+    if body_only.count("—") > 2:
+        failures.append(f"[{lang_code}] Too many em-dashes ({body_only.count('—')}). Replace with normal commas or full stops.")
 
     if lang_code == "en":
         for idx_s, s in enumerate(secs, 1):
             body_s = str(s.get("body") or "").strip()
             paras = [p.strip() for p in re.split(r"\n\s*\n", body_s) if p.strip()]
-            if any(len(p.split()) > 105 for p in paras):
-                failures.append(f"[en] Section #{idx_s} has a wall-of-text paragraph (>105 words). Break into crisp 2-3 sentence paragraphs.")
+            if any(len(p.split()) > 100 for p in paras):
+                failures.append(f"[en] Section #{idx_s} has a long paragraph (>100 words). Break into 2-3 sentence paragraphs.")
             sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", body_s) if len(x.strip().split()) >= 4]
             openers = [" ".join(x.lower().split()[:2]) for x in sents]
             for k_op in range(len(openers) - 2):
                 if openers[k_op] == openers[k_op + 1] == openers[k_op + 2]:
-                    failures.append(f"[en] Section #{idx_s} repeats the same sentence opener ('{openers[k_op]}') 3 times in a row — rewrite naturally.")
+                    failures.append(f"[en] Section #{idx_s} repeats '{openers[k_op]}' 3 times in a row — vary sentence starts.")
                     break
 
     has_3y_tbl_ctx = bool((((context_data or {}).get("focused_ipos") or [{}])[0]).get("three_year_financial_table"))
     if is_full_ipo_review and has_3y_tbl_ctx and len(secs) >= 5:
-        sec5_body = str(secs[4].get("body") or "")
-        sec5_nums = re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", sec5_body)
-        # Filter out pure fiscal year digits like 2024/2025/2026/3 to ensure actual financial metrics are cited!
+        sec5_nums = re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", str(secs[4].get("body") or ""))
         non_year_nums = [n for n in sec5_nums if n.replace(",", "") not in {"1", "2", "3", "2022", "2023", "2024", "2025", "2026", "2027"}]
         if len(non_year_nums) < 3:
-            failures.append(
-                f"[{lang_code}] Section #5 (3-Year Financial Results & Balance Sheet) has too few real financial figures ({len(non_year_nums)}). "
-                "Cite at least 3-6 exact verified Revenue, Profit/Loss, Assets, Net Worth or Borrowings numbers from `three_year_financial_table` — NEVER write generic fluff!"
-            )
+            failures.append(f"[{lang_code}] Section #5 (3-Year Financial Results) has too few real figures ({len(non_year_nums)}). Cite exact verified figures from `three_year_financial_table`.")
 
     failures.extend(verify_numbers_against_context(pack, context_data, lang_code))
+    return (100 if not failures else max(0, 100 - len(failures) * 15)), failures
 
-    score = 100 if not failures else max(0, 100 - len(failures) * 15)
-    return score, failures
 
 def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bundle=None):
     lname = LANG_UI[lang_code]["name"]
-    voice_key = f"{lang_code}_voice"
-    voice_rule = fmt_cfg.get(voice_key) or fmt_cfg["en_voice"]
+    voice_rule = fmt_cfg.get(f"{lang_code}_voice") or fmt_cfg["en_voice"]
     today_str = context_data.get("date") or get_ist_now().strftime("%d %b %Y")
     tb = trends_bundle or {}
     live_trends = tb.get("google_trends_india") or []
     lang_kws = (tb.get("keywords_by_lang") or {}).get(lang_code) or tb.get("top_seo_keywords") or []
-    trends_str = ", ".join(live_trends[:5]) if live_trends else "No breaking finance spike on Trends RSS — lead with strongest verified figure below."
-    kws_str = ", ".join(lang_kws[:7]) if lang_kws else context_data.get("desk", "Indian Stock Market")
+    trends_str = ", ".join(live_trends[:5]) if live_trends else "Lead with the sharpest verified fact in today's official data."
+    kws_str = ", ".join(lang_kws[:7]) if lang_kws else context_data.get("desk", "Indian Finance")
 
     native_script_samples = {
-        "gu": ("ગુજરાતી લિપિ (Gujarati Unicode)", "આજના ડિવિડન્ડ, બોનસ અને સ્ટોક સ્પ્લિટના મોટા અપડેટ્સ | કંપની IPO રિવ્યૂ: ધંધો, 3 વર્ષના રિઝલ્ટ અને જોખમ"),
-        "hi": ("देवनागरी लिपि (Hindi Unicode)", "आज के डिविडेंड, बोनस और स्टॉक स्प्लिट अपडेट्स | कंपनी IPO रिव्यू: बिजनेस, 3 साल के नतीजे और जोखिम"),
-        "ta": ("தமிழ் எழுத்து (Tamil Unicode)", "இன்றைய டிவிடெண்ட், போனஸ் மற்றும் பங்குப் பிரிப்பு செய்திகள் | IPO விமர்சனம்: வணிகம், 3 ஆண்டு முடிவுகள் & அபாயங்கள்"),
-        "te": ("తెలుగు లిపి (Telugu Unicode)", "నేటి డివిడెండ్, బోనస్ మరియు స్టాక్ స్ప్లిట్ వార్తలు | IPO రివ్యూ: వ్యాపారం, 3 సంవత్సరాల ఫలితాలు & రిస్కులు"),
+        "gu": ("ગુજરાતી લિપિ (Gujarati Unicode)", "કંપની IPO રિવ્યૂ: ધંધો, 3 વર્ષના રિઝલ્ટ અને જોખમ | RBI અને બેન્કના આજના મોટા નિર્ણયો"),
+        "hi": ("देवनागरी लिपि (Hindi Unicode)", "कंपनी IPO रिव्यू: बिजनेस, 3 साल के नतीजे और जोखिम | RBI और बैंकों के आज के अहम फैसले"),
+        "ta": ("தமிழ் எழுத்து (Tamil Unicode)", "IPO விமர்சனம்: வணிகம், 3 ஆண்டு முடிவுகள் & அபாயங்கள் | RBI மற்றும் வங்கி முக்கிய அறிவிப்புகள்"),
+        "te": ("తెలుగు లిపి (Telugu Unicode)", "IPO రివ్యూ: వ్యాపారం, 3 సంవత్సరాల ఫలితాలు & రిస్కులు | RBI మరియు బ్యాంకుల నేటి ముఖ్య ప్రకటనలు"),
     }
     ns_label, ns_example = native_script_samples.get(lang_code, (lname, ""))
+    is_deep_review = (str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
+
     lang_script_rule = (
-        ("Write a rich, authoritative, deeply informative Indian English deep-dive (1,050-1,350 words total across lead, 5-6 highlights, 7 detailed sections, and 5 FAQs)." if str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW" else "Write in plain, crisp Indian English (420-580 words total across lead, highlights, sections, and FAQs).")
+        ("Write an original, deeply researched Indian English editorial piece (1,050-1,350 words across lead, 5-6 highlights, 7 sections, and 5 FAQs)." if is_deep_review else "Write in clear, natural Indian English journalism (420-580 words across lead, highlights, 3 sections, and 3-4 FAQs).")
         if lang_code == "en" else
-        f"MANDATORY NATIVE SCRIPT RULE ({ns_label}): You MUST write EVERY SINGLE JSON VALUE — `seo_title`, `meta_description`, `lead`, `highlights`, `sections[].heading`, `sections[].body`, `faqs[].q`, `faqs[].a`, `seo_keywords` — in 100% pure {ns_label} (NOT English, NOT Romanized transliteration!). Example style: '{ns_example}'. Keep ONLY numbers (0-9), company names, and stock symbols (Nifty 50, Sensex, NSE, BSE, SEBI, IPO) in English. If you write English prose, the report is IMMEDIATELY REJECTED with 0 points!"
+        f"MANDATORY NATIVE SCRIPT RULE ({ns_label}): Write EVERY SINGLE JSON VALUE (`seo_title`, `meta_description`, `lead`, `highlights`, `sections[].heading`, `sections[].body`, `faqs[].q`, `faqs[].a`, `seo_keywords`) in 100% pure, fluent {ns_label} — NEVER English prose or Romanized text! Example tone: '{ns_example}'. Keep only digits (0-9), company/bank names, and standard abbreviations (RBI, IPO, SEBI, UPI, FD, EMI, PAT, FY26) in English."
     )
     extra_en_keys = (
-        ',\n  "thumb_headline": "Ultra-short 3-6 word punchy English hook matching seo_title (e.g. H1 FY27 Profit Rs. 201 Cr or 3-Year Results, Debt & Risks — do NOT repeat company name)",\n  "thumb_badge": "2 word uppercase badge e.g. IPO REVIEW, CLOSING BELL, RBI & BANKING, FII/DII DATA"'
+        ',\n  "thumb_headline": "Short 3-6 word punchy English hook matching seo_title (do NOT repeat company/bank name)",\n  "thumb_badge": "2-word uppercase badge e.g. IPO REVIEW or RBI & BANKING"'
         if lang_code == "en" else ""
     )
     extra_gu_key = (
-        ',\n  "telegram_note": "2 crisp neutral Gujarati sentences summarizing the biggest takeaway for Telegram"'
+        ',\n  "telegram_note": "2 crisp neutral Gujarati sentences summarizing the main takeaway for readers"'
         if lang_code == "gu" else ""
     )
 
-    is_deep_review = (str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
     if is_deep_review:
         sections_json_spec = (
             '  "sections": [\n'
-            f'    {{"heading": "Natural unnumbered editorial heading about Company Business, Promoters & Operations in {lname}", "body": "140-185 words across 3 crisp human paragraphs (use \\n\\n): origin, promoters, products, plants & distribution"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about What Works in the Company\'s Favour (Strengths) in {lname}", "body": "130-170 words across 2-3 crisp paragraphs (use \\n\\n): concrete business edges, client stickiness & scale"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Key Risks, Debt & Weak Spots in {lname}", "body": "130-170 words across 2-3 crisp paragraphs (use \\n\\n): debt/losses, concentration, competition & margin pressures"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Why the Company Is Raising IPO Money in {lname}", "body": "115-150 words across 2-3 crisp paragraphs (use \\n\\n): exact verified fund usage, capex/debt/working capital"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Last 3 Years Financial Results & Balance Sheet in {lname}", "body": "155-200 words across 3 crisp paragraphs (use \\n\\n): deep breakdown of Total Income, Revenue, Profit/Loss (PAT), Assets, Net Worth & Borrowings"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Future Plans & Growth Roadmap in {lname}", "body": "115-150 words across 2-3 crisp paragraphs (use \\n\\n): expansion plans, new products & long-term drivers"}},\n'
-            f'    {{"heading": "Natural unnumbered heading for Final Verdict / નિષ્કર્ષ / निष्कर्ष in {lname}", "body": "120-155 words across 2-3 crisp paragraphs (use \\n\\n): candid balanced editorial wrap-up with zero buy/sell tips"}}\n'
+            f'    {{"heading": "Natural unnumbered heading about Company Business, Promoters & Operations in {lname}", "body": "140-185 words across 3 crisp human paragraphs (use \\n\\n): business model, history, promoters, products & operations"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Key Strengths (What Works in Favour) in {lname}", "body": "130-170 words across 2-3 crisp paragraphs (use \\n\\n): verified business strengths backed by numbers"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Key Risks, Debt & Concerns in {lname}", "body": "130-170 words across 2-3 crisp paragraphs (use \\n\\n): debt/losses, concentration, competition or margin pressures"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Why the Company Is Launching an IPO in {lname}", "body": "115-150 words across 2-3 crisp paragraphs (use \\n\\n): Fresh Issue vs OFS and exact verified objects of issue"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Last 3 Years Financial Results & Balance Sheet in {lname}", "body": "155-200 words across 3 crisp paragraphs (use \\n\\n): exact Total Income, Revenue, Profit/Loss (PAT), Assets, Net Worth & Borrowings"}},\n'
+            f'    {{"heading": "Natural unnumbered heading about Future Plans & Growth Roadmap in {lname}", "body": "115-150 words across 2-3 crisp paragraphs (use \\n\\n): expansion plans and stated growth roadmap"}},\n'
+            f'    {{"heading": "Natural unnumbered heading for Final Outlook / નિષ્કર્ષ / निष्कर्ष in {lname}", "body": "120-155 words across 2-3 crisp paragraphs (use \\n\\n): candid balanced wrap-up with zero buy/sell tips"}}\n'
             '  ],\n'
+        )
+        desk_instruction = (
+            "Write a thorough, 100% human-written 7-section IPO review strictly on `focused_ipos[0]` using ONLY verified facts from the uploaded official document(s) in `annual_report_and_balance_sheet_intel` and `three_year_financial_table`. "
+            "Return EXACTLY 7 sections in order: (1) Business & Promoters, (2) Strengths, (3) Risks & Debt, (4) Objects of Issue / Why IPO, (5) Last 3 Years Financial Results & Balance Sheet (cite exact verified figures!), (6) Future Plans, (7) Balanced Editorial Outlook (ZERO Apply/Avoid/Buy tips). "
+            "Weave '<Company Name> IPO Review' naturally into `seo_title` and `meta_description`."
         )
     else:
         sections_json_spec = (
@@ -7316,52 +3782,39 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
             f'    {{"heading": "Natural human heading 3 in {lname}", "body": "125-160 words in crisp 2-3 sentence paragraphs (use \\n\\n)"}}\n'
             '  ],\n'
         )
+        desk_instruction = (
+            "Write directly for ordinary Indian bank account holders, home-loan borrowers, FD depositors, and credit-card users in warm, clear human language. "
+            "Cover ONLY today's verified official stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. "
+            "Explain plainly what actually changes for customers today. NEVER invent interest rates, card charges, cashback numbers, or dates not present in the VERIFIED DATA below. "
+            "Remind readers to check final terms directly on the official RBI / bank website."
+        )
 
     draft_prompt = f"""
-You are Sachin Patel, Founder & Editor of Market Munafa, writing a 100% HUMAN financial report for {today_str}.
+You are Sachin Patel, Founder & Editor of Market Munafa, writing an original 100% HUMAN financial article dated {today_str}.
 DESK: {context_data.get('desk')}
-ASSIGNED HUMAN STYLE [{fmt_cfg['id']} — {fmt_cfg['name']}]:
+EDITORIAL VOICE [{fmt_cfg['name']}]:
 {voice_rule}
 
 {STRICT_HUMAN_WRITING_MANDATE}
 
-DESK-SPECIFIC ACCURACY & SEO RULES:
+EDITORIAL & FACTUAL RULES:
 1. {lang_script_rule}
-2. SOUND 100% HUMAN: Mix short 8-12 word sentences with medium 16-22 word sentences. Keep every paragraph 2-3 sentences (use \\n\\n between paragraphs inside `body`).
-3. ZERO AI FILLER & ZERO FAKE QUOTES: NEVER use "moreover,", "furthermore,", "additionally,", "notably,", "in conclusion", "looking ahead,", "delve into", "testament to", "game-changer", "cautious optimism", "market participants", "analysts say", "experts believe", or "sources say".
-4. 0% NUMERIC HALLUCINATION: Use ONLY exact numbers present in the VERIFIED LIVE DATA below. Never invent share prices, MCX rates, target prices, or buy/sell tips. Zero markdown (** or ##).
-5. Note for Gold/Silver & IPO Desk:
-   - For Gold/Silver & Global Markets: Report ONLY the markets present in `commodities_and_fx` and `global_markets` (which are verified OPEN/TRADED today). If `closed_or_holiday_markets` is non-empty, you may briefly note in 1 sentence that those specific exchanges were closed/on holiday without quoting stale numbers for them. If `implied_india_parity_ex_duty_gst` is shown, clearly call it an international spot × USD/INR reference parity (excluding local duties/GST).
-   - For Single-Topic IPO Desk (`ipo_desk`): Write a DEEP, FOCUSED Google Discover story strictly about the 1 (or max 2) company in `focused_ipos` — NEVER mix unrelated IPOs! Cover:
-       (a) Exact IPO Price Band, Issue Size, Lot Size, Open/Close dates & today's official NSE/BSE category-wise Subscription (QIB, NII/sNII/bNII, Retail, Total) + Retail Allotment Odds from `allotment_math`.
-       (b) Company Business Model & Official Financial Profile strictly from `official_pdf_financial_excerpt` and `company_website_financial_profile` (mentioning Revenue, Profit, business verticals, or Objects of Issue ONLY if printed in the data — NEVER invent financial numbers!).
-       (c) Official Demand vs. Unofficial GMP Reality: Address what investors searching for GMP/review want to know by analysing verified QIB/NII/Retail subscription strength and transparently stating that GMP is unofficial/unregulated (NEVER invent a ₹ GMP figure or listing-gain prediction!).
-       (d) Exact Allotment Date (SEBI T+3), Basis of Allotment PDF (if present in `allotment_pdf_url` / `company_official_pdfs`), and how to check allotment on BSE, NSE & this specific IPO's registrar (`direct_registrar_portal`).
-   - For Full 7-Point IPO Review (`upcoming_ipo_review` / `focus_mode == "FULL_7POINT_IPO_REVIEW"`): Write a thorough, 100% human-written IPO review strictly on the company in `focused_ipos[0]` using ONLY verified official facts from `company_website_financial_profile`, `annual_report_and_balance_sheet_intel`, and `three_year_financial_table` (sourced strictly from the company's official website, Annual Reports, Balance Sheets, and Audited Financial Results). STRICT RULE: NEVER mention, quote, or cite InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, or Angel One anywhere — rely 100% on official NSE/BSE/SEBI filings and the company's own official website/annual reports! You MUST return EXACTLY 7 sections in `sections[]` covering these 7 mandatory investor points in order (each with a natural, clear heading in {lname}):
-       Section 1 — **Company Overview & Business (કંપની વિશે માહિતી, કંપની શું કરે છે અને શેનો ધંધો કરે છે):** When the company started, its core business, products/services, facilities/plants, and customers.
-       Section 2 — **What Is Good About the Company (કંપનીમાં શું સારું છે / Key Strengths):** Concrete business/financial strengths backed by real facts from the data.
-       Section 3 — **What Is Weak or Risky (કંપનીમાં શું ખરાબ છે / Key Risks & Concerns):** Real risks, debt/borrowing load, customer concentration, litigation, margin/cash-flow pressures, or SME liquidity risk.
-       Section 4 — **Why Is the Company Launching an IPO? (કંપની IPO કેમ લાવી રહી છે? / Objects of the Issue):** Exact stated uses of IPO funds (debt repayment, expansion/capex, working capital, Fresh Issue vs OFS).
-       Section 5 — **Last 3 Years Financial Results & Balance Sheet (કંપનીના છેલ્લા 3 વર્ષના રિઝલ્ટ — કુલ આવક, રેવન્યુ, પ્રોફિટ/લોસ અને બેલેન્સશીટ):** Clearly explain the last 3 years' Total Income (કુલ આવક), Revenue (રેવન્યુ), Profit/Loss (નફો/નુકસાન — PAT), Total Assets, Net Worth, and Borrowings strictly from `three_year_financial_table`, `annual_report_and_balance_sheet_intel`, and `company_website_financial_profile`. NEVER invent a single rupee figure!
-       Section 6 — **Future Plans & Growth Roadmap (ભવિષ્ય માટે કંપનીનું શું આયોજન છે):** Planned capacity expansion, new products/markets, debt reduction, or long-term roadmap from website/RHP.
-       Section 7 — **Conclusion / Verdict (નિષ્કર્ષ / निष्कर्ष / Final Verdict):** A clear, balanced, grounded editorial wrap-up synthesizing business quality, 3-year financial trajectory, strengths, and risks so readers get the complete picture in one place (strictly informational — ZERO "Apply/Buy/Avoid" SEBI advice and ZERO "In conclusion," AI cliché).
-     Also use Google Trends / high-search keywords like "<Company Name> IPO Review" naturally in `seo_title` and `meta_description`!
-   - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
-   - For Banking & RBI Desk (`banking_rbi`): Write directly for ordinary Indian bank customers, home-loan borrowers, FD depositors, credit-card users, and banking-stock readers in warm, crystal-clear human language. Focus ONLY on the top verified stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. Explain clearly what actually changes for a customer, borrower, cardholder, or employee (e.g., RBI notice/penalty, repo/MCLR/home-loan/FD rate move, credit card charge or benefit change, bank merger, MD/CEO change, NPA shift, staff wage update, or loan waiver). NEVER invent interest rates, card cashback percentages, or unverified offers not present in the VERIFIED LIVE DATA. Mention the exact bank name (e.g., RBI, SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank, IDFC FIRST Bank, Axis Bank, Kotak Bank, Gujarat Gramin Bank) and tell readers to verify final terms on the official bank/RBI website!
-6. GOOGLE TRENDS & LIVE SEO KEYWORDS (ORGANIC TRAFFIC BOOST — ZERO KEYWORD STUFFING):
-   - Live Google Trends India Cues: {trends_str}
-   - High-Intent {lname} Search Keywords (Google Suggest India): {kws_str}
-   - Use these live search signals to pick the freshest human angle and weave the top 2-3 relevant keywords naturally into `seo_title`, `meta_description`, 1-2 section headings, and directly answer what people are searching for inside the 3 FAQs — strictly natural, zero robotic repetition, zero unverified claims.
+2. {desk_instruction}
+3. 0% NUMERIC HALLUCINATION: Use ONLY exact verified figures from the OFFICIAL DATA below. Zero markdown (** or ##). Zero AI/bot clichés.
+4. NATURAL SEO FOR GOOGLE DISCOVER & GOOGLE NEWS:
+   - Search interest cues: {trends_str}
+   - Relevant {lname} phrases: {kws_str}
+   - Weave 2-3 natural reader phrases cleanly into `seo_title`, `meta_description`, and FAQs without keyword stuffing.
 
-VERIFIED LIVE DATA ({today_str}):
+VERIFIED OFFICIAL DATA ({today_str}):
 {json.dumps(context_data, ensure_ascii=False)}
 
 Return ONLY valid JSON:
 {{
-  "seo_title": "Crisp factual Google News/Discover headline in {lname} for {today_str}",
-  "meta_description": "Complete 110-146 char sentence in {lname} summarizing today's key verified figures",
+  "seo_title": "Crisp, natural human Google News/Discover headline in {lname} for {today_str}",
+  "meta_description": "Complete 110-146 char sentence in {lname} summarizing the key verified facts",
   "lead": "70-95 word compelling, human-written opening lead with the sharpest verified fact upfront",
-  "highlights": ["Detailed fact-rich bullet 1", "Bullet 2", "Bullet 3", "Bullet 4", "Bullet 5 (mandatory for IPO reviews)"],
+  "highlights": ["Detailed fact-rich point 1", "Point 2", "Point 3", "Point 4", "Point 5 (mandatory for IPO reviews)"],
 {sections_json_spec}  "faqs": [
     {{"q": "Natural reader question 1 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
     {{"q": "Natural reader question 2 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
@@ -7369,14 +3822,13 @@ Return ONLY valid JSON:
     {{"q": "Natural reader question 4 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
     {{"q": "Natural reader question 5 in {lname} (for IPO reviews)?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}}
   ],
-  "seo_keywords": ["5 to 7 clean, high-intent search keywords in {lname} matching today's article"]{extra_en_keys}{extra_gu_key}
+  "seo_keywords": ["5 to 7 clean search phrases in {lname} matching this article"]{extra_en_keys}{extra_gu_key}
 }}
 """
+
     cur = None
     for draft_try in range(3):
-        # Attempt 1 & 2: primary (gemini-3.5-flash-lite); Attempt 3 (emergency only): gemini-3.5-flash-lite
-        pref_m = GEMINI_MODEL if draft_try < 2 else GEMINI_SAFETY_MODEL
-        parsed = parse_json_safely(call_ai_json(draft_prompt, temperature=0.45 if draft_try == 0 else 0.35, preferred_model=pref_m))
+        parsed = parse_json_safely(call_ai_json(draft_prompt, temperature=0.45 if draft_try == 0 else 0.35, preferred_model=GEMINI_MODEL))
         if isinstance(parsed, dict) and parsed.get("sections"):
             cur = clean_text_polish(enforce_english_digits(parsed), lang_hint=lang_code)
             break
@@ -7385,92 +3837,72 @@ Return ONLY valid JSON:
         return None
 
     def _rescue_native_script_if_needed(draft_obj, attempt_idx=1):
-        """
-        If a regional language draft (`te`/`ta`/`gu`/`hi`) accidentally came back in English (chars=0 / low ratio),
-        immediately runs a focused native-script conversion pass (escalating to `gemini-3.5-flash-lite`)
-        so the audit loop NEVER wastes 4 rounds echoing English!
-        """
         if lang_code == "en" or not isinstance(draft_obj, dict):
             return draft_obj
         rng_chk = SCRIPT_RANGES[lang_code]
-        t_chars, t_ratio = script_stats(str(draft_obj.get("seo_title") or ""), rng_chk)
+        t_chars, _ = script_stats(str(draft_obj.get("seo_title") or ""), rng_chk)
         all_chars, all_ratio = script_stats(flatten_pack(draft_obj), rng_chk)
         if t_chars >= 8 and all_chars >= 300 and all_ratio >= 0.35:
             return draft_obj
-
-        log.warning(
-            "🔁 [%s | %s] Native-script rescue triggered (title_chars=%d, total_chars=%d, ratio=%.2f) — rewriting into pure %s Unicode script...",
-            mode.upper(), lang_code.upper(), t_chars, all_chars, all_ratio, ns_label,
-        )
+        log.warning("🔁 [%s | %s] Rewriting draft into pure %s Unicode script...", mode.upper(), lang_code.upper(), ns_label)
         rescue_prompt = f"""
-CRITICAL SCRIPT FIX TASK:
-The JSON draft below was mistakenly written in English instead of {ns_label}.
-Translate and rewrite EVERY SINGLE TEXT VALUE in this JSON into 100% natural, fluent, human-sounding {ns_label} newsroom prose!
-
-TARGET SCRIPT: {ns_label}
-NATIVE STYLE EXAMPLE: {ns_example}
-
-STRICT RULES:
-1. Keep the EXACT SAME JSON keys (`seo_title`, `meta_description`, `lead`, `highlights`, `sections` with `heading` & `body`, `faqs` with `q` & `a`, `seo_keywords`).
-2. EVERY field — including `seo_title`, `meta_description`, `lead`, all `highlights`, all `sections`, and all `faqs` — MUST be written in genuine {ns_label} characters (NOT English sentences, NOT Romanized spelling!).
-3. Preserve EVERY SINGLE number (0-9 digits), ₹ amount, %, date, company name, and official symbol (NSE, BSE, SEBI, IPO, Nifty 50, Sensex) 100% accurately from the draft.
-4. Keep `meta_description` between 90 and 150 characters in {ns_label}. Zero markdown (** or ##), zero AI clichés.
+Rewrite EVERY SINGLE TEXT VALUE in the JSON below into 100% natural, fluent, human-written {ns_label} journalism!
+Preserve ALL exact JSON keys, ALL numbers (0-9), ₹ amounts, %, dates, and company/bank names with 100% accuracy.
+Keep `meta_description` between 90 and 150 chars in {ns_label}. Zero markdown, zero AI clichés.
 Return ONLY the valid JSON object.
 
-DRAFT TO CONVERT INTO PURE {ns_label}:
+DRAFT:
 {json.dumps(draft_obj, ensure_ascii=False)}
 """
-        rescue_model = GEMINI_MODEL if attempt_idx <= 1 else GEMINI_SAFETY_MODEL
-        rescued = parse_json_safely(call_ai_json(rescue_prompt, temperature=0.25, preferred_model=rescue_model))
+        rescued = parse_json_safely(call_ai_json(rescue_prompt, temperature=0.25, preferred_model=GEMINI_MODEL))
         if isinstance(rescued, dict) and rescued.get("sections"):
             rescued = clean_text_polish(enforce_english_digits(rescued), lang_hint=lang_code)
-            r_chars, r_ratio = script_stats(flatten_pack(rescued), rng_chk)
-            log.info("✅ [%s | %s] Native-script rescue produced %d %s chars (ratio=%.2f).", mode.upper(), lang_code.upper(), r_chars, lang_code.upper(), r_ratio)
+            r_chars, _ = script_stats(flatten_pack(rescued), rng_chk)
             if r_chars > all_chars:
                 return rescued
         return draft_obj
 
     cur = _rescue_native_script_if_needed(cur, attempt_idx=1)
-
-    best_candidate = None
-    best_total = -1
-    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "External non-company link", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures")
+    best_candidate, best_total = None, -1
+    hard_blocker_kws = (
+        "UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE",
+        "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script",
+        "Arabic/Urdu", "Unsupported foreign script", "Third-party portal",
+        "External non-company link", "must be natural in native script",
+        "full text too short or leaked into English", "has too few real figures",
+        "AI/bot/automation wording", "Stray 'AI' word",
+    )
 
     effective_rounds = max(MAX_AUDIT_ROUNDS, 2)
     for rnd in range(1, effective_rounds + 1):
         py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
-        # If regional script STILL failed (e.g., chars=0), rescue into native script FIRST before running low-temp audit!
         if lang_code != "en" and any("native script" in f or "leaked into English" in f for f in py_fails):
             cur = _rescue_native_script_if_needed(cur, attempt_idx=rnd + 1)
             py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
 
         alerts = (
-            "CRITICAL PYTHON GATE ERRORS TO FIX 100%:\n- " + "\n- ".join(py_fails)
+            "CRITICAL QUALITY FIXES REQUIRED 100%:\n- " + "\n- ".join(py_fails)
             if py_fails else
-            f"Python Gate passed 100/100! Do a ruthless native {lname} Chief Editor audit — kill any robotic phrasing or literal translation while preserving the [{fmt_cfg['id']}] human style and exact live numbers."
+            f"Hard checks passed 100/100! Perform a ruthless senior {lname} editor polish so every single line reads genuinely human-written for Google News, Google Discover & AdSense."
         )
         audit_prompt = f"""
-You are the Ruthless Chief Editor of Market Munafa auditing this {lname} report.
-Your #1 job is to ensure a reader genuinely feels a HUMAN journalist wrote every single sentence — NEVER a bot or AI.
+You are the Chief Editor of Market Munafa reviewing this {lname} article before publication.
+Your #1 goal: every reader — and Google News / Discover / AdSense reviewers — must immediately recognize this as authentic, original human financial journalism.
 {alerts}
 
 {STRICT_HUMAN_WRITING_MANDATE}
 
-FINAL AUDIT CHECKLIST:
-- Rewrite ANY sentence that sounds even slightly mechanical, textbook-like, over-formal, or literally translated into warm, direct, natural {ns_label} newspaper prose.
-- Remove ALL AI clichés, em-dash spam ('—'), meta-intros ('In this article...', 'ચાલો જાણીએ', 'आइए जानते हैं'), and any mention of AI/bot/automation.
-- Keep 100% pure {ns_label} script (ZERO English prose paragraphs, ZERO foreign script leaks), exact English digits (0-9), exact verified live numbers (0.00% math error), zero fake quotes, zero SEBI-unsafe calls, and zero markdown.
-- Give `"editor_score": 100` and `"issues_found": []` ONLY when ZERO Python Gate errors and ZERO AI/bot-sounding lines remain.
+FINAL EDITORIAL CHECKLIST:
+- Rewrite ANY line that sounds mechanical, formulaic, repetitive, or literally translated into crisp, warm, natural {ns_label} journalism.
+- Eliminate ALL clichés, em-dash overuse, meta-intros, and any AI/bot words.
+- Keep 100% pure {ns_label} script, English digits (0-9), exact verified figures (0% numeric error), zero fake quotes, zero SEBI-unsafe advice, and zero markdown.
+- Return `"editor_score": 100` and `"issues_found": []` ONLY when zero errors and zero robotic lines remain.
 Return ONLY valid JSON containing ALL original keys PLUS `"editor_score"` (int 0-100) and `"issues_found"` (list).
 
-VERIFIED LIVE DATA: {json.dumps(context_data, ensure_ascii=False)}
+VERIFIED OFFICIAL DATA: {json.dumps(context_data, ensure_ascii=False)}
 CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
 """
-        # Stay strictly on budget-friendly primary model (gemini-3.5-flash-lite) for all audit fixes
-        aud_model = GEMINI_MODEL
-        if py_fails:
-            log.info("🔧 [%s | %s] Round %d/%d fixing %d issue(s) using %s...", mode.upper(), lang_code.upper(), rnd, MAX_AUDIT_ROUNDS, len(py_fails), aud_model)
-        aud = parse_json_safely(call_ai_json(audit_prompt, temperature=0.18 if py_fails else 0.12, preferred_model=aud_model))
+        aud = parse_json_safely(call_ai_json(audit_prompt, temperature=0.18 if py_fails else 0.12, preferred_model=GEMINI_MODEL))
         if not isinstance(aud, dict):
             time.sleep(1.5)
             continue
@@ -7479,28 +3911,25 @@ CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
         ed_issues = [str(x).strip() for x in (aud.get("issues_found") or []) if str(x).strip()]
         post_py, post_fails = run_python_gate(aud, lang_code, context_data)
         tot_sc = post_py + ed_sc
-        if post_fails:
-            log.info("📊 [%s | %s] Round %d/%d -> Py:%d + Ed:%d = %d/200 | Fails: %s", mode.upper(), lang_code.upper(), rnd, MAX_AUDIT_ROUNDS, post_py, ed_sc, tot_sc, " ; ".join(post_fails[:3]))
-        else:
-            log.info("📊 [%s | %s] Round %d/%d -> Py:%d + Ed:%d = %d/200", mode.upper(), lang_code.upper(), rnd, MAX_AUDIT_ROUNDS, post_py, ed_sc, tot_sc)
-
+        log.info(
+            "📊 [%s | %s] Round %d/%d -> Gate:%d + Editor:%d = %d/200%s",
+            mode.upper(), lang_code.upper(), rnd, effective_rounds, post_py, ed_sc, tot_sc,
+            (" | Fixes: " + " ; ".join(post_fails[:3])) if post_fails else "",
+        )
         clean_pack = {k: v for k, v in aud.items() if k not in ("editor_score", "issues_found")}
         has_hard_blocker = any(any(hk in f for hk in hard_blocker_kws) for f in post_fails)
         if not has_hard_blocker and tot_sc > best_total:
             best_total = tot_sc
             best_candidate = clean_pack
-
         if post_py == 100 and not post_fails and (ed_sc >= 92 or not ed_issues):
             return clean_pack
         cur = clean_pack
         time.sleep(1.2)
 
-    # Safe fallback: if zero numeric/script/portal blockers remain and score >= 180/200, publish cleanly instead of dropping the whole post!
     if best_candidate is not None and best_total >= 180:
-        log.info("✅ [%s | %s] Accepting verified best human draft (%d/200, zero hard blockers).", mode.upper(), lang_code.upper(), best_total)
+        log.info("✅ [%s | %s] Accepted verified editorial draft (%d/200, zero hard blockers).", mode.upper(), lang_code.upper(), best_total)
         return best_candidate
     return None
-
 
 # ==========================================
 # 6. DATA TABLE & 5-FORMAT HTML BUILDER
@@ -7802,78 +4231,6 @@ def _table_wrap(title, headers, rows_html):
     """
 
 
-def _build_ipo_allotment_guide_html(lang_code="en"):
-    cfg = {
-        "gu": (
-            "IPO અલોટમેન્ટ સ્ટેટસ કેવી રીતે ચેક કરવું? (સત્તાવાર BSE, NSE અને રજિસ્ટ્રાર લિંક્સ)",
-            [
-                "<strong>BSE પર ચેક કરો:</strong> નીચેની BSE લિંક ખોલો → Issue Type માં <em>Equity</em> પસંદ કરો → IPO નું નામ પસંદ કરો → તમારો <strong>PAN</strong> અથવા Application Number નાખી Search દબાવો.",
-                "<strong>NSE પર ચેક કરો:</strong> NSE Bid Verification પેજ ખોલો → <em>Equity &amp; SME IPO bid details</em> પસંદ કરો → કંપનીનું નામ, PAN અને Application Number નાખી Submit કરો.",
-                "<strong>રજિસ્ટ્રાર (KFinTech / MUFG Intime / Bigshare) પર:</strong> જે-તે IPO ના સત્તાવાર રજિસ્ટ્રારની લિંક ખોલી IPO નામ અને PAN/Demat ID નાખતાં તરત અલોટમેન્ટ સ્ટેટસ દેખાશે.",
-                "<strong>SEBI T+3 નિયમ:</strong> IPO બંધ થયાના બીજા કામકાજના દિવસે (T+1) અલોટમેન્ટ ફાઇનલ થાય છે, T+2 પર રિફંડ/શેર ક્રેડિટ અને T+3 પર લિસ્ટિંગ થાય છે."
-            ],
-            "સત્તાવાર અલોટમેન્ટ ચેક પોર્ટલ્સ (Direct Official Links):"
-        ),
-        "hi": (
-            "IPO अलॉटमेंट स्टेटस कैसे चेक करें? (आधिकारिक BSE, NSE और रजिस्ट्रार लिंक)",
-            [
-                "<strong>BSE पर चेक करें:</strong> नीचे दिए गए BSE लिंक पर जाएं → Issue Type में <em>Equity</em> चुनें → IPO का नाम चुनें → अपना <strong>PAN</strong> या Application Number डालकर Search पर क्लिक करें।",
-                "<strong>NSE पर चेक करें:</strong> NSE Bid Verification लिंक खोलें → <em>Equity &amp; SME IPO bid details</em> चुनें → सिंबल, PAN और Application Number डालकर Submit करें।",
-                "<strong>रजिस्ट्रार (KFinTech / MUFG Intime / Bigshare) पर:</strong> संबंधित रजिस्ट्रार पोर्टल पर जाकर IPO का नाम और PAN/DP ID दर्ज करें।",
-                "<strong>SEBI T+3 नियम:</strong> इश्यू बंद होने के बाद T+1 दिन अलॉटमेंट फाइनल होता है, T+2 पर रिफंड/डीमैट क्रेडिट और T+3 पर लिस्टिंग होती है।"
-            ],
-            "आधिकारिक अलॉटमेंट चेक पोर्टल (Direct Official Links):"
-        ),
-        "ta": (
-            "IPO ஒதுக்கீடு நிலையை (Allotment Status) எப்படி சரிபார்ப்பது?",
-            [
-                "<strong>BSE தளம்:</strong> கீழே உள்ள BSE இணைப்பைத் திறந்து, <em>Equity</em> மற்றும் IPO பெயரைத் தேர்ந்தெடுத்து, உங்கள் <strong>PAN</strong> அல்லது விண்ணப்ப எண்ணை உள்ளிட்டு Search அழுத்தவும்.",
-                "<strong>NSE தளம்:</strong> NSE IPO Bid Verification பக்கத்தில் <em>Equity &amp; SME IPO</em> தேர்வு செய்து PAN மற்றும் Application Number வழங்கவும்.",
-                "<strong>பதிவாளர் தளம் (KFinTech / MUFG Intime / Bigshare):</strong> அதிகாரப்பூர்வ பதிவாளர் இணைப்பில் IPO பெயர் மற்றும் PAN மூலம் உடனே அறியலாம்.",
-                "<strong>SEBI T+3 விதி:</strong> T+1 நாளில் ஒதுக்கீடு இறுதி செய்யப்பட்டு, T+2 நாளில் பங்கு வரவு/பணம் திரும்பப் பெறுதல் மற்றும் T+3 நாளில் பட்டியலிடப்படும்."
-            ],
-            "அதிகாரப்பூர்வ ஒதுக்கீடு சரிபார்ப்பு இணைப்புகள்:"
-        ),
-        "te": (
-            "IPO అలాట్‌మెంట్ స్టేటస్ (Allotment Status) ఎలా చెక్ చేయాలి?",
-            [
-                "<strong>BSE పోర్టల్:</strong> క్రింది BSE లింక్ తెరిచి, Issue Type లో <em>Equity</em> మరియు IPO పేరు ఎంచుకుని, మీ <strong>PAN</strong> లేదా Application Number నమోదు చేసి Search నొక్కండి.",
-                "<strong>NSE పోర్టల్:</strong> NSE Bid Verification పేజీలో <em>Equity &amp; SME IPO</em> ఎంచుకుని PAN మరియు Application Number తో స్థితిని చూడండి.",
-                "<strong>రిజిస్ట్రార్ పోర్టల్ (KFinTech / MUFG Intime / Bigshare):</strong> అధికారిక రిజిస్ట్రార్ లింక్‌లో IPO పేరు మరియు PAN ద్వారా తక్షణమే తెలుసుకోవచ్చు.",
-                "<strong>SEBI T+3 నియమం:</strong> T+1 రోజున అలాట్‌మెంట్ ఖరారు, T+2 రోజున రిఫండ్/డీమ్యాట్ క్రెడిట్ మరియు T+3 రోజున లిస్టింగ్ జరుగుతుంది."
-            ],
-            "అధికారిక అలాట్‌మెంట్ చెక్ పోర్టల్స్:"
-        ),
-        "en": (
-            "How to Check IPO Allotment Status Online (Official BSE, NSE & Registrar Links)",
-            [
-                "<strong>Check on BSE:</strong> Open the official BSE allotment link below &rarr; select Issue Type <em>Equity</em> &rarr; choose the IPO name &rarr; enter your <strong>PAN</strong> or Application Number and click Search.",
-                "<strong>Check on NSE:</strong> Open the NSE Bid Verification page &rarr; pick <em>Equity &amp; SME IPO bid details</em> &rarr; choose the symbol and enter PAN &amp; Application Number.",
-                "<strong>Check on Registrar (KFinTech / MUFG Intime / Bigshare):</strong> Visit the issue's official registrar portal below, select the IPO name, and search using PAN, Application No., or DP/Client ID.",
-                "<strong>SEBI T+3 Timeline:</strong> Basis of Allotment is normally finalised on T+1 (next working day after close), UPI/ASBA mandate release &amp; Demat credit occur by T+2, and listing happens on T+3."
-            ],
-            "Direct Official IPO Allotment Portals:"
-        ),
-    }
-    title, steps, link_hdr = cfg.get(lang_code, cfg["en"])
-    steps_html = "".join(f"<li style='margin-bottom:7px;line-height:1.68;'>{s}</li>" for s in steps)
-    portals_html = "".join(
-        f"<a href='{html.escape(u, quote=True)}' target='_blank' rel='nofollow noopener' "
-        f"style='display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;color:#b91c1c;font-weight:700;font-size:12.8px;text-decoration:none;'>"
-        f"{html.escape(n)} &#8599;</a>"
-        for n, u in OFFICIAL_IPO_PORTALS
-    )
-    return f'''
-    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #b91c1c;border-radius:8px;padding:16px 18px;margin:20px 0;">
-      <h2 style="margin:0 0 10px 0;font-size:18px;color:#0f172a;">{html.escape(title)}</h2>
-      <ol style="margin:0 0 14px 20px;font-size:14.2px;color:#1e293b;">{steps_html}</ol>
-      <div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">{html.escape(link_hdr)}</div>
-      <div style="display:flex;flex-wrap:wrap;gap:2px;">{portals_html}</div>
-    </div>
-    '''
-
-
-
 def _build_official_bank_portals_html(lang_code="en"):
     cfg = {
         "gu": (
@@ -7912,103 +4269,10 @@ def _build_official_bank_portals_html(lang_code="en"):
     </div>
     """
 
-
 def build_desk_tables_html(mode, ctx, lang_code="en"):
     blocks = []
-    if mode == "corporate_actions":
-        rows = "".join(
-            f"<tr style='border-bottom:1px solid #e2e8f0;'>"
-            f"<td style='padding:8px;font-weight:700;'>{html.escape(a['company'])}</td>"
-            f"<td style='padding:8px;font-weight:700;color:#047857;'>{html.escape(a['action_type'])}</td>"
-            f"<td style='padding:8px;'>{html.escape(a['details'])}</td>"
-            f"<td style='padding:8px;white-space:nowrap;'>{html.escape(a['key_date'])}</td>"
-            f"<td style='padding:8px;font-size:12px;color:#64748b;'>{html.escape(a['source'])}</td></tr>"
-            for a in (ctx.get("actions") or [])
-        )
-        blocks.append(_table_wrap(f"Verified Corporate Actions — {ctx.get('date')}", ["Company", "Action", "Details / Ratio", "Date", "Exchange"], rows))
-
-    elif mode == "fii_bulk":
-        f_rows = "".join(
-            f"<tr style='border-bottom:1px solid #e2e8f0;'>"
-            f"<td style='padding:8px;font-weight:700;'>{html.escape(r['category'])}</td>"
-            f"<td style='padding:8px;'>{html.escape(r['date'])}</td>"
-            f"<td style='padding:8px;'>₹{r['buy_cr']:,.2f} Cr</td>"
-            f"<td style='padding:8px;'>₹{r['sell_cr']:,.2f} Cr</td>"
-            f"<td style='padding:8px;font-weight:800;color:{'#15803d' if r['net_cr'] >= 0 else '#b91c1c'};'>₹{r['net_cr']:+,.2f} Cr</td></tr>"
-            for r in (ctx.get("fii_dii") or [])
-        )
-        blocks.append(_table_wrap(f"FII / DII Cash Market Activity — {ctx.get('date')}", ["Participant", "Date", "Gross Buy", "Gross Sell", "Net Flow"], f_rows))
-
-        d_rows = "".join(
-            f"<tr style='border-bottom:1px solid #e2e8f0;'>"
-            f"<td style='padding:8px;font-weight:700;'>{html.escape(d['symbol'])}</td>"
-            f"<td style='padding:8px;'>{html.escape(d['client'])}</td>"
-            f"<td style='padding:8px;font-weight:700;color:{'#15803d' if 'BUY' in d['side'] else '#b91c1c'};'>{html.escape(d['side'])} ({html.escape(d['deal_type'])})</td>"
-            f"<td style='padding:8px;'>{d['qty']:,} @ ₹{d['price']:,.2f}</td>"
-            f"<td style='padding:8px;font-weight:700;'>₹{d['value_cr']:,.2f} Cr</td></tr>"
-            for d in (ctx.get("large_deals") or [])
-        )
-        blocks.append(_table_wrap(f"Major NSE Bulk & Block Deals — {ctx.get('date')}", ["Stock", "Client / Entity", "Action", "Qty & Price", "Est. Value"], d_rows))
-
-    elif mode in ("pre_market", "closing_wrap"):
-        gn = ctx.get("gift_nifty")
-        if gn and mode == "pre_market":
-            gcol = "#15803d" if gn["change"] >= 0 else "#b91c1c"
-            blocks.append(
-                f"<div style='background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid {gcol};border-radius:8px;padding:12px 16px;margin:16px 0;font-size:14.5px;'>"
-                f"<strong>GIFT Nifty (NSE IX):</strong> <span style='font-weight:800;font-size:16px;'>{html.escape(gn['price_str'])}</span> "
-                f"<span style='font-weight:700;color:{gcol};'>({html.escape(gn['change_str'])} / {html.escape(gn['pct_str'])})</span>"
-                f" &nbsp;&bull;&nbsp; <span style='color:#334155;'>{html.escape(gn.get('opening_signal', ''))}</span></div>"
-            )
-        dom_rows = "".join(
-            f"<tr style='border-bottom:1px solid #e2e8f0;'>"
-            f"<td style='padding:8px;font-weight:700;'>{html.escape(q['name'])}</td>"
-            f"<td style='padding:8px;font-weight:600;'>{html.escape(q['price_str'])}</td>"
-            f"<td style='padding:8px;font-weight:700;color:{'#15803d' if q['change'] >= 0 else '#b91c1c'};'>{html.escape(q['change_str'])} ({html.escape(q['pct_str'])})</td></tr>"
-            for q in (ctx.get("domestic_indices") or [])
-        )
-        blocks.append(_table_wrap(f"Benchmark Indices & Key Indicators — {ctx.get('date')}", ["Benchmark", "Level", "Change"], dom_rows))
-
-        if ctx.get("global_cues"):
-            g_rows = "".join(
-                f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>{html.escape(q['name'])}</td>"
-                f"<td style='padding:8px;'>{html.escape(q['price_str'])}</td>"
-                f"<td style='padding:8px;font-weight:700;color:{'#15803d' if q['change'] >= 0 else '#b91c1c'};'>{html.escape(q['pct_str'])}</td></tr>"
-                for q in ctx["global_cues"]
-            )
-            blocks.append(_table_wrap("Overnight Global Markets & Commodities", ["Market / Commodity", "Last Level", "% Move"], g_rows))
-
-        if ctx.get("top_gainers") or ctx.get("top_losers"):
-            gl_rows = "".join(
-                f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>{html.escape(g['symbol'])}</td><td style='padding:8px;'>₹{g['price']:,.2f}</td><td style='padding:8px;font-weight:700;color:#15803d;'>+{g['pct']:.2f}% (Gainer)</td></tr>"
-                for g in (ctx.get("top_gainers") or [])
-            ) + "".join(
-                f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>{html.escape(l['symbol'])}</td><td style='padding:8px;'>₹{l['price']:,.2f}</td><td style='padding:8px;font-weight:700;color:#b91c1c;'>{l['pct']:.2f}% (Loser)</td></tr>"
-                for l in (ctx.get("top_losers") or [])
-            )
-            blocks.append(_table_wrap("Nifty 50 Top Gainers & Losers", ["Stock", "Close Price", "% Change"], gl_rows))
-
-    elif mode == "gold_silver_macro":
-        c_rows = "".join(
-            f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>{html.escape(q['name'])}</td>"
-            f"<td style='padding:8px;font-weight:600;'>{html.escape(q['price_str'])}</td>"
-            f"<td style='padding:8px;font-weight:700;color:{'#15803d' if q['change'] >= 0 else '#b91c1c'};'>{html.escape(q['change_str'])} ({html.escape(q['pct_str'])})</td></tr>"
-            for q in (ctx.get("commodities_and_fx") or [])
-        )
-        blocks.append(_table_wrap(f"Gold, Silver, Crude & Currency Tracker — {ctx.get('date')}", ["Asset / Indicator", "Latest Level", "Move"], c_rows))
-        if ctx.get("global_markets"):
-            gm_rows = "".join(
-                f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>{html.escape(q['name'])}</td>"
-                f"<td style='padding:8px;font-weight:600;'>{html.escape(q['price_str'])}</td>"
-                f"<td style='padding:8px;font-weight:700;color:{'#15803d' if q['change'] >= 0 else '#b91c1c'};'>{html.escape(q['change_str'])} ({html.escape(q['pct_str'])})</td></tr>"
-                for q in ctx["global_markets"]
-            )
-            blocks.append(_table_wrap(f"Global Stock Markets Snapshot — {ctx.get('date')}", ["Global Index", "Last Level", "Move"], gm_rows))
-
-    elif mode in ("ipo_desk", "upcoming_ipo_review"):
-        focused = ctx.get("focused_ipos") or []
-        for ipo in focused:
-            # 0. Clean Editorial Quick Fact Strip (only verified figures — zero clutter!)
+    if mode == "upcoming_ipo_review":
+        for ipo in (ctx.get("focused_ipos") or []):
             fin_strip = ipo.get("three_year_financial_table") or []
             latest_f = fin_strip[0] if fin_strip else {}
             strip_cards = [
@@ -8032,18 +4296,14 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                 )
                 blocks.append(f"<div style='display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 18px 0;'>{card_html}</div>")
 
-            # 1. Focused IPO Snapshot Table
             ov_rows = [
                 ("IPO Name & Segment", f"{ipo['company']} ({ipo['segment']})"),
-                ("Current Stage", ipo.get("stage") or ipo.get("status") or "-"),
                 ("Price Band", ipo.get("price_band") or "-"),
                 ("Issue Size", ipo.get("issue_size") or "-"),
                 ("Open – Close Dates", ipo.get("dates") or "-"),
                 ("Lot Size", f"{ipo['lot_size']} Shares" if ipo.get("lot_size") else "-"),
                 ("Official Registrar", ipo.get("registrar") or "-"),
             ]
-            if ipo.get("listing_date"):
-                ov_rows.append(("Expected Listing Date", ipo["listing_date"]))
             if ipo.get("company_website") and _is_verified_company_domain(ipo["company_website"], ipo["company"]):
                 ov_rows.append(("Official Company Website", f"__LINK__{ipo['company_website']}"))
 
@@ -8057,186 +4317,7 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                 ov_html += f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;width:36%;'>{html.escape(k_lbl)}</td><td style='padding:8px;'>{cell}</td></tr>"
             blocks.append(_table_wrap(f"{ipo['company']} — Key IPO Details ({ctx.get('date')})", ["Parameter", "Official Details"], ov_html))
 
-            # 1B. Dedicated Last 3 Years Financial Results Table + Bar Chart (સ્તંભ આલેખ)
-            # (For `upcoming_ipo_review`, this block is injected directly inside Section 5 so the reader sees the
-            #  exact table & bar chart right under "છેલ્લા 3 વર્ષના નાણાકીય પરિણામો અને બેલેન્સશીટ"!)
-            fin_3yr = ipo.get("three_year_financial_table") or []
-            if fin_3yr and str(ctx.get("focus_mode") or "") != "FULL_7POINT_IPO_REVIEW":
-                blocks.append(_build_3yr_financial_table_and_chart_html(ipo["company"], fin_3yr, lang_code=lang_code))
-
-            # 2. Category-Wise Live Subscription & Allotment Probability Table (if subscription numbers exist)
-            if any(ipo.get(k, "-") != "-" for k in ("qib_sub", "nii_sub", "snii_sub", "bnii_sub", "retail_sub", "total_sub")):
-                am = ipo.get("allotment_math") or {}
-                sub_rows = []
-                for lbl, sub_k, math_k in [
-                    ("QIB (Institutional)", "qib_sub", "qib"),
-                    ("NII / HNI (Combined)", "nii_sub", "nii_combined"),
-                    ("Small NII (₹2L–₹10L)", "snii_sub", "snii"),
-                    ("Big NII (Above ₹10L)", "bnii_sub", "bnii"),
-                    ("Retail Individual (RII)", "retail_sub", "retail"),
-                ]:
-                    sv = ipo.get(sub_k, "-")
-                    if sv == "-":
-                        continue
-                    odds = (am.get(math_k) or {}).get("chance_str", "-")
-                    sub_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'>"
-                        f"<td style='padding:8px;font-weight:700;'>{html.escape(lbl)}</td>"
-                        f"<td style='padding:8px;font-weight:800;color:#047857;'>{html.escape(sv)}</td>"
-                        f"<td style='padding:8px;font-weight:700;color:#1d4ed8;'>{html.escape(odds)}</td></tr>"
-                    )
-                if ipo.get("total_sub", "-") != "-":
-                    sub_rows.append(
-                        f"<tr style='background:#f8fafc;border-top:2px solid #cbd5e1;'>"
-                        f"<td style='padding:8px;font-weight:800;'>Total Subscription</td>"
-                        f"<td style='padding:8px;font-weight:800;color:#b91c1c;'>{html.escape(ipo['total_sub'])}</td>"
-                        f"<td style='padding:8px;font-size:12.5px;color:#475569;'>Official NSE/BSE Data</td></tr>"
-                    )
-                if sub_rows:
-                    blocks.append(_table_wrap(
-                        f"{ipo['company']} — Live Subscription Status ({ipo.get('stage')})",
-                        ["Investor Category", "Subscription (Times)", "Est. Allotment Odds*"],
-                        "".join(sub_rows),
-                    ))
-
-            # 3. Official Documents Table
-            # STRICT COMPANY-ONLY LINK RULE FOR `upcoming_ipo_review`:
-            # Include ONLY links hosted directly on THIS company's own verified official domain —
-            # ZERO third-party media, portal, CDN, or external links!
-            is_company_link_only = (mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
-            doc_rows = []
-            if not is_company_link_only:
-                if ipo.get("rhp_url"):
-                    doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>Official Offer Document (DRHP / RHP PDF)</td>"
-                        f"<td style='padding:8px;'>SEBI / Exchange / Company</td>"
-                        f"<td style='padding:8px;'><a href='{html.escape(ipo['rhp_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open Official PDF &#8599;</a></td></tr>"
-                    )
-                if ipo.get("sebi_filing_url") and ipo.get("sebi_filing_url") != ipo.get("rhp_url"):
-                    doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>SEBI Official DRHP / RHP Filing Page</td>"
-                        f"<td style='padding:8px;'>SEBI (sebi.gov.in)</td>"
-                        f"<td style='padding:8px;'><a href='{html.escape(ipo['sebi_filing_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>View on SEBI &#8599;</a></td></tr>"
-                    )
-                for doc in (ipo.get("company_official_pdfs") or [])[:4]:
-                    d_lnk = doc.get("link") or ""
-                    d_btn = f"<a href='{html.escape(d_lnk, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a>" if d_lnk else "-"
-                    doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:600;'>{html.escape(doc['title'])}</td>"
-                        f"<td style='padding:8px;font-size:12.5px;color:#64748b;'>{html.escape(doc['source'])} ({html.escape(doc['date'])})</td>"
-                        f"<td style='padding:8px;white-space:nowrap;'>{d_btn}</td></tr>"
-                    )
-            for wdoc in ((ipo.get("company_website_financial_profile") or {}).get("company_hosted_docs") or [])[:3]:
-                wu = wdoc.get("url") or ""
-                if not wu or wu == ipo.get("rhp_url"):
-                    continue
-                if is_company_link_only and not _is_verified_company_domain(wu, ipo["company"]):
-                    continue
-                doc_rows.append(
-                    f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:600;'>{html.escape(wdoc.get('title') or wdoc.get('type') or 'Official Document')}</td>"
-                    f"<td style='padding:8px;font-size:12.5px;color:#64748b;'>Company Official Website ({html.escape(wdoc.get('type') or 'PDF')})</td>"
-                    f"<td style='padding:8px;white-space:nowrap;'><a href='{html.escape(wu, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a></td></tr>"
-                )
-            if doc_rows:
-                doc_tbl_title = (
-                    f"{ipo['company']} — Official Company Website Reports & PDFs"
-                    if is_company_link_only else
-                    f"{ipo['company']} — Official Exchange & Company Website PDFs"
-                )
-                blocks.append(_table_wrap(
-                    doc_tbl_title,
-                    ["Document / Report", "Source", "Official Link"],
-                    "".join(doc_rows),
-                ))
-
-        # 4. Focused Direct Allotment Check Box (BSE + NSE + Exact Registrar of this IPO!)
-        if mode != "upcoming_ipo_review":
-            reg_links = [
-                ("BSE IPO Allotment Status", "https://www.bseindia.com/investors/appli_check.aspx"),
-                ("NSE IPO Bid & Allotment Check", "https://www.nseindia.com/invest/check-trades-bids-verify-ipo-bids"),
-            ]
-            for ipo in focused:
-                dr = ipo.get("direct_registrar_portal")
-                if dr and dr.get("url") and dr["url"] not in {u for _, u in reg_links}:
-                    reg_links.append((dr["name"], dr["url"]))
-            if len(reg_links) == 2:
-                if mode != "upcoming_ipo_review":
-                    blocks.append(_build_ipo_allotment_guide_html(lang_code))
-            else:
-                pills = "".join(
-                    f"<a href='{html.escape(u, quote=True)}' target='_blank' rel='nofollow noopener' "
-                    f"style='display:inline-block;margin:4px 6px 4px 0;padding:8px 13px;background:#ffffff;border:1px solid #fecaca;border-radius:6px;color:#b91c1c;font-weight:700;font-size:13px;text-decoration:none;'>"
-                    f"{html.escape(n)} &#8599;</a>"
-                    for n, u in reg_links
-                )
-                guide_titles = {
-                    "gu": "આ IPO નું અલોટમેન્ટ સ્ટેટસ ક્યાં ચેક કરવું? (સત્તાવાર ડાયરેક્ટ લિંક્સ)",
-                    "hi": "इस IPO का अलॉटमेंट स्टेटस कहाँ चेक करें? (आधिकारिक डायरेक्ट लिंक)",
-                    "ta": "இந்த IPO ஒதுக்கீடு நிலையை எங்கே சரிபார்ப்பது? (அதிகாரப்பூர்வ இணைப்புகள்)",
-                    "te": "ఈ IPO అలాట్‌మెంట్ స్టేటస్ ఎక్కడ చెక్ చేయాలి? (అధికారిక లింకులు)",
-                    "en": "Where to Check This IPO's Allotment Status (Direct Official Links)",
-                }
-                blocks.append(
-                    f"<div style='background:#fffafa;border:1px solid #fecaca;border-left:4px solid #b91c1c;border-radius:8px;padding:15px 18px;margin:18px 0;'>"
-                    f"<h2 style='margin:0 0 10px 0;font-size:18px;color:#0f172a;'>{html.escape(guide_titles.get(lang_code, guide_titles['en']))}</h2>"
-                    f"<div style='display:flex;flex-wrap:wrap;gap:2px;'>{pills}</div></div>"
-                )
-    elif mode == "ipo_allotment_chances":
-        for ipo in (ctx.get("closed_ipos") or []):
-            am = ipo.get("allotment_math") or {}
-            cat_rows = []
-            for label, key in [
-                ("Retail (RII, up to ₹2L)", "retail"),
-                ("Small NII / sHNI (₹2L–₹10L)", "snii"),
-                ("Big NII / bHNI (Above ₹10L)", "bnii"),
-                ("NII (Combined)", "nii_combined"),
-                ("QIB (Institutional)", "qib"),
-            ]:
-                blk = am.get(key)
-                if not blk:
-                    continue
-                cat_rows.append(
-                    f"<tr style='border-bottom:1px solid #e2e8f0;'>"
-                    f"<td style='padding:8px;font-weight:700;'>{html.escape(label)}</td>"
-                    f"<td style='padding:8px;font-weight:700;'>{html.escape(blk['subscription'])}</td>"
-                    f"<td style='padding:8px;font-weight:800;color:#047857;'>{html.escape(blk['chance_str'])}</td>"
-                    f"<td style='padding:8px;font-weight:600;color:#1d4ed8;'>{html.escape(blk['odds_ratio'])}</td>"
-                    f"<td style='padding:8px;font-size:12px;color:#475569;'>{html.escape(blk['basis'])}</td></tr>"
-                )
-            hdr_sub = (
-                f"{ipo['company']} — Final Allotment Probability Table "
-                f"(Closed: {ipo['close_date']} | Price: {ipo['price_band']} | Total Sub: {ipo['total_sub']})"
-            )
-            blocks.append(_table_wrap(
-                hdr_sub,
-                ["Category", "Final Sub", "Allotment Chance", "Odds Ratio", "SEBI Calculation Basis"],
-                "".join(cat_rows),
-            ))
-            if am.get("formula_notes"):
-                f_li = "".join(f"<li style='margin-bottom:5px;'>{html.escape(n)}</li>" for n in am["formula_notes"])
-                blocks.append(
-                    f"<div style='background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #b91c1c;border-radius:6px;padding:12px 15px;margin:10px 0 18px 0;font-size:13.5px;color:#78350f;'>"
-                    f"<strong>Verified Step-by-Step Math ({html.escape(ipo['company'])}):</strong>"
-                    f"<ul style='margin:6px 0 0 18px;'>{f_li}</ul></div>"
-                )
-        blocks.append(_build_ipo_allotment_guide_html(lang_code))
-
     elif mode == "banking_rbi":
-        # 1. Banking Sector Indices Snapshot
-        if ctx.get("banking_indices"):
-            idx_rows = "".join(
-                f"<tr style='border-bottom:1px solid #e2e8f0;'>"
-                f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;color:#0f172a;'>{html.escape(q['name'])}</td>"
-                f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;'>{html.escape(q['price_str'])}</td>"
-                f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;color:{'#15803d' if q['pct'] >= 0 else '#b91c1c'};'>{q['pct']:+.2f}%</td></tr>"
-                for q in ctx["banking_indices"]
-            )
-            blocks.append(_table_wrap(
-                "Indian Banking Indices Snapshot",
-                ["Index", "Level", "% Change"],
-                idx_rows,
-            ))
-
         def _bank_news_rows(items_list):
             out = []
             for idx_r, it in enumerate(items_list):
@@ -8262,23 +4343,22 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
 
         if ctx.get("rbi_and_govt_updates"):
             blocks.append(_table_wrap(
-                "RBI Official Notices, Repo Rate & Government Directives",
-                ["Authority / Bank", "Category", "Verified Update", "Source"],
+                f"RBI Official Notices & Directives — {ctx.get('date')}",
+                ["Authority / Bank", "Category", "Official Update", "Source"],
                 _bank_news_rows(ctx["rbi_and_govt_updates"]),
             ))
         if ctx.get("rates_loans_and_cards"):
             blocks.append(_table_wrap(
-                "Home Loan, FD Interest Rates, Credit Cards & Customer Offers",
+                f"Loans, FD Interest Rates & Credit Card Updates — {ctx.get('date')}",
                 ["Bank", "Category", "Official Announcement", "Source"],
                 _bank_news_rows(ctx["rates_loans_and_cards"]),
             ))
         if ctx.get("bank_announcements_and_governance"):
             blocks.append(_table_wrap(
-                "Bank Mergers, MD/CEO Changes, NPA, Staff & Loan Waiver Updates",
+                f"Bank Mergers, Leadership, NPA & Policy Updates — {ctx.get('date')}",
                 ["Bank", "Category", "Official Announcement", "Source"],
                 _bank_news_rows(ctx["bank_announcements_and_governance"]),
             ))
-
         blocks.append(_build_official_bank_portals_html(lang_code))
 
     return "\n".join(blocks)
@@ -8289,7 +4369,7 @@ def _paras_html(text):
     return "".join(f"<p style='margin-bottom:14px;line-height:1.82;'>{html.escape(c)}</p>" for c in chunks)
 
 
-def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None, inline_fin_visual_html=''):
+def build_article_body_html(lang_code, mode, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None, inline_fin_visual_html=""):
     ui = LANG_UI[lang_code]
     iso_date = ist_now.isoformat(timespec="seconds")
     disp_time = ist_now.strftime("%B %d, %Y, %I:%M %p IST")
@@ -8297,8 +4377,7 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
     meta_desc = clean_meta_description(pack.get("meta_description") or pack.get("lead", ""), max_len=155, lang_code=lang_code)
     uid = hashlib.md5(f"{title}|{iso_date}|{lang_code}".encode("utf-8")).hexdigest()[:8]
     esc_title = html.escape(title, quote=True)
-
-    sum_lbl, hi_lbl, faq_lbl = fmt_cfg["box_labels"].get(lang_code, fmt_cfg["box_labels"]["en"])
+    _, hi_lbl, faq_lbl = fmt_cfg["box_labels"].get(lang_code, fmt_cfg["box_labels"]["en"])
 
     live_set = set(available_langs or ACTIVE_LANGS)
     pending_codes = [c for c in ACTIVE_LANGS if c not in live_set]
@@ -8310,26 +4389,26 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
         elif code in live_set:
             lang_links.append(f'<a href="__MM_URL_{code.upper()}__" hreflang="{LANG_UI[code]["in_lang"]}" style="padding:8px 15px;border:1.5px solid #cbd5e1;border-radius:6px;background:#fff;color:#111827;font-weight:700;font-size:14px;text-decoration:none;">{html.escape(lbl)}</a>')
         else:
-            lang_links.append(f'<button type="button" onclick="mmShowPending_{uid}(\'{code}\')" style="padding:8px 15px;border:1.5px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;font-weight:700;font-size:14px;cursor:pointer;">{html.escape(lbl)}</button>')
+            lang_links.append(f'<button type="button" onclick="mmLangNotice_{uid}(\'{code}\')" style="padding:8px 15px;border:1.5px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;font-weight:700;font-size:14px;cursor:pointer;">{html.escape(lbl)}</button>')
 
     pending_box = ""
     if pending_codes:
         pm = json.dumps({c: PENDING_LANG_MESSAGES[c] for c in pending_codes}, ensure_ascii=False)
-        pending_box = f'<div id="mm-pending-{uid}" style="display:none;background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;padding:11px 14px;margin-bottom:16px;font-weight:700;color:#92400e;text-align:center;"></div><script>(function(){{var m={pm};window["mmShowPending_{uid}"]=function(c){{var b=document.getElementById("mm-pending-{uid}");if(b){{b.textContent=m[c]||"";b.style.display="block";}}}};}})();</script>'
+        pending_box = f'<div id="mm-note-{uid}" style="display:none;background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;padding:11px 14px;margin-bottom:16px;font-weight:700;color:#92400e;text-align:center;"></div><script>(function(){{var m={pm};window["mmLangNotice_{uid}"]=function(c){{var b=document.getElementById("mm-note-{uid}");if(b){{b.textContent=m[c]||"";b.style.display="block";}}}};}})();</script>'
 
     lead_box = f'<p style="font-size:16.5px;line-height:1.85;color:#0f172a;font-weight:500;margin:0 0 18px 0;">{html.escape(str(pack.get("lead", "")))}</p>'
     hi_li = "".join(f"<li style='margin-bottom:8px;line-height:1.7;'>{html.escape(str(x))}</li>" for x in (pack.get("highlights") or []))
     hi_box = f'<div style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid #b91c1c;border-radius:6px;padding:15px 18px;margin-bottom:20px;"><h2 style="margin:0 0 10px 0;font-size:18px;">{html.escape(hi_lbl)}</h2><ul style="margin:0;padding-left:20px;">{hi_li}</ul></div>'
+
     sec_chunks = []
     secs_list = list(pack.get("sections") or [])
     fin_injected = False
     for s_idx, s in enumerate(secs_list):
         h_txt = str(s.get("heading", ""))
         chunk = f'<h2 style="font-size:20px;color:#0f172a;margin:26px 0 10px 0;line-height:1.38;font-weight:800;">{html.escape(h_txt)}</h2>'
-        # Place the BSE_PDF_BOT-style 3-Year Financial Table + Bar Chart (સ્તંભ આલેખ) directly inside Section 5!
         if inline_fin_visual_html and not fin_injected and (
             (len(secs_list) >= 7 and s_idx == 4)
-            or re.search(r"balance\s*sheet|financial\s+result|3\s*year|નાણાકીય|બેલેન્સશીટ|વર્ષના|वित्तीय|बैलेंसशीट|निதி|ఆర్థిక", h_txt, flags=re.I)
+            or re.search(r"balance\s*sheet|financial\s+result|3\s*year|નાણાકીય|બેલેન્સશીટ|વર્ષના|वित्तीय|बैलेंसशीट|நிதி|ఆర్థిక", h_txt, flags=re.I)
         ):
             chunk += f"{inline_fin_visual_html}{_paras_html(s.get('body', ''))}"
             fin_injected = True
@@ -8349,7 +4428,6 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
             faq_schema_items.append({"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}})
     faq_box = f'<div style="margin:24px 0;"><h2 style="font-size:19px;margin-bottom:12px;border-left:4px solid #b91c1c;padding-left:10px;">{html.escape(faq_lbl)}</h2>{faq_cards}</div>' if faq_cards else ""
 
-    # 5 અલગ-અલગ ફોર્મેટ મુજબ પેજ લેઆઉટ ક્રમ
     st = fmt_cfg["id"]
     if st == "WIRE_DISPATCH":
         arranged = f"{lead_box}{sec_html}{hi_box}{tables_html}{faq_box}"
@@ -8395,14 +4473,15 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
         if len(merged_kws) >= 10:
             break
 
+    article_sec = "IPO Review" if mode == "upcoming_ipo_review" else "Banking & Personal Finance"
     schema_json = json.dumps([
         {
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             "headline": title[:110],
             "description": meta_desc,
-            "keywords": ", ".join(merged_kws) if merged_kws else "Indian Stock Market, NSE, BSE, Market Munafa",
-            "articleSection": "Indian Stock Market",
+            "keywords": ", ".join(merged_kws) if merged_kws else "IPO Review, Indian Banking, RBI Updates, Market Munafa",
+            "articleSection": article_sec,
             "inLanguage": ui["in_lang"],
             "isAccessibleForFree": True,
             "mainEntityOfPage": {"@type": "WebPage", "@id": f"__MM_URL_{lang_code.upper()}__"},
@@ -8410,21 +4489,24 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
             "image": [{"@type": "ImageObject", "url": "__MM_THUMB_URL__", "width": 1280, "height": 720, "representativeOfPage": True}, "__MM_THUMB_URL__"],
             "datePublished": iso_date,
             "dateModified": iso_date,
-            "author": {"@type": "Person", "name": AUTHOR_NAME, "url": f"{SITE_BASE_URL}/about"},
+            "author": {"@type": "Person", "name": AUTHOR_NAME, "url": f"{SITE_BASE_URL}/about", "jobTitle": "Founder & Financial Editor"},
             "publisher": {"@type": "Organization", "name": "Market Munafa", "url": SITE_BASE_URL, "logo": {"@type": "ImageObject", "url": SITE_LOGO_URL}},
         },
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq_schema_items},
     ], ensure_ascii=False)
 
+    # Clean, semantic, 100% human-editorial HTML (ZERO template/bot attributes in DOM!)
     body_html = f"""
     <script type="application/ld+json">{schema_json}</script>
-    <article id="mm-pulse-{uid}" data-writing-style="{html.escape(st)}" style="font-family:{ui['font_css']};line-height:1.82;">
+    <article id="mm-article-{uid}" style="font-family:{ui['font_css']};line-height:1.82;">
       <figure style="margin:0 0 16px 0;text-align:center;">
         <img src="__MM_THUMB_URL__" alt="{esc_title}" width="1280" height="720" loading="eager" fetchpriority="high" style="width:100%;height:auto;border-radius:6px;" />
         <figcaption style="font-size:12.5px;color:#64748b;margin-top:6px;">{html.escape(title)} | Market Munafa</figcaption>
       </figure>
       <div style="font-size:13px;color:#64748b;text-align:center;margin-bottom:14px;">
-        {html.escape(ui['updated_lbl'])}: <time datetime="{iso_date}">{disp_time}</time> &nbsp;|&nbsp; {html.escape(ui['source_lbl'])}
+        {html.escape(ui['byline_lbl'])}: <a href="{SITE_BASE_URL}/about" style="color:#0f172a;font-weight:700;text-decoration:none;">{html.escape(AUTHOR_NAME)}</a>
+        &nbsp;|&nbsp; {html.escape(ui['updated_lbl'])}: <time datetime="{iso_date}">{disp_time}</time>
+        &nbsp;|&nbsp; {html.escape(ui['source_lbl'])}
       </div>
       <nav class="mm-langbar" aria-label="Language Switcher" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:#f8fafc;padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:18px;">
         {"".join(lang_links)}
@@ -8447,7 +4529,7 @@ def send_telegram_alert(title, note_gu, gu_url, en_url, local_thumb_path=""):
     msg = (
         f"📰 <b>{html.escape(title)}</b>\n\n"
         f"{html.escape(note_gu)}\n\n"
-        f'🌐 <a href="{html.escape(gu_url, quote=True)}"><b>ગુજરાતીમાં પૂરો અહેવાલ વાંચો</b></a> | '
+        f'🌐 <a href="{html.escape(gu_url, quote=True)}"><b>ગુજરાતીમાં પૂરો લેખ વાંચો</b></a> | '
         f'<a href="{html.escape(en_url, quote=True)}"><b>English / हिन्दी / தமிழ் / తెలుగు</b></a>\n\n'
         f"✅ <b>Market Munafa</b>"
     )
@@ -8461,67 +4543,18 @@ def send_telegram_alert(title, note_gu, gu_url, en_url, local_thumb_path=""):
 
 
 # ==========================================
-# 7. DESK METADATA & MAIN RUNNER
+# 7. DESK METADATA & MAIN RUNNER (ONLY 2 MANUAL DESKS)
 # ==========================================
 DESK_META = {
-    "pre_market": {
-        "slug_prefix": "gift-nifty-pre-market-outlook-nifty-sensex-cues",
-        "labels": ["INTRADAY", "MARKET PULSE"],
-        "thumb_comp": "GIFT Nifty & Sensex",
-        "thumb_badge": "GIFT NIFTY • PRE-MARKET",
-        "thumb_kw": "GIFT Nifty Pre-Market Outlook Nifty Sensex Dalal Street",
-    },
-    "corporate_actions": {
-        "slug_prefix": "corporate-actions-dividend-bonus-split-buyback",
-        "labels": ["CORPORATE ACTIONS", "STOCKS RESULT"],
-        "thumb_comp": "Dividend, Bonus & Split",
-        "thumb_badge": "CORPORATE ACTIONS",
-        "thumb_kw": "Bombay Stock Exchange Corporate Actions Dividend Bonus Split",
-    },
-    "closing_wrap": {
-        "slug_prefix": "market-closing-bell-nifty-sensex-gainers-losers",
-        "labels": ["MARKET PULSE", "INTRADAY"],
-        "thumb_comp": "Nifty 50 & Sensex",
-        "thumb_badge": "CLOSING BELL WRAP",
-        "thumb_kw": "Stock Market Closing Bell Nifty Sensex Mumbai",
-    },
-    "fii_bulk": {
-        "slug_prefix": "fii-dii-data-bulk-block-deals-nse-bse",
-        "labels": ["MARKET PULSE"],
-        "thumb_comp": "FII / DII & Bulk Deals",
-        "thumb_badge": "FII / DII & DEALS",
-        "thumb_kw": "National Stock Exchange Institutional Flows Dalal Street",
-    },
-    "gold_silver_macro": {
-        "slug_prefix": "gold-silver-rates-crude-usd-inr-macro-update",
-        "labels": ["GOLD", "SILVER"],
-        "thumb_comp": "Gold & Silver Bullion",
-        "thumb_badge": "GOLD, SILVER & MACRO",
-        "thumb_kw": "Gold Silver Bullion Rates India Macro",
-    },
-    "ipo_desk": {
-        "slug_prefix": "ipo-live-subscription-allotment-status-news-india",
-        "labels": ["IPO"],
-        "thumb_comp": "IPO Live Subscription",
-        "thumb_badge": "IPO SUBSCRIPTION & ALLOTMENT",
-        "thumb_kw": "Bombay Stock Exchange Mumbai IPO Listing Dalal Street",
-    },
     "upcoming_ipo_review": {
-        "slug_prefix": "upcoming-ipo-review-3-year-financials-debt-risks",
+        "slug_prefix": "ipo-review",
         "labels": ["IPO"],
-        "thumb_comp": "Upcoming IPO Review",
-        "thumb_badge": "UPCOMING IPO • DEEP-DIVE",
+        "thumb_comp": "IPO Review",
+        "thumb_badge": "IPO REVIEW",
         "thumb_kw": "Financial Report Prospectus Analysis Stock Exchange India",
     },
-    "ipo_allotment_chances": {
-        "slug_prefix": "ipo-allotment-chances-probability-calculation-retail-hni",
-        "labels": ["IPO"],
-        "thumb_comp": "IPO Allotment Chances",
-        "thumb_badge": "IPO ALLOTMENT ODDS • SEBI MATH",
-        "thumb_kw": "Bombay Stock Exchange Mumbai IPO Allotment Status Calculator",
-    },
     "banking_rbi": {
-        "slug_prefix": "rbi-banking-updates-loan-rates-credit-cards-india",
+        "slug_prefix": "rbi-banking-updates-india",
         "labels": ["BANK CREDIT CARDS", "RBI & BANKING"],
         "thumb_comp": "RBI & Indian Banks",
         "thumb_badge": "RBI & BANKING UPDATES",
@@ -8530,284 +4563,68 @@ DESK_META = {
 }
 
 
-
-# ==========================================
-# 7A. WEEKEND (SAT/SUN) & NSE/BSE TRADING HOLIDAY GUARD
-# ==========================================
-# માત્ર ભારતીય શેરબજારના લાઈવ ટ્રેડિંગ સેશન (સોમ–શુક્ર) પર આધારિત 3 ડેસ્ક રજા/શનિ-રવિ બંધ રહેશે.
-# gold_silver_macro માટે અલગ લાઈવ COMEX/MCX/Global Market Open Guard (`is_comex_global_bullion_open` + `regularMarketTime`) છે.
-# શનિ-રવિ માત્ર ત્યારે જ પોસ્ટ થશે જ્યારે NSE/BSE કોર્પોરેટ ફાઈલિંગ, RBI/બેન્ક સત્તાવાર સાઇટ અથવા IPO નોટિસમાં ખરેખર નવા તાજા સમાચાર આવ્યા હોય!
-TRADING_DAY_ONLY_MODES = {
-    "pre_market",
-    "closing_wrap",
-    "fii_bulk",
-}
-
-WEEKEND_ACTIVE_MODES = (
-    "corporate_actions",
-    "banking_rbi",
-    "ipo_desk",
-)
-
-FIXED_INDIA_MARKET_HOLIDAYS_MMDD = {
-    "01-26": "Republic Day",
-    "08-15": "Independence Day",
-    "10-02": "Mahatma Gandhi Jayanti",
-    "12-25": "Christmas",
-}
-
-
-def check_indian_market_holiday(ist_dt=None):
-    """
-    Returns (is_closed: bool, reason: str) for NSE/BSE Live Equity Trading Session:
-      1) Saturday (weekday == 5) -> Live Equity Trading Closed
-      2) Sunday   (weekday == 6) -> Live Equity Trading Closed
-      3) Fixed National Holidays (26 Jan, 15 Aug, 2 Oct, 25 Dec) -> Closed
-      4) Live Official NSE Trading Holiday Master (CM segment) -> Closed
-    """
-    dt = ist_dt or get_ist_now()
-    wd = dt.weekday()
-    if wd == 5:
-        return True, "Saturday (શનિવાર — લાઈવ NSE/BSE ટ્રેડિંગ સેશન બંધ)"
-    if wd == 6:
-        return True, "Sunday (રવિવાર — લાઈવ NSE/BSE ટ્રેડિંગ સેશન બંધ)"
-
-    mmdd = dt.strftime("%m-%d")
-    if mmdd in FIXED_INDIA_MARKET_HOLIDAYS_MMDD:
-        return True, f"National Holiday: {FIXED_INDIA_MARKET_HOLIDAYS_MMDD[mmdd]}"
-
-    # Live NSE Holiday Master Check (Capital Market 'CM' segment)
-    today_nse_formats = {
-        dt.strftime("%d-%b-%Y").lower(),
-        f"{dt.day}-{dt.strftime('%b-%Y')}".lower(),
-        dt.strftime("%d-%B-%Y").lower(),
-    }
-    try:
-        nse_sess, nse_hdrs = create_nse_session()
-        r = nse_sess.get("https://www.nseindia.com/api/holiday-master?type=trading", headers=nse_hdrs, timeout=10)
-        if r.status_code == 200 and r.content:
-            payload = r.json() or {}
-            cm_rows = payload.get("CM") or payload.get("CBM") or []
-            for row in cm_rows:
-                t_date = str(row.get("tradingDate") or "").strip().lower()
-                if t_date in today_nse_formats:
-                    desc = str(row.get("description") or "NSE/BSE Trading Holiday").strip()
-                    return True, f"NSE/BSE Holiday: {desc}"
-    except Exception as exc:
-        log.warning("NSE holiday-master check warning (continuing on weekday): %s", exc)
-
-    return False, ""
-
-
-def is_mode_blocked_today(mode, ist_dt=None, force_run=False):
-    """
-    Human-like Market Open/Holiday Guard:
-      - `pre_market`, `closing_wrap`, `fii_bulk` -> Blocked on Sat/Sun & NSE/BSE Holidays.
-      - `gold_silver_macro` -> Blocked whenever COMEX/MCX Gold & Silver / Global Markets are CLOSED (Sat/Sun & global holidays).
-      - `corporate_actions`, `banking_rbi`, `ipo_desk` -> Checked 7 days, but ONLY publish if genuinely fresh, unseen official news exists!
-    """
-    if force_run or os.getenv("FORCE_RUN", "false").lower() == "true":
-        return False, ""
-    dt = ist_dt or get_ist_now()
-    if mode in TRADING_DAY_ONLY_MODES:
-        return check_indian_market_holiday(dt)
-    if mode == "gold_silver_macro":
-        is_open, reason = is_comex_global_bullion_open(dt)
-        if not is_open:
-            return True, reason
-    return False, ""
-
-
-def auto_detect_mode(ist_dt=None):
-    ist = ist_dt or get_ist_now()
-    wd = ist.weekday()
-    mins = ist.hour * 60 + ist.minute
-
-    # શનિવારે સવારે 11:30 IST પહેલાં શુક્રવાર રાતના ફાઇનલ COMEX બંધ ભાવ પરથી 1 શનિવારની Gold/Silver પોસ્ટ ચાલશે;
-    # બાકીના શનિવારના સમયમાં અને આખા રવિવારે માત્ર તાજા સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે!
-    if wd == 5:
-        if mins < 10 * 60 + 45:
-            return "gold_silver_macro"
-        if mins < 12 * 60 + 15:
-            return "upcoming_ipo_review"
-        if mins < 13 * 60 + 45:
-            return "corporate_actions"
-        if mins < 16 * 60 + 45:
-            return "banking_rbi"
-        return "ipo_desk"
-    if wd == 6:
-        if mins < 12 * 60 + 15:
-            return "upcoming_ipo_review"
-        if mins < 13 * 60 + 45:
-            return "corporate_actions"
-        if mins < 16 * 60 + 45:
-            return "banking_rbi"
-        return "ipo_desk"
-
-    if mins < 10 * 60:
-        return "pre_market"
-    if mins < 12 * 60 + 15:
-        return "upcoming_ipo_review"
-    if mins < 13 * 60 + 45:
-        return "corporate_actions"
-    if mins < 15 * 60 + 15:
-        return "banking_rbi"
-    if mins < 16 * 60 + 50:
-        return "closing_wrap"
-    if mins < 17 * 60 + 35:
-        return "ipo_desk"
-    if mins < 18 * 60 + 30:
-        return "ipo_allotment_chances"
-    if mins < 19 * 60 + 45:
-        return "fii_bulk"
-    return "gold_silver_macro"
-
-
-def _count_pending_manual_ipo_items():
-    """Returns count of pending user-uploaded IPO items in `ipo_queue.json` or loose PDFs in `ipo_pdfs/`."""
-    q_items = _load_ipo_queue_raw()
-    pending_cnt = 0
-    listed_paths = set()
-    for it in q_items:
-        if not isinstance(it, dict):
-            continue
-        for p in (it.get("pdf_paths") or []):
-            listed_paths.add(os.path.normpath(str(p)))
-        if it.get("pdf_path"):
-            listed_paths.add(os.path.normpath(str(it["pdf_path"])))
-        st = str(it.get("status") or "pending").strip().lower()
-        if st not in ("published", "done", "completed", "skipped") and str(it.get("company") or "").strip():
-            pending_cnt += 1
-    if os.path.isdir(IPO_PDF_DIR):
-        for root_d, _dirs, files in os.walk(IPO_PDF_DIR):
-            for fn in files:
-                if fn.lower().endswith(".pdf"):
-                    rel_p = os.path.normpath(os.path.join(root_d, fn))
-                    if rel_p not in listed_paths:
-                        pending_cnt += 1
-    return pending_cnt
-
-
 def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
-    """
-    UNLIMITED UPCOMING IPO DEEP REVIEW ENGINE (ZERO Daily / Per-Run Cap!):
-      - Priority #1: Processes ALL pending user-uploaded PDFs in `ipo_queue.json` / `ipo_pdfs/` immediately.
-      - Priority #2: Processes ALL unseen upcoming Mainboard & SME IPOs with verified financial data.
-      - No artificial daily post limit or per-run cap — publishes as many unique IPOs as available.
-    """
-    init_db()
-    today_key = get_ist_now().strftime("%Y-%m-%d")
-    already_today = count_upcoming_reviews_published_today(today_key)
-    run_target = int(max_items_override) if (max_items_override is not None and int(max_items_override) > 0) else None
-    manual_pending = _count_pending_manual_ipo_items()
-
-    if not GEMINI_LIMITER.can_call(2):
-        log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
-        return False
-
-    if manual_pending > 0:
-        log.info(
-            "📥 Manual IPO PDF Queue has %d pending upload(s) — processing ALL with NO IPO limit (published today so far: %d)!",
-            manual_pending, already_today,
-        )
-        batch_ctxs = collect_manual_uploaded_ipo_contexts(max_items=run_target)
-    else:
-        log.info(
-            "🔍 Starting Unlimited Upcoming IPO Deep Review (No Daily/Run Limit | Done today so far: %d)...",
-            already_today,
-        )
-        batch_ctxs = collect_upcoming_ipo_review_batch(max_items=run_target)
+    batch_ctxs = collect_upcoming_ipo_review_batch(max_items=max_items_override)
     if not batch_ctxs:
-        log.info("ℹ️ No unseen Upcoming Mainboard/SME IPOs left to review right now (0 API calls).")
         return False
-
     published_count = 0
     for idx_u, single_ctx in enumerate(batch_ctxs, 1):
         if not GEMINI_LIMITER.can_call(2):
-            log.warning("🛑 Daily Gemini quota low after %d upcoming IPO reviews — remaining IPOs will continue on next run.", published_count)
+            log.warning("🛑 Daily quota low after %d IPO review(s) — remaining items will continue on next manual run.", published_count)
             break
-        slug_pref = single_ctx.get("custom_slug_prefix") or f"upcoming-ipo-review-{idx_u}"
-        sub_state_key = f"upcoming_ipo_review|{slug_pref}"
-        log.info("📌 [%d/%d] Processing Dedicated Upcoming IPO Review -> %s", idx_u, len(batch_ctxs), single_ctx.get("desk", slug_pref))
+        slug_pref = single_ctx.get("custom_slug_prefix") or f"ipo-review-{idx_u}"
+        log.info("📌 [%d/%d] Processing Manual IPO Review -> %s", idx_u, len(batch_ctxs), single_ctx.get("desk", slug_pref))
         ok = run_desk(
             "upcoming_ipo_review",
             force_run=force_run,
             preloaded_ctx=single_ctx,
             override_desk_key=f"upcoming_ipo|{slug_pref}",
-            override_state_key=sub_state_key,
+            override_state_key=f"upcoming_ipo_review|{slug_pref}",
         )
         if ok:
             published_count += 1
-    log.info("✅ Upcoming IPO Batch Run finished: %d/%d individual deep-dive IPO posts processed.", published_count, len(batch_ctxs))
+    log.info("✅ Manual IPO Batch finished: %d/%d item(s) processed.", published_count, len(batch_ctxs))
     return published_count > 0
 
 
 def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, override_state_key=None):
     init_db()
-    ist_now = get_ist_now()
-
-    blocked, reason = is_mode_blocked_today(mode, ist_dt=ist_now, force_run=force_run)
-    if blocked:
-        log.info("🛑 Live-Session Holiday Guard: Skipping [%s] on %s — %s (0 API calls).", mode.upper(), ist_now.strftime("%A, %d %b %Y"), reason)
-        return False
+    if mode not in ("upcoming_ipo_review", "banking_rbi"):
+        raise ValueError(f"Unsupported mode: {mode}. Only 'upcoming_ipo_review' and 'banking_rbi' are enabled.")
 
     if mode == "upcoming_ipo_review" and preloaded_ctx is None:
         return run_upcoming_ipo_batch(force_run=force_run)
 
+    ist_now = get_ist_now()
     today_key = ist_now.strftime("%Y-%m-%d")
     desk_key = override_desk_key or f"{today_key}|{mode}"
     state_slot = override_state_key or mode
 
-    if is_desk_complete_in_db(desk_key):
-        log.info("✅ Desk '%s' (%s) is already published in all languages — skipping.", mode, desk_key)
+    if is_desk_complete_in_db(desk_key) and not force_run:
+        log.info("✅ Desk '%s' (%s) is already published in all %d languages — skipping.", mode, desk_key, len(ACTIVE_LANGS))
         return False
 
     if not GEMINI_LIMITER.can_call(2):
-        log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
-        return
+        log.warning("🛑 Daily quota too low (%d left).", GEMINI_LIMITER.remaining_today())
+        return False
 
-    use_day_cache = True
-    state = load_pulse_state(today_key) if use_day_cache else {"date": today_key, "desks": {}}
-    desk_state = dict((state.get("desks") or {}).get(state_slot) or {}) if use_day_cache else {}
+    state = load_pulse_state(today_key)
+    desk_state = dict((state.get("desks") or {}).get(state_slot) or {})
     published_packs = dict(desk_state.get("published_packs") or {})
     published_times = dict(desk_state.get("published_times") or {})
     already_done = [lc for lc in ACTIVE_LANGS if lc in published_packs]
     pending = [lc for lc in ACTIVE_LANGS if lc not in already_done]
     if not pending:
-        return
+        return False
 
     log.info("🚀 Running [%s] | Done: %s | Pending: %s", mode.upper(), already_done or "None", pending)
     recent_posts = fetch_existing_posts(limit=250)
 
-    # Collect fresh live data for the chosen desk
-    if mode == "pre_market":
-        ctx = collect_market_wrap_data(is_pre_market=True)
-    elif mode == "closing_wrap":
-        ctx = collect_market_wrap_data(is_pre_market=False)
-        if not ctx.get("market_traded_today", True) and not force_run:
-            log.info("🛑 Closing Wrap skipped: Indian equity market did not trade today (0 API calls).")
+    if mode == "upcoming_ipo_review":
+        ctx = preloaded_ctx
+        if not ctx or not ctx.get("focused_ipos"):
+            log.info("ℹ️ No manual uploaded IPO ready — skipping (0 API calls).")
             return False
-    elif mode == "corporate_actions":
-        ctx = collect_corporate_actions_data()
-        if not ctx.get("actions"):
-            log.info("ℹ️ No fresh unseen Dividend/Bonus/Split/Buyback filings found today — skipping (0 API calls).")
-            return False
-    elif mode == "fii_bulk":
-        ctx = collect_fii_bulk_data()
-        if not ctx.get("fii_dii") and not ctx.get("large_deals"):
-            log.info("ℹ️ FII/DII and Bulk Deal data not published on NSE yet — will retry on next run.")
-            return False
-    elif mode == "gold_silver_macro":
-        ctx = collect_gold_silver_macro_data()
-        if not ctx.get("bullion_market_open", True) or not ctx.get("commodities_and_fx"):
-            log.info("🛑 Gold/Silver/Macro skipped: %s (0 API calls).", ctx.get("skip_reason") or "Bullion market closed / quotes stale")
-            return False
-    elif mode == "upcoming_ipo_review":
-        ctx = preloaded_ctx if preloaded_ctx is not None else collect_upcoming_ipo_review_data()
-        if not ctx.get("focused_ipos"):
-            log.info("ℹ️ No unseen Upcoming Mainboard/SME IPO ready for advance review today — skipping (0 API calls).")
-            return False
-        # Final Live-Website Duplicate Safety Shield before spending ANY Gemini drafting calls!
         live_reg_check = _build_published_ipo_registry(existing_posts=recent_posts)
         f0 = ctx["focused_ipos"][0]
         target_sl_chk = str(ctx.get("exact_seo_slug") or f0.get("review_slug", "")).strip().lower()
@@ -8815,30 +4632,18 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         live_sl_langs = set((live_reg_check.get("slug_langs") or {}).get(target_sl_chk) or set())
         incomplete_on_site = bool(dup_live and live_sl_langs and len(live_sl_langs) < len(ACTIVE_LANGS))
         if dup_live and not force_run and not ctx.get("force_republish") and not incomplete_on_site and not published_packs:
-            log.info("⏭️ Final Live-Website Guard blocked duplicate IPO review for '%s' (%s) — 0 API calls!", f0.get("company", ""), dup_why)
-            return False
-    elif mode == "ipo_desk":
-        ctx = collect_ipo_desk_data()
-        if not ctx.get("focused_ipos"):
-            log.info("ℹ️ No focused live/allotment/upcoming IPO ready for a single-topic post today — skipping (0 API calls).")
-            return False
-    elif mode == "ipo_allotment_chances":
-        ctx = collect_ipo_allotment_chances_data()
-        if not ctx.get("closed_ipos"):
-            log.info("ℹ️ No IPO closed today/recently with final NSE subscription data — skipping with 0 API calls.")
-            return
-    elif mode == "banking_rbi":
-        ctx = collect_banking_rbi_data()
-        if not ctx.get("total_verified_updates"):
-            log.info("ℹ️ No high-impact official RBI or Indian Bank announcements passed the quality filter today — skipping with 0 API calls.")
+            log.info("⏭️ Duplicate guard skipped '%s' (%s) — 0 API calls!", f0.get("company", ""), dup_why)
             return False
     else:
-        raise ValueError(f"Unknown mode: {mode}")
+        ctx = collect_banking_rbi_data()
+        if not ctx.get("total_verified_updates"):
+            log.info("ℹ️ આજની તારીખના (%s) કોઈ નવા સત્તાવાર RBI કે બેન્ક સમાચાર નથી — સ્કિપ કર્યું (0 API calls).", ist_now.strftime("%d %b %Y"))
+            return False
 
     saved_style = str(desk_state.get("writing_style") or "").strip()
     fmt_cfg = next((f for f in HUMAN_FORMATS if f["id"] == saved_style), None) or select_human_format(today_key, state_slot, recent_posts)
     desk_state["writing_style"] = fmt_cfg["id"]
-    log.info("🎨 Human Format Selected: %s (%s)", fmt_cfg["id"], fmt_cfg["name"])
+    log.info("🎨 Editorial Voice Selected: %s", fmt_cfg["name"])
 
     trends_bundle = desk_state.get("trends_bundle") or fetch_google_trends_and_keywords(mode, ctx)
     desk_state["trends_bundle"] = trends_bundle
@@ -8848,7 +4653,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
     custom_slug = ctx.get("exact_seo_slug") or desk_state.get("slug") or f"{slug_prefix_use}-{today_key}"
     tables_by_lang = {c_lc: build_desk_tables_html(mode, ctx, lang_code=c_lc) for c_lc in ACTIVE_LANGS}
     fin_visual_by_lang = {}
-    if mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
+    if mode == "upcoming_ipo_review":
         f_ipos = ctx.get("focused_ipos") or []
         if f_ipos and f_ipos[0].get("three_year_financial_table"):
             fin_visual_by_lang = {
@@ -8856,30 +4661,25 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 for c_lc in ACTIVE_LANGS
             }
 
-    # STEP A: Draft & verify ALL pending languages cleanly in memory BEFORE committing to marketmunafa-web
-    # (prevents 5 rapid overlapping commits/rebuilds & 409 SHA conflicts on Cloudflare / GitHub Pages!)
     newly_drafted = []
     for lc in pending:
         if lc != "en" and "en" not in published_packs:
             log.warning("⚠️ Waiting for EN primary page before drafting [%s].", lc.upper())
             break
         if not GEMINI_LIMITER.can_call(2):
-            log.warning("🛑 Gemini quota low (%d left) — remaining languages will finish on next run.", GEMINI_LIMITER.remaining_today())
+            log.warning("🛑 Daily quota low (%d left) — remaining languages will finish on next run.", GEMINI_LIMITER.remaining_today())
             break
-
         try:
             pack = draft_and_verify_language(lc, mode, ctx, fmt_cfg, trends_bundle=trends_bundle)
         except DailyGeminiQuotaExhausted as q_exc:
             log.error("🛑 %s", q_exc)
             break
         except Exception as exc:
-            log.warning("⚠️ [%s] Generation warning: %s", lc.upper(), exc)
+            log.warning("⚠️ [%s] Editorial draft warning: %s", lc.upper(), exc)
             continue
-
         if not pack:
-            log.warning("⚠️ [%s] Did not pass 200/200 gate — continuing.", lc.upper())
+            log.warning("⚠️ [%s] Did not pass 200/200 editorial check — continuing.", lc.upper())
             continue
-
         published_packs[lc] = pack
         published_times[lc] = get_ist_now().isoformat(timespec="seconds")
         newly_drafted.append(lc)
@@ -8891,9 +4691,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
     existing_thumb = str(desk_state.get("thumb_url") or "").strip()
     local_thumb_path = None
     if not existing_thumb:
-        en_p = published_packs["en"]
-        t_comp, t_kw, t_badge, t_sub, t_exch, t_theme_key, t_pills = build_dynamic_thumbnail_meta(mode, ctx, en_p, today_key)
-        log.info("🖼️ Dynamic Thumbnail [%s]: Badge='%s' | Hero='%s' | Sub='%s' | Pills=%s", t_theme_key, t_badge, t_comp, t_sub, t_pills)
+        t_comp, t_kw, t_badge, t_sub, t_exch, t_theme_key, t_pills = build_dynamic_thumbnail_meta(mode, ctx, published_packs["en"], today_key)
         local_thumb_path = create_editorial_news_thumbnail(
             company_name=t_comp,
             headline=t_kw,
@@ -8913,7 +4711,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
             except Exception:
                 pass
         body_html, m_desc = build_article_body_html(
-            c, published_packs[c], tables_by_lang.get(c, ""), recent_posts, fmt_cfg, p_dt, ready_langs,
+            c, mode, published_packs[c], tables_by_lang.get(c, ""), recent_posts, fmt_cfg, p_dt, ready_langs,
             trends_bundle=trends_bundle, inline_fin_visual_html=fin_visual_by_lang.get(c, ""),
         )
         lang_payloads[c] = {
@@ -8922,11 +4720,10 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
             "description": m_desc,
         }
 
-    # STEP B: SINGLE ATOMIC WEBSITE COMMIT for ALL ready languages together!
     published_any_this_run = False
     if POST_TO_WEBSITE:
         if not (os.getenv("WEB_GH_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip():
-            log.error("❌ WEB_GH_TOKEN secret is EMPTY — cannot push post to marketmunafa-web! Add WEB_GH_TOKEN in GitHub Secrets.")
+            log.error("❌ WEB_GH_TOKEN secret is EMPTY — cannot publish to marketmunafa-web!")
             return False
         try:
             pub_res = publish_multilingual_to_website(
@@ -8942,7 +4739,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
 
         live_url = str((pub_res or {}).get("url") or "").strip()
         if not live_url:
-            log.error("❌ Website publisher returned empty URL for [%s | %s] — check WEB_GH_TOKEN / WEB_REPO permissions.", mode.upper(), custom_slug)
+            log.error("❌ Website publisher returned empty URL for [%s | %s].", mode.upper(), custom_slug)
             return False
 
         all_urls = (pub_res or {}).get("urls") or {"en": live_url}
@@ -8950,15 +4747,11 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         desk_state["slug"] = custom_slug
         desk_state["published_packs"] = published_packs
         desk_state["published_times"] = published_times
-        if use_day_cache:
-            state["desks"][state_slot] = desk_state
-            save_pulse_state(state)
+        state["desks"][state_slot] = desk_state
+        save_pulse_state(state)
 
         published_any_this_run = True
-        log.info(
-            "✅ ATOMIC PUBLISH LIVE [%s] (%d languages: %s) -> %s",
-            mode.upper(), len(ready_langs), "/".join(x.upper() for x in ready_langs), live_url,
-        )
+        log.info("✅ PUBLISHED LIVE [%s] (%d languages: %s) -> %s", mode.upper(), len(ready_langs), "/".join(x.upper() for x in ready_langs), live_url)
 
         all_langs_done = all(c in ready_langs for c in ACTIVE_LANGS)
         if mode == "upcoming_ipo_review":
@@ -8967,13 +4760,12 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                     "upcoming_ipo_review",
                     [(f"review|{x.get('review_slug') or custom_slug}", x.get("company", "")) for x in (ctx.get("focused_ipos") or [])],
                 )
-            if ctx.get("from_manual_pdf_queue"):
-                mark_ipo_queue_item_published(
-                    custom_slug,
-                    live_url=live_url,
-                    published_langs=ready_langs,
-                    all_complete=all_langs_done,
-                )
+            mark_ipo_queue_item_published(
+                custom_slug,
+                live_url=live_url,
+                published_langs=ready_langs,
+                all_complete=all_langs_done,
+            )
 
         if not desk_state.get("telegram_sent") and ("gu" in ready_langs or ("gu" not in ACTIVE_LANGS and "en" in ready_langs)):
             gu_p = published_packs.get("gu") or published_packs["en"]
@@ -8985,73 +4777,33 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 local_thumb_path=local_thumb_path or "",
             )
             desk_state["telegram_sent"] = True
-            if use_day_cache:
-                state["desks"][state_slot] = desk_state
-                save_pulse_state(state)
+            state["desks"][state_slot] = desk_state
+            save_pulse_state(state)
 
-        if all(c in ready_langs for c in ACTIVE_LANGS):
+        if all_langs_done:
             mark_desk_complete_in_db(desk_key, mode, custom_slug, lang_payloads["en"]["title"], live_url)
             if mode == "banking_rbi":
-                mark_banking_items_seen((ctx.get("rbi_and_govt_updates") or []) + (ctx.get("rates_loans_and_cards") or []) + (ctx.get("bank_announcements_and_governance") or []))
-            elif mode == "corporate_actions":
-                mark_desk_items_seen("corporate_actions", [(a.get("company", "") + " " + a.get("details", ""), a.get("link", "")) for a in (ctx.get("actions") or [])])
-            elif mode in ("ipo_desk", "upcoming_ipo_review"):
-                f_mode = ctx.get("focus_mode", "")
-                if mode == "upcoming_ipo_review" or "REVIEW" in f_mode:
-                    mark_desk_items_seen(
-                        "upcoming_ipo_review",
-                        [(f"review|{x.get('review_slug') or custom_slug}", "") for x in (ctx.get("focused_ipos") or [])],
-                    )
-                else:
-                    tag_prefix = "allot" if "ALLOTMENT" in f_mode else ("preview" if "REVIEW" in f_mode else "sub")
-                    mark_desk_items_seen(
-                        "ipo_desk",
-                        [(f"{tag_prefix}|{x.get('company', '')}", x.get("close_date") or x.get("open_date") or "") for x in (ctx.get("focused_ipos") or [])],
-                    )
-            log.info("🎉 ALL %d LANGUAGES COMPLETE & COMMITTED ONCE for [%s] (%s)!", len(ACTIVE_LANGS), mode.upper(), today_key)
+                mark_banking_items_seen(
+                    (ctx.get("rbi_and_govt_updates") or [])
+                    + (ctx.get("rates_loans_and_cards") or [])
+                    + (ctx.get("bank_announcements_and_governance") or [])
+                )
+            log.info("🎉 ALL %d LANGUAGES COMPLETE for [%s] (%s)!", len(ACTIVE_LANGS), mode.upper(), today_key)
     return published_any_this_run
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Market Munafa Automated Newsroom Pulse Bot")
+    parser = argparse.ArgumentParser(description="Market Munafa Editorial Desk (Manual IPO Review & Today's Official Banking/RBI)")
     parser.add_argument(
         "--mode",
-        choices=["auto", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
-        default=os.getenv("PULSE_MODE", "auto"),
+        choices=["upcoming_ipo_review", "banking_rbi"],
+        default=os.getenv("PULSE_MODE", "upcoming_ipo_review"),
     )
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="Override live-session holiday guard (for manual testing only)",
-    )
+    parser.add_argument("--force", action="store_true", help="Force re-run for manual testing")
     args = parser.parse_args()
     ist_now = get_ist_now()
-    mode = auto_detect_mode(ist_now) if args.mode == "auto" else args.mode
-    log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
-    ran = run_desk(mode, force_run=args.force)
-
-    # ONLY fall back to 1 Upcoming IPO Review if this was an `auto` run whose scheduled desk had
-    # NO fresh data today (so dedicated Pre-Market, Corp Actions, Banking/RBI, Closing Wrap,
-    # FII/DII & Gold/Silver runs NEVER get delayed, starved of quota, or blocked by IPO batches!).
-    if not ran and args.mode == "auto" and mode != "upcoming_ipo_review":
-        today_key_m = ist_now.strftime("%Y-%m-%d")
-        done_up = count_upcoming_reviews_published_today(today_key_m)
-        if GEMINI_LIMITER.can_call(12):
-            log.info("🔄 Primary desk [%s] had no fresh post — running fallback Upcoming IPO Review (done today: %d, unlimited)...", mode.upper(), done_up)
-            if run_desk("upcoming_ipo_review", force_run=args.force):
-                ran = True
-
-    # શનિ-રવિ auto મોડમાં ગોલ્ડ/ગ્લોબલ માર્કેટ બંધ હોવાથી માત્ર સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે;
-    # જો કોઈ નવા તાજા સત્તાવાર સમાચાર ન હોય, તો ખાલી/વાસી પોસ્ટ મૂકવાને બદલે 0 API કોલ્સ સાથે શાંતિથી બંધ થશે!
-    if not ran and args.mode == "auto" and ist_now.weekday() in (5, 6):
-        fallback_order = [m for m in ("banking_rbi", "corporate_actions", "ipo_desk") if m != mode]
-        published_any = False
-        for fb_mode in fallback_order:
-            log.info("🔄 Weekend Fresh-News Check: Scanning [%s] desk...", fb_mode.upper())
-            if run_desk(fb_mode, force_run=args.force):
-                published_any = True
-        if not published_any:
-            log.info("🛑 Human Editor Pre-Check: આજે %s છે — શેરબજાર અને ગોલ્ડ માર્કેટ બંધ છે તથા NSE/BSE/RBI/બેન્કોમાં કોઈ નવા તાજા સત્તાવાર સમાચાર નથી. પોસ્ટ સ્કિપ કરી (0 API calls).", ist_now.strftime("%A, %d %b %Y"))
+    log.info("🕒 Manual Mode: %s | IST: %s", args.mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
+    run_desk(args.mode, force_run=args.force)
 
 
 if __name__ == "__main__":
