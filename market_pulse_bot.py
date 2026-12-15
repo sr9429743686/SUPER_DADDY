@@ -4061,6 +4061,7 @@ def _build_published_ipo_registry(existing_posts=None):
         "ipo_core_keys": set(),
         "ipo_slug_texts": [],
         "ipo_title_blobs": [],
+        "slug_langs": {},
     }
 
     def _register_entry(slug_or_url, title_text="", is_ipo_hint=False):
@@ -4095,6 +4096,10 @@ def _build_published_ipo_registry(existing_posts=None):
         is_ipo_lbl = "ipo" in lbls or "ipo-review" in str(rp.get("slug") or rp.get("url") or "").lower()
         _register_entry(rp.get("slug") or rp.get("url") or "", rp.get("title") or "", is_ipo_hint=is_ipo_lbl)
         if isinstance(rp.get("langs"), dict):
+            base_sl = re.sub(r"\.html?$", "", str(rp.get("slug") or rp.get("url") or "").strip().lower().rstrip("/").rsplit("/", 1)[-1])
+            present_lcs = {str(k).strip().lower() for k, v in rp["langs"].items() if isinstance(v, dict) and (v.get("url") or v.get("title"))}
+            if base_sl and present_lcs:
+                reg["slug_langs"].setdefault(base_sl, set()).update(present_lcs)
             for _lc, lobj in rp["langs"].items():
                 if isinstance(lobj, dict):
                     _register_entry(lobj.get("url") or lobj.get("slug") or "", lobj.get("title") or "", is_ipo_hint=is_ipo_lbl)
@@ -4342,7 +4347,7 @@ def _save_ipo_queue_raw(items):
         log.warning("ipo_queue.json save warning: %s", exc)
 
 
-def mark_ipo_queue_item_published(slug_or_company, live_url=""):
+def mark_ipo_queue_item_published(slug_or_company, live_url="", published_langs=None, all_complete=True):
     items = _load_ipo_queue_raw()
     if not items:
         return
@@ -4354,14 +4359,24 @@ def mark_ipo_queue_item_published(slug_or_company, live_url=""):
         it_slug = str(it.get("slug") or "").strip().lower()
         it_comp = str(it.get("company") or "").strip().lower()
         if target and (target == it_slug or target == f"{it_slug}-ipo-review" or target == it_comp or (it_slug and it_slug in target)):
-            it["status"] = "published"
-            it["published_at"] = get_ist_now().isoformat(timespec="seconds")
+            if all_complete:
+                it["status"] = "published"
+                it["published_at"] = get_ist_now().isoformat(timespec="seconds")
+                it.pop("force", None)
+            else:
+                it["status"] = "pending"
+                it["force"] = True
+            if published_langs is not None:
+                it["published_langs"] = list(published_langs)
             if live_url:
                 it["live_url"] = live_url
             changed = True
     if changed:
         _save_ipo_queue_raw(items)
-        log.info("✅ Marked '%s' as published in %s.", slug_or_company, IPO_QUEUE_FILE)
+        if all_complete:
+            log.info("✅ Marked '%s' as published (all languages complete) in %s.", slug_or_company, IPO_QUEUE_FILE)
+        else:
+            log.info("⏳ Kept '%s' as pending in %s (%s live; remaining languages will finish on next run).", slug_or_company, IPO_QUEUE_FILE, "/".join(x.upper() for x in (published_langs or [])))
 
 
 def _extract_centered_windows(text, pattern, radius=750, max_hits=3):
@@ -5048,10 +5063,15 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         review_slug = c_slug_base if c_slug_base.endswith("-ipo-review") else f"{c_slug_base}-ipo-review"
 
         already_pub, match_reason = _is_ipo_already_published(comp_clean, review_slug, published_registry)
-        if already_pub and not item.get("force"):
-            log.info("⏭️ Manual IPO Queue: '%s' already published (%s) — marking done.", comp_clean, match_reason)
-            mark_ipo_queue_item_published(review_slug)
+        live_slug_langs = set((published_registry.get("slug_langs") or {}).get(review_slug) or set())
+        missing_live_langs = [lc for lc in ACTIVE_LANGS if lc not in live_slug_langs] if live_slug_langs else []
+        is_incomplete_live = bool(already_pub and live_slug_langs and missing_live_langs)
+        if already_pub and not item.get("force") and not is_incomplete_live:
+            log.info("⏭️ Manual IPO Queue: '%s' already published in all languages (%s) — marking done.", comp_clean, match_reason)
+            mark_ipo_queue_item_published(review_slug, published_langs=list(ACTIVE_LANGS), all_complete=True)
             continue
+        if is_incomplete_live:
+            log.info("🔄 Manual IPO Queue: '%s' is missing languages %s on live site — resuming to complete all %d languages!", comp_clean, [x.upper() for x in missing_live_langs], len(ACTIVE_LANGS))
 
         # Gather all PDF bytes (local repo paths + optional direct PDF URLs)
         pdf_paths = list(item.get("pdf_paths") or [])
@@ -5270,6 +5290,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "exact_seo_slug": review_slug,
             "focused_ipos": [chosen_obj],
             "from_manual_pdf_queue": True,
+            "force_republish": bool(item.get("force") or is_incomplete_live),
             "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never publish unverified GMP promises or buy/sell tips.",
         })
         if limit_n is not None and len(contexts) >= limit_n:
@@ -7415,7 +7436,8 @@ DRAFT TO CONVERT INTO PURE {ns_label}:
     best_total = -1
     hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "External non-company link", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures")
 
-    for rnd in range(1, MAX_AUDIT_ROUNDS + 1):
+    effective_rounds = max(MAX_AUDIT_ROUNDS, 2)
+    for rnd in range(1, effective_rounds + 1):
         py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
         # If regional script STILL failed (e.g., chars=0), rescue into native script FIRST before running low-temp audit!
         if lang_code != "en" and any("native script" in f or "leaked into English" in f for f in py_fails):
@@ -8744,7 +8766,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
         return
 
-    use_day_cache = (mode != "upcoming_ipo_review")
+    use_day_cache = True
     state = load_pulse_state(today_key) if use_day_cache else {"date": today_key, "desks": {}}
     desk_state = dict((state.get("desks") or {}).get(state_slot) or {}) if use_day_cache else {}
     published_packs = dict(desk_state.get("published_packs") or {})
@@ -8788,8 +8810,11 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         # Final Live-Website Duplicate Safety Shield before spending ANY Gemini drafting calls!
         live_reg_check = _build_published_ipo_registry(existing_posts=recent_posts)
         f0 = ctx["focused_ipos"][0]
-        dup_live, dup_why = _is_ipo_already_published(f0.get("company", ""), ctx.get("exact_seo_slug") or f0.get("review_slug", ""), live_reg_check)
-        if dup_live and not force_run:
+        target_sl_chk = str(ctx.get("exact_seo_slug") or f0.get("review_slug", "")).strip().lower()
+        dup_live, dup_why = _is_ipo_already_published(f0.get("company", ""), target_sl_chk, live_reg_check)
+        live_sl_langs = set((live_reg_check.get("slug_langs") or {}).get(target_sl_chk) or set())
+        incomplete_on_site = bool(dup_live and live_sl_langs and len(live_sl_langs) < len(ACTIVE_LANGS))
+        if dup_live and not force_run and not ctx.get("force_republish") and not incomplete_on_site and not published_packs:
             log.info("⏭️ Final Live-Website Guard blocked duplicate IPO review for '%s' (%s) — 0 API calls!", f0.get("company", ""), dup_why)
             return False
     elif mode == "ipo_desk":
@@ -8935,13 +8960,20 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
             mode.upper(), len(ready_langs), "/".join(x.upper() for x in ready_langs), live_url,
         )
 
+        all_langs_done = all(c in ready_langs for c in ACTIVE_LANGS)
         if mode == "upcoming_ipo_review":
-            mark_desk_items_seen(
-                "upcoming_ipo_review",
-                [(f"review|{x.get('review_slug') or custom_slug}", x.get("company", "")) for x in (ctx.get("focused_ipos") or [])],
-            )
+            if all_langs_done:
+                mark_desk_items_seen(
+                    "upcoming_ipo_review",
+                    [(f"review|{x.get('review_slug') or custom_slug}", x.get("company", "")) for x in (ctx.get("focused_ipos") or [])],
+                )
             if ctx.get("from_manual_pdf_queue"):
-                mark_ipo_queue_item_published(custom_slug, live_url=live_url)
+                mark_ipo_queue_item_published(
+                    custom_slug,
+                    live_url=live_url,
+                    published_langs=ready_langs,
+                    all_complete=all_langs_done,
+                )
 
         if not desk_state.get("telegram_sent") and ("gu" in ready_langs or ("gu" not in ACTIVE_LANGS and "en" in ready_langs)):
             gu_p = published_packs.get("gu") or published_packs["en"]
