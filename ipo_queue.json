@@ -77,6 +77,12 @@
     "issue_size": "1100 CR",
     "open_date": "18 Dec 2026",
     "close_date": "22 Dec 2026",
-    "force": true
+    "force": true,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/anjali-labtech-ipo-review"
   }
 ]

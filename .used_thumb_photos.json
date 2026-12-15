@@ -47,10 +47,10 @@
     "canvas:emerald_skyline:815",
     "canvas:navy_candles:585",
     "canvas:emerald_skyline:485",
-    "canvas:gold_bullion:549"
+    "canvas:gold_bullion:549",
+    "canvas:crimson_bars:548"
   ],
   "used_queries": [
-    "warehouse retail supply chain distribution",
     "business financial report calculator desk",
     "cable stayed steel bridge architecture",
     "stock exchange building architecture finance",
@@ -89,7 +89,8 @@
     "bullish stock graph tablet finance desk",
     "container shipping port cargo cranes",
     "financial district skyscrapers business skyline",
-    "gold coins stack investment finance"
+    "gold coins stack investment finance",
+    "biotech laboratory scientist research"
   ],
-  "updated_at": "2026-12-15T17:14:17+05:30"
+  "updated_at": "2026-12-15T23:04:52+05:30"
 }
