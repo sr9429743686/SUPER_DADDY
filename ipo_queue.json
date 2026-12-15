@@ -8,8 +8,17 @@
       "https://www.jswholdings.in/sites/default/files/assets/industry/holdings/IR/Financial%20Performance/Annual%20Reports/JSWHL-AnnualReport-FY2024-25.pdf",
       "https://www.jswholdings.in/sites/default/files/assets/industry/holdings/IR/Financial%20Performance/Annual%20Reports/JSWHL-AnnualReport-FY2023-24.pdf"
     ],
-    "status": "pending",
-    "added_at": "2026-12-15T07:40:56.676Z"
+    "status": "published",
+    "added_at": "2026-12-15T07:40:56.676Z",
+    "published_at": "2026-12-15T13:13:10+05:30",
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/jswone-ipo-review"
   },
   {
     "company": "PHONEPE",

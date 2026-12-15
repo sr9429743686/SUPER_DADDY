@@ -42,10 +42,10 @@
     "canvas:indigo_towers:877",
     "canvas:emerald_skyline:283",
     "canvas:bank_pillars:616",
-    "canvas:crimson_bars:287"
+    "canvas:crimson_bars:287",
+    "canvas:indigo_towers:953"
   ],
   "used_queries": [
-    "city business center skyscrapers aerial view",
     "modern boardroom business meeting finance desk",
     "medicine vials pharmaceutical production",
     "consumer goods supermarket aisle business",
@@ -84,7 +84,8 @@
     "city business center skyscrapers aerial view",
     "financial newspaper coffee laptop morning",
     "indian rupee banknotes currency finance",
-    "investor smartphone stock market chart"
+    "investor smartphone stock market chart",
+    "financial newspaper coffee laptop morning market"
   ],
-  "updated_at": "2026-12-15T12:53:32+05:30"
+  "updated_at": "2026-12-15T13:12:59+05:30"
 }
