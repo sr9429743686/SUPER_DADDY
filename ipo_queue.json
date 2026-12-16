@@ -124,20 +124,21 @@
       "https://sillvertonindustries.com/assets/downloads/annual-reports/annual-report-fy-2024-25.pdf",
       "https://sillvertonindustries.com/assets/downloads/annual-reports/annual-report-fy-2023-24.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-16T13:07:26.978Z",
     "price_band": "₹68 - ₹72",
     "lot_size": 208,
     "issue_size": "425",
     "open_date": "16 Dec 2026",
     "close_date": "18 Dec 2026",
-    "force": true,
     "published_langs": [
       "en",
       "gu",
       "hi",
-      "ta"
+      "ta",
+      "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/sillverton-industries-ipo-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/sillverton-industries-ipo-ipo-review",
+    "published_at": "2026-12-16T18:43:54+05:30"
   }
 ]
