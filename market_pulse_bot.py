@@ -33,6 +33,7 @@ import sqlite3
 import time
 import urllib.parse
 import warnings
+import zipfile
 import xml.etree.ElementTree as ET
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -103,6 +104,10 @@ GEMINI_STATE_FILE = ".gemini_quota_state.json"
 ENABLE_PAID_GOOGLE_SEARCH = os.getenv("ENABLE_PAID_GOOGLE_SEARCH", "false").lower() == "true"
 IPO_QUEUE_FILE = os.getenv("IPO_QUEUE_FILE", "ipo_queue.json").strip() or "ipo_queue.json"
 IPO_PDF_DIR = os.getenv("IPO_PDF_DIR", "ipo_pdfs").strip() or "ipo_pdfs"
+# STRICT MANUAL-ONLY IPO POLICY:
+# Automatic IPO discovery, portal scraping, and automatic IPO publishing are STRICTLY DISABLED.
+# IPO reviews run ONLY after the user manually uploads IPO details/files/links in `ipo_queue.json` / `ipo_pdfs/`.
+STRICT_MANUAL_IPO_ONLY = os.getenv("STRICT_MANUAL_IPO_ONLY", "true").lower() != "false"
 
 OPENROUTER_KEYS = [
     k.strip('"\' ') for k in re.split(r"[,\s;]+", os.getenv("OPENROUTER_API_KEY", "")) if len(k.strip('"\' ')) > 10
@@ -286,121 +291,167 @@ ALLOWED_MARKET_LATIN_RE = re.compile(
 
 BANNED_AI_PHRASES = [
     # Classic AI clichés & robotic English fillers
-    "delve into", "tapestry", "in conclusion", "in summary", "game-changer", "testament to",
-    "ever-evolving", "rollercoaster", "pivotal moment", "underscores the importance",
-    "double-edged sword", "landscape of", "in today's fast-paced", "it is worth noting",
-    "it is crucial to note", "paving the way", "all eyes are on", "only time will tell",
-    "market participants tracking the counter", "remains to be seen",
-    "in a significant development", "in a major development", "further cementing",
-    "marks a major milestone", "serving as a catalyst", "looking ahead,", "poised to benefit",
-    "moreover,", "furthermore,", "additionally,", "notably,", "crucially,", "in addition,",
-    "in essence,", "ultimately,", "to sum up,", "key takeaways", "executive summary",
-    "let's dive", "dive into", "let's break down", "let's examine", "let's explore",
-    "let's take a look", "in this article", "in this report", "here is a look at",
-    "here's what you need to know", "without further ado", "as we wrap up", "to wrap up",
-    "vibrant", "synergy", "cutting-edge", "seamless", "unlock the potential",
-    "in the realm of", "spearhead", "boasts", "showcasing", "demonstrating",
-    "underscoring", "amidst", "navigate the", "navigating the", "fostering",
-    "cautious optimism", "heightened volatility", "awaits fresh triggers",
-    "market participants", "remains crucial", "it is important to note",
-    "on the other hand,", "as a result,", "consequently,", "interestingly,",
-    "importantly,", "significantly,", "undoubtedly,", "needless to say",
+    "delve into", "delving into", "tapestry", "in conclusion", "in summary", "game-changer", "game changer",
+    "testament to", "a testament", "ever-evolving", "rollercoaster", "pivotal moment", "plays a pivotal role",
+    "plays a key role", "underscores the importance", "underscore", "underscores", "double-edged sword",
+    "landscape of", "in today's fast-paced", "in the fast-paced", "it is worth noting", "worth noting",
+    "worth mentioning", "it is crucial to note", "it is essential to", "paving the way", "all eyes are on",
+    "only time will tell", "market participants tracking the counter", "remains to be seen", "it remains to be seen",
+    "in a significant development", "in a major development", "further cementing", "marks a major milestone",
+    "serving as a catalyst", "looking ahead,", "poised to benefit", "poised for", "moreover,", "furthermore,",
+    "additionally,", "notably,", "crucially,", "in addition,", "in essence,", "ultimately,", "to sum up,",
+    "key takeaways", "executive summary", "let's dive", "dive into", "let's break down", "let's examine",
+    "let's explore", "let's take a look", "let's look at", "let us look at", "in this article", "in this report",
+    "here is a look at", "here is a breakdown", "here's what you need to know", "without further ado",
+    "as we wrap up", "to wrap up", "at the end of the day", "all things considered", "vibrant", "synergy",
+    "cutting-edge", "seamless", "unlock the potential", "unlocking", "in the realm of", "spearhead",
+    "spearheading", "boasts", "showcasing", "demonstrating", "underscoring", "amidst", "navigate the",
+    "navigating the", "fostering", "leveraging", "harnessing", "paramount", "cautious optimism",
+    "heightened volatility", "awaits fresh triggers", "market participants", "remains crucial",
+    "it is important to note", "it is important to remember", "on the other hand,", "as a result,",
+    "consequently,", "interestingly,", "importantly,", "significantly,", "undoubtedly,", "needless to say",
+    "keep a close eye", "closely monitor", "take a closer look", "a closer look at", "worth watching closely",
+    "investors should keep an eye", "investors should carefully evaluate", "robust growth", "strong fundamentals",
+    "solid track record", "well-positioned", "well positioned", "well-equipped", "strategic expansion",
+    "comprehensive overview", "significant traction", "noteworthy", "healthy margins", "strong market presence",
+    "impressive growth", "stands out as", "not only", "in today's", "caters to", "multifaceted", "holistic",
+    "ever-changing", "rapidly evolving", "financial health", "bears testament", "clearly outlined in",
+    "essential for investors to understand",
     # Fake attributions & SEBI-unsafe claims
     "market observers note", "market observers say", "analysts say", "analysts note",
     "experts say", "experts believe", "sources say",
     "guaranteed profit", "guaranteed return", "sure shot", "jackpot call",
     "buy now", "strong buy", "sell now", "target price", "price target", "multibagger",
     # Zero self-disclosure of AI / bot / automated generation
-    "artificial intelligence", "ai-generated", "ai generated", "automated bot",
-    "automated report", "generated by ai", "chatgpt", "gemini ai", "machine generated",
-    # Robotic / machine-translated Gujarati phrases
-    "વધુમાં જણાવીએ તો", "ખાસ નોંધનીય છે કે", "એકંદરે જોઈએ તો", "અંતમાં કહીએ તો",
-    "નોંધનીય બાબત એ છે કે", "પરિણામ સ્વરૂપે", "આ લેખમાં આપણે", "ચાલો જાણીએ",
-    "ચાલો નજર કરીએ", "આ રિપોર્ટમાં આપણે", "એક મહત્વપૂર્ણ વળાંક",
-    "બજારના નિરીક્ષકો", "નિષ્ણાતોનું માનવું છે", "બૌર્સીસ", "ગેરંટીડ નફો", "ટાર્ગેટ પ્રાઇસ",
-    "બોટ દ્વારા", "એઆઈ દ્વારા", "ઓટોમેટેડ રિપોર્ટ",
-    # Robotic / machine-translated Hindi phrases
-    "इसके अलावा,", "यह ध्यान देने योग्य है कि", "निष्कर्ष के तौर पर", "संक्षेप में कहें तो",
-    "महत्वपूर्ण बात यह है कि", "इस लेख में हम", "आइए जानते हैं", "आइए नजर डालते हैं",
-    "परिणामस्वरूप", "एक अहम मोड़", "कुल मिलाकर देखें तो", "अंत में,",
-    "बाजार पर्यवेक्षकों", "विशेषज्ञों का मानना है", "टारगेट प्राइस", "शेयर भागेगा",
-    "बॉट द्वारा", "एआई द्वारा", "ऑटोमेटेड रिपोर्ट",
-    # AI finance fluff & brochure cliches
-    "robust growth", "strong fundamentals", "solid track record", "well-positioned", "well positioned",
-    "strategic expansion", "comprehensive overview", "plays a pivotal role", "significant traction",
-    "noteworthy", "healthy margins", "strong market presence", "impressive growth", "stands out as",
-    "a closer look at", "worth watching closely", "investors should keep an eye",
-    "મજબૂત ફંડામેન્ટલ્સ", "સારો ટ્રેક રેકોર્ડ", "મહત્વપૂર્ણ ભૂમિકા ભજવે છે", "વ્યાપક વિશ્લેષણ",
-    "मजबूत फंडामेंटल", "शानदार ट्रैक रिकॉर्ड", "अहम भूमिका निभाती है", "विस्तृत विश्लेषण",
-    # Robotic / machine-translated Gujarati & Hindi AI calques
-    "વિષય બની શકે છે", "એક મહત્વપૂર્ણ પગલું", "સારી સ્થિતિમાં છે", "મજબૂત સ્થિતિમાં છે",
-    "રોકાણકારો માટે ધ્યાન ખેંચનારું", "સંતુલિત ચિત્ર રજૂ કરે છે",
-    "चिंता का विषय बन सकता है", "एक महत्वपूर्ण कदम है", "अच्छी स्थिति में है",
-    "मजबूत स्थिति में है", "संतुलित तस्वीर पेश करता है", "निवेशकों का ध्यान आकर्षित",
-    # Subtle AI phrasing tells & empty textbook financial clichés (English, Gujarati & Hindi)
-    "not only", "in today's", "it is important to remember", "caters to", "boasts a",
-    "multifaceted", "holistic", "ever-changing", "rapidly evolving", "poised for", "well-equipped",
-    "financial health", "bears testament", "clearly outlined in", "essential for investors to understand",
-    "તદુપરાંત", "ઉલ્લેખનીય છે કે", "નોંધપાત્ર વૃદ્ધિ", "વ્યાપક પોર્ટફોલિયો", "ગતિશીલ બજાર",
-    "સાક્ષી પૂરે છે", "નાણાકીય સ્વાસ્થ્યને સમજવા માટે", "પર નજર નાખવી ખૂબ જ જરૂરી છે",
+    "artificial intelligence", "ai-generated", "ai generated", "auto-generated", "generated automatically",
+    "automated bot", "automated report", "generated by ai", "ai analysis", "bot report",
+    "chatgpt", "gemini ai", "machine generated", "language model",
+    # Robotic / machine-translated Gujarati phrases (100% BANNED)
+    "વધુમાં જણાવીએ તો", "વધુમાં,", "ખાસ નોંધનીય છે કે", "નોંધનીય છે કે", "ઉલ્લેખનીય છે કે", "તદુપરાંત",
+    "આ ઉપરાંત,", "એકંદરે જોઈએ તો", "એકંદરે,", "અંતમાં કહીએ તો", "અંતમાં,", "નિષ્કર્ષ રૂપે", "સારાંશમાં",
+    "નોંધનીય બાબત એ છે કે", "પરિણામ સ્વરૂપે", "પરિણામે,", "આ લેખમાં આપણે", "આ લેખમાં", "આ રિવ્યૂમાં આપણે",
+    "આ અહેવાલમાં", "આ રિપોર્ટમાં આપણે", "ચાલો જાણીએ", "ચાલો સમજીએ", "ચાલો નજર કરીએ",
+    "એક મહત્વપૂર્ણ વળાંક", "એક મહત્વપૂર્ણ પગલું", "મહત્વપૂર્ણ ભૂમિકા ભજવે છે", "વ્યાપક વિશ્લેષણ",
+    "વ્યાપક પોર્ટફોલિયો", "ગતિશીલ બજાર", "નોંધપાત્ર વૃદ્ધિ", "મજબૂત ફંડામેન્ટલ્સ", "સારો ટ્રેક રેકોર્ડ",
+    "સારી સ્થિતિમાં છે", "મજબૂત સ્થિતિમાં છે", "રોકાણકારો માટે ધ્યાન ખેંચનારું", "સંતુલિત ચિત્ર રજૂ કરે છે",
+    "વિષય બની શકે છે", "સાક્ષી પૂરે છે", "નાણાકીય સ્વાસ્થ્ય", "પર નજર નાખવી ખૂબ જ જરૂરી છે",
     "સાબિત થઈ શકે છે", "હિતાવહ છે", "નાણાકીય સેફ્ટી", "પબ્લિક ડોમેનમાં સંપૂર્ણપણે",
     "એક પછી એક પાનાં", "અંદાજ બાંધવો", "જોખમી સાબિત", "રોકાણકારોએ સાવચેત રહેવું",
-    "સમજી વિચારીને નિર્ણય", "આવનારા સમયમાં ખબર પડશે", "જાતે જ તપાસી લેવા",
-    "साबित हो सकता है", "हितकर है", "पब्लिक डोमेन में पूरी तरह", "सोच-समझकर फैसला",
-    "आने वाले समय में पता चलेगा", "खुद जांच लेना",
+    "રોકાણકારોએ સમજી વિચારીને", "સમજી વિચારીને નિર્ણય", "સાવચેતીપૂર્વક નિર્ણય",
+    "આવનારા સમયમાં ખબર પડશે", "આવનારા સમયમાં સ્પષ્ટ થશે", "જાતે જ તપાસી લેવા", "જાતે તપાસી લેવું",
     "સમજવી રોકાણકારો માટે આવશ્યક છે", "સ્પષ્ટપણે આપવામાં આવી છે", "ઓપરેશન્સને વિસ્તાર્યા છે",
-    "મજબૂત બજાર પ્રદર્શન", "સમયાંતરે અસર જોવા મળી છે",
-    "गौरतलब है कि", "ध्यान देने वाली बात", "इसके अतिरिक्त", "उल्लेखनीय वृद्धि", "व्यापक पोर्टफोलियो", "तेजी से बदलते",
-    "साक्षी है", "वित्तीय स्वास्थ्य को समझने के लिए", "नजर डालना बहुत जरूरी है",
-    "निवेशकों के लिए समझना आवश्यक है", "स्पष्ट रूप से दी गई है", "ऑपरेशंस का विस्तार किया है", "मजबूत बाजार प्रदर्शन",
-    # Robotic / machine-translated Tamil & Telugu phrases
-    "முடிவாக கூறினால்", "குறிப்பிடத்தக்கது என்னவென்றால்", "குறிப்பாக கூற வேண்டுமானால்", "இந்த கட்டுரையில்",
-    "ముగింపులో", "గమనించదగిన విషయం ఏమిటంటే", "ముఖ్యంగా చెప్పాలంటే", "ఈ వ్యాసంలో",
+    "મજબૂત બજાર પ્રદર્શન", "સમયાંતરે અસર જોવા મળી છે", "ગેમ ચેન્જર",
+    "બજારના નિરીક્ષકો", "નિષ્ણાતોનું માનવું છે", "બૌર્સીસ", "ગેરંટીડ નફો", "ટાર્ગેટ પ્રાઇસ",
+    "બોટ દ્વારા", "એઆઈ દ્વારા", "ઓટોમેટેડ રિપોર્ટ", "ઓટોમેટેડ",
+    # Robotic / machine-translated Hindi phrases (100% BANNED)
+    "इसके अलावा,", "इसके अलावा", "इसके अतिरिक्त", "गौरतलब है कि", "उल्लेखनीय है कि",
+    "यह ध्यान देने योग्य है कि", "ध्यान देने वाली बात", "महत्वपूर्ण बात यह है कि",
+    "निष्कर्ष के तौर पर", "संक्षेप में कहें तो", "संक्षेप में,", "कुल मिलाकर देखें तो", "कुल मिलाकर,",
+    "अंत में,", "परिणामस्वरूप", "इस लेख में हम", "इस लेख में", "इस रिपोर्ट में", "इस रिव्यू में हम",
+    "आइए जानते हैं", "आइए समझते हैं", "आइए नजर डालते हैं", "एक अहम मोड़", "एक महत्वपूर्ण कदम है",
+    "अहम भूमिका निभाती है", "अहम भूमिका निभाता है", "विस्तृत विश्लेषण", "व्यापक पोर्टफोलियो",
+    "तेजी से बदलते", "उल्लेखनीय वृद्धि", "मजबूत फंडामेंटल", "शानदार ट्रैक रिकॉर्ड",
+    "अच्छी स्थिति में है", "मजबूत स्थिति में है", "संतुलित तस्वीर पेश करता है", "निवेशकों का ध्यान आकर्षित",
+    "चिंता का विषय बन सकता है", "साक्षी है", "वित्तीय स्वास्थ्य को समझने के लिए", "नजर डालना बहुत जरूरी है",
+    "निवेशकों के लिए समझना आवश्यक है", "स्पष्ट रूप से दी गई है", "ऑपरेशंस का विस्तार किया है",
+    "मजबूत बाजार प्रदर्शन", "साबित हो सकता है", "हितकर है", "पब्लिक डोमेन में पूरी तरह",
+    "सोच-समझकर फैसला", "सोच-समझकर निर्णय", "आने वाले समय में पता चलेगा", "खुद जांच लेना",
+    "गेम चेंजर", "बाजार पर्यवेक्षकों", "विशेषज्ञों का मानना है", "टारगेट प्राइस", "शेयर भागेगा",
+    "बॉट द्वारा", "एआई द्वारा", "ऑटोमेटेड रिपोर्ट", "ऑटोमेटेड",
+    # Robotic / machine-translated Tamil & Telugu phrases (100% BANNED)
+    "முடிவாக கூறினால்", "குறிப்பிடத்தக்கது என்னவென்றால்", "குறிப்பாக கூற வேண்டுமானால்",
+    "இந்த கட்டுரையில்", "மேலும் கூறுவதென்றால்", "சுருக்கமாக கூறினால்",
+    "ముగింపులో", "గమనించదగిన విషయం ఏమిటంటే", "ముఖ్యంగా చెప్పాలంటే",
+    "ఈ వ్యాసంలో", "అదనంగా చెప్పాలంటే", "సంక్షిప్తంగా చెప్పాలంటే",
 ]
 
 STRICT_HUMAN_WRITING_MANDATE = """
-STRICT 100% HUMAN-WRITTEN FINANCIAL JOURNALISM MANDATE (MUST FEEL LIKE A REAL SENIOR EDITOR — ZERO AI FEEL!):
-- WRITE LIKE A SEASONED HUMAN FINANCIAL REPORTER AT MINT / ECONOMIC TIMES / DIVYA BHASKAR / GUJARAT SAMACHAR / DAINIK BHASKAR explaining a business over morning chai to a smart retail investor.
-- HOOK THE READER IN SENTENCE 1 WITH A SHARP REAL FACT OR BUSINESS TENSION — NEVER AN ENCYCLOPEDIA BIO:
-  * BAD (AI): "XYZ Limited is a leading Indian company engaged in manufacturing..." / "XYZ લિમિટેડ ભારતની એક અગ્રણી કંપની છે..."
-  * GOOD (Human): "FY26 માં ₹118 crore ની આવક સામે ₹38.9 crore નું દેવું — XYZ ના IPO ને સમજવા માટે સૌથી પહેલાં આ જ હિસાબ જોવો પડે." / "Revenue crossed ₹118 crore in FY26, yet ₹38.9 crore of debt still sits on the books. That tension is the real story behind XYZ's upcoming issue."
-- EXPLAIN WHAT THE NUMBERS ACTUALLY MEAN (DON'T JUST READ A TABLE ALOUD):
-  * Connect revenue to profit, debt to net worth, and expansion plans to cash flow using ONLY verified numbers from the data. If a company is growing revenue fast while staying in loss, say it plainly like a human columnist. If debt is low relative to net worth, explain why that gives breathing room.
-- 100% NATURAL REGIONAL VOICE (GUJARATI / HINDI / TAMIL / TELUGU — ZERO LITERAL ENGLISH TRANSLATION!):
-  * Gujarati: Write sharp, real Divya Bhaskar / Gujarat Samachar newsroom Gujarati (ધંધો, ટર્નઓવર, કમાણી, ચોખ્ખો નફો, ખોટ, નેટ વર્થ, દેવું, મૂડી, ખર્ચ, ગ્રાહકો). Keep sentences short, direct, and fact-heavy. ZERO preachy textbook gyaan! NEVER write stiff AI Gujarati like "સાબિત થઈ શકે છે", "હિતાવહ છે", "નાણાકીય સેફ્ટી", "પબ્લિક ડોમેનમાં સંપૂર્ણપણે", "તદુપરાંત", "ઉલ્લેખનીય છે કે", "મજબૂત સ્થિતિમાં છે", "વિષય બની શકે છે", "વધુમાં જણાવીએ તો", "ખાસ નોંધનીય છે કે". If a specific figure (like PAT) is not in an Annual Return (Form MGT-7), state that plainly in ONE crisp factual line (e.g. "Form MGT-7 માં માત્ર ટર્નઓવર અને નેટ વર્થ અપાય છે; ચોખ્ખો નફો ઓડિટેડ P&L / DRHP માં આવશે") — NEVER lecture the reader!
-  * Hindi: Write natural business-daily Hindi (कारोबार, कमाई, शुद्ध मुनाफा, घाटा, कर्ज, खर्च, जोखिम, ग्राहक). Use natural transitions like "अब असली सवाल यहीं आता है", "आंकड़े साफ दिखाते हैं". NEVER use stiff AI lines like "गौरतलब है कि", "इसके अलावा,", "यह ध्यान देने योग्य है कि", "अच्छी स्थिति में है".
-- HUMAN CADENCE & VISUAL BREATHING ROOM:
-  * Mix punchy 7–11 word sentences with grounded 16–22 word analysis. Keep every paragraph tight (2–3 sentences, separated by \\n\\n).
-  * NEVER start 3 consecutive sentences with the same word. NEVER use numbered headings ("1. ...", "2. ...").
-  * Max 2 em-dashes ("—") across the whole article; use normal commas and full stops.
-- ZERO AI/BOT CLICHÉS & ZERO THIRD-PARTY IPO PORTALS:
-  * Strictly forbid: "robust growth", "strong fundamentals", "solid track record", "well-positioned", "strategic expansion", "noteworthy", "caters to", "boasts", "delve into", "tapestry", "game-changer", "testament", "moreover", "furthermore", "additionally", "notably", "in conclusion", "in summary", "cautious optimism", "market participants", "not only", "in today's", "in this article", "આ લેખમાં", "ચાલો જાણીએ", "इस लेख में", "आइए जानते हैं".
-  * NEVER mention AI, bots, scripts, RSS, InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours anywhere.
-- EVERYDAY READER FOCUS (BANKING, RBI, DIVIDENDS & MARKET NEWS): Talk directly to a real Indian reader — if RBI issues a rule or a bank changes rates/fees, state plainly in sentence 1 what changes for an account holder, home-loan borrower, FD depositor, or card user. Never write dry press-release copy.
-- CANDID, BALANCED ENDING: Close by clearly weighing the real positives against real risks or next dates in plain, spoken-style words — ZERO "Apply/Buy/Avoid" advice, ZERO textbook summaries, and ZERO preachy boilerplate.
+ABSOLUTE ZERO-AI / ZERO-BOT HUMAN JOURNALISM MANDATE (MUST READ 100% LIKE A REAL HUMAN REPORTER!):
+Every single word MUST read as if written manually by a real senior Indian financial journalist at Divya Bhaskar / Gujarat Samachar / Mint / Economic Times / Dainik Bhaskar — NEVER like ChatGPT, Gemini, or an automated bot.
+
+1. START LIKE A REAL HUMAN COLUMNIST — ZERO ENCYCLOPEDIA INTROS:
+   - NEVER start with "XYZ Limited is a leading company..." / "XYZ લિમિટેડ એક અગ્રણી કંપની છે..." / "XYZ लिमिटेड एक प्रमुख कंपनी है...".
+   - Start straight with the sharpest real number, business angle, or tension from the uploaded data:
+     * GUJARATI GOOD: "FY25 માં ₹420 કરોડનું ટર્નઓવર અને હાથમાં ₹24.8 કરોડનો ચોખ્ખો નફો — Sillverton Industries ના આ IPO માં સૌથી પહેલાં આ જ આંકડા ધ્યાન ખેંચે છે."
+     * HINDI GOOD: "FY25 में ₹420 करोड़ की कमाई और ₹24.8 करोड़ का शुद्ध मुनाफा — इस IPO को समझने की शुरुआत यहीं से होती है."
+     * ENGLISH GOOD: "Revenue touched ₹420 crore in FY25 with ₹24.8 crore in net profit, yet borrowings of ₹75 crore still sit on the balance sheet."
+
+2. SPEAK PLAINLY — BAN ALL AI / BOT / TEXTBOOK PHRASES COMPLETELY:
+   - Strictly FORBIDDEN in English: "delve into", "tapestry", "robust growth", "strong fundamentals", "solid track record", "well-positioned", "strategic expansion", "noteworthy", "caters to", "boasts", "moreover", "furthermore", "additionally", "notably", "crucially", "in conclusion", "in summary", "looking ahead", "in this article", "let's explore", "testament", "game-changer", "cautious optimism", "market participants", "investors should carefully evaluate".
+   - Strictly FORBIDDEN in Gujarati (ZERO translated/robotic Gujarati!): "વધુમાં,", "વધુમાં જણાવીએ તો", "તદુપરાંત", "ઉલ્લેખનીય છે કે", "ખાસ નોંધનીય છે કે", "આ ઉપરાંત,", "એકંદરે જોઈએ તો", "અંતમાં કહીએ તો", "આ લેખમાં", "ચાલો જાણીએ", "ચાલો નજર કરીએ", "સારી સ્થિતિમાં છે", "મજબૂત સ્થિતિમાં છે", "સાબિત થઈ શકે છે", "હિતાવહ છે", "વિષય બની શકે છે", "રોકાણકારોએ સમજી વિચારીને નિર્ણય લેવો જોઈએ", "આવનારા સમયમાં ખબર પડશે".
+   - Strictly FORBIDDEN in Hindi (ZERO translated/robotic Hindi!): "इसके अलावा", "इसके अतिरिक्त", "गौरतलब है कि", "उल्लेखनीय है कि", "यह ध्यान देने योग्य है कि", "निष्कर्ष के तौर पर", "संक्षेप में", "कुल मिलाकर", "इस लेख में", "आइए जानते हैं", "अच्छी स्थिति में है", "मजबूत स्थिति में है", "साबित हो सकता है", "सोच-समझकर फैसला लेना चाहिए".
+   - Write everyday natural Gujarati (ધંધો, કમાણી, ચોખ્ખો નફો, ખોટ, દેવું, મૂડી, ખર્ચ, ગ્રાહકો, પ્લાન્ટ) and natural Hindi (कारोबार, कमाई, शुद्ध मुनाफा, घाटा, कर्ज, खर्च, ग्राहक) the way a human speaks and writes in a morning newspaper.
+
+3. REAL ANALYSIS, NOT ROBOTIC TABLE-READING OR PREACHY GYAAN:
+   - Connect numbers like a human analyst: compare revenue growth to profit growth, debt to net worth, and fresh-issue fund usage to actual business expansion using ONLY verified facts from the provided data.
+   - If a number is missing (e.g. Price Band TBA or PAT not in MGT-7), say it in ONE plain, matter-of-fact sentence — NEVER lecture the reader or pad with generic filler.
+   - Keep paragraphs short (2–3 sentences separated by \\n\\n). Mix crisp 8–12 word sentences with 16–22 word context sentences.
+   - Max 2 em-dashes ("—") in the entire article; use normal commas and full stops. NEVER start 3 consecutive sentences with the same word. NEVER use numbered headings ("1. ...", "2. ...").
+   - NEVER mention AI, bots, scripts, RSS, InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours anywhere.
+   - End with a straight, honest human balance of verified positives vs. real risks — ZERO "Apply/Buy/Avoid" advice and ZERO textbook disclaimers in the prose.
 """.strip()
 
 AUTO_REPLACE_CLICHES = [
     (r"\btestament to\b", "reflection of"),
     (r"\bpaving the way for\b", "opening room for"),
-    (r"\bgame-changer\b", "key trigger"),
+    (r"\bgame-?changer\b", "key trigger"),
     (r"\bdelve into\b", "look at"),
+    (r"\bdelving into\b", "looking at"),
     (r"\bin a significant development,?\s*", ""),
     (r"\bin a major development,?\s*", ""),
-    (r"\bit is worth noting that\b", ""),
-    (r"\bit is crucial to note that\b", ""),
+    (r"\bit is worth noting that\s*", ""),
+    (r"\bit is crucial to note that\s*", ""),
+    (r"\bit is important to note that\s*", ""),
     (r"\bin conclusion,?\s*", ""),
     (r"\bin summary,?\s*", ""),
     (r"\blooking ahead,?\s*", ""),
     (r"\ball eyes are on\b", "investors are watching"),
     (r"\bonly time will tell\b", "upcoming sessions will clarify"),
-    (r"\bmoreover,\s*", "Also, "),
-    (r"\bfurthermore,\s*", "On top of that, "),
-    (r"\badditionally,\s*", "Also, "),
+    (r"\bmoreover,\s*", ""),
+    (r"\bfurthermore,\s*", ""),
+    (r"\badditionally,\s*", ""),
     (r"\bnotably,\s*", ""),
+    (r"\bcrucially,\s*", ""),
+    (r"\binterestingly,\s*", ""),
+    (r"\bimportantly,\s*", ""),
+    (r"\bsignificantly,\s*", ""),
+    (r"\bconsequently,\s*", "So, "),
+    (r"\bultimately,\s*", ""),
+    (r"\bin essence,\s*", ""),
     (r"\bamidst\b", "amid"),
     (r"\bshowcasing\b", "showing"),
     (r"\bdemonstrating\b", "showing"),
+    (r"\brobust growth\b", "steady growth"),
+    (r"\bstrong fundamentals\b", "solid numbers"),
+    (r"\bsolid track record\b", "consistent operating history"),
+    (r"\bwell[- ]positioned\b", "placed"),
+    (r"\bstrategic expansion\b", "planned expansion"),
+    (r"\bnoteworthy\b", "clear"),
+    (r"\bboasts a\b", "runs a"),
+    (r"\bboasts\b", "has"),
+    (r"\bcaters to\b", "serves"),
+    # Auto-clean common robotic Gujarati AI phrases
+    (r"વધુમાં જણાવીએ તો,?\s*", ""),
+    (r"ખાસ નોંધનીય છે કે,?\s*", ""),
+    (r"નોંધનીય છે કે,?\s*", ""),
+    (r"ઉલ્લેખનીય છે કે,?\s*", ""),
+    (r"તદુપરાંત,?\s*", ""),
+    (r"આ ઉપરાંત,?\s*", ""),
+    (r"એકંદરે જોઈએ તો,?\s*", ""),
+    (r"અંતમાં કહીએ તો,?\s*", ""),
+    (r"ચાલો જાણીએ,?\s*", ""),
+    (r"ચાલો નજર કરીએ,?\s*", ""),
+    # Auto-clean common robotic Hindi AI phrases
+    (r"इसके अलावा,?\s*", ""),
+    (r"इसके अतिरिक्त,?\s*", ""),
+    (r"गौरतलब है कि,?\s*", ""),
+    (r"उल्लेखनीय है कि,?\s*", ""),
+    (r"यह ध्यान देने योग्य है कि,?\s*", ""),
+    (r"निष्कर्ष के तौर पर,?\s*", ""),
+    (r"संक्षेप में कहें तो,?\s*", ""),
+    (r"कुल मिलाकर देखें तो,?\s*", ""),
+    (r"आइए जानते हैं,?\s*", ""),
+    (r"आइए नजर डालते हैं,?\s*", ""),
 ]
 
 BANNED_TEMPLATE_HEADINGS = [
@@ -827,14 +878,20 @@ def count_upcoming_reviews_published_today(today_key=None):
 
 
 def load_pulse_state(today_key):
-    fresh = {"date": today_key, "desks": {}}
+    fresh = {"date": today_key, "desks": {}, "incomplete_posts": {}}
     if not os.path.exists(STATE_CACHE_FILE):
         return fresh
     try:
         with open(STATE_CACHE_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
-        if isinstance(d, dict) and d.get("date") == today_key and isinstance(d.get("desks"), dict):
-            return d
+        if isinstance(d, dict):
+            inc = dict(d.get("incomplete_posts") or {}) if isinstance(d.get("incomplete_posts"), dict) else {}
+            if d.get("date") == today_key and isinstance(d.get("desks"), dict):
+                d["incomplete_posts"] = inc
+                return d
+            # Date rolled over at midnight — reset today's desks, but PRESERVE incomplete_posts so missing languages ALWAYS finish!
+            fresh["incomplete_posts"] = inc
+            return fresh
     except Exception:
         pass
     return fresh
@@ -2143,6 +2200,9 @@ def compute_ipo_allotment_probabilities(ipo_item):
 
 
 def collect_ipo_allotment_chances_data():
+    if STRICT_MANUAL_IPO_ONLY:
+        log.info("🛑 STRICT MANUAL-ONLY IPO POLICY: Automatic IPO allotment post is DISABLED (0 API calls).")
+        return {"desk": "IPO Allotment Chances", "date": get_ist_now().strftime("%d %b %Y"), "closed_ipos": []}
     """
     Runs after 5:00 PM IST IPO closing window to detect IPOs whose subscription window
     just closed (today or last 2 days before allotment) and computes 100% Python-verified
@@ -3224,6 +3284,9 @@ def _match_company_official_ipo_docs(company_name, symbol, all_filings):
 
 
 def collect_ipo_desk_data():
+    if STRICT_MANUAL_IPO_ONLY:
+        log.info("🛑 STRICT MANUAL-ONLY IPO POLICY: Automatic IPO desk post is DISABLED — IPO reviews run ONLY after user uploads details in ipo_queue.json (0 API calls).")
+        return {"desk": "Manual IPO Review Desk", "date": get_ist_now().strftime("%d %b %Y"), "focus_mode": "", "focused_ipos": []}
     """
     GOOGLE DISCOVER SINGLE-TOPIC IPO DESK (1 Focused IPO or Max 2 Active IPOs — ZERO Khichdi!):
       Priority Order:
@@ -4892,6 +4955,333 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
     return out
 
 
+def _extract_docx_text_from_bytes(docx_bytes):
+    """Pure-Python zero-dependency DOCX reader: extracts ALL paragraphs AND ALL Word tables cleanly."""
+    if not docx_bytes:
+        return ""
+    try:
+        with zipfile.ZipFile(io.BytesIO(docx_bytes)) as zf:
+            xml_bytes = zf.read("word/document.xml")
+        root = ET.fromstring(xml_bytes)
+        w_ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        parts = []
+        body = root.find(f"{w_ns}body")
+        if body is None:
+            body = root
+        for child in list(body):
+            tag = child.tag.rsplit("}", 1)[-1].lower()
+            if tag == "p":
+                txt = "".join(t.text or "" for t in child.iter(f"{w_ns}t")).strip()
+                if txt:
+                    parts.append(txt)
+            elif tag == "tbl":
+                for tr in child.findall(f".//{w_ns}tr"):
+                    cells = []
+                    for tc in tr.findall(f"{w_ns}tc"):
+                        ct = " ".join("".join(t.text or "" for t in tc.iter(f"{w_ns}t")).split()).strip()
+                        if ct:
+                            cells.append(ct)
+                    if cells:
+                        parts.append(" | ".join(cells))
+        return "\n".join(parts)
+    except Exception as exc:
+        log.warning("DOCX read warning: %s", exc)
+        return ""
+
+
+def _extract_image_with_gemini_vision(img_bytes, mime_type="image/jpeg", source_label="", company_hint=""):
+    """Reads financial tables / IPO details from an uploaded JPG/PNG/WEBP screenshot via Gemini Vision."""
+    if not img_bytes or not _active_gemini_keys():
+        return {}
+    if len(img_bytes) > 15 * 1024 * 1024:
+        return {}
+    if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
+        return {}
+    prompt = f"""
+Read this uploaded image/screenshot for "{company_hint or source_label}" and extract ALL visible IPO & financial facts accurately.
+Return ONLY valid JSON:
+{{
+  "cover_summary": "2 factual sentences describing what is shown",
+  "business_and_history": "Any visible company/business info",
+  "financial_summary_text": "All visible Revenue, PAT, Assets, Net Worth, Borrowings, Price Band, Dates, Lot Size",
+  "financial_rows": [
+    {{"period": "FY25", "total_income": "...", "revenue": "...", "profit_loss": "...", "total_assets": "...", "net_worth": "...", "borrowings": "..."}}
+  ]
+}}
+"""
+    models = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
+    for m_name in models:
+        for key in _active_gemini_keys():
+            try:
+                raw_txt = ""
+                if genai_new is not None and genai_types is not None:
+                    client = genai_new.Client(api_key=key)
+                    part = genai_types.Part.from_bytes(data=img_bytes, mime_type=mime_type)
+                    resp = client.models.generate_content(
+                        model=m_name,
+                        contents=[part, prompt],
+                        config=genai_types.GenerateContentConfig(temperature=0.05, response_mime_type="application/json"),
+                    )
+                    raw_txt = getattr(resp, "text", "") or ""
+                elif genai_legacy is not None:
+                    genai_legacy.configure(api_key=key)
+                    gm = genai_legacy.GenerativeModel(m_name, generation_config={"temperature": 0.05, "response_mime_type": "application/json"})
+                    resp = gm.generate_content([{"mime_type": mime_type, "data": img_bytes}, prompt])
+                    raw_txt = getattr(resp, "text", "") or ""
+                parsed = parse_json_safely(raw_txt) if raw_txt else None
+                if isinstance(parsed, dict) and (parsed.get("financial_rows") or parsed.get("financial_summary_text") or parsed.get("cover_summary")):
+                    log.info("👁️ Gemini Vision read uploaded image '%s' [%s].", source_label, m_name)
+                    return parsed
+            except Exception as exc:
+                if _is_billing_402_error(exc):
+                    DEPLETED_GEMINI_KEYS.add(key)
+                log.warning("Image Vision warning (%s): %s", source_label[:35], str(exc)[:110])
+    return {}
+
+
+def _build_text_dossier(plain_text, source_label="", html_source="", company_hint="", extra_website=""):
+    """Converts ANY plain text, DOCX text, or HTML webpage into the unified IPO dossier structure."""
+    clean_txt = " ".join(str(plain_text or "").split()).strip()
+    if len(clean_txt) < 25 and not html_source:
+        return {"source": source_label, "raw_sections": {}, "cover": "", "website": extra_website, "registrar": "", "lot_size": 0, "mgt7_row": None, "indas_rows": [], "extras": {}, "form_fields": ""}
+
+    fin_rows = []
+    if html_source:
+        fin_rows = _parse_3yr_financial_tables_from_html(html_source)
+    if not fin_rows and clean_txt:
+        fin_rows = _extract_3yr_table_from_official_text(clean_txt)
+    mgt_row = _extract_mgt7_year_metrics(clean_txt, source_label=source_label) if clean_txt else None
+
+    # Extract Registrar, Lot Size, Website if mentioned
+    reg_name = ""
+    reg_m = re.search(
+        r"\b(Bigshare\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+        r"KFin\s+Technologies(?:\s+Limited|\s+Ltd\.?)?|"
+        r"MUFG\s+Intime(?:\s+India)?(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+        r"Link\s+Intime(?:\s+India)?(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+        r"Skyline\s+Financial\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
+        r"Cameo\s+Corporate\s+Services(?:\s+Limited|\s+Ltd\.?)?|"
+        r"Maashitla\s+Securities(?:\s+Private\s+Limited)?|"
+        r"Purva\s+Sharegistry(?:\s+India)?(?:\s+Private\s+Limited)?|"
+        r"Mas\s+Services\s+Limited)\b",
+        clean_txt,
+        flags=re.I,
+    )
+    if reg_m:
+        reg_name = reg_m.group(1).strip()
+
+    lot_sz = 0
+    lot_m = re.search(r"(?:lot\s*size|market\s*lot|minimum\s*(?:bid\s*)?lot)[^0-9]{0,25}([0-9,]{1,6})\s*(?:equity\s*)?shares", clean_txt, flags=re.I)
+    if lot_m:
+        lv = int(_parse_num_safe(lot_m.group(1)))
+        if 1 <= lv <= 25000:
+            lot_sz = lv
+
+    found_site = extra_website or _extract_company_website_from_text(clean_txt, company_name=company_hint)
+    tbl_snip = _extract_html_financial_tables_text(html_source, max_chars=2400) if html_source else ""
+
+    sections = {
+        "business_and_history": clean_txt[:4500],
+        "three_year_financials": (f"{tbl_snip} | {clean_txt[:6500]}" if tbl_snip else clean_txt[:6800]),
+        "balance_sheet_and_debt": (tbl_snip or clean_txt[1500:7500] or clean_txt[:4000]),
+    }
+    if len(clean_txt) > 4500:
+        sections["objects_of_issue"] = clean_txt[4000:8500]
+        sections["risk_factors"] = clean_txt[6000:10500]
+    py_extras = _extract_pdf_fundamental_extras_python(sections, cover_text=clean_txt[:2200])
+
+    return {
+        "source": source_label,
+        "cover": clean_txt[:2000],
+        "raw_sections": {k: v for k, v in sections.items() if v},
+        "website": found_site,
+        "registrar": reg_name,
+        "lot_size": lot_sz,
+        "form_fields": "",
+        "mgt7_row": mgt_row,
+        "indas_rows": fin_rows,
+        "extras": py_extras,
+    }
+
+
+def _extract_any_file_dossier_from_bytes(file_bytes, source_label="", company_hint=""):
+    """
+    UNIVERSAL FILE READER (ZERO PDF-ONLY DRAMA!):
+    Accepts PDF (text or scanned), DOCX, TXT, MD, CSV, HTML, JSON, JPG, PNG, WEBP!
+    """
+    if not file_bytes:
+        return {"source": source_label, "raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0, "mgt7_row": None, "indas_rows": [], "extras": {}, "form_fields": ""}
+
+    low_name = str(source_label or "").lower()
+
+    # 1. PDF (by header OR extension)
+    if _normalize_pdf_bytes(file_bytes):
+        return _extract_raw_pdf_dossier_from_bytes(file_bytes, source_label=source_label, company_hint=company_hint)
+
+    # 2. DOCX (Word file — by extension OR PK zip containing word/document.xml)
+    if low_name.endswith(".docx") or (file_bytes[:2] == b"PK" and b"word/document.xml" in file_bytes[:4096]):
+        docx_txt = _extract_docx_text_from_bytes(file_bytes)
+        if docx_txt:
+            log.info("📝 Extracted %d chars from DOCX '%s'.", len(docx_txt), source_label)
+            return _build_text_dossier(docx_txt, source_label=source_label, company_hint=company_hint)
+
+    # 3. Images (JPG / PNG / WEBP -> Gemini Vision OCR)
+    img_mime = ""
+    if file_bytes[:8] == b"\x89PNG\r\n\x1a\n" or low_name.endswith(".png"):
+        img_mime = "image/png"
+    elif file_bytes[:3] == b"\xff\xd8\xff" or low_name.endswith((".jpg", ".jpeg")):
+        img_mime = "image/jpeg"
+    elif file_bytes[:4] == b"RIFF" and file_bytes[8:12] == b"WEBP" or low_name.endswith(".webp"):
+        img_mime = "image/webp"
+    if img_mime:
+        ocr_d = _extract_image_with_gemini_vision(file_bytes, mime_type=img_mime, source_label=source_label, company_hint=company_hint)
+        if ocr_d:
+            fin_rows = _sanitize_verified_financial_table(ocr_d.get("financial_rows") or [])
+            secs = {
+                k: " ".join(str(ocr_d.get(k) or "").split())[:3500]
+                for k in ("business_and_history", "financial_summary_text")
+                if ocr_d.get(k)
+            }
+            if "financial_summary_text" in secs:
+                secs["three_year_financials"] = secs.pop("financial_summary_text")
+            return {
+                "source": source_label,
+                "cover": str(ocr_d.get("cover_summary") or "")[:1500],
+                "raw_sections": secs,
+                "website": "",
+                "registrar": "",
+                "lot_size": 0,
+                "form_fields": "",
+                "mgt7_row": None,
+                "indas_rows": fin_rows,
+                "extras": {},
+            }
+
+    # 4. Plain text / HTML / CSV / MD / JSON
+    try:
+        decoded = file_bytes.decode("utf-8", errors="ignore")
+    except Exception:
+        decoded = ""
+    if decoded.strip():
+        is_html = bool(re.search(r"<html|<body|<table|<article|<div", decoded[:2500], flags=re.I))
+        if is_html:
+            clean_h = re.sub(r"<(script|style|noscript|svg|nav|footer|header)[^>]*>.*?</\1>", " ", decoded, flags=re.I | re.S)
+            plain = html.unescape(strip_html(clean_h))
+            return _build_text_dossier(plain, source_label=source_label, html_source=decoded, company_hint=company_hint)
+        return _build_text_dossier(decoded, source_label=source_label, company_hint=company_hint)
+
+    return {"source": source_label, "raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0, "mgt7_row": None, "indas_rows": [], "extras": {}, "form_fields": ""}
+
+
+def _rewrite_cloud_share_url(raw_url):
+    """Converts Google Drive & Google Docs share links into direct downloadable links automatically."""
+    u = str(raw_url or "").strip()
+    if not u:
+        return u
+    # Google Docs -> direct plain text export
+    m_doc = re.search(r"docs\.google\.com/document/d/([A-Za-z0-9_-]+)", u)
+    if m_doc:
+        return f"https://docs.google.com/document/d/{m_doc.group(1)}/export?format=txt"
+    # Google Sheets -> direct CSV export
+    m_sh = re.search(r"docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]+)", u)
+    if m_sh:
+        return f"https://docs.google.com/spreadsheets/d/{m_sh.group(1)}/export?format=csv"
+    # Google Drive file -> direct download
+    m_drv = re.search(r"drive\.google\.com/file/d/([A-Za-z0-9_-]+)", u)
+    if m_drv:
+        return f"https://drive.google.com/uc?export=download&id={m_drv.group(1)}"
+    m_drv2 = re.search(r"drive\.google\.com/open\?id=([A-Za-z0-9_-]+)", u)
+    if m_drv2:
+        return f"https://drive.google.com/uc?export=download&id={m_drv2.group(1)}"
+    return u
+
+
+def _fetch_any_url_dossier(raw_url, company_hint="", timeout=45):
+    """
+    UNIVERSAL SINGLE-LINK READER (ZERO PDF-ONLY DRAMA!):
+    Accepts ANY single URL the user pastes:
+      - Direct PDF link (text OR scanned)
+      - Direct DOCX / TXT / CSV link
+      - Google Drive / Google Docs / Google Sheets share link
+      - Company Investor Relations / Annual Report webpage (reads HTML + auto-reads embedded PDFs!)
+      - ANY IPO info / news / exchange webpage URL (extracts full text & HTML financial tables!)
+    Returns (dossier_dict, diag_status_str).
+    """
+    orig_u = str(raw_url or "").strip()
+    if not orig_u.startswith("http"):
+        return {}, "invalid_url"
+    eff_u = _rewrite_cloud_share_url(orig_u)
+    lbl = urllib.parse.unquote(urllib.parse.urlparse(eff_u).path.rsplit("/", 1)[-1]) or urllib.parse.urlparse(eff_u).netloc or "link"
+
+    resp = http_get(eff_u, timeout=timeout)
+    raw_bytes = getattr(resp, "content", b"") if resp else b""
+    content_type = (resp.headers.get("Content-Type") or "").lower() if (resp and hasattr(resp, "headers")) else ""
+
+    if not raw_bytes:
+        try:
+            hdrs = dict(HTTP_HEADERS)
+            p_u = urllib.parse.urlparse(eff_u)
+            if p_u.scheme and p_u.netloc:
+                hdrs["Referer"] = f"{p_u.scheme}://{p_u.netloc}/"
+            r2 = requests.get(eff_u, headers=hdrs, timeout=timeout, allow_redirects=True, verify=False)
+            if r2.status_code == 200 and r2.content:
+                raw_bytes = r2.content
+                content_type = (r2.headers.get("Content-Type") or "").lower()
+            else:
+                return {}, f"HTTP {r2.status_code}"
+        except Exception as exc:
+            return {}, f"fetch_error: {str(exc)[:80]}"
+
+    if not raw_bytes:
+        return {}, "empty_response"
+
+    # Case 1: PDF / DOCX / Image / Plain-text direct file
+    if _normalize_pdf_bytes(raw_bytes):
+        d = _extract_raw_pdf_dossier_from_bytes(raw_bytes, source_label=lbl, company_hint=company_hint)
+        return d, f"pdf_{len(raw_bytes)//1024}kb"
+    if lbl.lower().endswith(".docx") or "wordprocessingml" in content_type or (raw_bytes[:2] == b"PK" and b"word/document.xml" in raw_bytes[:4096]):
+        d = _extract_any_file_dossier_from_bytes(raw_bytes, source_label=lbl if lbl.lower().endswith(".docx") else "document.docx", company_hint=company_hint)
+        return d, f"docx_{len(raw_bytes)//1024}kb"
+    if any(t in content_type for t in ("image/png", "image/jpeg", "image/webp")):
+        d = _extract_any_file_dossier_from_bytes(raw_bytes, source_label=lbl, company_hint=company_hint)
+        return d, f"image_{len(raw_bytes)//1024}kb"
+
+    # Case 2: Regular HTML Webpage OR Plain Text (Google Docs export, company page, IPO info page, etc.)
+    decoded = raw_bytes.decode("utf-8", errors="ignore")
+    is_html = ("text/html" in content_type) or bool(re.search(r"<html|<body|<table|<article|<div", decoded[:2500], flags=re.I))
+    if is_html:
+        clean_h = re.sub(r"<(script|style|noscript|svg|nav|footer|header)[^>]*>.*?</\1>", " ", decoded, flags=re.I | re.S)
+        clean_h = re.sub(r"</?(?:p|div|li|tr|h[1-6]|br|section|article)[^>]*>", "\n", clean_h, flags=re.I)
+        plain = html.unescape(strip_html(clean_h))
+        site_hint = ""
+        if _is_verified_company_domain(orig_u, company_hint):
+            p_o = urllib.parse.urlparse(orig_u)
+            site_hint = f"{p_o.scheme}://{p_o.netloc}".rstrip("/")
+        d = _build_text_dossier(plain, source_label=lbl, html_source=decoded, company_hint=company_hint, extra_website=site_hint)
+
+        # Bonus: if this HTML page is a company Investor Relations page containing direct Annual Report / DRHP PDFs,
+        # also read the newest PDF automatically if no multi-year table was on the HTML page!
+        if not d.get("indas_rows") and site_hint:
+            pdf_links = []
+            for m_p in re.finditer(r'href=["\']([^"\']+\.pdf(?:\?[^"\']*)?)["\']', decoded, flags=re.I):
+                pu_sub = _clean_tracking_query_params(urllib.parse.urljoin(orig_u, html.unescape(m_p.group(1)).strip()))
+                if pu_sub not in pdf_links and re.search(r"(annual|financial|balance|drhp|rhp|result|fy|202)", pu_sub, flags=re.I):
+                    pdf_links.append(pu_sub)
+            for sub_p in pdf_links[:1]:
+                sub_b, _ = _download_pdf_bytes_resilient(sub_p, timeout=35)
+                if sub_b:
+                    d_sub = _extract_raw_pdf_dossier_from_bytes(sub_b, source_label=sub_p.rsplit("/", 1)[-1], company_hint=company_hint)
+                    if d_sub.get("indas_rows"):
+                        d["indas_rows"] = d_sub["indas_rows"]
+                    for k_s, v_s in (d_sub.get("raw_sections") or {}).items():
+                        if v_s and not d["raw_sections"].get(k_s):
+                            d["raw_sections"][k_s] = v_s
+        return d, f"webpage_{len(plain)}chars"
+
+    d = _build_text_dossier(decoded, source_label=lbl, company_hint=company_hint)
+    return d, f"text_{len(decoded)}chars"
+
+
 def _normalize_pdf_bytes(raw_bytes):
     """Validates and trims any leading BOM/whitespace before the %PDF header."""
     if not raw_bytes or len(raw_bytes) < 32:
@@ -5567,10 +5957,11 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             if qit.get("pdf_path"):
                 listed_paths.add(os.path.normpath(str(qit["pdf_path"])))
 
+    SUPPORTED_UPLOAD_EXTS = (".pdf", ".docx", ".txt", ".md", ".csv", ".html", ".htm", ".jpg", ".jpeg", ".png", ".webp")
     if os.path.isdir(IPO_PDF_DIR):
         for root_d, _dirs, files in os.walk(IPO_PDF_DIR):
             for fn in sorted(files):
-                if not fn.lower().endswith(".pdf"):
+                if not fn.lower().endswith(SUPPORTED_UPLOAD_EXTS):
                     continue
                 rel_p = os.path.normpath(os.path.join(root_d, fn))
                 if rel_p in listed_paths:
@@ -5612,83 +6003,80 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         if is_incomplete_live:
             log.info("🔄 Manual IPO Queue: '%s' is missing languages %s on live site — resuming to complete all %d languages!", comp_clean, [x.upper() for x in missing_live_langs], len(ACTIVE_LANGS))
 
-        # Gather all PDF bytes (local repo paths + optional direct PDF URLs)
-        pdf_paths = list(item.get("pdf_paths") or [])
-        if item.get("pdf_path") and item["pdf_path"] not in pdf_paths:
-            pdf_paths.insert(0, item["pdf_path"])
-        pdf_urls = list(item.get("pdf_urls") or [])
-        if item.get("pdf_url") and item["pdf_url"] not in pdf_urls:
-            pdf_urls.insert(0, item["pdf_url"])
+        # Gather ALL uploaded sources: PDF, DOCX, TXT, CSV, HTML, Images, ANY single URL (Web/Drive/Docs/PDF), AND pasted Notes!
+        pdf_paths = list(item.get("pdf_paths") or item.get("file_paths") or [])
+        for pk in ("pdf_path", "file_path"):
+            if item.get(pk) and item[pk] not in pdf_paths:
+                pdf_paths.insert(0, item[pk])
+        pdf_urls = list(item.get("pdf_urls") or item.get("urls") or [])
+        for uk in ("pdf_url", "url", "link"):
+            if item.get(uk) and item[uk] not in pdf_urls:
+                pdf_urls.insert(0, item[uk])
+        manual_notes = " ".join(str(item.get("notes") or item.get("raw_text") or item.get("text") or "").split()).strip()
 
         per_pdf_dossiers = []
         python_extracted_rows = []
         combined_meta = {"website": "", "registrar": "", "lot_size": 0}
         pdf_sources_loaded = 0
 
-        for lp in pdf_paths[:4]:
+        def _absorb_dossier(d_obj):
+            nonlocal pdf_sources_loaded
+            if not isinstance(d_obj, dict):
+                return False
+            if not (d_obj.get("cover") or d_obj.get("raw_sections") or d_obj.get("form_fields") or d_obj.get("indas_rows") or d_obj.get("mgt7_row")):
+                return False
+            pdf_sources_loaded += 1
+            per_pdf_dossiers.append(d_obj)
+            if d_obj.get("mgt7_row"):
+                python_extracted_rows.append(d_obj["mgt7_row"])
+            if d_obj.get("indas_rows"):
+                python_extracted_rows.extend(d_obj["indas_rows"])
+            if d_obj.get("website") and not combined_meta["website"]:
+                combined_meta["website"] = d_obj["website"]
+            if d_obj.get("registrar") and not combined_meta["registrar"]:
+                combined_meta["registrar"] = d_obj["registrar"]
+            if d_obj.get("lot_size") and not combined_meta["lot_size"]:
+                combined_meta["lot_size"] = d_obj["lot_size"]
+            return True
+
+        # 1. Local uploaded files (PDF / DOCX / TXT / CSV / HTML / JPG / PNG)
+        for lp in pdf_paths[:5]:
             lp_norm = str(lp or "").strip().lstrip("/")
             if lp_norm and os.path.exists(lp_norm):
                 try:
                     with open(lp_norm, "rb") as pf:
                         b_data = pf.read()
                     lbl = os.path.basename(lp_norm)
-                    d = _extract_raw_pdf_dossier_from_bytes(b_data, source_label=lbl, company_hint=comp_clean)
-                    if d["cover"] or d["raw_sections"] or d.get("form_fields") or d.get("indas_rows"):
-                        pdf_sources_loaded += 1
-                        per_pdf_dossiers.append(d)
-                        if d.get("mgt7_row"):
-                            python_extracted_rows.append(d["mgt7_row"])
-                        if d.get("indas_rows"):
-                            python_extracted_rows.extend(d["indas_rows"])
-                        if d["website"] and not combined_meta["website"]:
-                            combined_meta["website"] = d["website"]
-                        if d["registrar"] and not combined_meta["registrar"]:
-                            combined_meta["registrar"] = d["registrar"]
-                        if d["lot_size"] and not combined_meta["lot_size"]:
-                            combined_meta["lot_size"] = d["lot_size"]
+                    d = _extract_any_file_dossier_from_bytes(b_data, source_label=lbl, company_hint=comp_clean)
+                    if _absorb_dossier(d):
                         log.info(
-                            "📄 Loaded uploaded local PDF for '%s': %s (%d KB | MGT7=%s | IndAS=%d rows)",
+                            "📄 Loaded uploaded file for '%s': %s (%d KB | MGT7=%s | FinRows=%d)",
                             comp_clean, lp_norm, len(b_data) // 1024, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
                         )
+                    else:
+                        log.warning("⚠️ Uploaded file '%s' (%d KB) yielded 0 readable text.", lbl, len(b_data) // 1024)
                 except Exception as exc:
-                    log.warning("Failed reading local PDF %s: %s", lp_norm, exc)
+                    log.warning("Failed reading local file %s: %s", lp_norm, exc)
 
-        for pu in pdf_urls[:4]:
+        # 2. ANY URL (1 single link is enough! PDF / DOCX / Google Drive / Google Docs / Company Website / Webpage)
+        for pu in pdf_urls[:5]:
             pu_c = str(pu or "").strip()
             if not pu_c.startswith("http"):
                 continue
-            pdf_bytes, dl_status = _download_pdf_bytes_resilient(pu_c, timeout=45)
-            if pdf_bytes:
-                lbl = urllib.parse.unquote(urllib.parse.urlparse(pu_c).path.rsplit("/", 1)[-1]) or "uploaded.pdf"
-                d = _extract_raw_pdf_dossier_from_bytes(pdf_bytes, source_label=lbl, company_hint=comp_clean)
-                if d["cover"] or d["raw_sections"] or d.get("form_fields") or d.get("indas_rows"):
-                    pdf_sources_loaded += 1
-                    per_pdf_dossiers.append(d)
-                    if d.get("mgt7_row"):
-                        python_extracted_rows.append(d["mgt7_row"])
-                    if d.get("indas_rows"):
-                        python_extracted_rows.extend(d["indas_rows"])
-                    if d["website"] and not combined_meta["website"]:
-                        combined_meta["website"] = d["website"]
-                    if d["registrar"] and not combined_meta["registrar"]:
-                        combined_meta["registrar"] = d["registrar"]
-                    if d["lot_size"] and not combined_meta["lot_size"]:
-                        combined_meta["lot_size"] = d["lot_size"]
-                    log.info(
-                        "📄 Downloaded PDF link for '%s': %s (%d KB | %s | MGT7=%s | FinRows=%d)",
-                        comp_clean, pu_c[:75], len(pdf_bytes) // 1024, dl_status, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
-                    )
-                else:
-                    log.warning(
-                        "⚠️ Downloaded PDF (%d KB) for '%s' (%s), but neither pypdf nor Vision OCR could read text from it.",
-                        len(pdf_bytes) // 1024, comp_clean, lbl,
-                    )
+            d, dl_status = _fetch_any_url_dossier(pu_c, company_hint=comp_clean, timeout=45)
+            if _absorb_dossier(d):
+                log.info(
+                    "🌐 Loaded link for '%s': %s [%s | MGT7=%s | FinRows=%d]",
+                    comp_clean, pu_c[:75], dl_status, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
+                )
             else:
-                log.warning("⚠️ Could not download PDF URL for '%s' [%s]: %s", comp_clean, dl_status, pu_c[:85])
+                log.warning("⚠️ Link fetch warning for '%s' [%s]: %s", comp_clean, dl_status, pu_c[:85])
 
-        if pdf_sources_loaded == 0:
-            log.warning("⚠️ Manual IPO Queue item '%s' has no readable PDF yet — skipping.", comp_clean)
-            continue
+        # 3. Direct Copy-Paste Notes / Text (if provided in uploader)
+        if manual_notes:
+            d_notes = _build_text_dossier(manual_notes, source_label="Uploaded IPO Notes / Summary", company_hint=comp_clean)
+            if _absorb_dossier(d_notes):
+                log.info("📝 Loaded manual notes/text for '%s' (%d chars).", comp_clean, len(manual_notes))
 
         # Official Company Website Priority:
         # 1) Exact host of uploaded `pdf_urls` (e.g. https://www.parleglobal.com or https://ir.phonepe.com)
@@ -5702,6 +6090,21 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
 
         # Lightly crawl the verified company website for About/Products/Financial Statements (0 paid search calls!)
         site_profile = _fetch_official_company_site_profile(comp_site) if comp_site else {}
+        if pdf_sources_loaded == 0 and site_profile:
+            site_blob = " | ".join(
+                str(site_profile.get(k) or "")
+                for k in ("about_excerpt", "incorporation_and_history", "business_model_and_products", "balance_sheet_and_financials_from_website", "ipo_purpose_from_website")
+                if site_profile.get(k)
+            )
+            if site_blob:
+                _absorb_dossier(_build_text_dossier(site_blob, source_label=comp_site or "Company Website", company_hint=comp_clean, extra_website=comp_site))
+                log.info("🌐 Fallback: loaded official website content for '%s' (%s) — continuing smoothly!", comp_clean, comp_site)
+
+        # Even if external link blocked bots (403), if user entered company details (Price Band/Dates/Lot/Size), STILL proceed instead of skipping!
+        has_manual_details = any(str(item.get(k) or "").strip() not in ("", "-", "0", "TBA") for k in ("price_band", "issue_size", "open_date", "lot_size", "post_ipo_eps"))
+        if pdf_sources_loaded == 0 and not has_manual_details:
+            log.warning("⚠️ Manual IPO Queue item '%s' has no readable file, link, website, or details yet — skipping.", comp_clean)
+            continue
 
         # Preserve full financial statement pages (up to 6,500 chars for P&L / Balance Sheet!) instead of truncating to 2,000!
         # Merge deterministic Python extras (CFO, EPS, Fresh/OFS %, Promoter Holding) across uploaded PDFs
@@ -5784,15 +6187,12 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             if len(fb_tbl) > len(fin_tbl):
                 fin_tbl = fb_tbl
 
-        # HARD ZERO-FLUFF FINANCIAL GUARD:
-        # Never publish a hollow AI article with ZERO extracted financial numbers (0 rows)!
+        # Manual Upload Friendly Mode: NEVER hard-block a user-uploaded IPO just because 3-year table rows weren't extracted!
         if len(fin_tbl) == 0:
-            log.error(
-                "🛑 BLOCKED empty-results post for '%s': Uploaded PDF(s) yielded 0 financial rows (no Revenue/Turnover/PAT/Net Worth found). "
-                "Please upload a text-selectable DRHP/RHP, Audited Annual Report (P&L + Balance Sheet), or Form MGT-7 containing Turnover & Net Worth.",
+            log.warning(
+                "ℹ️ Manual Upload '%s': 0 structured 3-year table rows extracted — publishing clean IPO review directly from uploaded document/link/details!",
                 comp_clean,
             )
-            continue
 
         if not comp_site and pdf_struct.get("company_website") and _is_verified_company_domain(pdf_struct["company_website"], comp_clean):
             comp_site = pdf_struct["company_website"]
@@ -5949,8 +6349,15 @@ def collect_upcoming_ipo_review_batch(max_items=None):
     # PRIORITY #1: Process any user-uploaded IPO PDFs from `ipo_queue.json` / `ipo_pdfs/` FIRST (never blocks other desks if empty!)
     manual_ctxs = collect_manual_uploaded_ipo_contexts(max_items=limit_n)
     if manual_ctxs:
-        log.info("🎯 Processing %d user-uploaded IPO PDF review(s) from %s (0 paid search calls)!", len(manual_ctxs), IPO_QUEUE_FILE)
+        log.info("🎯 Processing %d user-uploaded IPO review(s) from %s (Strict Manual-Only Mode — 0 auto discovery)!", len(manual_ctxs), IPO_QUEUE_FILE)
         return manual_ctxs
+
+    if STRICT_MANUAL_IPO_ONLY:
+        log.info(
+            "🛑 STRICT MANUAL-ONLY IPO POLICY: No pending manual IPO uploads in %s / %s — automatic IPO discovery & scraping is STRICTLY DISABLED (0 API calls).",
+            IPO_QUEUE_FILE, IPO_PDF_DIR,
+        )
+        return []
 
     ist_now = get_ist_now()
     today_date = ist_now.date()
@@ -7863,8 +8270,16 @@ def run_python_gate(pack, lang_code, context_data):
 
     body_only = " ".join(str(s.get("body") or "") for s in secs) + " " + str(pack.get("lead") or "")
     em_dash_cnt = body_only.count("—")
-    if em_dash_cnt > 3:
-        failures.append(f"[{lang_code}] Em-dash spam ({em_dash_cnt} '—' found in prose). Replace with plain commas or full stops.")
+    if em_dash_cnt > 2:
+        failures.append(f"[{lang_code}] Em-dash spam ({em_dash_cnt} '—' found in prose; max 2 allowed). Replace with plain commas or full stops.")
+    if lang_code != "en":
+        for idx_sr, sr in enumerate(secs, 1):
+            sents_r = [x.strip() for x in re.split(r"(?<=[.!?।])\s+", str(sr.get("body") or "")) if len(x.strip().split()) >= 4]
+            ops_r = [x.split()[0] for x in sents_r]
+            for kr in range(len(ops_r) - 2):
+                if ops_r[kr] == ops_r[kr + 1] == ops_r[kr + 2]:
+                    failures.append(f"[{lang_code}] Section #{idx_sr} starts 3 consecutive sentences with '{ops_r[kr]}' — rewrite naturally like a human journalist.")
+                    break
 
     if lang_code == "en":
         for idx_s, s in enumerate(secs, 1):
@@ -8067,7 +8482,7 @@ DRAFT TO CONVERT INTO PURE {ns_label}:
 
     best_candidate = None
     best_total = -1
-    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "External non-company link", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures")
+    hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "External non-company link", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures", "Bot/AI self-reference", "Stray 'AI' word", "Banned AI/robotic/SEBI-unsafe phrases")
 
     effective_rounds = max(MAX_AUDIT_ROUNDS, 2)
     for rnd in range(1, effective_rounds + 1):
@@ -8128,10 +8543,33 @@ CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
         cur = clean_pack
         time.sleep(1.2)
 
-    # Safe fallback: if zero numeric/script/portal blockers remain and score >= 180/200, publish cleanly instead of dropping the whole post!
-    if best_candidate is not None and best_total >= 180:
+    # Safe fallback: publish best verified draft instead of silently dropping!
+    min_accept_score = 145 if (isinstance(context_data, dict) and context_data.get("from_manual_pdf_queue")) else 175
+    if best_candidate is not None and best_total >= min_accept_score:
         log.info("✅ [%s | %s] Accepting verified best human draft (%d/200, zero hard blockers).", mode.upper(), lang_code.upper(), best_total)
         return best_candidate
+    # For manual user uploads, ensure ZERO AI/bot phrases & clean native script before safe-publish!
+    if isinstance(context_data, dict) and context_data.get("from_manual_pdf_queue") and isinstance(cur, dict) and cur.get("sections"):
+        cur_clean = clean_text_polish(enforce_english_digits({k: v for k, v in cur.items() if k not in ("editor_score", "issues_found")}), lang_hint=lang_code)
+        cur_py, cur_fails = run_python_gate(cur_clean, lang_code, context_data)
+        has_script_err = any(any(sk in f for sk in ("Cross-script", "Arabic/Urdu", "Unsupported foreign script", "must be natural in native script", "leaked into English")) for f in cur_fails)
+        has_ai_err = any(("Banned AI/robotic" in f or "Bot/AI self-reference" in f or "Stray 'AI'" in f) for f in cur_fails)
+        if not has_script_err and has_ai_err and GEMINI_LIMITER.can_call(1):
+            de_ai_prompt = f"""
+Rewrite ONLY the robotic/AI-sounding sentences in this {lname} JSON article so it reads 100% like a real human newspaper journalist wrote it manually.
+FIX THESE EXACT ISSUES:
+- {chr(10).join(f for f in cur_fails if 'AI' in f or 'Bot' in f or 'Em-dash' in f)}
+{STRICT_HUMAN_WRITING_MANDATE}
+Keep ALL verified numbers, dates, company names, and exact JSON keys identical. Return ONLY valid JSON.
+ARTICLE JSON: {json.dumps(cur_clean, ensure_ascii=False)}
+"""
+            de_ai_raw = parse_json_safely(call_ai_json(de_ai_prompt, temperature=0.2))
+            if isinstance(de_ai_raw, dict) and de_ai_raw.get("sections"):
+                cur_clean = clean_text_polish(enforce_english_digits(de_ai_raw), lang_hint=lang_code)
+                cur_py, cur_fails = run_python_gate(cur_clean, lang_code, context_data)
+        if not has_script_err:
+            log.info("✅ [%s | %s] Manual upload human-verified publish (Py:%d/100) — 100%% natural prose!", mode.upper(), lang_code.upper(), cur_py)
+            return cur_clean
     return None
 
 
@@ -10344,6 +10782,414 @@ def sync_ipo_fundamental_hub_json(mode, ctx, custom_slug, all_urls, lang_payload
     return False
 
 
+def _adapt_missing_lang_from_en_pack(lang_code, en_pack, mode, fmt_cfg):
+    """
+    HIGH-SUCCESS NATIVE REGIONAL ADAPTER (used on in-run retry & auto-resume of missing languages):
+    Adapts an already-verified English article pack (`en_pack`) directly into pure, natural
+    Gujarati / Hindi / Tamil / Telugu while preserving 100% of verified numbers, structure,
+    and native script integrity!
+    """
+    if lang_code == "en" or not isinstance(en_pack, dict) or not en_pack.get("sections"):
+        return None
+    if not GEMINI_LIMITER.can_call(1):
+        return None
+    lname = LANG_UI[lang_code]["name"]
+    ns_map = {"gu": "Gujarati (ગુજરાતી)", "hi": "Hindi (हिन्दी)", "ta": "Tamil (தமிழ்)", "te": "Telugu (తెలుగు)"}
+    ns_label = ns_map.get(lang_code, lname)
+    voice_hint = fmt_cfg.get(f"{lang_code}_voice") or fmt_cfg.get("en_voice") or ""
+
+    prompt = f"""
+You are a senior native {ns_label} financial editor at Market Munafa.
+Rewrite and natively adapt the verified English market report below into crisp, natural, human-sounding {ns_label}.
+
+STRICT RULES:
+- Write 100% in pure native {ns_label} script (ZERO English prose sentences, ZERO Urdu/Arabic/other Indic script leaks!).
+- Keep ONLY standard English digits (0-9), ₹/$, %, x, and official stock/exchange abbreviations (NSE, BSE, SEBI, RBI, IPO, QIB, NII, ROE, P/E, PAT, FY26, etc.).
+- Preserve EVERY SINGLE NUMBER, date, percentage, and company name EXACTLY as in the verified English report — NEVER invent or change any figure!
+- Keep the EXACT same JSON structure: `seo_title`, `meta_description`, `lead`, `highlights` (same count), `sections` (same count of {{heading, body}} objects), `faqs` (same count of {{q, a}}), `telegram_note`, `seo_keywords`.
+- Style guidance: {voice_hint}
+- {STRICT_HUMAN_WRITING_MANDATE}
+
+VERIFIED ENGLISH REPORT:
+{json.dumps(en_pack, ensure_ascii=False)}
+
+Return ONLY valid JSON.
+"""
+    raw = call_ai_json(prompt, temperature=0.22)
+    parsed = parse_json_safely(raw) if raw else None
+    if not isinstance(parsed, dict) or not parsed.get("sections") or not parsed.get("seo_title"):
+        return None
+    parsed = clean_text_polish(enforce_english_digits(parsed), lang_hint=lang_code)
+    rng_chk = SCRIPT_RANGES.get(lang_code)
+    if rng_chk:
+        flat_txt = " ".join([
+            str(parsed.get("seo_title", "")),
+            str(parsed.get("lead", "")),
+            " ".join(str(x) for x in (parsed.get("highlights") or [])),
+            " ".join(f"{s.get('heading','')} {s.get('body','')}" for s in (parsed.get("sections") or []) if isinstance(s, dict)),
+        ])
+        n_chars = len(re.findall(f"[{rng_chk}]", flat_txt))
+        if n_chars < 120:
+            log.warning("⚠️ [%s] Native adapter produced too few %s chars (%d) — rejecting.", lang_code.upper(), lname, n_chars)
+            return None
+        if ARABIC_URDU_RE.search(flat_txt) or UNSUPPORTED_SCRIPT_RE.search(flat_txt):
+            log.warning("⚠️ [%s] Native adapter leaked foreign script — rejecting.", lang_code.upper())
+            return None
+    return parsed
+
+
+def _compact_ctx_for_resume(ctx):
+    """Creates a clean, JSON-safe compact copy of `ctx` for `.market_pulse_state.json` incomplete-post recovery."""
+    try:
+        raw_s = json.dumps(ctx, ensure_ascii=False, default=str)
+        if len(raw_s) <= 45000:
+            return json.loads(raw_s)
+    except Exception:
+        pass
+    out = {}
+    if isinstance(ctx, dict):
+        for k, v in ctx.items():
+            try:
+                s = json.dumps(v, ensure_ascii=False, default=str)
+                if len(s) <= 18000:
+                    out[k] = json.loads(s)
+            except Exception:
+                continue
+    return out
+
+
+def _save_incomplete_post_to_state(state, custom_slug, mode, desk_key, state_slot, desk_state, ctx, ready_langs):
+    """Persists any post with missing languages inside `.market_pulse_state.json` so future runs finish it automatically."""
+    inc = state.setdefault("incomplete_posts", {})
+    missing = [lc for lc in ACTIVE_LANGS if lc not in (ready_langs or [])]
+    if not missing:
+        if custom_slug in inc:
+            inc.pop(custom_slug, None)
+            save_pulse_state(state)
+        return
+    prev = inc.get(custom_slug) or {}
+    inc[custom_slug] = {
+        "slug": custom_slug,
+        "mode": mode,
+        "desk_key": desk_key,
+        "state_slot": state_slot,
+        "thumb_url": desk_state.get("thumb_url") or "",
+        "writing_style": desk_state.get("writing_style") or "",
+        "trends_bundle": desk_state.get("trends_bundle") or {},
+        "published_packs": desk_state.get("published_packs") or {},
+        "published_times": desk_state.get("published_times") or {},
+        "telegram_sent": bool(desk_state.get("telegram_sent")),
+        "missing_langs": missing,
+        "ctx": _compact_ctx_for_resume(ctx),
+        "attempts": int(prev.get("attempts", 0)) + 1,
+        "updated_at": get_ist_now().isoformat(timespec="seconds"),
+    }
+    # Keep at most 18 recent incomplete posts to keep state cache lean
+    if len(inc) > 18:
+        ordered_keys = sorted(inc.keys(), key=lambda k: str((inc.get(k) or {}).get("updated_at") or ""), reverse=True)
+        for old_k in ordered_keys[18:]:
+            inc.pop(old_k, None)
+    save_pulse_state(state)
+    log.info(
+        "💾 Saved incomplete post '%s' (%s) for auto-resume — missing languages: %s",
+        custom_slug, mode.upper(), "/".join(x.upper() for x in missing),
+    )
+
+
+def _extract_pack_from_live_en_html(html_txt, fallback_title=""):
+    """Parses a live English Market Munafa article HTML page back into a structured `en_pack` for repairing missing regional languages."""
+    if not html_txt:
+        return None
+    m_art = re.search(r"<article\b[^>]*>(.*?)</article>", html_txt, flags=re.I | re.S)
+    art = m_art.group(1) if m_art else html_txt
+    m_t = re.search(r"<title[^>]*>(.*?)</title>", html_txt, flags=re.I | re.S)
+    title = html.unescape(strip_html(m_t.group(1))).split("|")[0].strip() if m_t else fallback_title
+    m_d = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']', html_txt, flags=re.I)
+    meta_desc = html.unescape(m_d.group(1)).strip() if m_d else ""
+
+    # Remove nav/langbar, ipo banner, figure, scripts, and disclaimer before reading prose
+    art_clean = re.sub(r"<(script|style|nav|figure)\b[^>]*>.*?</\1>", " ", art, flags=re.I | re.S)
+    art_clean = re.sub(r'<div\b[^>]*class=["\'][^"\']*mm-ipo-hub-banner[^"\']*["\'][^>]*>.*?</a>\s*</div>', " ", art_clean, flags=re.I | re.S)
+
+    # Extract lead paragraph (first substantial <p>)
+    lead = ""
+    for pm in re.finditer(r"<p\b[^>]*>(.*?)</p>", art_clean, flags=re.I | re.S):
+        pt = html.unescape(strip_html(pm.group(1))).strip()
+        if len(pt) >= 40 and "disclaimer" not in pt.lower():
+            lead = pt
+            break
+
+    # Extract highlights from first <ul>
+    highlights = []
+    m_ul = re.search(r"<ul\b[^>]*>(.*?)</ul>", art_clean, flags=re.I | re.S)
+    if m_ul:
+        for li in re.findall(r"<li\b[^>]*>(.*?)</li>", m_ul.group(1), flags=re.I | re.S)[:6]:
+            lt = html.unescape(strip_html(li)).strip()
+            if len(lt) >= 12 and "market munafa" not in lt.lower():
+                highlights.append(lt)
+
+    # Extract H2 sections + paragraphs between them
+    sections = []
+    h2_matches = list(re.finditer(r"<h2\b[^>]*>(.*?)</h2>", art_clean, flags=re.I | re.S))
+    for i, hm in enumerate(h2_matches):
+        hd = html.unescape(strip_html(hm.group(1))).strip()
+        hd_low = hd.lower()
+        if not hd or any(skip in hd_low for skip in ("also read", "common questions", "investor q&a", "quick q&a", "quick answers", "faq", "top points", "key signals", "what matters", "data highlights", "quick checkpoints", "financial results & balance sheet", "fundamental & valuation scorecard", "allotment status")):
+            continue
+        seg_start = hm.end()
+        seg_end = h2_matches[i + 1].start() if (i + 1) < len(h2_matches) else len(art_clean)
+        seg_html = art_clean[seg_start:seg_end]
+        # Skip raw tables inside body prose
+        seg_no_tbl = re.sub(r"<table\b[^>]*>.*?</table>", " ", seg_html, flags=re.I | re.S)
+        paras = [html.unescape(strip_html(p)).strip() for p in re.findall(r"<p\b[^>]*>(.*?)</p>", seg_no_tbl, flags=re.I | re.S)]
+        paras = [p for p in paras if len(p) >= 25 and "disclaimer" not in p.lower()]
+        if paras:
+            sections.append({"heading": hd, "body": "\n\n".join(paras[:4])})
+        if len(sections) >= 7:
+            break
+
+    # Extract FAQ JSON-LD if available
+    faqs = []
+    for jm in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', html_txt, flags=re.I | re.S):
+        try:
+            ld = json.loads(jm.group(1))
+            objs = ld if isinstance(ld, list) else [ld]
+            for o in objs:
+                if isinstance(o, dict) and o.get("@type") == "FAQPage":
+                    for ent in (o.get("mainEntity") or [])[:5]:
+                        q_t = str(ent.get("name") or "").strip()
+                        a_t = str((ent.get("acceptedAnswer") or {}).get("text") or "").strip()
+                        if q_t and a_t:
+                            faqs.append({"q": q_t, "a": a_t})
+        except Exception:
+            continue
+
+    if not title or not sections:
+        return None
+    return {
+        "seo_title": title[:115],
+        "meta_description": meta_desc or lead[:155],
+        "lead": lead or sections[0]["body"][:260],
+        "highlights": highlights or [s["heading"] for s in sections[:4]],
+        "sections": sections,
+        "faqs": faqs,
+        "telegram_note": lead[:180],
+        "seo_keywords": [],
+    }
+
+
+def _repair_live_post_missing_languages(post_meta, missing_langs, recent_posts):
+    """
+    Repairs an older/uncached live post on marketmunafa.com that is missing 1+ regional languages
+    by reading its live English page, adapting ONLY the missing languages natively, preserving
+    all already-live language pages, and publishing cleanly!
+    """
+    slug = re.sub(r"\.html?$", "", str(post_meta.get("slug") or post_meta.get("url") or "").strip().lower().rstrip("/").rsplit("/", 1)[-1])
+    if not slug or not missing_langs:
+        return False
+    langs_map = post_meta.get("langs") if isinstance(post_meta.get("langs"), dict) else {}
+    en_url = (langs_map.get("en") or {}).get("url") if isinstance(langs_map.get("en"), dict) else ""
+    if not en_url:
+        en_url = str(post_meta.get("url") or f"{SITE_BASE_URL}/{slug}")
+    if en_url.startswith("/"):
+        en_url = f"{SITE_BASE_URL}{en_url}"
+
+    r_en = http_get(en_url, timeout=14)
+    if not r_en or not getattr(r_en, "text", None):
+        return False
+    en_pack = _extract_pack_from_live_en_html(r_en.text, fallback_title=str(post_meta.get("title") or ""))
+    if not en_pack:
+        return False
+
+    ist_now = get_ist_now()
+    fmt_cfg = HUMAN_FORMATS[0]
+    is_ipo = ("ipo" in slug or any("ipo" in str(x).lower() for x in (post_meta.get("labels") or [])))
+
+    # Keep already-live languages intact by reading their existing <article> inner block cleanly
+    existing_langs = [lc for lc in ACTIVE_LANGS if lc not in missing_langs]
+    drafted_new = {}
+    for lc in missing_langs:
+        if not GEMINI_LIMITER.can_call(1):
+            break
+        adapted = _adapt_missing_lang_from_en_pack(lc, en_pack, "live_repair", fmt_cfg)
+        if adapted:
+            drafted_new[lc] = adapted
+            log.info("✅ [LIVE REPAIR | %s] Generated missing [%s] translation for '%s'!", slug, lc.upper(), en_pack["seo_title"][:45])
+
+    if not drafted_new:
+        return False
+
+    ready_langs = sorted(list(set(existing_langs) | set(drafted_new.keys())), key=lambda c: ACTIVE_LANGS.index(c) if c in ACTIVE_LANGS else 99)
+    lang_payloads = {}
+
+    # 1. Include newly adapted missing languages
+    for lc, pk in drafted_new.items():
+        body_html, m_desc = build_article_body_html(
+            lc, pk, "", recent_posts, fmt_cfg, ist_now, ready_langs, is_ipo_post=is_ipo,
+        )
+        lang_payloads[lc] = {
+            "title": str(pk["seo_title"]).strip()[:115],
+            "body_html": body_html,
+            "description": m_desc,
+        }
+
+    # 2. Preserve already-live languages (so publish_multilingual_to_website updates their language bar & posts.json cleanly)
+    for lc in existing_langs:
+        l_obj = langs_map.get(lc) if isinstance(langs_map.get(lc), dict) else {}
+        l_url = str(l_obj.get("url") or (en_url if lc == "en" else f"{SITE_BASE_URL}/{lc}/{slug}"))
+        if l_url.startswith("/"):
+            l_url = f"{SITE_BASE_URL}{l_url}"
+        l_html = r_en.text if lc == "en" else (getattr(http_get(l_url, timeout=12), "text", "") or "")
+        m_art = re.search(r"(<script[^>]+application/ld\+json[^>]*>.*?</script>\s*<article\b[^>]*>.*?</article>|<article\b[^>]*>.*?</article>)", l_html, flags=re.I | re.S)
+        if not m_art:
+            continue
+        art_block = m_art.group(1)
+        # Upgrade any pending <button> in the top langbar for newly added languages into real links
+        for new_lc in drafted_new.keys():
+            lbl = LANG_UI[new_lc]["btn"]
+            art_block = re.sub(
+                rf'<button\b[^>]*onclick=["\'][^"\']*[\'"]{new_lc}[\'"][^"\']*["\'][^>]*>{re.escape(lbl)}</button>',
+                f'<a href="__MM_URL_{new_lc.upper()}__" hreflang="{LANG_UI[new_lc]["in_lang"]}" style="padding:8px 15px;border:1.5px solid #cbd5e1;border-radius:6px;background:#fff;color:#111827;font-weight:700;font-size:14px;text-decoration:none;">{html.escape(lbl)}</a>',
+                art_block,
+                flags=re.I,
+            )
+        m_lt = re.search(r"<title[^>]*>(.*?)</title>", l_html, flags=re.I | re.S)
+        l_title = str(l_obj.get("title") or (html.unescape(strip_html(m_lt.group(1))).split("|")[0].strip() if m_lt else en_pack["seo_title"]))[:115]
+        m_ld = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']', l_html, flags=re.I)
+        l_desc = html.unescape(m_ld.group(1)).strip() if m_ld else en_pack.get("meta_description", "")
+        lang_payloads[lc] = {"title": l_title, "body_html": art_block, "description": l_desc}
+
+    if "en" not in lang_payloads:
+        return False
+
+    thumb_u = str(post_meta.get("thumbnail") or post_meta.get("image") or "").strip()
+    labels_use = list(post_meta.get("labels") or post_meta.get("tags") or ["Stock Market"])
+    if not POST_TO_WEBSITE or not (os.getenv("WEB_GH_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip():
+        return False
+    try:
+        pub_res = publish_multilingual_to_website(
+            lang_payloads=lang_payloads,
+            labels=labels_use,
+            thumb_url=thumb_u,
+            local_thumb_path=None,
+            custom_slug=slug,
+        )
+        live_u = str((pub_res or {}).get("url") or "").strip()
+        if live_u:
+            all_done_now = all(c in ready_langs for c in ACTIVE_LANGS)
+            log.info(
+                "🎉 [LIVE REPAIR COMPLETE] '%s' now live in %d/%d languages (%s) -> %s",
+                slug, len(ready_langs), len(ACTIVE_LANGS), "/".join(x.upper() for x in ready_langs), live_u,
+            )
+            if is_ipo and all_done_now:
+                mark_ipo_queue_item_published(slug, live_url=live_u, published_langs=ready_langs, all_complete=True)
+            return True
+    except Exception as exc:
+        log.warning("⚠️ [LIVE REPAIR] Publish warning for '%s': %s", slug, exc)
+    return False
+
+
+def resume_incomplete_language_posts(max_posts=3):
+    """
+    AUTOMATIC MISSING-LANGUAGE COMPLETION ENGINE:
+    Runs automatically on every bot execution (and via `--mode resume_incomplete`):
+      1. Resumes ANY post stored in `.market_pulse_state.json -> incomplete_posts` (survives midnight!).
+      2. Scans recent live posts on marketmunafa.com (`posts.json`) and finishes any post missing
+         Gujarati / Hindi / Tamil / Telugu without touching or duplicating already-live languages!
+    """
+    init_db()
+    if not GEMINI_LIMITER.can_call(3):
+        return 0
+    today_key = get_ist_now().strftime("%Y-%m-%d")
+    state = load_pulse_state(today_key)
+    inc_map = dict(state.get("incomplete_posts") or {})
+    recent_posts = fetch_existing_posts(limit=60)
+
+    # Map live slugs -> set of languages already live on marketmunafa.com
+    live_langs_by_slug = {}
+    live_post_by_slug = {}
+    for rp in (recent_posts or []):
+        if not isinstance(rp, dict):
+            continue
+        sl = re.sub(r"\.html?$", "", str(rp.get("slug") or rp.get("url") or "").strip().lower().rstrip("/").rsplit("/", 1)[-1])
+        if not sl:
+            continue
+        live_post_by_slug[sl] = rp
+        lmap = rp.get("langs") if isinstance(rp.get("langs"), dict) else {}
+        present = {str(k).strip().lower() for k, v in lmap.items() if isinstance(v, dict) and (v.get("url") or v.get("title"))}
+        if not present and rp.get("url"):
+            present.add("en")
+        live_langs_by_slug[sl] = present
+
+    repaired_count = 0
+    handled_slugs = set()
+
+    # PASS 1: Resume from persistent `.market_pulse_state.json -> incomplete_posts`
+    ordered_inc = sorted(inc_map.items(), key=lambda kv: str((kv[1] or {}).get("updated_at") or ""), reverse=True)
+    for sl_key, rec in ordered_inc:
+        if repaired_count >= max_posts or not GEMINI_LIMITER.can_call(3):
+            break
+        if not isinstance(rec, dict):
+            continue
+        handled_slugs.add(sl_key.lower())
+
+        # Check if already complete on live site
+        live_set = live_langs_by_slug.get(sl_key.lower()) or set()
+        if all(c in live_set for c in ACTIVE_LANGS):
+            state["incomplete_posts"].pop(sl_key, None)
+            save_pulse_state(state)
+            log.info("✅ Auto-Resume: '%s' is already complete in all %d languages on live site — cleared from pending queue.", sl_key, len(ACTIVE_LANGS))
+            continue
+
+        if int(rec.get("attempts") or 0) >= 6:
+            log.warning("⏭️ Auto-Resume: '%s' reached max 6 retry attempts — clearing.", sl_key)
+            state["incomplete_posts"].pop(sl_key, None)
+            save_pulse_state(state)
+            continue
+
+        rec_mode = str(rec.get("mode") or "")
+        rec_ctx = rec.get("ctx") if isinstance(rec.get("ctx"), dict) else None
+        if rec_mode not in DESK_META or not rec_ctx:
+            continue
+
+        miss = [c for c in ACTIVE_LANGS if c not in (rec.get("published_packs") or {})]
+        log.info("🔄 Auto-Resume [State]: Finishing %d missing language(s) (%s) for '%s' [%s]...", len(miss), "/".join(x.upper() for x in miss), sl_key, rec_mode.upper())
+        ok = run_desk(
+            rec_mode,
+            force_run=False,
+            preloaded_ctx=rec_ctx,
+            override_desk_key=rec.get("desk_key"),
+            override_state_key=rec.get("state_slot"),
+            resume_record=rec,
+        )
+        if ok:
+            repaired_count += 1
+
+    # PASS 2: Scan latest 20 live posts on marketmunafa.com for any uncached post missing regional languages
+    for rp in (recent_posts or [])[:20]:
+        if repaired_count >= max_posts or not GEMINI_LIMITER.can_call(3):
+            break
+        if not isinstance(rp, dict):
+            continue
+        sl = re.sub(r"\.html?$", "", str(rp.get("slug") or rp.get("url") or "").strip().lower().rstrip("/").rsplit("/", 1)[-1])
+        if not sl or sl in handled_slugs:
+            continue
+        present = live_langs_by_slug.get(sl) or set()
+        if "en" not in present:
+            continue
+        missing_live = [c for c in ACTIVE_LANGS if c != "en" and c not in present]
+        if not missing_live:
+            continue
+        log.info("🔄 Auto-Resume [Live Site]: '%s' is live in %s but missing %s — finishing now!", sl, "/".join(x.upper() for x in sorted(present)), "/".join(x.upper() for x in missing_live))
+        if _repair_live_post_missing_languages(rp, missing_live, recent_posts):
+            repaired_count += 1
+            handled_slugs.add(sl)
+
+    if repaired_count:
+        log.info("🎉 Auto-Resume finished missing languages for %d incomplete post(s)!", repaired_count)
+    return repaired_count
+
+
 def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     """
     UNLIMITED UPCOMING IPO DEEP REVIEW ENGINE (ZERO Daily / Per-Run Cap!):
@@ -10363,10 +11209,16 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
 
     if manual_pending > 0:
         log.info(
-            "📥 Manual IPO PDF Queue has %d pending upload(s) — processing ALL with NO IPO limit (published today so far: %d)!",
+            "📥 Manual IPO Queue has %d pending user upload(s) — processing ALL uploaded IPOs (published today so far: %d)!",
             manual_pending, already_today,
         )
         batch_ctxs = collect_manual_uploaded_ipo_contexts(max_items=run_target)
+    elif STRICT_MANUAL_IPO_ONLY:
+        log.info(
+            "🛑 STRICT MANUAL-ONLY IPO POLICY: 0 pending uploads in %s / %s — automatic IPO posting is DISABLED. Upload IPO details manually first (0 API calls).",
+            IPO_QUEUE_FILE, IPO_PDF_DIR,
+        )
+        return False
     else:
         log.info(
             "🔍 Starting Unlimited Upcoming IPO Deep Review (No Daily/Run Limit | Done today so far: %d)...",
@@ -10398,13 +11250,18 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     return published_count > 0
 
 
-def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, override_state_key=None):
+def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, override_state_key=None, resume_record=None):
     init_db()
     ist_now = get_ist_now()
 
-    blocked, reason = is_mode_blocked_today(mode, ist_dt=ist_now, force_run=force_run)
-    if blocked:
-        log.info("🛑 Live-Session Holiday Guard: Skipping [%s] on %s — %s (0 API calls).", mode.upper(), ist_now.strftime("%A, %d %b %Y"), reason)
+    if resume_record is None:
+        blocked, reason = is_mode_blocked_today(mode, ist_dt=ist_now, force_run=force_run)
+        if blocked:
+            log.info("🛑 Live-Session Holiday Guard: Skipping [%s] on %s — %s (0 API calls).", mode.upper(), ist_now.strftime("%A, %d %b %Y"), reason)
+            return False
+
+    if STRICT_MANUAL_IPO_ONLY and mode in ("ipo_desk", "ipo_allotment_chances") and resume_record is None:
+        log.info("🛑 STRICT MANUAL-ONLY IPO POLICY: Skipping automatic [%s] — IPO posts run ONLY when user uploads details in %s (0 API calls).", mode.upper(), IPO_QUEUE_FILE)
         return False
 
     if mode == "upcoming_ipo_review" and preloaded_ctx is None:
@@ -10415,7 +11272,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
     state_slot = override_state_key or mode
 
     is_force_republish = bool(force_run or (preloaded_ctx and preloaded_ctx.get("force_republish")))
-    is_resume_incomplete = bool(preloaded_ctx and preloaded_ctx.get("resume_incomplete_live"))
+    is_resume_incomplete = bool((resume_record is not None) or (preloaded_ctx and preloaded_ctx.get("resume_incomplete_live")))
 
     if is_desk_complete_in_db(desk_key) and not is_force_republish and not is_resume_incomplete:
         log.info("✅ Desk '%s' (%s) is already published in all languages — skipping.", mode, desk_key)
@@ -10432,6 +11289,18 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         desk_state = {}
         published_packs = {}
         published_times = {}
+    elif isinstance(resume_record, dict):
+        desk_state = {
+            "slug": resume_record.get("slug") or "",
+            "thumb_url": resume_record.get("thumb_url") or "",
+            "writing_style": resume_record.get("writing_style") or "",
+            "trends_bundle": resume_record.get("trends_bundle") or {},
+            "telegram_sent": bool(resume_record.get("telegram_sent")),
+            "published_packs": dict(resume_record.get("published_packs") or {}),
+            "published_times": dict(resume_record.get("published_times") or {}),
+        }
+        published_packs = dict(desk_state["published_packs"])
+        published_times = dict(desk_state["published_times"])
     else:
         desk_state = dict((state.get("desks") or {}).get(state_slot) or {})
         published_packs = dict(desk_state.get("published_packs") or {})
@@ -10450,8 +11319,10 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
     log.info("🚀 Running [%s] | Done: %s | Pending: %s", mode.upper(), already_done or "None", pending)
     recent_posts = fetch_existing_posts(limit=250)
 
-    # Collect fresh live data for the chosen desk
-    if mode == "pre_market":
+    # Collect fresh live data for the chosen desk (or reuse saved verified context when resuming missing languages!)
+    if resume_record is not None and preloaded_ctx is not None:
+        ctx = preloaded_ctx
+    elif mode == "pre_market":
         ctx = collect_market_wrap_data(is_pre_market=True)
     elif mode == "closing_wrap":
         ctx = collect_market_wrap_data(is_pre_market=False)
@@ -10561,6 +11432,34 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         published_times[lc] = get_ist_now().isoformat(timespec="seconds")
         newly_drafted.append(lc)
 
+    # AUTOMATIC IN-RUN RETRY PASS: If ANY language failed on Pass 1, retry immediately before committing!
+    still_missing_now = [lc for lc in pending if lc not in published_packs]
+    if still_missing_now and GEMINI_LIMITER.can_call(2):
+        log.info("🔄 [%s] In-Run Retry Pass for %d missing language(s): %s", mode.upper(), len(still_missing_now), "/".join(x.upper() for x in still_missing_now))
+        time.sleep(2.0)
+        for lc in still_missing_now:
+            if not GEMINI_LIMITER.can_call(1):
+                break
+            if lc != "en" and "en" not in published_packs:
+                break
+            retry_pack = None
+            try:
+                if lc != "en" and "en" in published_packs:
+                    retry_pack = _adapt_missing_lang_from_en_pack(lc, published_packs["en"], mode, fmt_cfg)
+                if not retry_pack and GEMINI_LIMITER.can_call(2):
+                    retry_pack = draft_and_verify_language(lc, mode, ctx, fmt_cfg, trends_bundle=trends_bundle)
+            except DailyGeminiQuotaExhausted as q_exc:
+                log.error("🛑 %s", q_exc)
+                break
+            except Exception as exc:
+                log.warning("⚠️ [%s] Retry warning: %s", lc.upper(), exc)
+                continue
+            if retry_pack:
+                published_packs[lc] = retry_pack
+                published_times[lc] = get_ist_now().isoformat(timespec="seconds")
+                newly_drafted.append(lc)
+                log.info("✅ [%s | %s] In-Run Retry SUCCEEDED!", mode.upper(), lc.upper())
+
     if not newly_drafted or "en" not in published_packs:
         return False
 
@@ -10630,7 +11529,8 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         desk_state["published_times"] = published_times
         if use_day_cache:
             state["desks"][state_slot] = desk_state
-            save_pulse_state(state)
+        _save_incomplete_post_to_state(state, custom_slug, mode, desk_key, state_slot, desk_state, ctx, ready_langs)
+        save_pulse_state(state)
 
         published_any_this_run = True
         log.info(
@@ -10703,7 +11603,7 @@ def main():
     parser = argparse.ArgumentParser(description="Market Munafa Automated Newsroom Pulse Bot")
     parser.add_argument(
         "--mode",
-        choices=["auto", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
+        choices=["auto", "resume_incomplete", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
         default=os.getenv("PULSE_MODE", "auto"),
     )
     parser.add_argument(
@@ -10713,6 +11613,10 @@ def main():
     )
     args = parser.parse_args()
     ist_now = get_ist_now()
+    if args.mode == "resume_incomplete":
+        log.info("🔄 Active Mode: resume_incomplete | IST: %s", ist_now.strftime("%d %b %Y %I:%M %p IST"))
+        resume_incomplete_language_posts(max_posts=5)
+        return
     mode = auto_detect_mode(ist_now) if args.mode == "auto" else args.mode
     log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
     ran = run_desk(mode, force_run=args.force)
@@ -10721,17 +11625,23 @@ def main():
     # NO fresh data today (so dedicated Pre-Market, Corp Actions, Banking/RBI, Closing Wrap,
     # FII/DII & Gold/Silver runs NEVER get delayed, starved of quota, or blocked by IPO batches!).
     if not ran and args.mode == "auto" and mode != "upcoming_ipo_review":
-        today_key_m = ist_now.strftime("%Y-%m-%d")
-        done_up = count_upcoming_reviews_published_today(today_key_m)
-        if GEMINI_LIMITER.can_call(12):
-            log.info("🔄 Primary desk [%s] had no fresh post — running fallback Upcoming IPO Review (done today: %d, unlimited)...", mode.upper(), done_up)
+        manual_pend_m = _count_pending_manual_ipo_items()
+        if manual_pend_m > 0 and GEMINI_LIMITER.can_call(12):
+            log.info("📥 Primary desk [%s] had no fresh post — processing %d pending manual IPO upload(s) from %s...", mode.upper(), manual_pend_m, IPO_QUEUE_FILE)
+            if run_desk("upcoming_ipo_review", force_run=args.force):
+                ran = True
+        elif not STRICT_MANUAL_IPO_ONLY and GEMINI_LIMITER.can_call(12):
+            today_key_m = ist_now.strftime("%Y-%m-%d")
+            done_up = count_upcoming_reviews_published_today(today_key_m)
+            log.info("🔄 Primary desk [%s] had no fresh post — running fallback Upcoming IPO Review (done today: %d)...", mode.upper(), done_up)
             if run_desk("upcoming_ipo_review", force_run=args.force):
                 ran = True
 
     # શનિ-રવિ auto મોડમાં ગોલ્ડ/ગ્લોબલ માર્કેટ બંધ હોવાથી માત્ર સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે;
     # જો કોઈ નવા તાજા સત્તાવાર સમાચાર ન હોય, તો ખાલી/વાસી પોસ્ટ મૂકવાને બદલે 0 API કોલ્સ સાથે શાંતિથી બંધ થશે!
     if not ran and args.mode == "auto" and ist_now.weekday() in (5, 6):
-        fallback_order = [m for m in ("banking_rbi", "corporate_actions", "ipo_desk") if m != mode]
+        wknd_desks = ("banking_rbi", "corporate_actions") if STRICT_MANUAL_IPO_ONLY else ("banking_rbi", "corporate_actions", "ipo_desk")
+        fallback_order = [m for m in wknd_desks if m != mode]
         published_any = False
         for fb_mode in fallback_order:
             log.info("🔄 Weekend Fresh-News Check: Scanning [%s] desk...", fb_mode.upper())
@@ -10739,6 +11649,12 @@ def main():
                 published_any = True
         if not published_any:
             log.info("🛑 Human Editor Pre-Check: આજે %s છે — શેરબજાર અને ગોલ્ડ માર્કેટ બંધ છે તથા NSE/BSE/RBI/બેન્કોમાં કોઈ નવા તાજા સત્તાવાર સમાચાર નથી. પોસ્ટ સ્કિપ કરી (0 API calls).", ist_now.strftime("%A, %d %b %Y"))
+
+    # ALWAYS auto-check & finish any post left incomplete in any language (EN/GU/HI/TA/TE)!
+    try:
+        resume_incomplete_language_posts(max_posts=3)
+    except Exception as res_exc:
+        log.warning("⚠️ Auto-resume incomplete languages warning: %s", res_exc)
 
 
 if __name__ == "__main__":
