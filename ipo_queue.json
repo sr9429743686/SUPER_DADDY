@@ -145,14 +145,16 @@
     "company": "Hotel Polo Towers Ipo",
     "slug": "hotel-polo-towers-ipo-ipo-review",
     "segment": "Mainboard",
-    "pdf_paths": [],
+    "pdf_paths": [
+      "ipo_pdfs/hotel-polo-towers-ipo/hotel_polo_towers_limited_red_herring_prospectus.pdf"
+    ],
     "pdf_urls": [
       "https://www.polohotelsandresorts.com/investor-relations/document-viewer?doc=BXjNO7Xz%2Ffinancial_year_2025_2026_st.pdf&title=Financial+Year+2025-2026&section=Standalone&backText=Financial+Statements&back=%2Finvestor-relations%2Ffinancial-statements",
       "https://www.polohotelsandresorts.com/investor-relations/document-viewer?doc=BXjNO7Xz%2F2024_2025.pdf&title=Financial+Year+2024-2025&section=Standalone&backText=Financial+Statements&back=%2Finvestor-relations%2Ffinancial-statements",
       "https://www.polohotelsandresorts.com/investor-relations/document-viewer?doc=BXjNO7Xz%2Fhptpl_standlone_fy_24.pdf&title=Financial+Year+2023-2024&section=Standalone&backText=Financial+Statements&back=%2Finvestor-relations%2Ffinancial-statements"
     ],
     "status": "pending",
-    "added_at": "2026-12-16T13:28:13.946Z",
+    "added_at": "2026-12-16T13:34:17.501Z",
     "price_band": "₹255 - ₹268",
     "lot_size": 55,
     "issue_size": "418",
