@@ -130,6 +130,14 @@
     "lot_size": 208,
     "issue_size": "425",
     "open_date": "16 Dec 2026",
-    "close_date": "18 Dec 2026"
+    "close_date": "18 Dec 2026",
+    "force": true,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/sillverton-industries-ipo-ipo-review"
   }
 ]
