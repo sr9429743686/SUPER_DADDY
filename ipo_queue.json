@@ -153,12 +153,20 @@
       "https://www.polohotelsandresorts.com/investor-relations/document-viewer?doc=BXjNO7Xz%2F2024_2025.pdf&title=Financial+Year+2024-2025&section=Standalone&backText=Financial+Statements&back=%2Finvestor-relations%2Ffinancial-statements",
       "https://www.polohotelsandresorts.com/investor-relations/document-viewer?doc=BXjNO7Xz%2Fhptpl_standlone_fy_24.pdf&title=Financial+Year+2023-2024&section=Standalone&backText=Financial+Statements&back=%2Finvestor-relations%2Ffinancial-statements"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-16T13:34:17.501Z",
     "price_band": "₹255 - ₹268",
     "lot_size": 55,
     "issue_size": "418",
     "open_date": "17 Dec 2026",
-    "close_date": "21 Dec 2026"
+    "close_date": "21 Dec 2026",
+    "published_at": "2026-12-16T19:08:28+05:30",
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ]
   }
 ]
