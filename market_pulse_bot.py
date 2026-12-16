@@ -5974,6 +5974,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     "pdf_paths": [rel_p],
                     "pdf_urls": [],
                     "status": "pending",
+                    "_from_loose_dir": True,
                 })
 
     contexts = []
@@ -5992,16 +5993,20 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             c_slug_base = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip().lower()).strip("-")[:48]
         review_slug = c_slug_base if c_slug_base.endswith("-ipo-review") else f"{c_slug_base}-ipo-review"
 
-        already_pub, match_reason = _is_ipo_already_published(comp_clean, review_slug, published_registry)
+        # MANUAL UPLOAD OBEDIENCE RULE:
+        # Every `status: "pending"` entry in `ipo_queue.json` was explicitly queued by the user for publishing.
+        # NEVER silently skip it or mark it `published` because of fuzzy slug/DB matches!
+        # Only skip if it is NOT a queue item (i.e., loose file in ipo_pdfs/) AND exact slug already has all 5 live languages.
         live_slug_langs = set((published_registry.get("slug_langs") or {}).get(review_slug) or set())
         missing_live_langs = [lc for lc in ACTIVE_LANGS if lc not in live_slug_langs] if live_slug_langs else []
-        is_incomplete_live = bool(already_pub and live_slug_langs and missing_live_langs)
-        if already_pub and not item.get("force") and not is_incomplete_live:
-            log.info("⏭️ Manual IPO Queue: '%s' already published in all languages (%s) — marking done.", comp_clean, match_reason)
-            mark_ipo_queue_item_published(review_slug, published_langs=list(ACTIVE_LANGS), all_complete=True)
+        is_incomplete_live = bool(live_slug_langs and missing_live_langs and not item.get("force"))
+        if item.get("_from_loose_dir") and len(live_slug_langs) >= len(ACTIVE_LANGS):
+            log.info("⏭️ Loose file '%s' already live in all %d languages — skipping.", comp_clean, len(ACTIVE_LANGS))
             continue
         if is_incomplete_live:
             log.info("🔄 Manual IPO Queue: '%s' is missing languages %s on live site — resuming to complete all %d languages!", comp_clean, [x.upper() for x in missing_live_langs], len(ACTIVE_LANGS))
+        else:
+            log.info("🚀 Manual IPO Queue: Processing user-queued PENDING IPO '%s' (slug=%s) — will publish cleanly!", comp_clean, review_slug)
 
         # Gather ALL uploaded sources: PDF, DOCX, TXT, CSV, HTML, Images, ANY single URL (Web/Drive/Docs/PDF), AND pasted Notes!
         pdf_paths = list(item.get("pdf_paths") or item.get("file_paths") or [])
@@ -6319,7 +6324,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "exact_seo_slug": review_slug,
             "focused_ipos": [chosen_obj],
             "from_manual_pdf_queue": True,
-            "force_republish": bool(item.get("force")),
+            "force_republish": bool(item.get("force") or (not is_incomplete_live)),
             "resume_incomplete_live": bool(is_incomplete_live),
             "live_slug_langs": sorted(list(live_slug_langs)),
             "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never publish unverified GMP promises or buy/sell tips.",
@@ -10832,9 +10837,23 @@ Return ONLY valid JSON.
         if n_chars < 120:
             log.warning("⚠️ [%s] Native adapter produced too few %s chars (%d) — rejecting.", lang_code.upper(), lname, n_chars)
             return None
-        if ARABIC_URDU_RE.search(flat_txt) or UNSUPPORTED_SCRIPT_RE.search(flat_txt):
-            log.warning("⚠️ [%s] Native adapter leaked foreign script — rejecting.", lang_code.upper())
-            return None
+        bad_chars = ARABIC_URDU_RE.findall(flat_txt) + UNSUPPORTED_SCRIPT_RE.findall(flat_txt)
+        if bad_chars:
+            if len(bad_chars) <= 10:
+                def _strip_foreign(o):
+                    if isinstance(o, str):
+                        s2 = ARABIC_URDU_RE.sub("", UNSUPPORTED_SCRIPT_RE.sub("", o))
+                        return " ".join(s2.split())
+                    if isinstance(o, list):
+                        return [_strip_foreign(x) for x in o]
+                    if isinstance(o, dict):
+                        return {k: _strip_foreign(v) for k, v in o.items()}
+                    return o
+                parsed = _strip_foreign(parsed)
+                log.info("🧹 [%s] Auto-cleaned %d stray foreign char(s) in native adapter output.", lang_code.upper(), len(bad_chars))
+            else:
+                log.warning("⚠️ [%s] Native adapter leaked %d foreign script chars — rejecting.", lang_code.upper(), len(bad_chars))
+                return None
     return parsed
 
 
