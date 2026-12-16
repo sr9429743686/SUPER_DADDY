@@ -4892,16 +4892,180 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
     return out
 
 
-def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_label=""):
+def _normalize_pdf_bytes(raw_bytes):
+    """Validates and trims any leading BOM/whitespace before the %PDF header."""
+    if not raw_bytes or len(raw_bytes) < 32:
+        return b""
+    idx = raw_bytes[:1024].find(b"%PDF")
+    if idx < 0:
+        return b""
+    return raw_bytes[idx:] if idx > 0 else raw_bytes
+
+
+def _download_pdf_bytes_resilient(pdf_url, timeout=45):
     """
-    Smart, Scored 3-Layer IPO PDF Reader (DRHP / UDRHP / RHP / Addendum / Annual Report / MCA Form MGT-7):
-      1) Reads first 28 pages + Table-of-Contents (TOC) jump targets (MD&A, Business Overview,
-         Objects of Issue, Basis for Offer Price, History, Risk Factors) within a fast 35s cap.
-      2) SCORES & RANKS pages so real numeric Financial Statement pages (Balance Sheet + Statement
-         of Profit & Loss + MD&A Financial Summary) ALWAYS outrank Cover Page / Auditor boilerplate!
-      3) Also extracts PDF AcroForm fields + Adobe LiveCycle XFA XML for MCA Form MGT-7 filings.
+    Resilient PDF downloader for Indian corporate websites (DRHP/RHP/Annual Reports):
+      1. Uses standard browser-impersonated `http_get` with generous 45s timeout for large PDFs.
+      2. Falls back to `requests.get(..., verify=False)` if a company site has an incomplete SSL chain.
+      3. Accepts PDFs even if the server prepends whitespace/BOM before `%PDF`.
+    Returns (pdf_bytes, diag_reason).
     """
-    if not pdf_bytes or _PdfReader is None or pdf_bytes[:4] != b"%PDF":
+    u = str(pdf_url or "").strip()
+    if not u.startswith("http"):
+        return b"", "invalid URL"
+    resp = http_get(u, timeout=timeout)
+    if resp and getattr(resp, "content", None):
+        norm = _normalize_pdf_bytes(resp.content)
+        if norm:
+            return norm, "ok"
+        ct = (resp.headers.get("Content-Type") or "") if hasattr(resp, "headers") else ""
+        diag_1 = f"non-PDF response ({len(resp.content)} bytes, Content-Type={ct[:40]})"
+    else:
+        diag_1 = "HTTP request failed / timeout"
+
+    # Fallback 2: direct requests with SSL-chain tolerance (common on smaller Indian corporate servers)
+    try:
+        hdrs = dict(HTTP_HEADERS)
+        p_u = urllib.parse.urlparse(u)
+        if p_u.scheme and p_u.netloc:
+            hdrs["Referer"] = f"{p_u.scheme}://{p_u.netloc}/"
+        hdrs["Accept"] = "application/pdf,application/octet-stream,*/*;q=0.8"
+        r2 = requests.get(u, headers=hdrs, timeout=timeout, allow_redirects=True, verify=False)
+        if r2.status_code == 200 and r2.content:
+            norm2 = _normalize_pdf_bytes(r2.content)
+            if norm2:
+                return norm2, "ok_ssl_fallback"
+            return b"", f"HTTP 200 but not a PDF ({len(r2.content)} bytes, CT={r2.headers.get('Content-Type', '')[:40]})"
+        return b"", f"HTTP {r2.status_code}"
+    except Exception as exc:
+        return b"", f"{diag_1} | fallback err: {str(exc)[:80]}"
+
+
+def _extract_scanned_pdf_with_gemini_vision(pdf_bytes, source_label="", company_hint=""):
+    """
+    NATIVE GEMINI PDF VISION OCR FALLBACK (ZERO paid Google Search!):
+    Automatically runs whenever `pypdf` extracts 0 / near-zero text from a valid PDF
+    (such as scanned/photocopied Indian corporate Annual Reports, Balance Sheets, or MGT-7 forms!).
+    Uses Gemini's built-in multimodal PDF reader (`Part.from_bytes` for <=18 MB, Files API for >18 MB).
+    """
+    if not pdf_bytes or not _active_gemini_keys():
+        return {}
+    if len(pdf_bytes) > 48 * 1024 * 1024:
+        log.warning("Scanned PDF '%s' is too large (%.1f MB) for inline/file vision OCR.", source_label, len(pdf_bytes) / (1024 * 1024))
+        return {}
+    if not GEMINI_LIMITER.can_call(1) or not GEMINI_LIMITER.wait_and_record():
+        return {}
+
+    ocr_prompt = f"""
+You are reading an OFFICIAL Indian corporate PDF document: "{source_label}" (Company hint: "{company_hint or 'see document'}").
+This PDF is a scanned / image-based Annual Report, Balance Sheet, Profit & Loss Statement, Form MGT-7, or DRHP/RHP.
+
+Carefully read ALL financial statements (Balance Sheet, Statement of Profit & Loss, Cash Flow Statement, Director's Report / Business Overview, Notes on Borrowings & EPS) directly from the PDF pages and extract ONLY exact verified facts and numbers.
+
+STRICT RULES:
+- Convert every financial number cleanly to `₹ Cr` (or `₹ Lakh` if reported in Lakhs and < 1 Cr), respecting the unit printed on the table header (e.g., "Rs. in Lakhs" -> divide by 100 for ₹ Cr; "Rs. in Millions" -> divide by 10 for ₹ Cr; raw Rupees -> divide by 1,00,00,000 for ₹ Cr).
+- Bracketed losses like `(124.50)` MUST be prefixed with a minus sign (`-₹124.50 Cr`).
+- For `borrowings`, SUM Long-term (Non-current) Borrowings + Short-term (Current) Borrowings for each fiscal year! If zero/nil, write `"₹0 Cr"`.
+- Include EVERY fiscal year column visible on the Balance Sheet & P&L (e.g., `FY25`, `FY24`, `FY23`, newest first).
+- Put `"-"` for any metric genuinely NOT shown in the PDF — NEVER guess or invent numbers!
+
+Return ONLY valid JSON:
+{{
+  "company_name": "Exact company name printed on the document",
+  "company_website": "Official website printed on document or empty string",
+  "registrar": "Registrar name if printed else empty string",
+  "lot_size": 0,
+  "cover_summary": "2-3 factual sentences identifying the document, fiscal year, CIN/incorporation and core business",
+  "business_and_history": "4-5 concrete factual sentences on core business, products, manufacturing plants/capacity, incorporation year & operations",
+  "promoters_and_strengths": "2-3 factual sentences on directors/promoters, shareholding and key verified strengths",
+  "objects_of_issue": "IPO structure / Fresh Issue vs OFS / objects of issue if mentioned, else empty string",
+  "risk_factors": "2-3 factual sentences on debt, working capital, margin/cost pressures or risks visible in the report",
+  "future_plans": "2-3 factual sentences on capex, expansion or growth plans stated in Director's Report / MD&A",
+  "financial_summary_text": "Detailed factual paragraph summarizing Revenue, Total Income, PAT, Total Assets, Net Worth, Borrowings and Operating Cash Flow across all reported years",
+  "financial_rows": [
+    {{"period": "FY25", "total_income": "₹... Cr", "revenue": "₹... Cr", "profit_loss": "₹... Cr", "total_assets": "₹... Cr", "net_worth": "₹... Cr", "borrowings": "₹... Cr"}}
+  ],
+  "operating_cash_flow": [
+    {{"period": "FY25", "cfo": "₹... Cr"}}
+  ],
+  "post_ipo_eps": null,
+  "fresh_issue_pct": null,
+  "ofs_pct": null,
+  "promoter_holding_pre_pct": null,
+  "promoter_holding_post_pct": null
+}}
+"""
+
+    models = list(dict.fromkeys([m for m in [GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GEMINI_SAFETY_MODEL] if m]))
+    for m_name in models:
+        for key in _active_gemini_keys():
+            uploaded_file = None
+            client = None
+            try:
+                raw_txt = ""
+                if genai_new is not None and genai_types is not None:
+                    client = genai_new.Client(api_key=key)
+                    if len(pdf_bytes) <= 18 * 1024 * 1024:
+                        pdf_part = genai_types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf")
+                        contents = [pdf_part, ocr_prompt]
+                    else:
+                        uploaded_file = client.files.upload(
+                            file=io.BytesIO(pdf_bytes),
+                            config={"mime_type": "application/pdf", "display_name": (source_label or "report.pdf")[:60]},
+                        )
+                        # Wait briefly if file is processing
+                        for _ in range(10):
+                            st = str(getattr(uploaded_file, "state", "") or "").upper()
+                            if "ACTIVE" in st or not st or "PROCESSING" not in st:
+                                break
+                            time.sleep(1.5)
+                            uploaded_file = client.files.get(name=uploaded_file.name)
+                        contents = [uploaded_file, ocr_prompt]
+                    resp = client.models.generate_content(
+                        model=m_name,
+                        contents=contents,
+                        config=genai_types.GenerateContentConfig(
+                            temperature=0.05,
+                            response_mime_type="application/json",
+                        ),
+                    )
+                    raw_txt = getattr(resp, "text", "") or ""
+                elif genai_legacy is not None and len(pdf_bytes) <= 18 * 1024 * 1024:
+                    genai_legacy.configure(api_key=key)
+                    gm = genai_legacy.GenerativeModel(m_name, generation_config={"temperature": 0.05, "response_mime_type": "application/json"})
+                    resp = gm.generate_content([{"mime_type": "application/pdf", "data": pdf_bytes}, ocr_prompt])
+                    raw_txt = getattr(resp, "text", "") or ""
+
+                parsed = parse_json_safely(raw_txt) if raw_txt else None
+                if isinstance(parsed, dict) and (parsed.get("financial_rows") or parsed.get("business_and_history") or parsed.get("financial_summary_text")):
+                    log.info(
+                        "👁️ Gemini Vision OCR read scanned PDF '%s' [%s]: %d financial year(s) extracted!",
+                        source_label or "pdf", m_name, len(parsed.get("financial_rows") or []),
+                    )
+                    return parsed
+            except Exception as exc:
+                if _is_billing_402_error(exc):
+                    DEPLETED_GEMINI_KEYS.add(key)
+                log.warning("Gemini Vision PDF OCR warning (%s | %s): %s", source_label[:40], m_name, str(exc)[:140])
+            finally:
+                if uploaded_file is not None and client is not None:
+                    try:
+                        client.files.delete(name=uploaded_file.name)
+                    except Exception:
+                        pass
+    return {}
+
+
+def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_label="", company_hint=""):
+    """
+    Smart, Scored 4-Layer IPO PDF Reader (DRHP / UDRHP / RHP / Addendum / Annual Report / MCA Form MGT-7):
+      1) Decrypts owner-locked PDFs (`decrypt("")`) and reads first 28 pages + TOC jump targets.
+      2) SCORES & RANKS pages so real numeric Financial Statements outrank Cover/Auditor boilerplate.
+      3) Extracts PDF AcroForm fields + Adobe LiveCycle XFA XML for MCA Form MGT-7 filings.
+      4) AUTOMATIC GEMINI VISION OCR FALLBACK for scanned / image-only PDFs (0 selectable text)!
+    """
+    pdf_bytes = _normalize_pdf_bytes(pdf_bytes)
+    if not pdf_bytes:
         return {"source": source_label, "raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0, "mgt7_row": None, "indas_rows": [], "extras": {}, "form_fields": ""}
 
     scored_buckets = {
@@ -4922,8 +5086,16 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
     form_fields_blob = ""
     t0 = time.monotonic()
 
+    num_pages = 0
     try:
+        if _PdfReader is None:
+            raise RuntimeError("pypdf not installed")
         reader = _PdfReader(io.BytesIO(pdf_bytes))
+        if getattr(reader, "is_encrypted", False):
+            try:
+                reader.decrypt("")
+            except Exception:
+                pass
         form_fields_blob = _extract_pdf_form_fields_and_xfa(reader)
         num_pages = len(reader.pages)
 
@@ -5174,6 +5346,43 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
     if form_fields_blob:
         final_sections["three_year_financials"] = (f"[PDF FORM/XFA DATA] {form_fields_blob[:2600]} | " + final_sections.get("three_year_financials", ""))[:9500]
 
+    # LAYER 4: AUTOMATIC GEMINI VISION OCR FALLBACK FOR SCANNED / IMAGE-ONLY PDFs!
+    total_text_chars = sum(len(t) for t in all_page_texts) + len(form_fields_blob)
+    if total_text_chars < 180 or (not cover_joined and not final_sections):
+        log.info(
+            "🔍 PDF '%s' (%d KB, %d pages) yielded only %d text chars via pypdf (scanned/image PDF) — running Gemini Native PDF Vision OCR...",
+            source_label or "pdf", len(pdf_bytes) // 1024, num_pages, total_text_chars,
+        )
+        ocr_d = _extract_scanned_pdf_with_gemini_vision(pdf_bytes, source_label=source_label, company_hint=company_hint)
+        if ocr_d:
+            cover_joined = " ".join(str(ocr_d.get("cover_summary") or ocr_d.get("business_and_history") or "").split())[:2200]
+            if ocr_d.get("company_website") and not out_meta["website"]:
+                out_meta["website"] = str(ocr_d["company_website"]).strip()
+            if ocr_d.get("registrar") and not out_meta["registrar"]:
+                out_meta["registrar"] = str(ocr_d["registrar"]).strip()
+            if ocr_d.get("lot_size") and not out_meta["lot_size"]:
+                out_meta["lot_size"] = int(_parse_num_safe(ocr_d["lot_size"]))
+            for sk_src, sk_dst in (
+                ("business_and_history", "business_and_history"),
+                ("promoters_and_strengths", "promoters_and_strengths"),
+                ("objects_of_issue", "objects_of_issue"),
+                ("risk_factors", "risk_factors"),
+                ("future_plans", "future_plans"),
+                ("financial_summary_text", "three_year_financials"),
+            ):
+                val_s = " ".join(str(ocr_d.get(sk_src) or "").split()).strip()
+                if val_s:
+                    final_sections[sk_dst] = val_s[:4500]
+            ocr_rows = _sanitize_verified_financial_table(ocr_d.get("financial_rows") or [])
+            if ocr_rows:
+                indas_rows = ocr_rows
+                final_sections["balance_sheet_and_debt"] = json.dumps(ocr_rows, ensure_ascii=False)[:4000]
+            if ocr_d.get("operating_cash_flow"):
+                py_extras["operating_cash_flow"] = ocr_d["operating_cash_flow"]
+            for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
+                if ocr_d.get(ek) is not None and py_extras.get(ek) is None:
+                    py_extras[ek] = ocr_d[ek]
+
     return {
         "source": source_label,
         "cover": cover_joined,
@@ -5423,8 +5632,8 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     with open(lp_norm, "rb") as pf:
                         b_data = pf.read()
                     lbl = os.path.basename(lp_norm)
-                    d = _extract_raw_pdf_dossier_from_bytes(b_data, source_label=lbl)
-                    if d["cover"] or d["raw_sections"] or d.get("form_fields"):
+                    d = _extract_raw_pdf_dossier_from_bytes(b_data, source_label=lbl, company_hint=comp_clean)
+                    if d["cover"] or d["raw_sections"] or d.get("form_fields") or d.get("indas_rows"):
                         pdf_sources_loaded += 1
                         per_pdf_dossiers.append(d)
                         if d.get("mgt7_row"):
@@ -5448,11 +5657,11 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             pu_c = str(pu or "").strip()
             if not pu_c.startswith("http"):
                 continue
-            r_pdf = http_get(pu_c, timeout=22)
-            if r_pdf and getattr(r_pdf, "content", None) and r_pdf.content[:4] == b"%PDF":
+            pdf_bytes, dl_status = _download_pdf_bytes_resilient(pu_c, timeout=45)
+            if pdf_bytes:
                 lbl = urllib.parse.unquote(urllib.parse.urlparse(pu_c).path.rsplit("/", 1)[-1]) or "uploaded.pdf"
-                d = _extract_raw_pdf_dossier_from_bytes(r_pdf.content, source_label=lbl)
-                if d["cover"] or d["raw_sections"] or d.get("form_fields"):
+                d = _extract_raw_pdf_dossier_from_bytes(pdf_bytes, source_label=lbl, company_hint=comp_clean)
+                if d["cover"] or d["raw_sections"] or d.get("form_fields") or d.get("indas_rows"):
                     pdf_sources_loaded += 1
                     per_pdf_dossiers.append(d)
                     if d.get("mgt7_row"):
@@ -5466,11 +5675,16 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     if d["lot_size"] and not combined_meta["lot_size"]:
                         combined_meta["lot_size"] = d["lot_size"]
                     log.info(
-                        "📄 Downloaded PDF link for '%s': %s (%d KB | MGT7=%s | IndAS=%d rows)",
-                        comp_clean, pu_c[:75], len(r_pdf.content) // 1024, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
+                        "📄 Downloaded PDF link for '%s': %s (%d KB | %s | MGT7=%s | FinRows=%d)",
+                        comp_clean, pu_c[:75], len(pdf_bytes) // 1024, dl_status, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
+                    )
+                else:
+                    log.warning(
+                        "⚠️ Downloaded PDF (%d KB) for '%s' (%s), but neither pypdf nor Vision OCR could read text from it.",
+                        len(pdf_bytes) // 1024, comp_clean, lbl,
                     )
             else:
-                log.warning("⚠️ Could not download PDF URL for '%s': %s", comp_clean, pu_c[:80])
+                log.warning("⚠️ Could not download PDF URL for '%s' [%s]: %s", comp_clean, dl_status, pu_c[:85])
 
         if pdf_sources_loaded == 0:
             log.warning("⚠️ Manual IPO Queue item '%s' has no readable PDF yet — skipping.", comp_clean)
