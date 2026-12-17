@@ -211,5 +211,21 @@
     "issue_size": "18.74",
     "open_date": "18 Dec 2026",
     "close_date": "22 Dec 2026"
+  },
+  {
+    "company": "Harit Industries",
+    "slug": "harit-industries-ipo-review",
+    "segment": "SME",
+    "pdf_paths": [],
+    "pdf_urls": [
+      "https://harit-pdfs.s3.us-east-1.amazonaws.com/pdf/1797101383087-rj837p.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-17T14:48:17.629Z",
+    "price_band": "₹114 - ₹120",
+    "lot_size": 1600,
+    "issue_size": "70",
+    "open_date": "17 Dec 2026",
+    "close_date": "21 Dec 2026"
   }
 ]
