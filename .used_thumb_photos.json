@@ -54,11 +54,11 @@
     "canvas:emerald_skyline:113",
     "canvas:crimson_bars:44",
     "canvas:amber_terminal:879",
-    "canvas:crimson_bars:373"
+    "canvas:crimson_bars:373",
+    "canvas:amber_terminal:72",
+    "canvas:amber_terminal:510"
   ],
   "used_queries": [
-    "financial district skyscrapers business skyline",
-    "chemical industrial manufacturing plant pipes",
     "highway overpass bridge construction crane",
     "modern luxury hotel building architecture",
     "stock market chart laptop screen finance",
@@ -96,7 +96,9 @@
     "packaging production line modern factory",
     "industrial steel engineering manufacturing plant",
     "consumer goods supermarket aisle business",
-    "financial district skyscrapers business skyline"
+    "financial district skyscrapers business skyline",
+    "accounting balance sheet pen calculator desk",
+    "stock trading graph analytics monitor"
   ],
-  "updated_at": "2026-12-16T19:43:39+05:30"
+  "updated_at": "2026-12-17T20:22:15+05:30"
 }

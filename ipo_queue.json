@@ -204,13 +204,22 @@
     "pdf_urls": [
       "https://www.aparadvertisers.com/files/RHP-AAL-12122026.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-17T14:45:41.687Z",
     "price_band": "₹71 - ₹75",
     "lot_size": 1600,
     "issue_size": "18.74",
     "open_date": "18 Dec 2026",
-    "close_date": "22 Dec 2026"
+    "close_date": "22 Dec 2026",
+    "published_at": "2026-12-17T20:21:02+05:30",
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/apar-advertisers-ipo-review"
   },
   {
     "company": "Harit Industries",
@@ -220,12 +229,21 @@
     "pdf_urls": [
       "https://harit-pdfs.s3.us-east-1.amazonaws.com/pdf/1797101383087-rj837p.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-17T14:48:17.629Z",
     "price_band": "₹114 - ₹120",
     "lot_size": 1600,
     "issue_size": "70",
     "open_date": "17 Dec 2026",
-    "close_date": "21 Dec 2026"
+    "close_date": "21 Dec 2026",
+    "published_at": "2026-12-17T20:22:31+05:30",
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/harit-industries-ipo-review"
   }
 ]
