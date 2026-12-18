@@ -304,5 +304,21 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/krishna-buildspace-ipo-review"
+  },
+  {
+    "company": "Maharaja Polyfab",
+    "slug": "maharaja-polyfab-ipo-review",
+    "segment": "SME",
+    "pdf_paths": [],
+    "pdf_urls": [
+      "https://maharajapolyfab.in/investor-relations#annualReports"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-18T12:49:14.015Z",
+    "price_band": "₹84",
+    "lot_size": 1600,
+    "issue_size": "47.47 cr",
+    "open_date": "22 Dec 2026",
+    "close_date": "24 Dec 2026"
   }
 ]
