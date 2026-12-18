@@ -313,12 +313,21 @@
     "pdf_urls": [
       "https://maharajapolyfab.in/investor-relations#annualReports"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-18T12:49:14.015Z",
     "price_band": "₹84",
     "lot_size": 1600,
     "issue_size": "47.47 cr",
     "open_date": "22 Dec 2026",
-    "close_date": "24 Dec 2026"
+    "close_date": "24 Dec 2026",
+    "published_at": "2026-12-18T18:21:16+05:30",
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/maharaja-polyfab-ipo-review"
   }
 ]
