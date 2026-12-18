@@ -281,10 +281,15 @@
     "pdf_urls": [
       "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2025-26.pdf",
       "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2024-25.pdf",
-      "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2023-24.pdf"
+      "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2023-24.pdf",
+      "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2025-26.pdf?v=1",
+      "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2024-25.pdf?v=1",
+      "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2023-24.pdf?v=1",
+      "https://krishna.build/assets/docs/FinancialsCompany/Annual_Audit_Report_FY_2024-25.pdf?v=1",
+      "https://krishna.build/assets/docs/FinancialsCompany/Annual_Audit_Report_FY_2023-24.pdf?v=1"
     ],
-    "status": "published",
-    "added_at": "2026-12-18T12:11:57.905Z",
+    "status": "pending",
+    "added_at": "2026-12-18T12:23:59.277Z",
     "price_band": "₹136",
     "lot_size": 110,
     "issue_size": "134.64",
