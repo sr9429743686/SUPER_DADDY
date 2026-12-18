@@ -272,5 +272,23 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/sagar-defence-engineering-ipo-review"
+  },
+  {
+    "company": "Krishna Buildspace",
+    "slug": "krishna-buildspace-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [
+      "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2025-26.pdf",
+      "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2024-25.pdf",
+      "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2023-24.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-18T12:11:57.905Z",
+    "price_band": "₹136",
+    "lot_size": 110,
+    "issue_size": "134.64",
+    "open_date": "22 Dec 2026",
+    "close_date": "24 Dec 2026"
   }
 ]
