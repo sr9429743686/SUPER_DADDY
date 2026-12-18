@@ -309,12 +309,14 @@
     "company": "Maharaja Polyfab",
     "slug": "maharaja-polyfab-ipo-review",
     "segment": "SME",
-    "pdf_paths": [],
+    "pdf_paths": [
+      "ipo_pdfs/maharaja-polyfab/https__maharajapolyfab.in_ok.pdf"
+    ],
     "pdf_urls": [
       "https://maharajapolyfab.in/investor-relations#annualReports"
     ],
-    "status": "published",
-    "added_at": "2026-12-18T12:49:14.015Z",
+    "status": "pending",
+    "added_at": "2026-12-18T13:14:08.435Z",
     "price_band": "₹84",
     "lot_size": 1600,
     "issue_size": "47.47 cr",
