@@ -8397,7 +8397,7 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
        Section 4 — **Why Is the Company Launching an IPO? (કંપની IPO કેમ લાવી રહી છે? / Objects of the Issue):** Exact stated uses of IPO funds (debt repayment, expansion/capex, working capital, Fresh Issue vs OFS).
        Section 5 — **Last 3 Years Financial Results, Balance Sheet & Fundamental Scorecard (છેલ્લા 3 વર્ષના પરિણામો, બેલેન્સશીટ અને ફંડામેન્ટલ સ્કોરકાર્ડ):** Clearly explain the last 3 years' Total Income, Revenue, Profit/Loss (PAT), Total Assets, Net Worth, and Borrowings strictly from `three_year_financial_table` AND cite the exact Python-verified `fundamental_scorecard` numbers — ROE %, PAT Margin %, Debt-to-Equity, P/E vs Peer Median P/E (if price band is disclosed; otherwise state plainly that P/E valuation will be known once RHP Price Band is announced), Operating Cash Flow check (`cfo_summary`), Pre-IPO margin jump watch (`pre_ipo_margin_jump_alert` if present), and Listed Peers (`listed_peers` if present). NEVER compute your own math or invent a single rupee figure!
        Section 6 — **Future Plans & Growth Roadmap (ભવિષ્ય માટે કંપનીનું શું આયોજન છે):** Planned capacity expansion, new products/markets, debt reduction, or long-term roadmap from website/RHP, plus exact Fresh Issue vs OFS % and Promoter Holding pre/post IPO if present in `fundamental_scorecard`.
-       Section 7 — **Editorial Verdict / નિષ્કર્ષ / निष्कर्ष (No Apply/Avoid Advice):** Speak straight like a seasoned human analyst — highlight the 2 strongest verified numbers from `fundamental_scorecard` alongside the 1 biggest question/risk investors cannot ignore. Explicitly mention the verified Valuation status (`valuation_code` / `score_display` if available) and note plainly that actual listing-day opening price also depends on QIB/NII subscription demand and listing-day market mood alongside fundamentals (ZERO "Apply/Buy/Avoid" tips, ZERO listing-price predictions, ZERO AI clichés).
+       Section 7 — **Editorial Verdict / નિષ્કર્ષ / निष्कर्ष (No Apply/Avoid Advice):** Speak straight like a seasoned human analyst — highlight the 2 strongest verified numbers from `fundamental_scorecard` alongside the 1 biggest question/risk investors cannot ignore. Explicitly mention the verified Valuation status (`valuation_code` / `score_display` and exact Python-verified `star_rating_display` out of 5 if available — NEVER invent or alter the star rating) and note plainly that actual listing-day opening price also depends on QIB/NII subscription demand and listing-day market mood alongside fundamentals (ZERO "Apply/Buy/Avoid" tips, ZERO listing-price predictions, ZERO AI clichés).
      For `seo_title` and `meta_description`, weave "<Company Name> IPO Review" naturally with 1–2 exact verified headline numbers from `fundamental_scorecard` / `three_year_financial_table` (such as exact P/E, ROE, Debt-to-Equity, Score, or Revenue/PAT) — strictly accurate, zero clickbait!
    - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
    - For Banking & RBI Desk (`banking_rbi`): Write directly for ordinary Indian bank customers, home-loan borrowers, FD depositors, credit-card users, and banking-stock readers in warm, crystal-clear human language. Focus ONLY on the top verified stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. Explain clearly what actually changes for a customer, borrower, cardholder, or employee (e.g., RBI notice/penalty, repo/MCLR/home-loan/FD rate move, credit card charge or benefit change, bank merger, MD/CEO change, NPA shift, staff wage update, or loan waiver). NEVER invent interest rates, card cashback percentages, or unverified offers not present in the VERIFIED LIVE DATA. Mention the exact bank name (e.g., RBI, SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank, IDFC FIRST Bank, Axis Bank, Kotak Bank, Gujarat Gramin Bank) and tell readers to verify final terms on the official bank/RBI website!
@@ -9034,6 +9034,10 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         })
 
     normalized_pct = round((total_score / max_possible) * 100.0) if max_possible >= 35 else None
+    star_rating = None
+    if normalized_pct is not None:
+        # 100% objective 0.5-step 5-star mapping strictly from verified financial score (1.0 to 5.0)
+        star_rating = round(max(1.0, min(5.0, (normalized_pct / 20.0))) * 2.0) / 2.0
     verdict_code = "insufficient_data"
     if normalized_pct is not None:
         if normalized_pct >= 78:
@@ -9053,6 +9057,9 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         "max_possible_score": max_possible,
         "score_display": f"{total_score} / {max_possible}" if max_possible >= 35 else "Partial Data Only",
         "normalized_pct": normalized_pct,
+        "star_rating": star_rating,
+        "star_rating_max": 5,
+        "star_rating_display": f"{star_rating:.1f} / 5" if star_rating is not None else "",
         "verdict_code": verdict_code,
         "valuation_code": valuation_code,
         "ipo_pe": ipo_pe,
@@ -9077,6 +9084,267 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         "document_source_label": doc_source,
         "rows": rows,
     }
+
+
+def _render_svg_stars_html(rating_val, size_px=20, uid_seed="st"):
+    """Renders crisp, lightweight inline SVG 5-star visuals (full, half, empty) — zero JS, zero schema spam."""
+    if rating_val is None:
+        return ""
+    try:
+        r = max(0.0, min(5.0, float(rating_val)))
+    except Exception:
+        return ""
+    star_path = "M12 2.2l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.08l-5.84 3.08 1.11-6.5-4.72-4.6 6.53-.95L12 2.2z"
+    svgs = []
+    for i in range(1, 6):
+        if r >= i - 0.1:
+            svgs.append(
+                f'<svg width="{size_px}" height="{size_px}" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:middle;">'
+                f'<path d="{star_path}" fill="#f59e0b" stroke="#d97706" stroke-width="0.9"/></svg>'
+            )
+        elif r >= i - 0.6:
+            gid = f"mmhg_{uid_seed}_{i}"
+            svgs.append(
+                f'<svg width="{size_px}" height="{size_px}" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:middle;">'
+                f'<defs><linearGradient id="{gid}"><stop offset="50%" stop-color="#f59e0b"/><stop offset="50%" stop-color="#e2e8f0"/></linearGradient></defs>'
+                f'<path d="{star_path}" fill="url(#{gid})" stroke="#d97706" stroke-width="0.9"/></svg>'
+            )
+        else:
+            svgs.append(
+                f'<svg width="{size_px}" height="{size_px}" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:middle;">'
+                f'<path d="{star_path}" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="0.9"/></svg>'
+            )
+    return f'<span style="display:inline-flex;align-items:center;gap:2px;" aria-label="{r:.1f} out of 5 stars">{"".join(svgs)}</span>'
+
+
+def _build_ipo_bottom_star_rating_html(company_name, sc, lang_code="en"):
+    """
+    Renders a 100% policy-safe, human-sounding 5-Star Fundamental Rating Card at the bottom
+    of every IPO review (after the Editorial Verdict, before FAQs).
+    - Strictly SEBI-compliant: objective filing-based fundamental rating (ZERO Apply/Buy/Avoid tips).
+    - Strictly Google Search-compliant: pure visual editorial box (ZERO AggregateRating/Review rich-snippet spam).
+    """
+    if not isinstance(sc, dict):
+        return ""
+    star_val = sc.get("star_rating")
+    pct = sc.get("normalized_pct")
+    if star_val is None and pct is not None:
+        star_val = round(max(1.0, min(5.0, (float(pct) / 20.0))) * 2.0) / 2.0
+    if star_val is None:
+        return ""
+
+    v_code = str(sc.get("verdict_code") or "balanced")
+    val_code = str(sc.get("valuation_code") or "price_band_awaited")
+    score_disp = str(sc.get("score_display") or "").strip()
+    uid_seed = hashlib.md5(f"{company_name}|{lang_code}|{star_val}".encode("utf-8")).hexdigest()[:6]
+
+    # Build a crisp, natural human-sounding 2-sentence explanation strictly from verified numbers
+    roe = sc.get("roe_pct")
+    rev_g = sc.get("rev_growth_yoy_pct")
+    pat_g = sc.get("pat_growth_yoy_pct")
+    d2e = sc.get("debt_to_equity")
+    pe = sc.get("ipo_pe")
+    peer_pe = sc.get("peer_median_pe")
+
+    ui = {
+        "en": {
+            "kicker": "MARKET MUNAFA FUNDAMENTAL RATING",
+            "heading": f"{company_name} IPO — Fundamental Rating",
+            "out_of": "out of 5",
+            "score_lbl": "Data Score",
+            "pillars": {"valuation": "Valuation", "growth": "Growth", "profitability": "Profitability", "debt_cfo": "Debt & Cash", "issue_structure": "Fresh / OFS", "quality_balance": "Consistency"},
+            "verdicts": {
+                "strong": ("Strong Fundamentals", "#047857", "#ecfdf5", "#6ee7b7"),
+                "balanced": ("Balanced Profile", "#1d4ed8", "#eff6ff", "#93c5fd"),
+                "caution": ("Mixed / Watch Risks", "#b45309", "#fffbeb", "#fcd34d"),
+                "high_risk": ("High Risk Profile", "#b91c1c", "#fef2f2", "#fca5a5"),
+            },
+            "note": "This 5-star score only reflects the company's reported financial numbers and issue structure from official filings. It is not SEBI investment advice or an Apply/Avoid call — check final QIB/NII demand and your own risk comfort before deciding.",
+        },
+        "gu": {
+            "kicker": "માર્કેટ મુનાફા ફંડામેન્ટલ રેટિંગ",
+            "heading": f"{company_name} IPO — ફંડામેન્ટલ રેટિંગ",
+            "out_of": "5 માંથી",
+            "score_lbl": "ડેટા સ્કોર",
+            "pillars": {"valuation": "વેલ્યુએશન", "growth": "ગ્રોથ", "profitability": "નફાકારકતા", "debt_cfo": "દેવું અને કેશ", "issue_structure": "Fresh / OFS", "quality_balance": "સ્થિરતા"},
+            "verdicts": {
+                "strong": ("મજબૂત ફંડામેન્ટલ", "#047857", "#ecfdf5", "#6ee7b7"),
+                "balanced": ("સંતુલિત ફંડામેન્ટલ", "#1d4ed8", "#eff6ff", "#93c5fd"),
+                "caution": ("સાવચેતી જરૂરી", "#b45309", "#fffbeb", "#fcd34d"),
+                "high_risk": ("ઊંચું જોખમ", "#b91c1c", "#fef2f2", "#fca5a5"),
+            },
+            "note": "આ 5 સ્ટાર રેટિંગ માત્ર કંપનીના સત્તાવાર દસ્તાવેજોમાં આપેલા નાણાકીય આંકડા અને વેલ્યુએશન પર આધારિત છે. આ કોઈ Apply કે Avoid ની સલાહ નથી — નિર્ણય લેતા પહેલાં છેલ્લા દિવસનું QIB/NII સબસ્ક્રિપ્શન અને તમારી જોખમ ક્ષમતા જરૂર તપાસો.",
+        },
+        "hi": {
+            "kicker": "मार्केट मुनाफा फंडामेंटल रेटिंग",
+            "heading": f"{company_name} IPO — फंडामेंटल रेटिंग",
+            "out_of": "5 में से",
+            "score_lbl": "डेटा स्कोर",
+            "pillars": {"valuation": "वैल्यूएशन", "growth": "ग्रोथ", "profitability": "मुनाफा", "debt_cfo": "कर्ज व कैश", "issue_structure": "Fresh / OFS", "quality_balance": "निरंतरता"},
+            "verdicts": {
+                "strong": ("मजबूत फंडामेंटल", "#047857", "#ecfdf5", "#6ee7b7"),
+                "balanced": ("संतुलित फंडामेंटल", "#1d4ed8", "#eff6ff", "#93c5fd"),
+                "caution": ("सावधानी जरूरी", "#b45309", "#fffbeb", "#fcd34d"),
+                "high_risk": ("उच्च जोखिम", "#b91c1c", "#fef2f2", "#fca5a5"),
+            },
+            "note": "यह 5-स्टार रेटिंग केवल आधिकारिक दस्तावेजों में दिए गए वित्तीय आंकड़ों और वैल्यूएशन पर आधारित है। यह Apply या Avoid की कोई सलाह नहीं है — अंतिम निर्णय से पहले QIB/NII सब्सक्रिप्शन और अपना जोखिम स्तर जरूर देखें।",
+        },
+        "ta": {
+            "kicker": "MARKET MUNAFA அடிப்படை மதிப்பீடு",
+            "heading": f"{company_name} IPO — அடிப்படை மதிப்பீடு",
+            "out_of": "5-க்கு",
+            "score_lbl": "தரவு மதிப்பெண்",
+            "pillars": {"valuation": "மதிப்பீடு", "growth": "வளர்ச்சி", "profitability": "லாபம்", "debt_cfo": "கடன் & பணம்", "issue_structure": "Fresh / OFS", "quality_balance": "நிலைத்தன்மை"},
+            "verdicts": {
+                "strong": ("வலுவான அடிப்படை", "#047857", "#ecfdf5", "#6ee7b7"),
+                "balanced": ("சமநிலையான அடிப்படை", "#1d4ed8", "#eff6ff", "#93c5fd"),
+                "caution": ("கவனம் தேவை", "#b45309", "#fffbeb", "#fcd34d"),
+                "high_risk": ("அதிக அபாயம்", "#b91c1c", "#fef2f2", "#fca5a5"),
+            },
+            "note": "இந்த 5-நட்சத்திர மதிப்பீடு அதிகாரப்பூர்வ நிதி அறிக்கை எண்களின் அடிப்படையில் மட்டுமே கணக்கிடப்பட்டுள்ளது. இது முதலீட்டு ஆலோசனை அல்ல.",
+        },
+        "te": {
+            "kicker": "MARKET MUNAFA ఫండమెంటల్ రేటింగ్",
+            "heading": f"{company_name} IPO — ఫండమెంటల్ రేటింగ్",
+            "out_of": "5 లో",
+            "score_lbl": "డేటా స్కోర్",
+            "pillars": {"valuation": "వాల్యుయేషన్", "growth": "వృద్ధి", "profitability": "లాభదాయకత", "debt_cfo": "రుణం & క్యాష్", "issue_structure": "Fresh / OFS", "quality_balance": "స్థిరత్వం"},
+            "verdicts": {
+                "strong": ("బలమైన ఫండమెంటల్స్", "#047857", "#ecfdf5", "#6ee7b7"),
+                "balanced": ("సమతుల్య ఫండమెంటల్స్", "#1d4ed8", "#eff6ff", "#93c5fd"),
+                "caution": ("జాగ్రత్త అవసరం", "#b45309", "#fffbeb", "#fcd34d"),
+                "high_risk": ("అధిక రిస్క్", "#b91c1c", "#fef2f2", "#fca5a5"),
+            },
+            "note": "ఈ 5-స్టార్ రేటింగ్ అధికారిక ఆర్థిక గణాంకాల ఆధారంగా మాత్రమే రూపొందించబడింది. ఇది SEBI పెట్టుబడి సలహా కాదు.",
+        },
+    }.get(lang_code, {})
+    if not ui:
+        return ""
+
+    v_lbl, v_col, v_bg, v_bdr = ui["verdicts"].get(v_code, ui["verdicts"]["balanced"])
+
+    # Natural, non-robotic human editorial takeaway line built strictly from verified numbers
+    facts_bits = []
+    if lang_code == "gu":
+        if rev_g is not None:
+            facts_bits.append(f"આવકમાં {rev_g:+.1f}% YoY ફેરફાર")
+        if roe is not None:
+            facts_bits.append(f"{roe:.1f}% ROE")
+        if d2e is not None:
+            facts_bits.append(f"Debt/Equity {d2e:.2f}")
+        if pe is not None and peer_pe is not None:
+            facts_bits.append(f"P/E {pe:.1f}x (હરીફ સરેરાશ {peer_pe:.1f}x)")
+        elif pe is not None:
+            facts_bits.append(f"P/E {pe:.1f}x")
+        if facts_bits:
+            takeaway = f"કંપનીના સત્તાવાર આંકડા મુજબ {', '.join(facts_bits[:3])} ના આધારે આ સ્કોર {star_val:.1f} સ્ટાર પર બેસે છે."
+        else:
+            takeaway = f"કંપનીના ઉપલબ્ધ ઓડિટેડ નાણાકીય આંકડા મુજબ ફંડામેન્ટલ ચિત્ર {star_val:.1f} / 5 સ્ટારનું બને છે."
+        if val_code == "price_band_awaited":
+            takeaway += " RHP પ્રાઈસ બેન્ડ જાહેર થયા બાદ વેલ્યુએશનનું ચિત્ર વધુ સ્પષ્ટ થશે."
+    elif lang_code == "hi":
+        if rev_g is not None:
+            facts_bits.append(f"रेवेन्यू में {rev_g:+.1f}% YoY बदलाव")
+        if roe is not None:
+            facts_bits.append(f"{roe:.1f}% ROE")
+        if d2e is not None:
+            facts_bits.append(f"Debt/Equity {d2e:.2f}")
+        if pe is not None and peer_pe is not None:
+            facts_bits.append(f"P/E {pe:.1f}x (पीयर औसत {peer_pe:.1f}x)")
+        elif pe is not None:
+            facts_bits.append(f"P/E {pe:.1f}x")
+        if facts_bits:
+            takeaway = f"आधिकारिक आंकड़ों में {', '.join(facts_bits[:3])} को देखते हुए कंपनी का फंडामेंटल स्कोर {star_val:.1f} स्टार बनता है।"
+        else:
+            takeaway = f"उपलब्ध ऑडिटेड वित्तीय आंकड़ों के आधार पर फंडामेंटल तस्वीर {star_val:.1f} / 5 स्टार की दिखती है।"
+        if val_code == "price_band_awaited":
+            takeaway += " RHP प्राइस बैंड आने के बाद वैल्यूएशन की पूरी स्थिति साफ होगी।"
+    elif lang_code == "ta":
+        if roe is not None:
+            facts_bits.append(f"ROE {roe:.1f}%")
+        if rev_g is not None:
+            facts_bits.append(f"வருவாய் வளர்ச்சி {rev_g:+.1f}%")
+        if d2e is not None:
+            facts_bits.append(f"Debt/Equity {d2e:.2f}")
+        takeaway = (
+            f"சரிபார்க்கப்பட்ட நிதி எண்களின் ({', '.join(facts_bits[:3])}) அடிப்படையில் இந்த IPO {star_val:.1f} / 5 மதிப்பீட்டைப் பெறுகிறது."
+            if facts_bits else
+            f"சரிபார்க்கப்பட்ட நிதி அறிக்கைகளின் அடிப்படையில் அடிப்படை மதிப்பீடு {star_val:.1f} / 5 ஆகும்."
+        )
+    elif lang_code == "te":
+        if roe is not None:
+            facts_bits.append(f"ROE {roe:.1f}%")
+        if rev_g is not None:
+            facts_bits.append(f"ఆదాయ వృద్ధి {rev_g:+.1f}%")
+        if d2e is not None:
+            facts_bits.append(f"Debt/Equity {d2e:.2f}")
+        takeaway = (
+            f"ధృవీకరించిన ఆర్థిక గణాంకాల ({', '.join(facts_bits[:3])}) ఆధారంగా ఈ IPO కు {star_val:.1f} / 5 రేటింగ్ లభించింది."
+            if facts_bits else
+            f"అందుబాటులో ఉన్న అధికారిక ఆర్థిక నివేదికల ప్రకారం ఫండమెంటల్ రేటింగ్ {star_val:.1f} / 5 గా ఉంది."
+        )
+    else:
+        if rev_g is not None:
+            facts_bits.append(f"{rev_g:+.1f}% YoY revenue growth")
+        if roe is not None:
+            facts_bits.append(f"{roe:.1f}% ROE")
+        if d2e is not None:
+            facts_bits.append(f"Debt/Equity of {d2e:.2f}")
+        if pe is not None and peer_pe is not None:
+            facts_bits.append(f"P/E of {pe:.1f}x vs peer median {peer_pe:.1f}x")
+        elif pe is not None:
+            facts_bits.append(f"P/E of {pe:.1f}x")
+        if facts_bits:
+            takeaway = f"Based on verified filings — including {', '.join(facts_bits[:3])} — the financial scorecard lands at {star_val:.1f} out of 5."
+        else:
+            takeaway = f"Based on the available audited filing numbers, the fundamental profile scores {star_val:.1f} out of 5."
+        if val_code == "price_band_awaited":
+            takeaway += " Final P/E valuation will become clear once the RHP price band is out."
+
+    # Mini verified pillar chips (shows reader exactly where the stars came from)
+    pillar_chips = []
+    for r in (sc.get("rows") or []):
+        if isinstance(r, dict) and r.get("score") is not None and r.get("max"):
+            p_lbl = ui["pillars"].get(r.get("key", ""), r.get("key", ""))
+            pillar_chips.append(
+                f'<span style="display:inline-block;background:#ffffff;border:1px solid #e2e8f0;border-radius:7px;'
+                f'padding:4px 9px;font-size:12px;color:#334155;font-weight:700;">'
+                f'{html.escape(p_lbl)}: <strong style="color:#0f172a;">{r["score"]}/{r["max"]}</strong></span>'
+            )
+    chips_html = (
+        f'<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 10px 0;">{"".join(pillar_chips)}</div>'
+        if pillar_chips else ""
+    )
+
+    stars_svg = _render_svg_stars_html(star_val, size_px=24, uid_seed=uid_seed)
+    score_badge = f"{score_disp} ({pct}%)" if (score_disp and pct is not None) else (f"{pct}%" if pct is not None else "")
+    score_pill_html = (
+        f'<span style="display:inline-block;background:#f8fafc;color:#334155;border:1px solid #cbd5e1;'
+        f'font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;">'
+        f'{html.escape(ui["score_lbl"])}: {html.escape(score_badge)}</span>'
+        if score_badge else ""
+    )
+
+    return f"""
+    <section class="mm-ipo-star-rating" style="margin:26px 0 22px 0;background:#ffffff;border:1.5px solid {v_bdr};border-left:5px solid {v_col};border-radius:12px;padding:18px 20px;box-shadow:0 4px 16px rgba(15,23,42,0.05);">
+      <div style="font-size:11px;font-weight:800;letter-spacing:0.06em;color:#64748b;text-transform:uppercase;margin-bottom:5px;">{html.escape(ui['kicker'])}</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
+        <h2 style="margin:0;padding:0;border:none !important;font-size:18.5px;font-weight:800;color:#0f172a;line-height:1.3;">{html.escape(ui['heading'])}</h2>
+        <span style="display:inline-block;background:{v_bg};color:{v_col};border:1px solid {v_bdr};font-size:12.5px;font-weight:800;padding:4px 12px;border-radius:999px;">{html.escape(v_lbl)}</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+        {stars_svg}
+        <div style="display:flex;align-items:baseline;gap:6px;">
+          <span style="font-size:24px;font-weight:900;color:#0f172a;line-height:1;">{star_val:.1f}</span>
+          <span style="font-size:13.5px;font-weight:700;color:#64748b;">/ 5 ({html.escape(ui['out_of'])})</span>
+        </div>
+        {score_pill_html}
+      </div>
+      <p style="margin:0;font-size:14.5px;color:#1e293b;line-height:1.72;">{html.escape(takeaway)}</p>
+      {chips_html}
+      <p style="margin:10px 0 0 0;padding-top:9px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.58;">{html.escape(ui['note'])}</p>
+    </section>
+    """
 
 
 def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
@@ -9298,12 +9566,20 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
 
     if sc.get("max_possible_score", 0) >= 35:
         pct_tag = f" ({sc['normalized_pct']}%)" if sc.get("normalized_pct") is not None else ""
+        st_v = sc.get("star_rating")
+        if st_v is None and sc.get("normalized_pct") is not None:
+            st_v = round(max(1.0, min(5.0, (float(sc["normalized_pct"]) / 20.0))) * 2.0) / 2.0
+        st_sub = (
+            f"<div style='margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:#b45309;'>"
+            f"{_render_svg_stars_html(st_v, size_px=14, uid_seed='tbl_' + lang_code)} <strong>{st_v:.1f}/5</strong></div>"
+            if st_v is not None else ""
+        )
         tr_list.append(
             f"<tr style='background:{v_bg};border-top:2px solid #cbd5e1;'>"
             f"<td style='padding:10px;font-weight:800;color:#0f172a;'>{html.escape(u['total_lbl'])}</td>"
             f"<td style='padding:10px;font-weight:800;color:{v_col};'>{html.escape(u['val_meter_lbl'])}: {html.escape(val_lbl)}</td>"
             f"<td style='padding:10px;font-weight:800;color:{v_col};'>{html.escape(v_lbl)}</td>"
-            f"<td style='padding:10px;text-align:center;font-weight:900;font-size:15px;color:{v_col};white-space:nowrap;'>{html.escape(sc['score_display'])}{pct_tag}</td></tr>"
+            f"<td style='padding:10px;text-align:center;font-weight:900;font-size:15px;color:{v_col};white-space:nowrap;'>{html.escape(sc['score_display'])}{pct_tag}{st_sub}</td></tr>"
         )
 
     extra_notes = []
@@ -10189,7 +10465,7 @@ def _build_ipo_hub_cta_banner_html(lang_code="en"):
     )
 
 
-def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None, inline_fin_visual_html='', is_ipo_post=False):
+def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg, ist_now, available_langs, trends_bundle=None, inline_fin_visual_html='', is_ipo_post=False, bottom_rating_html=''):
     ui = LANG_UI[lang_code]
     iso_date = ist_now.isoformat(timespec="seconds")
     disp_time = ist_now.strftime("%B %d, %Y, %I:%M %p IST")
@@ -10249,18 +10525,18 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
             faq_schema_items.append({"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}})
     faq_box = f'<div style="margin:24px 0;"><h2 style="font-size:19px;margin-bottom:12px;border-left:4px solid #b91c1c;padding-left:10px;">{html.escape(faq_lbl)}</h2>{faq_cards}</div>' if faq_cards else ""
 
-    # 5 અલગ-અલગ ફોર્મેટ મુજબ પેજ લેઆઉટ ક્રમ
+    # 5 અલગ-અલગ ફોર્મેટ મુજબ પેજ લેઆઉટ ક્રમ (IPO 5-Star Rating હંમેશા રિવ્યૂના અંતે, FAQs પહેલાં દેખાશે)
     st = fmt_cfg["id"]
     if st == "WIRE_DISPATCH":
-        arranged = f"{lead_box}{sec_html}{hi_box}{tables_html}{faq_box}"
+        arranged = f"{lead_box}{sec_html}{hi_box}{tables_html}{bottom_rating_html}{faq_box}"
     elif st == "ANALYST_NOTEBOOK":
-        arranged = f"{lead_box}{tables_html}{sec_html}{hi_box}{faq_box}"
+        arranged = f"{lead_box}{tables_html}{sec_html}{hi_box}{bottom_rating_html}{faq_box}"
     elif st == "QA_BRIEFING":
-        arranged = f"{hi_box}{sec_html}{faq_box}{tables_html}"
+        arranged = f"{hi_box}{sec_html}{tables_html}{bottom_rating_html}{faq_box}"
     elif st == "DATA_FIRST_DESK":
-        arranged = f"{lead_box}{tables_html}{hi_box}{sec_html}{faq_box}"
+        arranged = f"{lead_box}{tables_html}{hi_box}{sec_html}{bottom_rating_html}{faq_box}"
     else:
-        arranged = f"{lead_box}{hi_box}{sec_html}{tables_html}{faq_box}"
+        arranged = f"{lead_box}{hi_box}{sec_html}{tables_html}{bottom_rating_html}{faq_box}"
 
     rel_li = ""
     cur_t_norm = re.sub(r"[^a-z0-9]+", "", title.lower())[:48]
@@ -10612,6 +10888,8 @@ def _build_ipo_hub_entry(ipo_obj, custom_slug, all_urls, lang_payloads, thumb_ur
             "max_score": sc.get("max_possible_score"),
             "score_display": sc.get("score_display"),
             "normalized_pct": sc.get("normalized_pct"),
+            "star_rating": sc.get("star_rating"),
+            "star_rating_display": sc.get("star_rating_display"),
             "verdict_code": sc.get("verdict_code"),
             "valuation_code": sc.get("valuation_code"),
             "ipo_pe": sc.get("ipo_pe"),
@@ -11409,19 +11687,26 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
     custom_slug = ctx.get("exact_seo_slug") or desk_state.get("slug") or f"{slug_prefix_use}-{today_key}"
     tables_by_lang = {c_lc: build_desk_tables_html(mode, ctx, lang_code=c_lc) for c_lc in ACTIVE_LANGS}
     fin_visual_by_lang = {}
-    if mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
+    bottom_rating_by_lang = {}
+    if mode in ("upcoming_ipo_review", "ipo_desk") or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
         f_ipos = ctx.get("focused_ipos") or []
         if f_ipos:
             f0_ipo = f_ipos[0]
             if not f0_ipo.get("fundamental_scorecard") and f0_ipo.get("three_year_financial_table"):
                 f0_ipo["fundamental_scorecard"] = compute_ipo_fundamental_scorecard(f0_ipo)
-            fin_visual_by_lang = {
-                c_lc: (
-                    (_build_3yr_financial_table_and_chart_html(f0_ipo["company"], f0_ipo["three_year_financial_table"], lang_code=c_lc) if f0_ipo.get("three_year_financial_table") else "")
-                    + (_build_ipo_fundamental_scorecard_html(f0_ipo["company"], f0_ipo["fundamental_scorecard"], lang_code=c_lc) if f0_ipo.get("fundamental_scorecard") else "")
-                )
-                for c_lc in ACTIVE_LANGS
-            }
+            if mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
+                fin_visual_by_lang = {
+                    c_lc: (
+                        (_build_3yr_financial_table_and_chart_html(f0_ipo["company"], f0_ipo["three_year_financial_table"], lang_code=c_lc) if f0_ipo.get("three_year_financial_table") else "")
+                        + (_build_ipo_fundamental_scorecard_html(f0_ipo["company"], f0_ipo["fundamental_scorecard"], lang_code=c_lc) if f0_ipo.get("fundamental_scorecard") else "")
+                    )
+                    for c_lc in ACTIVE_LANGS
+                }
+            if f0_ipo.get("fundamental_scorecard"):
+                bottom_rating_by_lang = {
+                    c_lc: _build_ipo_bottom_star_rating_html(f0_ipo["company"], f0_ipo["fundamental_scorecard"], lang_code=c_lc)
+                    for c_lc in ACTIVE_LANGS
+                }
 
     # STEP A: Draft & verify ALL pending languages cleanly in memory BEFORE committing to marketmunafa-web
     # (prevents 5 rapid overlapping commits/rebuilds & 409 SHA conflicts on Cloudflare / GitHub Pages!)
@@ -11511,6 +11796,7 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
             c, published_packs[c], tables_by_lang.get(c, ""), recent_posts, fmt_cfg, p_dt, ready_langs,
             trends_bundle=trends_bundle, inline_fin_visual_html=fin_visual_by_lang.get(c, ""),
             is_ipo_post=(mode in ("upcoming_ipo_review", "ipo_desk", "ipo_allotment_chances")),
+            bottom_rating_html=bottom_rating_by_lang.get(c, ""),
         )
         lang_payloads[c] = {
             "title": str(published_packs[c]["seo_title"]).strip()[:115],
