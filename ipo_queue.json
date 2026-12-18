@@ -288,14 +288,14 @@
       "https://krishna.build/assets/docs/FinancialsCompany/Annual_Audit_Report_FY_2024-25.pdf?v=1",
       "https://krishna.build/assets/docs/FinancialsCompany/Annual_Audit_Report_FY_2023-24.pdf?v=1"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-18T12:23:59.277Z",
     "price_band": "₹136",
     "lot_size": 110,
     "issue_size": "134.64",
     "open_date": "22 Dec 2026",
     "close_date": "24 Dec 2026",
-    "published_at": "2026-12-18T17:43:54+05:30",
+    "published_at": "2026-12-18T17:57:48+05:30",
     "published_langs": [
       "en",
       "gu",
