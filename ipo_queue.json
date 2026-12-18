@@ -283,12 +283,21 @@
       "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2024-25.pdf",
       "https://krishna.build/assets/docs/FinancialsCompany/Consolidated_Audit_Report_FY_2023-24.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-18T12:11:57.905Z",
     "price_band": "₹136",
     "lot_size": 110,
     "issue_size": "134.64",
     "open_date": "22 Dec 2026",
-    "close_date": "24 Dec 2026"
+    "close_date": "24 Dec 2026",
+    "published_at": "2026-12-18T17:43:54+05:30",
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/krishna-buildspace-ipo-review"
   }
 ]
