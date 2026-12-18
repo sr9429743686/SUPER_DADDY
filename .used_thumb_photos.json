@@ -56,10 +56,10 @@
     "canvas:amber_terminal:879",
     "canvas:crimson_bars:373",
     "canvas:amber_terminal:72",
-    "canvas:amber_terminal:510"
+    "canvas:amber_terminal:510",
+    "wiki_cc0:79651c518c56"
   ],
   "used_queries": [
-    "highway overpass bridge construction crane",
     "modern luxury hotel building architecture",
     "stock market chart laptop screen finance",
     "stock market candlestick chart trading monitor",
@@ -98,7 +98,8 @@
     "consumer goods supermarket aisle business",
     "financial district skyscrapers business skyline",
     "accounting balance sheet pen calculator desk",
-    "stock trading graph analytics monitor"
+    "stock trading graph analytics monitor",
+    "shipbuilding dry dock naval vessel"
   ],
-  "updated_at": "2026-12-17T20:22:15+05:30"
+  "updated_at": "2026-12-18T12:18:04+05:30"
 }

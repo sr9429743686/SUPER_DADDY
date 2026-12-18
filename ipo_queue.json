@@ -256,12 +256,21 @@
       "https://www.sagardefence.com/investor/file/1c4e3bec-1edd-4aa6-9df8-6b0eabdbf63c",
       "https://www.sagardefence.com/investor/file/ccbbc659-bb49-4abe-94d9-4cf1954ff7d9"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-18T06:44:32.297Z",
     "price_band": "₹98",
     "lot_size": 153,
     "issue_size": "3409.29",
     "open_date": "22 Dec 2026",
-    "close_date": "24 Dec 2026"
+    "close_date": "24 Dec 2026",
+    "published_at": "2026-12-18T12:18:15+05:30",
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/sagar-defence-engineering-ipo-review"
   }
 ]
