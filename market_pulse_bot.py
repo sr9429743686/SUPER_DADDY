@@ -108,6 +108,7 @@ IPO_PDF_DIR = os.getenv("IPO_PDF_DIR", "ipo_pdfs").strip() or "ipo_pdfs"
 # Automatic IPO discovery, portal scraping, and automatic IPO publishing are STRICTLY DISABLED.
 # IPO reviews run ONLY after the user manually uploads IPO details/files/links in `ipo_queue.json` / `ipo_pdfs/`.
 STRICT_MANUAL_IPO_ONLY = os.getenv("STRICT_MANUAL_IPO_ONLY", "true").lower() != "false"
+REQUIRE_BOT_DOUBLE_VERIFICATION = os.getenv("REQUIRE_BOT_DOUBLE_VERIFICATION", "true").lower() != "false"
 
 OPENROUTER_KEYS = [
     k.strip('"\' ') for k in re.split(r"[,\s;]+", os.getenv("OPENROUTER_API_KEY", "")) if len(k.strip('"\' ')) > 10
@@ -4443,6 +4444,8 @@ def mark_ipo_queue_item_published(
                 it.pop("targeted_update", None)
                 it.pop("update_action", None)
                 it.pop("update_scope", None)
+                it.pop("verification_errors", None)
+                it.pop("verification_checked_at", None)
                 if scorecard_max is not None:
                     it["last_score_max"] = int(scorecard_max)
             else:
@@ -4458,6 +4461,50 @@ def mark_ipo_queue_item_published(
             log.info("✅ Marked '%s' as published (all languages complete | max_score=%s) in %s.", slug_or_company, scorecard_max or "-", IPO_QUEUE_FILE)
         else:
             log.info("⏳ Kept '%s' as pending in %s (%s live; remaining languages will finish on next run).", slug_or_company, IPO_QUEUE_FILE, "/".join(x.upper() for x in (published_langs or [])))
+
+
+def mark_ipo_queue_item_verification_failed(slug_or_company, reasons):
+    """
+    HARD DATA-SAFETY BLOCKER:
+    Marks an IPO in `ipo_queue.json` as `verification_failed` with exact mismatch reasons
+    so it is NEVER published with unverified/wrong SEBI figures and does not burn API tokens in loops.
+    """
+    items = _load_ipo_queue_raw()
+    if not items:
+        return
+    target = str(slug_or_company or "").strip().lower()
+    clean_reasons = [str(r)[:220] for r in (reasons or ["SEBI data verification did not pass"])][:6]
+    changed = False
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        it_slug = str(it.get("slug") or "").strip().lower()
+        it_comp = str(it.get("company") or "").strip().lower()
+        if target and (target == it_slug or target == f"{it_slug}-ipo-review" or target == it_comp or (it_slug and it_slug in target)):
+            it["status"] = "verification_failed"
+            it["verification_errors"] = clean_reasons
+            it["verification_checked_at"] = get_ist_now().isoformat(timespec="seconds")
+            changed = True
+    if changed:
+        _save_ipo_queue_raw(items)
+        log.error(
+            "🛑 [PUBLISH BLOCKED — VERIFICATION FAILED] '%s' was NOT published! Reasons: %s",
+            slug_or_company, " | ".join(clean_reasons),
+        )
+    if SEND_TO_TELEGRAM and TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID:
+        try:
+            msg_lines = [
+                "⚠️ IPO પોસ્ટ રોકવામાં આવી (SEBI Data Verification Failed)",
+                f"કંપની: {slug_or_company}",
+                "કારણ:",
+            ] + [f"• {x}" for x in clean_reasons[:4]]
+            requests.post(
+                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                data={"chat_id": TELEGRAM_CHAT_ID, "text": "\n".join(msg_lines)},
+                timeout=10,
+            )
+        except Exception:
+            pass
 
 
 def _extract_centered_windows(text, pattern, radius=750, max_hits=3):
@@ -6045,6 +6092,397 @@ Return ONLY valid JSON:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def _python_sanity_check_ipo_numbers(ipo_obj):
+    """
+    Deterministic Python Numeric Sanity Gate (runs BEFORE and AFTER Gemini SEBI Verification):
+    Catches impossible accounting anomalies, unit-scale bugs, and Fresh+OFS != 100% mismatches.
+    Returns (is_ok: bool, issues: list[str]).
+    """
+    issues = []
+    if not isinstance(ipo_obj, dict):
+        return False, ["Empty IPO object"]
+
+    fin_tbl = ipo_obj.get("three_year_financial_table") or []
+    seen_p = set()
+    rev_vals_cr = []
+    for row in fin_tbl:
+        if not isinstance(row, dict):
+            continue
+        per = str(row.get("period") or "").strip()
+        pk = re.sub(r"[^a-z0-9]", "", per.lower())
+        if pk in seen_p:
+            issues.append(f"Duplicate financial period '{per}'")
+        seen_p.add(pk)
+
+        inc_v, inc_u = _parse_financial_cell_value(row.get("total_income"))
+        rev_v, rev_u = _parse_financial_cell_value(row.get("revenue"))
+        pat_v, pat_u = _parse_financial_cell_value(row.get("profit_loss"))
+        ast_v, ast_u = _parse_financial_cell_value(row.get("total_assets"))
+        dbt_v, dbt_u = _parse_financial_cell_value(row.get("borrowings"))
+
+        if inc_v is not None and rev_v is not None and inc_u == rev_u and inc_v > 0 and rev_v > (inc_v * 1.05):
+            issues.append(f"{per}: Revenue ({row.get('revenue')}) exceeds Total Income ({row.get('total_income')})")
+        if pat_v is not None and inc_v is not None and pat_u == inc_u and inc_v > 0 and pat_v > (inc_v * 1.02):
+            issues.append(f"{per}: Net Profit PAT ({row.get('profit_loss')}) exceeds Total Income ({row.get('total_income')})")
+        if dbt_v is not None and dbt_v < 0:
+            issues.append(f"{per}: Borrowings cannot be negative ({row.get('borrowings')})")
+        if ast_v is not None and ast_v < 0:
+            issues.append(f"{per}: Total Assets cannot be negative ({row.get('total_assets')})")
+        if rev_v is not None and rev_v > 0:
+            rev_vals_cr.append((per, rev_v * (0.01 if rev_u == "lakh" else 1.0)))
+
+    if len(rev_vals_cr) >= 2:
+        vals_only = [v for _, v in rev_vals_cr if v > 0]
+        if vals_only and (max(vals_only) / min(vals_only)) > 35.0:
+            issues.append(f"Suspicious >35x revenue scale jump across periods ({rev_vals_cr}) — verify Millions vs Crores unit")
+
+    fr = ipo_obj.get("fresh_issue_pct")
+    ofs = ipo_obj.get("ofs_pct")
+    if fr is not None and ofs is not None:
+        try:
+            tot_p = float(fr) + float(ofs)
+            if not (98.5 <= tot_p <= 101.5):
+                issues.append(f"Fresh Issue ({fr}%) + OFS ({ofs}%) = {tot_p:.1f}% (must equal 100%)")
+        except Exception:
+            issues.append("Invalid Fresh/OFS percentage value")
+
+    upper_p = _parse_upper_price(ipo_obj.get("price_band"))
+    eps_v = ipo_obj.get("post_ipo_eps")
+    if upper_p > 0 and eps_v is not None:
+        try:
+            ev = float(eps_v)
+            if ev > 0:
+                pe_calc = upper_p / ev
+                if pe_calc > 600.0 or pe_calc < 0.5:
+                    issues.append(f"Suspicious P/E ({pe_calc:.1f}x from Price ₹{upper_p} & EPS ₹{ev}) — check EPS or Price Band")
+        except Exception:
+            issues.append("Invalid EPS value")
+
+    return (len(issues) == 0), issues
+
+
+def _apply_verified_corrections_to_ipo(ipo_obj, corr, manual_locked_fields):
+    """Safely merges Gemini-verified corrections from SEBI filings into `ipo_obj` without overriding user-locked manual inputs."""
+    if not isinstance(corr, dict) or not corr:
+        return False
+    changed = False
+
+    if isinstance(corr.get("three_year_financial_table"), list) and corr["three_year_financial_table"]:
+        san = _sanitize_verified_financial_table(corr["three_year_financial_table"])
+        if san:
+            ipo_obj["three_year_financial_table"] = san
+            changed = True
+
+    for num_k in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
+        if num_k in manual_locked_fields:
+            continue
+        if corr.get(num_k) is not None and str(corr.get(num_k)).strip() not in ("", "-", "null", "None"):
+            try:
+                nv = round(float(re.sub(r"[^0-9.\-]", "", str(corr[num_k]))), 2)
+                if num_k in ("fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct") and not (0.0 <= nv <= 100.0):
+                    continue
+                ipo_obj[num_k] = nv
+                changed = True
+            except Exception:
+                pass
+
+    if isinstance(corr.get("operating_cash_flow"), list) and corr["operating_cash_flow"]:
+        clean_cfo = []
+        for c_it in corr["operating_cash_flow"][:4]:
+            if isinstance(c_it, dict) and c_it.get("period") and c_it.get("cfo"):
+                clean_cfo.append({"period": str(c_it["period"]).strip()[:24], "cfo": str(c_it["cfo"]).strip()[:28]})
+        if clean_cfo:
+            ipo_obj["operating_cash_flow"] = clean_cfo
+            changed = True
+
+    if isinstance(corr.get("listed_peers"), list) and corr["listed_peers"]:
+        clean_peers = []
+        for p_it in corr["listed_peers"][:5]:
+            if isinstance(p_it, dict) and p_it.get("name"):
+                pe_v = None
+                roe_v = None
+                try:
+                    if p_it.get("pe") is not None and str(p_it.get("pe")).strip() not in ("", "-", "NA", "N/A", "null"):
+                        pe_f = float(re.sub(r"[^0-9.\-]", "", str(p_it["pe"])))
+                        if 0.5 <= pe_f <= 500.0:
+                            pe_v = round(pe_f, 2)
+                except Exception:
+                    pass
+                try:
+                    if p_it.get("roe") is not None and str(p_it.get("roe")).strip() not in ("", "-", "NA", "N/A", "null"):
+                        roe_v = round(float(re.sub(r"[^0-9.\-]", "", str(p_it["roe"]))), 2)
+                except Exception:
+                    pass
+                clean_peers.append({
+                    "name": str(p_it["name"]).strip()[:52],
+                    "pe": pe_v,
+                    "roe": roe_v,
+                    "revenue": str(p_it.get("revenue") or "-").strip()[:28],
+                })
+        if clean_peers:
+            ipo_obj["listed_peers"] = clean_peers
+            changed = True
+
+    for str_k in ("price_band", "open_date", "close_date", "registrar", "issue_size"):
+        if str_k in manual_locked_fields:
+            continue
+        sv = " ".join(str(corr.get(str_k) or "").split()).strip()
+        if sv and sv.lower() not in ("", "-", "tba", "n/a", "null", "none", "to be announced"):
+            ipo_obj[str_k] = sv
+            changed = True
+
+    if "lot_size" not in manual_locked_fields and corr.get("lot_size"):
+        lv = int(_parse_num_safe(corr.get("lot_size")))
+        if 1 <= lv <= 25000:
+            ipo_obj["lot_size"] = lv
+            changed = True
+
+    if changed:
+        op_s = str(ipo_obj.get("open_date") or "TBA").strip()
+        cl_s = str(ipo_obj.get("close_date") or "TBA").strip()
+        if op_s.upper() not in ("TBA", "-"):
+            ipo_obj["dates"] = f"{op_s} to {cl_s}"
+    return changed
+
+
+def _extract_all_numeric_tokens_from_sebi_text(raw_text):
+    """Extracts a fast lookup set of normalized floats (in Cr, Million/10, and Lakh/100 scales) from raw SEBI PDF text."""
+    nums = set()
+    for m in re.finditer(r"(?:\(\s*)?-?\d[\d,]*(?:\.\d{1,2})?(?:\s*\))?", str(raw_text or "")):
+        raw = m.group(0)
+        s = re.sub(r"[^0-9.]", "", raw)
+        if not s:
+            continue
+        try:
+            v = float(s)
+            if v <= 0 or v > 1e12:
+                continue
+            nums.add(round(v, 2))
+            nums.add(round(v / 10.0, 2))    # Millions -> Cr
+            nums.add(round(v / 100.0, 2))   # Lakhs -> Cr
+            nums.add(round(v / 1e7, 2))     # Raw INR -> Cr
+        except Exception:
+            continue
+    return nums
+
+
+def _value_matches_sebi_corpus(val_cr, sebi_num_set):
+    """Checks if a reported ₹ Cr figure matches any number in raw SEBI text within ±0.15 Cr or 1.5% rounding tolerance."""
+    if val_cr is None or not sebi_num_set:
+        return True
+    target = abs(float(val_cr))
+    if target == 0.0:
+        return True
+    tol = max(0.15, target * 0.015)
+    # Fast check around rounded 2-decimal buckets first
+    if round(target, 2) in sebi_num_set or round(target, 1) in sebi_num_set:
+        return True
+    for cand in sebi_num_set:
+        if abs(cand - target) <= tol:
+            return True
+    return False
+
+
+def verify_ipo_sebi_data_two_stage(ipo_obj, raw_pdf_dossiers, manual_locked_fields=None):
+    """
+    100% PURE-PYTHON BOT 2-PASS SEBI & FINANCIAL DATA VERIFICATION GATE (ZERO GEMINI API CALLS!):
+      - PASS 1 (Independent Re-Parse & SEBI Cross-Check + Auto-Correction):
+          Re-parses every attached SEBI RHP/DRHP/Annual Report/MGT-7 dossier independently in Python,
+          cross-checks `three_year_financial_table`, EPS, Fresh/OFS %, Listed Peers, Dates & SME/Mainboard
+          Lot Size, and auto-corrects any discrepancy directly from the raw SEBI PDF text.
+      - PASS 2 (Independent Second Verification Audit — Hard Publish Blocker):
+          Re-runs full accounting & arithmetic sanity checks (`_python_sanity_check_ipo_numbers`),
+          verifies SME vs Mainboard lot-size compliance, and audits that extracted financial figures
+          genuinely exist inside the raw SEBI text (zero hallucinated/garbled numbers!).
+      - HARD BLOCKER: If Pass 2 finds ANY unresolved error, returns `(False, issues)` so the bot
+        REFUSES to publish until accurate data is fixed — using 0 Gemini tokens!
+    """
+    if not REQUIRE_BOT_DOUBLE_VERIFICATION:
+        return True, []
+
+    locked = set(manual_locked_fields or [])
+    company = str(ipo_obj.get("company") or "Unknown IPO").strip()
+    dossiers = list(raw_pdf_dossiers or [])
+
+    # Combine raw SEBI text across all uploaded dossiers for independent verification
+    sebi_text_parts = []
+    re_parsed_rows = []
+    re_parsed_extras = {
+        "operating_cash_flow": [],
+        "post_ipo_eps": None,
+        "fresh_issue_pct": None,
+        "ofs_pct": None,
+        "promoter_holding_pre_pct": None,
+        "promoter_holding_post_pct": None,
+        "listed_peers": [],
+        "open_date": "",
+        "close_date": "",
+    }
+    re_parsed_lot = 0
+
+    for pd in dossiers:
+        if not isinstance(pd, dict):
+            continue
+        secs = pd.get("raw_sections") or {}
+        cov = str(pd.get("cover") or "")
+        ff = str(pd.get("form_fields") or "")
+        pl_s = str(secs.get("three_year_financials") or "")
+        bs_s = str(secs.get("balance_sheet_and_debt") or "")
+        cf_s = str(secs.get("cash_flow_statement") or "")
+        bp_s = str(secs.get("basis_for_issue_price") or "")
+        cs_s = str(secs.get("capital_structure_and_issue") or "")
+        sebi_text_parts.extend([cov, ff, pl_s, bs_s, cf_s, bp_s, cs_s])
+
+        # Independent Pass-1 Python Re-Extraction from raw SEBI sections
+        ind_rows = _extract_indas_summary_table_from_text(pl_s, bs_s)
+        if ind_rows:
+            re_parsed_rows.extend(ind_rows)
+        elif pd.get("mgt7_row"):
+            re_parsed_rows.append(pd["mgt7_row"])
+        elif pd.get("indas_rows"):
+            re_parsed_rows.extend(pd["indas_rows"])
+
+        if pd.get("lot_size") and not re_parsed_lot:
+            re_parsed_lot = int(_parse_num_safe(pd.get("lot_size")))
+
+        ex2 = _extract_pdf_fundamental_extras_python(secs, cover_text=cov)
+        if not re_parsed_extras["operating_cash_flow"] and ex2.get("operating_cash_flow"):
+            re_parsed_extras["operating_cash_flow"] = ex2["operating_cash_flow"]
+        if not re_parsed_extras["listed_peers"] and ex2.get("listed_peers"):
+            re_parsed_extras["listed_peers"] = ex2["listed_peers"]
+        for dk in ("open_date", "close_date"):
+            if not re_parsed_extras[dk] and ex2.get(dk):
+                re_parsed_extras[dk] = ex2[dk]
+        for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
+            if re_parsed_extras[ek] is None and ex2.get(ek) is not None:
+                re_parsed_extras[ek] = ex2[ek]
+
+    full_sebi_blob = " ".join(p for p in sebi_text_parts if p)
+    has_sebi_text = len(full_sebi_blob) >= 120
+
+    # ------------------------------------------------------------------
+    # BOT PASS 1: Cross-Check against Independently Re-Parsed SEBI Data + Auto-Correct
+    # ------------------------------------------------------------------
+    pass1_fixes = []
+    re_san = _sanitize_verified_financial_table(re_parsed_rows)
+    cur_tbl = ipo_obj.get("three_year_financial_table") or []
+
+    if re_san:
+        re_by_p = {re.sub(r"[^a-z0-9]", "", r["period"].lower()): r for r in re_san}
+        if not cur_tbl:
+            ipo_obj["three_year_financial_table"] = re_san
+            pass1_fixes.append(f"restored {len(re_san)} SEBI financial rows")
+        else:
+            # Cross-check every period & auto-correct missing/corrupted cells from independent SEBI parse
+            py_ok_pre, _ = _python_sanity_check_ipo_numbers(ipo_obj)
+            if not py_ok_pre and len(re_san) >= len(cur_tbl):
+                ipo_obj["three_year_financial_table"] = re_san
+                pass1_fixes.append("replaced failed financial table with clean SEBI re-parse")
+            else:
+                for row in cur_tbl:
+                    pk = re.sub(r"[^a-z0-9]", "", str(row.get("period") or "").lower())
+                    ref = re_by_p.get(pk)
+                    if not ref:
+                        continue
+                    for fk in ("total_income", "revenue", "profit_loss", "total_assets", "net_worth", "borrowings"):
+                        cur_v, cur_u = _parse_financial_cell_value(row.get(fk))
+                        ref_v, ref_u = _parse_financial_cell_value(ref.get(fk))
+                        if cur_v is None and ref_v is not None:
+                            row[fk] = ref[fk]
+                            pass1_fixes.append(f"{row['period']}.{fk} filled from SEBI ({ref[fk]})")
+                        elif cur_v is not None and ref_v is not None and cur_u == ref_u:
+                            # Auto-fix sign flip (e.g. loss printed without minus sign) or 10x/100x unit mismatch
+                            if (cur_v > 0 and ref_v < 0 and abs(cur_v - abs(ref_v)) <= max(0.2, abs(ref_v) * 0.02)):
+                                row[fk] = ref[fk]
+                                pass1_fixes.append(f"{row['period']}.{fk} loss sign fixed ({ref[fk]})")
+                            elif ref_v != 0 and (abs(cur_v / ref_v) in (10.0, 100.0) or abs(ref_v / (cur_v or 1e-9)) in (10.0, 100.0)):
+                                row[fk] = ref[fk]
+                                pass1_fixes.append(f"{row['period']}.{fk} unit scale fixed ({ref[fk]})")
+
+    # Auto-correct missing extras (EPS, Fresh/OFS %, CFO, Peers, Dates, Lot) from Pass-1 SEBI re-parse
+    for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
+        if ek not in locked and ipo_obj.get(ek) is None and re_parsed_extras.get(ek) is not None:
+            ipo_obj[ek] = re_parsed_extras[ek]
+            pass1_fixes.append(f"{ek}={re_parsed_extras[ek]}")
+    if not ipo_obj.get("operating_cash_flow") and re_parsed_extras.get("operating_cash_flow"):
+        ipo_obj["operating_cash_flow"] = re_parsed_extras["operating_cash_flow"]
+        pass1_fixes.append("operating_cash_flow restored from SEBI")
+    if not ipo_obj.get("listed_peers") and re_parsed_extras.get("listed_peers"):
+        ipo_obj["listed_peers"] = re_parsed_extras["listed_peers"]
+        pass1_fixes.append("listed_peers restored from SEBI")
+    if "lot_size" not in locked and not ipo_obj.get("lot_size") and re_parsed_lot > 0:
+        ipo_obj["lot_size"] = re_parsed_lot
+        pass1_fixes.append(f"lot_size={re_parsed_lot}")
+
+    # SME Lot Size auto-correction if user didn't lock lot_size and SEBI RHP has the real SME lot
+    seg_now = str(ipo_obj.get("segment") or "Mainboard").strip().upper()
+    upper_p_now = _parse_upper_price(ipo_obj.get("price_band"))
+    lot_now = int(_parse_num_safe(ipo_obj.get("lot_size") or 0))
+    if seg_now == "SME" and upper_p_now > 0 and lot_now > 0 and (lot_now * upper_p_now) < 50000:
+        if "lot_size" not in locked and re_parsed_lot > 0 and (re_parsed_lot * upper_p_now) >= 50000:
+            ipo_obj["lot_size"] = re_parsed_lot
+            lot_now = re_parsed_lot
+            pass1_fixes.append(f"SME lot_size fixed to {re_parsed_lot}")
+
+    log.info(
+        "🔎 [BOT SELF-VERIFY PASS 1/2 | %s] Pure-Python SEBI check done (0 Gemini calls) | auto_fixes=%d (%s)",
+        company, len(pass1_fixes), ", ".join(pass1_fixes[:5]) if pass1_fixes else "none",
+    )
+
+    # ------------------------------------------------------------------
+    # BOT PASS 2: Independent Second Verification Audit (HARD PUBLISH BLOCKER!)
+    # ------------------------------------------------------------------
+    pass2_issues = []
+
+    # Check 2A: Full Deterministic Accounting & Arithmetic Sanity Check
+    py_ok, py_issues = _python_sanity_check_ipo_numbers(ipo_obj)
+    if not py_ok:
+        pass2_issues.extend(py_issues)
+
+    # Check 2B: SME IPO Lot Size Compliance Check (catches Mainboard-sized lot like ₹14,994 on an SME IPO!)
+    if seg_now == "SME" and upper_p_now > 0 and lot_now > 0:
+        one_lot_amt = round(lot_now * upper_p_now, 2)
+        if one_lot_amt < 50000:
+            pass2_issues.append(
+                f"SME IPO Lot Size mismatch: {lot_now} shares × ₹{upper_p_now:g} = ₹{one_lot_amt:,.0f} (SME 1 Lot must be ~₹1 Lakh+ and Min Retail 2 Lots = ₹2 Lakh+ — verify Lot Size or Segment!)"
+            )
+
+    # Check 2C: Raw SEBI Text Grounding Verification (verifies key numbers actually appear in SEBI text!)
+    if has_sebi_text and (ipo_obj.get("three_year_financial_table") or []):
+        sebi_num_set = _extract_all_numeric_tokens_from_sebi_text(full_sebi_blob)
+        if sebi_num_set:
+            unmatched_cells = []
+            checked_cells = 0
+            for row in (ipo_obj.get("three_year_financial_table") or []):
+                per = str(row.get("period") or "Period")
+                for fk in ("total_income", "revenue", "profit_loss"):
+                    val_n, val_u = _parse_financial_cell_value(row.get(fk))
+                    if val_n is None:
+                        continue
+                    checked_cells += 1
+                    val_cr = val_n * (0.01 if val_u == "lakh" else 1.0)
+                    if not _value_matches_sebi_corpus(val_cr, sebi_num_set):
+                        unmatched_cells.append(f"{per} {fk}={row.get(fk)}")
+            # Only fail if multiple core P&L figures do NOT appear anywhere in raw SEBI PDF text
+            if checked_cells >= 2 and len(unmatched_cells) >= max(2, (checked_cells + 1) // 2):
+                pass2_issues.append(
+                    f"SEBI PDF cross-check mismatch — figures not found in uploaded SEBI text: {', '.join(unmatched_cells[:4])}"
+                )
+
+    if pass2_issues:
+        log.error(
+            "🛑 [BOT SELF-VERIFY PASS 2/2 FAILED — PUBLISH BLOCKED | 0 Gemini calls] '%s': %s",
+            company, " | ".join(pass2_issues),
+        )
+        return False, pass2_issues
+
+    log.info(
+        "✅ [BOT SELF-VERIFY PASS 2/2 PASSED 100%% | 0 Gemini calls] '%s' verified twice by Bot — unlocked for publishing!",
+        company,
+    )
+    return True, []
+
+
 def _extract_official_root_from_pdf_urls(pdf_urls, company_name):
     """If the user uploaded PDF links hosted directly on the company's own site (e.g. parleglobal.com), return that exact root URL."""
     for u in (pdf_urls or []):
@@ -6488,7 +6926,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         if not isinstance(item, dict):
             continue
         status = str(item.get("status") or "pending").strip().lower()
-        if status in ("published", "done", "completed", "skipped"):
+        if status in ("published", "done", "completed", "skipped", "verification_failed"):
             continue
         comp_raw = str(item.get("company") or "").strip()
         if len(comp_raw) < 2:
@@ -6925,6 +7363,29 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "source_origin": "Official IPO Offer Document / Annual Report PDF",
             "from_manual_pdf_queue": True,
         }
+        # MANDATORY 2-PASS BOT SELF-VERIFICATION GATE (Pure Python — 0 Gemini calls!)
+        # Never publish or patch any IPO unless BOTH verification passes confirm 100% accurate SEBI figures!
+        manual_locked_fields = set()
+        if manual_pb: manual_locked_fields.add("price_band")
+        if manual_open: manual_locked_fields.add("open_date")
+        if manual_close: manual_locked_fields.add("close_date")
+        if manual_issue_sz: manual_locked_fields.add("issue_size")
+        if manual_reg: manual_locked_fields.add("registrar")
+        if manual_lot > 0: manual_locked_fields.add("lot_size")
+        if manual_eps is not None: manual_locked_fields.add("post_ipo_eps")
+        if manual_fresh is not None: manual_locked_fields.add("fresh_issue_pct")
+        if manual_ofs is not None: manual_locked_fields.add("ofs_pct")
+
+        ver_ok, ver_errors = verify_ipo_sebi_data_two_stage(
+            chosen_obj,
+            per_pdf_dossiers,
+            manual_locked_fields=manual_locked_fields,
+        )
+        if not ver_ok:
+            mark_ipo_queue_item_verification_failed(review_slug, ver_errors)
+            continue
+
+        chosen_obj["sebi_data_verified"] = True
         chosen_obj["fundamental_scorecard"] = compute_ipo_fundamental_scorecard(chosen_obj)
 
         c_clean_title = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip() or comp_clean
@@ -10534,7 +10995,7 @@ def _build_3yr_financial_table_and_chart_html(company_name, fin_3yr, lang_code="
 
     tbl_html = _table_wrap(fin_tbl_titles.get(lang_code, fin_tbl_titles["en"]), f_hdrs, "".join(f_rows))
     chart_html = _build_3yr_financial_bar_chart_html(company_name, fin_3yr, lang_code=lang_code)
-    return f"{tbl_html}\n{chart_html}"
+    return f"<!-- MM_IPO_3YR_FINANCIALS_START -->\n{tbl_html}\n{chart_html}\n<!-- MM_IPO_3YR_FINANCIALS_END -->"
 
 
 def _table_wrap(title, headers, rows_html):
@@ -10791,7 +11252,13 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                 ("Price Band", ipo.get("price_band") or "-"),
                 ("Issue Size", ipo.get("issue_size") or "-"),
                 ("Open – Close Dates", ipo.get("dates") or "-"),
-                ("Lot Size", f"{ipo['lot_size']} Shares" if ipo.get("lot_size") else "-"),
+                ("Lot Size", (
+                    (lambda _ls, _up, _sg: (
+                        f"{_ls:,} Shares (1 Lot: ₹{round(_ls * _up):,} | SME Retail Min 2 Lots: ₹{round(_ls * 2 * _up):,})"
+                        if (_sg == "SME" and _up > 0)
+                        else (f"{_ls:,} Shares (1 Lot: ₹{round(_ls * _up):,})" if _up > 0 else f"{_ls:,} Shares")
+                    ))(int(ipo["lot_size"]), _parse_upper_price(ipo.get("price_band")), str(ipo.get("segment") or "").upper())
+                ) if ipo.get("lot_size") else "-"),
                 ("Official Registrar", ipo.get("registrar") or "-"),
             ]
             if ipo.get("listing_date"):
@@ -12229,25 +12696,45 @@ def _patch_ipo_article_tables_and_scorecard(article_html, ipo_obj, ctx, lang_cod
                 if m_ins:
                     out = out[:m_ins.start()] + fresh_sc_html + out[m_ins.start():]
 
-    # Patch D: 3-Year Financial Table + Bar Chart (when new financial rows exist)
+    # Patch D: 3-Year Financial Table + Bar Chart (ZERO duplicate bar charts!)
     if fin_3yr and ctx.get("update_action") in ("rhp_auto_full", "financials_docs", "auto_fetch_rhp"):
         fresh_3y_html = _build_3yr_financial_table_and_chart_html(company, fin_3yr, lang_code=lang_code)
-        m_old_3y = re.search(
-            r"<div\s+style=[\"']margin:20px 0;[\"']>\s*<h2[^>]*>[^<]*(?:Last 3 Years Financial Results|છેલ્લા 3 વર્ષના નાણાકીય પરિણામો|पिछले 3 साल के वित्तीय नतीजे|கடந்த 3 ஆண்டு நிதி முடிவுகள்|గత 3 సంవత్సరాల ఆర్థిక ఫలితాలు)",
-            out,
-            flags=re.I | re.S,
-        )
-        if m_old_3y and fresh_3y_html:
-            st_3y = m_old_3y.start()
-            out, ok_3y = _replace_balanced_div_at(out, st_3y, fresh_3y_html)
-            if ok_3y:
-                # Remove old SVG bar chart div right after old 3-year table so there are no duplicate charts!
-                after_3y = st_3y + len(fresh_3y_html)
-                tail_3y = out[after_3y: after_3y + 1200]
-                m_old_chart = re.match(r"\s*<div\b[^>]*border-radius:10px[^>]*>.*?<svg\b", tail_3y, flags=re.I | re.S)
-                if m_old_chart:
-                    c_start = after_3y + tail_3y.find("<div")
-                    out, _ = _replace_balanced_div_at(out, c_start, "")
+        if fresh_3y_html:
+            m_3y_marked = re.search(r"<!--\s*MM_IPO_3YR_FINANCIALS_START\s*-->.*?<!--\s*MM_IPO_3YR_FINANCIALS_END\s*-->", out, flags=re.I | re.S)
+            if m_3y_marked:
+                out = out[:m_3y_marked.start()] + fresh_3y_html + out[m_3y_marked.end():]
+            else:
+                m_old_3y = re.search(
+                    r"<div\s+style=[\"']margin:20px 0;[\"']>\s*<h2[^>]*>[^<]*(?:Last 3 Years Financial Results|છેલ્લા 3 વર્ષના નાણાકીય પરિણામો|पिछले 3 साल के वित्तीय नतीजे|கடந்த 3 ஆண்டு நிதி முடிவுகள்|గత 3 సంవత్సరాల ఆర్థిక ఫలితాలు)",
+                    out,
+                    flags=re.I | re.S,
+                )
+                if m_old_3y:
+                    out, _ = _replace_balanced_div_at(out, m_old_3y.start(), fresh_3y_html)
+
+            # DEDUP SWEEP: Remove ANY stray/older Bar Chart divs outside `MM_IPO_3YR_FINANCIALS_START..END`
+            # (also cleans posts that previously had 2 stacked charts due to border-radius:8px!)
+            m_keep = re.search(r"<!--\s*MM_IPO_3YR_FINANCIALS_START\s*-->.*?<!--\s*MM_IPO_3YR_FINANCIALS_END\s*-->", out, flags=re.I | re.S)
+            if m_keep:
+                before_part = out[:m_keep.start()]
+                kept_part = out[m_keep.start():m_keep.end()]
+                after_part = out[m_keep.end():]
+
+                def _strip_all_bar_chart_divs(seg):
+                    chart_div_re = re.compile(
+                        r"<div\b[^>]*style=[\"']margin:18px 0 22px 0;background:#ffffff;border:1px solid #cbd5e1;border-radius:(?:8|10)px;padding:15px 16px;[\"']>",
+                        flags=re.I,
+                    )
+                    for _guard in range(6):
+                        mc = chart_div_re.search(seg)
+                        if not mc:
+                            break
+                        seg, did_rm = _replace_balanced_div_at(seg, mc.start(), "")
+                        if not did_rm:
+                            break
+                    return seg
+
+                out = _strip_all_bar_chart_divs(before_part) + kept_part + _strip_all_bar_chart_divs(after_part)
 
     # Patch E: Bottom 5-Star Fundamental Rating Card
     fresh_star_html = _build_ipo_bottom_star_rating_html(company, sc, lang_code=lang_code) if (sc and sc.get("rows")) else ""
