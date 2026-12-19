@@ -4877,30 +4877,71 @@ def _extract_mgt7_year_metrics(full_text, source_label=""):
     }
 
 
+def _detect_sebi_unit_divisor(txt, anchor_pos=None):
+    """
+    Robust Indian SEBI / Ind-AS / Abridged Prospectus unit detector.
+    Scans locally around the table header first (if `anchor_pos` given), then up to 6,000 chars.
+    Returns 10.0 for Millions (-> Cr), 100.0 for Lakhs (-> Cr), or 1.0 for Crores.
+    """
+    full = str(txt or "")
+    windows = []
+    if anchor_pos is not None and anchor_pos >= 0:
+        st = max(0, anchor_pos - 1600)
+        windows.append(full[st: anchor_pos + 350].lower())
+    windows.append(full[:6000].lower())
+
+    mil_re = re.compile(
+        r"(?:₹|rs\.?|inr)\s*(?:in\s*)?millions?\b|"
+        r"\bin\s*(?:₹|rs\.?|inr)?\s*millions?\b|"
+        r"amounts?\s+(?:are\s+)?in\s*(?:₹|rs\.?|inr)?\s*millions?\b|"
+        r"\(\s*(?:₹|rs\.?|inr)?\s*(?:in\s*)?(?:millions?|mn\.?)\s*\)",
+        flags=re.I,
+    )
+    lakh_re = re.compile(
+        r"(?:₹|rs\.?|inr)\s*(?:in\s*)?lakhs?\b|"
+        r"\bin\s*(?:₹|rs\.?|inr)?\s*lakhs?\b|"
+        r"amounts?\s+(?:are\s+)?in\s*(?:₹|rs\.?|inr)?\s*lakhs?\b|"
+        r"\(\s*(?:₹|rs\.?|inr)?\s*(?:in\s*)?lakhs?\s*\)",
+        flags=re.I,
+    )
+    cr_re = re.compile(
+        r"(?:₹|rs\.?|inr)\s*(?:in\s*)?crores?\b|"
+        r"\bin\s*(?:₹|rs\.?|inr)?\s*crores?\b|"
+        r"amounts?\s+(?:are\s+)?in\s*(?:₹|rs\.?|inr)?\s*crores?\b|"
+        r"\(\s*(?:₹|rs\.?|inr)?\s*(?:in\s*)?(?:crores?|cr\.?)\s*\)",
+        flags=re.I,
+    )
+    for w in windows:
+        if mil_re.search(w):
+            return 10.0
+        if lakh_re.search(w):
+            return 100.0
+        if cr_re.search(w):
+            return 1.0
+    return 1.0
+
+
 def _extract_indas_summary_table_from_text(pl_text, bs_text):
     """
-    Deterministic Python fallback extractor for Ind-AS Restated Consolidated Financial Statements
-    (DRHP / UDRHP / RHP / Addendum / Annual Reports in Rs. millions, Rs. lakhs, or Rs. crores).
-    Extracts exact Period headers (e.g., H1 FY27, FY26, FY25, FY24), Revenue from operations,
-    Total income, Restated Profit/(Loss), Total assets, Net Worth / Total Equity, and Borrowings.
+    Deterministic Python extractor for Ind-AS Restated Consolidated Financial Statements
+    & SEBI Abridged Prospectuses (`AP_p.pdf`) in ₹ millions, ₹ lakhs, or ₹ crores.
+    PER-PAGE ISOLATED: Never mixes `Total income` from one page/table with `Revenue from operations`
+    from a different segment/KPI page, and detects `(₹ million)` even when printed after char 900!
     """
-    pl_clean = " ".join(str(pl_text or "").split())
-    bs_clean = " ".join(str(bs_text or "").split())
-    if len(pl_clean) < 120 and len(bs_clean) < 120:
+    pl_raw = str(pl_text or "")
+    bs_raw = str(bs_text or "")
+    if len(" ".join(pl_raw.split())) < 120 and len(" ".join(bs_raw.split())) < 120:
         return []
 
-    def _detect_unit_divisor(txt):
-        low = txt[:900].lower()
-        if re.search(r"(?:rs\.?|₹|inr)\s*(?:in\s*)?millions?|all\s+amounts\s+in\s*(?:rs\.?|₹|inr)?\s*millions?", low):
-            return 10.0  # 10 million = 1 Crore
-        if re.search(r"(?:rs\.?|₹|inr)\s*(?:in\s*)?lakhs?|all\s+amounts\s+in\s*(?:rs\.?|₹|inr)?\s*lakhs?", low):
-            return 100.0  # 100 lakh = 1 Crore
-        if re.search(r"(?:rs\.?|₹|inr)\s*(?:in\s*)?crores?|all\s+amounts\s+in\s*(?:rs\.?|₹|inr)?\s*crores?", low):
-            return 1.0
-        return 1.0
+    def _split_page_chunks(raw_s):
+        if not raw_s or not raw_s.strip():
+            return []
+        parts = re.split(r"\s*\|\s*(?=\[Page\s+\d+\])", raw_s.strip())
+        chunks = [" ".join(p.split()).strip() for p in parts if len(p.strip()) >= 80]
+        return chunks if chunks else [" ".join(raw_s.split()).strip()]
 
     def _parse_periods_from_header(txt):
-        hdr = txt[:1400]
+        hdr = txt[:2600]
         periods = []
         def _push_mon_yr(mon_raw, yr_int):
             mon = mon_raw.lower()[:3]
@@ -4918,7 +4959,7 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
         # Match "September 30, 2026" or "March 31, 2026"
         for m in re.finditer(r"\b(September|Sep|June|Jun|December|Dec|March|Mar)\s+3[01],?\s+(202[1-8])\b", hdr, flags=re.I):
             _push_mon_yr(m.group(1), int(m.group(2)))
-        # Match Indian format "31st March, 2026", "31 March 2026", "31 Mar 2026", "30 Sep 2025"
+        # Match Indian format "31st March, 2026", "31 March 2026", "31 Mar 2026", "30 Sep 2026"
         if len(periods) < 2:
             for m in re.finditer(r"\b3[01](?:st|th)?\s+(September|Sep|June|Jun|December|Dec|March|Mar)[,\s]+(202[1-8])\b", hdr, flags=re.I):
                 _push_mon_yr(m.group(1), int(m.group(2)))
@@ -4929,22 +4970,24 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
                 _push_mon_yr(mon_map[m.group(1)], int(m.group(2)))
         if len(periods) >= 2:
             return periods[:5]
-        # Fallback: FY26 / FY25 / FY24 / H1 FY27
-        for m in re.finditer(r"\b((?:H[12]\s*|9M\s*|6M\s*)?FY\s*(?:20)?2[1-8])\b", hdr, flags=re.I):
-            lbl = " ".join(m.group(1).upper().split())
+        # Fallback: "Fiscal 2026 / Fiscal 2025" or "FY26 / FY25 / H1 FY27"
+        for m in re.finditer(r"\b(?:Fiscal\s+(202[1-8])|((?:H[12]\s*|9M\s*|6M\s*)?FY\s*(?:20)?2[1-8]))\b", hdr, flags=re.I):
+            if m.group(1):
+                lbl = f"FY{m.group(1)[-2:]}"
+            else:
+                lbl = " ".join(m.group(2).upper().split()).replace("FY20", "FY").replace("FY ", "FY")
             if lbl not in periods:
                 periods.append(lbl)
         return periods[:5]
 
     def _grab_row_values(txt, row_patterns, n_cols):
         if not txt or n_cols < 2:
-            return []
+            return [], -1
         for pat in row_patterns:
             m = re.search(pat, txt, flags=re.I)
             if not m:
                 continue
             tail = txt[m.end(): m.end() + 260]
-            # Strip optional single Note number right after row label (e.g., "Revenue from operations 20 48,887.11 ...")
             tail = re.sub(r"^\s*(?:\([a-z0-9]+\)|[0-9]{1,2}(?:\([a-z0-9]+\))?)\s+(?=[\(\-]?\d[\d,]*\.\d{2})", "", tail, flags=re.I)
             vals = re.findall(r"\(\s*\d[\d,]*\.\d{2}\s*\)|-?\d[\d,]*\.\d{2}", tail)
             if len(vals) >= min(2, n_cols):
@@ -4957,87 +5000,154 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
                         parsed.append(-fv if neg else fv)
                     except Exception:
                         parsed.append(None)
-                return parsed
+                return parsed, m.start()
+        return [], -1
+
+    def _parse_single_pl_chunk(chunk):
+        c_periods = _parse_periods_from_header(chunk)
+        if len(c_periods) < 2:
+            return None
+        rev_v, rev_pos = _grab_row_values(chunk, [r"\brevenue\s+from\s+operations\b", r"\btotal\s+income\s+from\s+operations\b"], len(c_periods))
+        inc_v, inc_pos = _grab_row_values(chunk, [r"\btotal\s+income(?:\s*\([ivx]+\))?(?!\s+from\s+operations)\b"], len(c_periods))
+        pat_v, pat_pos = _grab_row_values(
+            chunk,
+            [
+                r"\brestated\s+profit\s*/\s*\(loss\)\s*\(ix\)[^\d\(\)]{0,30}",
+                r"\brestated\s+profit\s*/\s*\(loss\)\s+for\s+the\s+(?:period|year)(?!\s+from\s+discontinued)[^\d\(\)]{0,30}",
+                r"\brestated\s+profit\s*/\s*\(loss\)\s+from\s+continuing\s+operations\s*\(vii\)[^\d\(\)]{0,30}",
+                r"\bnet\s+profit\s*/\s*\(?loss\)?\s+(?:for\s+the\s+(?:period|year)|after\s+tax)\b",
+                r"\bprofit\s*(?:/\s*\(?loss\)?)?\s+after\s+tax\b",
+                r"\bprofit\s*(?:/\s*\(?loss\)?)?\s+for\s+the\s+(?:period|year)\b",
+            ],
+            len(c_periods),
+        )
+        if not (rev_v or inc_v or pat_v):
+            return None
+        anchor = min([x for x in (rev_pos, inc_pos, pat_pos) if x >= 0] or [0])
+        c_div = _detect_sebi_unit_divisor(chunk, anchor_pos=anchor)
+        # Validate internal consistency: on the SAME page, Revenue must not exceed Total Income!
+        consistent_ok = True
+        for i_c in range(min(len(rev_v), len(inc_v))):
+            rv_i, iv_i = rev_v[i_c], inc_v[i_c]
+            if rv_i is not None and iv_i is not None and iv_i > 0 and rv_i > (iv_i * 1.05):
+                consistent_ok = False
+                break
+        is_seg_or_sa = bool(re.search(r"\b(segment[\s-]*wise|segment\s+revenue|standalone\s+financial|disaggregated\s+revenue)\b", chunk[:600], flags=re.I))
+        is_consol = bool(re.search(r"\b(restated\s+consolidated|consolidated\s+statement\s+of\s+profit|consolidated\s+financial)\b", chunk[:600], flags=re.I))
+        score = (
+            (50 if consistent_ok else -60)
+            + (35 if is_consol else 0)
+            - (45 if (is_seg_or_sa and not is_consol) else 0)
+            + (20 if rev_v else 0)
+            + (20 if inc_v else 0)
+            + (25 if pat_v else 0)
+            + len(c_periods) * 4
+        )
+        return {
+            "score": score,
+            "periods": c_periods,
+            "div": c_div,
+            "rev": rev_v if (consistent_ok or not inc_v) else [],
+            "inc": inc_v,
+            "pat": pat_v,
+            "consistent": consistent_ok,
+        }
+
+    def _parse_single_bs_chunk(chunk):
+        c_periods = _parse_periods_from_header(chunk)
+        if len(c_periods) < 2:
+            return None
+        ast_v, ast_pos = _grab_row_values(chunk, [r"\btotal\s+assets\b"], len(c_periods))
+        eq_v, eq_pos = _grab_row_values(
+            chunk,
+            [
+                r"\bequity\s+attributable\s+to\s+owners\s+of\s+the\s+company\b",
+                r"\btotal\s+equity\b",
+                r"\bnet\s+worth\b",
+            ],
+            len(c_periods),
+        )
+        dbt_v, dbt_pos = _grab_row_values(chunk, [r"\btotal\s+borrowings\b", r"\btotal\s+debt\b"], len(c_periods))
+        if not dbt_v:
+            lt_v, _ = _grab_row_values(chunk, [r"\blong[\s-]*term\s+borrowings\b", r"\bnon[\s-]*current\s+borrowings\b"], len(c_periods))
+            st_v, _ = _grab_row_values(chunk, [r"\bshort[\s-]*term\s+borrowings\b", r"\bcurrent\s+borrowings\b"], len(c_periods))
+            if not lt_v and not st_v:
+                borr_matches = list(re.finditer(r"(?<!total\s)(?<!term\s)\bborrowings\b", chunk, flags=re.I))
+                found_borr_rows = []
+                for bm in borr_matches[:4]:
+                    tail = chunk[bm.end(): bm.end() + 240]
+                    tail = re.sub(r"^\s*(?:\([a-z0-9]+\)|[0-9]{1,2}(?:\([a-z0-9]+\))?)\s+(?=[\(\-]?\d[\d,]*\.\d{2})", "", tail, flags=re.I)
+                    v_list = re.findall(r"\(\s*\d[\d,]*\.\d{2}\s*\)|-?\d[\d,]*\.\d{2}", tail)
+                    if len(v_list) >= min(2, len(c_periods)):
+                        p_row = []
+                        for v in v_list[:len(c_periods)]:
+                            neg = v.startswith("(") or v.startswith("-")
+                            try:
+                                fv = float(re.sub(r"[^0-9.]", "", v))
+                                p_row.append(-fv if neg else fv)
+                            except Exception:
+                                p_row.append(None)
+                        found_borr_rows.append(p_row)
+                if len(found_borr_rows) >= 2:
+                    lt_v, st_v = found_borr_rows[0], found_borr_rows[1]
+                elif len(found_borr_rows) == 1:
+                    lt_v = found_borr_rows[0]
+            if lt_v or st_v:
+                dbt_v = []
+                for ci in range(len(c_periods)):
+                    lv = lt_v[ci] if ci < len(lt_v) and lt_v[ci] is not None else 0.0
+                    sv = st_v[ci] if ci < len(st_v) and st_v[ci] is not None else 0.0
+                    has_any = (ci < len(lt_v) and lt_v[ci] is not None) or (ci < len(st_v) and st_v[ci] is not None)
+                    dbt_v.append(round(max(0.0, lv) + max(0.0, sv), 2) if has_any else None)
+        if not (ast_v or eq_v or dbt_v):
+            return None
+        anchor = min([x for x in (ast_pos, eq_pos, dbt_pos) if x >= 0] or [0])
+        c_div = _detect_sebi_unit_divisor(chunk, anchor_pos=anchor)
+        is_consol = bool(re.search(r"\b(restated\s+consolidated|consolidated\s+statement\s+of\s+assets|consolidated\s+balance\s+sheet)\b", chunk[:600], flags=re.I))
+        score = (35 if is_consol else 0) + (25 if ast_v else 0) + (25 if eq_v else 0) + (20 if dbt_v else 0) + len(c_periods) * 4
+        return {"score": score, "periods": c_periods, "div": c_div, "ast": ast_v, "eq": eq_v, "dbt": dbt_v}
+
+    # Parse every P&L page chunk independently & pick the single cleanest Consolidated P&L page!
+    pl_chunks = _split_page_chunks(pl_raw)
+    bs_chunks = _split_page_chunks(bs_raw)
+    pl_cands = [res for ch in pl_chunks if (res := _parse_single_pl_chunk(ch))]
+    bs_cands = [res for ch in bs_chunks if (res := _parse_single_bs_chunk(ch))]
+
+    # If Abridged Prospectus put both P&L and Balance Sheet on the SAME page, allow bs_cands to inspect pl_chunks too!
+    if not bs_cands and pl_chunks:
+        bs_cands = [res for ch in pl_chunks if (res := _parse_single_bs_chunk(ch))]
+
+    best_pl = max(pl_cands, key=lambda x: x["score"]) if pl_cands else None
+    best_bs = max(bs_cands, key=lambda x: x["score"]) if bs_cands else None
+
+    if not best_pl and not best_bs:
         return []
 
-    pl_periods = _parse_periods_from_header(pl_clean)
-    bs_periods = _parse_periods_from_header(bs_clean)
+    pl_periods = best_pl["periods"] if best_pl else []
+    bs_periods = best_bs["periods"] if best_bs else []
     periods = pl_periods if len(pl_periods) >= len(bs_periods) else bs_periods
     if len(periods) < 2:
         return []
 
-    pl_div = _detect_unit_divisor(pl_clean)
-    bs_div = _detect_unit_divisor(bs_clean)
+    # Inherit million/lakh divisor across P&L & BS if one chunk omitted the header unit line
+    pl_div = best_pl["div"] if best_pl else 1.0
+    bs_div = best_bs["div"] if best_bs else 1.0
+    if pl_div == 1.0 and bs_div != 1.0:
+        pl_div = bs_div
+    elif bs_div == 1.0 and pl_div != 1.0:
+        bs_div = pl_div
+    elif pl_div == 1.0 and bs_div == 1.0:
+        global_div = _detect_sebi_unit_divisor(f"{pl_raw[:3500]} {bs_raw[:3500]}")
+        pl_div = bs_div = global_div
 
-    rev_vals = _grab_row_values(pl_clean, [r"\brevenue\s+from\s+operations\b"], len(pl_periods))
-    inc_vals = _grab_row_values(pl_clean, [r"\btotal\s+income(?:\s*\([ivx]+\))?\b"], len(pl_periods))
-    pat_vals = _grab_row_values(
-        pl_clean,
-        [
-            r"\brestated\s+profit\s*/\s*\(loss\)\s*\(ix\)[^\d\(\)]{0,30}",
-            r"\brestated\s+profit\s*/\s*\(loss\)\s+for\s+the\s+(?:period|year)(?!\s+from\s+discontinued)[^\d\(\)]{0,30}",
-            r"\brestated\s+profit\s*/\s*\(loss\)\s+from\s+continuing\s+operations\s*\(vii\)[^\d\(\)]{0,30}",
-            r"\bprofit\s*(?:/\s*\(?loss\)?)?\s+after\s+tax\b",
-            r"\bprofit\s*(?:/\s*\(?loss\)?)?\s+for\s+the\s+(?:period|year)\b",
-        ],
-        len(pl_periods),
-    )
+    rev_vals = best_pl["rev"] if best_pl else []
+    inc_vals = best_pl["inc"] if best_pl else []
+    pat_vals = best_pl["pat"] if best_pl else []
+    ast_vals = best_bs["ast"] if best_bs else []
+    eq_vals = best_bs["eq"] if best_bs else []
+    dbt_vals = best_bs["dbt"] if best_bs else []
 
-    ast_vals = _grab_row_values(bs_clean, [r"\btotal\s+assets\b"], len(bs_periods))
-    eq_vals = _grab_row_values(
-        bs_clean,
-        [
-            r"\bequity\s+attributable\s+to\s+owners\s+of\s+the\s+company\b",
-            r"\btotal\s+equity\b",
-            r"\bnet\s+worth\b",
-        ],
-        len(bs_periods),
-    )
-    dbt_vals = _grab_row_values(bs_clean, [r"\btotal\s+borrowings\b", r"\btotal\s+debt\b"], len(bs_periods))
-    if not dbt_vals and bs_clean and len(bs_periods) >= 2:
-        # Indian Schedule-III / Ind-AS Balance Sheets split Debt into Long-term (Non-current) + Short-term (Current) Borrowings!
-        lt_vals = _grab_row_values(
-            bs_clean,
-            [r"\blong[\s-]*term\s+borrowings\b", r"\bnon[\s-]*current\s+borrowings\b"],
-            len(bs_periods),
-        )
-        st_vals = _grab_row_values(
-            bs_clean,
-            [r"\bshort[\s-]*term\s+borrowings\b", r"\bcurrent\s+borrowings\b"],
-            len(bs_periods),
-        )
-        if not lt_vals and not st_vals:
-            # Ind-AS format prints "Borrowings" twice (once under Non-current financial liabilities, once under Current)
-            borr_matches = list(re.finditer(r"(?<!total\s)(?<!term\s)\bborrowings\b", bs_clean, flags=re.I))
-            found_borr_rows = []
-            for bm in borr_matches[:4]:
-                tail = bs_clean[bm.end(): bm.end() + 240]
-                tail = re.sub(r"^\s*(?:\([a-z0-9]+\)|[0-9]{1,2}(?:\([a-z0-9]+\))?)\s+(?=[\(\-]?\d[\d,]*\.\d{2})", "", tail, flags=re.I)
-                v_list = re.findall(r"\(\s*\d[\d,]*\.\d{2}\s*\)|-?\d[\d,]*\.\d{2}", tail)
-                if len(v_list) >= min(2, len(bs_periods)):
-                    p_row = []
-                    for v in v_list[:len(bs_periods)]:
-                        neg = v.startswith("(") or v.startswith("-")
-                        try:
-                            fv = float(re.sub(r"[^0-9.]", "", v))
-                            p_row.append(-fv if neg else fv)
-                        except Exception:
-                            p_row.append(None)
-                    found_borr_rows.append(p_row)
-            if len(found_borr_rows) >= 2:
-                lt_vals, st_vals = found_borr_rows[0], found_borr_rows[1]
-            elif len(found_borr_rows) == 1:
-                lt_vals = found_borr_rows[0]
-        if lt_vals or st_vals:
-            summed_dbt = []
-            for ci in range(len(bs_periods)):
-                lv = lt_vals[ci] if ci < len(lt_vals) and lt_vals[ci] is not None else 0.0
-                sv = st_vals[ci] if ci < len(st_vals) and st_vals[ci] is not None else 0.0
-                has_any = (ci < len(lt_vals) and lt_vals[ci] is not None) or (ci < len(st_vals) and st_vals[ci] is not None)
-                summed_dbt.append(round(max(0.0, lv) + max(0.0, sv), 2) if has_any else None)
-            dbt_vals = summed_dbt
-
-    zero_debt_explicit = bool(re.search(r"does\s+not\s+have\s+any\s+(?:outstanding\s+)?(?:borrowings|loans)|did\s+not\s+have\s+any\s+debt|zero\s+debt|debt[\s-]*free", f"{pl_clean} {bs_clean}", flags=re.I))
+    zero_debt_explicit = bool(re.search(r"does\s+not\s+have\s+any\s+(?:outstanding\s+)?(?:borrowings|loans)|did\s+not\s+have\s+any\s+debt|zero\s+debt|debt[\s-]*free", f"{pl_raw} {bs_raw}", flags=re.I))
 
     def _fmt_cr(v, div):
         if v is None:
@@ -5048,7 +5158,6 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
     pl_idx_map = {p: i for i, p in enumerate(pl_periods)}
     bs_idx_map = {p: i for i, p in enumerate(bs_periods)}
 
-    # Keep up to 4 most relevant periods (prefer latest H1 + 3 full FYs, skipping comparative prior H1 if 5 columns exist)
     selected_periods = []
     full_fys = [p for p in periods if p.startswith("FY")]
     interims = [p for p in periods if not p.startswith("FY")]
@@ -5070,6 +5179,9 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
         av = ast_vals[bi] if (bi is not None and bi < len(ast_vals)) else None
         ev = eq_vals[bi] if (bi is not None and bi < len(eq_vals)) else None
         dv = dbt_vals[bi] if (bi is not None and bi < len(dbt_vals)) else None
+        # Final single-row safety guard: never emit misaligned Revenue > Total Income!
+        if rv is not None and iv is not None and iv > 0 and rv > (iv * 1.05):
+            rv = None
         rec = {
             "period": p,
             "total_income": _fmt_cr(iv if iv is not None else rv, pl_div),
@@ -5082,7 +5194,6 @@ def _extract_indas_summary_table_from_text(pl_text, bs_text):
         if any(rec[k] != "-" for k in ("total_income", "revenue", "profit_loss", "total_assets")):
             rows.append(rec)
     return rows
-
 
 
 def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
@@ -5118,12 +5229,7 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
     cov_txt = " ".join(str(cover_text or "").split())
 
     def _unit_div(txt):
-        low = txt[:1200].lower()
-        if re.search(r"(?:rs\.?|₹|inr)\s*(?:in\s*)?millions?|amounts?\s+in\s*(?:rs\.?|₹|inr)?\s*millions?", low):
-            return 10.0
-        if re.search(r"(?:rs\.?|₹|inr)\s*(?:in\s*)?lakhs?|amounts?\s+in\s*(?:rs\.?|₹|inr)?\s*lakhs?", low):
-            return 100.0
-        return 1.0
+        return _detect_sebi_unit_divisor(txt)
 
     # A. Operating Cash Flow (CFO) from Cash Flow Statement
     if len(cf_txt) >= 100:
@@ -6014,6 +6120,10 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
                 pl_score += 70
             if re.search(r"\bindustry\s+peers?\b|garuda|ahluwalia|peer\s+group|definitions\s+and\s+abbreviations", low[:400]):
                 pl_score -= 60
+            if re.search(r"\b(restated\s+consolidated\s+financial|summary\s+of\s+restated\s+consolidated|total\s+income\s+from\s+operations)\b", low):
+                pl_score += 40
+            if re.search(r"\b(segment[\s-]*wise|segment\s+revenue|disaggregated\s+revenue|revenue\s+by\s+segment)\b", low[:700]) and not re.search(r"restated\s+consolidated\s+statement\s+of\s+profit", low[:350]):
+                pl_score -= 55
             if re.search(r"\brevenue\s+from\s+operations\b", low):
                 pl_score += 45
             if re.search(r"\btotal\s+income\b", low):
@@ -6338,7 +6448,7 @@ def _python_sanity_check_ipo_numbers(ipo_obj):
         if ast_v is not None and ast_v < 0:
             issues.append(f"{per}: Total Assets cannot be negative ({row.get('total_assets')})")
         if rev_v is not None and rev_v > 0:
-            rev_vals_cr.append((per, rev_v * (0.01 if rev_u == "lakh" else 1.0)))
+            rev_vals_cr.append((per, rev_v * (0.01 if str(rev_u or "").lower() == "lakh" else 1.0)))
 
     if len(rev_vals_cr) >= 2:
         vals_only = [v for _, v in rev_vals_cr if v > 0]
@@ -6582,11 +6692,15 @@ def verify_ipo_sebi_data_two_stage(ipo_obj, raw_pdf_dossiers, manual_locked_fiel
             ipo_obj["three_year_financial_table"] = re_san
             pass1_fixes.append(f"restored {len(re_san)} SEBI financial rows")
         else:
-            # Cross-check every period & auto-correct missing/corrupted cells from independent SEBI parse
-            py_ok_pre, _ = _python_sanity_check_ipo_numbers(ipo_obj)
-            if not py_ok_pre and len(re_san) >= len(cur_tbl):
+            # Cross-check every period & auto-correct ONLY if the SEBI re-parse itself passes Python sanity check!
+            py_ok_pre, py_err_pre = _python_sanity_check_ipo_numbers(ipo_obj)
+            re_ok_chk, re_err_chk = _python_sanity_check_ipo_numbers({"three_year_financial_table": re_san})
+            if not py_ok_pre and re_ok_chk and len(re_san) >= 2:
                 ipo_obj["three_year_financial_table"] = re_san
-                pass1_fixes.append("replaced failed financial table with clean SEBI re-parse")
+                pass1_fixes.append("replaced failed financial table with verified SEBI re-parse")
+            elif not py_ok_pre and len(re_err_chk) < len(py_err_pre) and len(re_san) >= 2:
+                ipo_obj["three_year_financial_table"] = re_san
+                pass1_fixes.append("upgraded financial table from cleaner SEBI re-parse")
             else:
                 for row in cur_tbl:
                     pk = re.sub(r"[^a-z0-9]", "", str(row.get("period") or "").lower())
@@ -6633,6 +6747,32 @@ def verify_ipo_sebi_data_two_stage(ipo_obj, raw_pdf_dossiers, manual_locked_fiel
             lot_now = re_parsed_lot
             pass1_fixes.append(f"SME lot_size fixed to {re_parsed_lot}")
 
+    # Pass 1D: Explicit SEBI `(₹ million)` / `(₹ lakh)` 10x/100x scale auto-fix when AI forgot to divide by 10!
+    if has_sebi_text and (ipo_obj.get("three_year_financial_table") or []):
+        doc_unit_div = _detect_sebi_unit_divisor(full_sebi_blob)
+        has_crore_hdr = bool(re.search(r"(?:₹|rs\.?|inr)\s*(?:in\s*)?crores?|amounts?\s+in\s*(?:₹|rs\.?|inr)?\s*crores?", full_sebi_blob[:8000], flags=re.I))
+        if doc_unit_div in (10.0, 100.0) and not has_crore_hdr:
+            raw_pdf_floats = set()
+            for rm in re.finditer(r"\d[\d,]*\.\d{2}", full_sebi_blob):
+                try:
+                    raw_pdf_floats.add(round(float(rm.group(0).replace(",", "")), 2))
+                except Exception:
+                    pass
+            scaled_cells = 0
+            for row in (ipo_obj.get("three_year_financial_table") or []):
+                for fk in ("total_income", "revenue", "profit_loss", "total_assets", "net_worth", "borrowings"):
+                    val_n, val_u = _parse_financial_cell_value(row.get(fk))
+                    if val_n is None or str(val_u or "").lower() != "cr":
+                        continue
+                    av = round(abs(val_n), 2)
+                    # Only rescale if the exact un-divided figure appears verbatim in the million/lakh PDF AND av/div does NOT!
+                    if av >= 50.0 and av in raw_pdf_floats and round(av / doc_unit_div, 2) not in raw_pdf_floats:
+                        fixed_v = val_n / doc_unit_div
+                        row[fk] = f"-₹{abs(fixed_v):,.2f} Cr" if fixed_v < 0 else f"₹{fixed_v:,.2f} Cr"
+                        scaled_cells += 1
+            if scaled_cells:
+                pass1_fixes.append(f"rescaled {scaled_cells} cell(s) by /{int(doc_unit_div)} ({'millions' if doc_unit_div == 10.0 else 'lakhs'}->Cr)")
+
     log.info(
         "🔎 [BOT SELF-VERIFY PASS 1/2 | %s] Pure-Python SEBI check done (0 Gemini calls) | auto_fixes=%d (%s)",
         company, len(pass1_fixes), ", ".join(pass1_fixes[:5]) if pass1_fixes else "none",
@@ -6669,7 +6809,7 @@ def verify_ipo_sebi_data_two_stage(ipo_obj, raw_pdf_dossiers, manual_locked_fiel
                     if val_n is None:
                         continue
                     checked_cells += 1
-                    val_cr = val_n * (0.01 if val_u == "lakh" else 1.0)
+                    val_cr = val_n * (0.01 if str(val_u or "").lower() == "lakh" else 1.0)
                     if not _value_matches_sebi_corpus(val_cr, sebi_num_set):
                         unmatched_cells.append(f"{per} {fk}={row.get(fk)}")
             # Only fail if multiple core P&L figures do NOT appear anywhere in raw SEBI PDF text
