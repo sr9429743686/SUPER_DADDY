@@ -72,7 +72,7 @@
     ],
     "status": "published",
     "added_at": "2026-12-15T17:26:05.170Z",
-    "price_band": "₹512 - ₹539",
+    "price_band": "Rs.512 to Rs.539",
     "lot_size": 27,
     "issue_size": "1100 CR",
     "open_date": "18 Dec 2026",
@@ -85,7 +85,11 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/anjali-labtech-ipo-review",
-    "published_at": "2026-12-15T23:06:57+05:30"
+    "published_at": "2026-12-19T11:09:00+05:30",
+    "rhp_auto_upgraded": true,
+    "updated_at": "2026-12-19T10:49:00+05:30",
+    "last_score_max": 100,
+    "rhp_upgraded_at": "2026-12-19T11:09:00+05:30"
   },
   {
     "company": "Carlsberg India",
@@ -99,7 +103,7 @@
     ],
     "status": "published",
     "added_at": "2026-12-15T18:24:11.734Z",
-    "price_band": "₹404 - ₹425",
+    "price_band": "Rs.404 to Rs.425",
     "lot_size": 35,
     "issue_size": "3672.80",
     "open_date": "17 Dec 2026",
@@ -112,7 +116,11 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/carlsberg-ipo-review",
-    "published_at": "2026-12-16T00:03:46+05:30"
+    "published_at": "2026-12-19T11:10:51+05:30",
+    "rhp_auto_upgraded": true,
+    "updated_at": "2026-12-19T10:49:04+05:30",
+    "last_score_max": 100,
+    "rhp_upgraded_at": "2026-12-19T11:10:51+05:30"
   },
   {
     "company": "Sillverton industries limited ipo",
@@ -155,19 +163,23 @@
     ],
     "status": "published",
     "added_at": "2026-12-16T13:34:17.501Z",
-    "price_band": "₹255 - ₹268",
+    "price_band": "Rs.255 to Rs.268",
     "lot_size": 55,
     "issue_size": "418",
     "open_date": "17 Dec 2026",
     "close_date": "21 Dec 2026",
-    "published_at": "2026-12-16T19:08:28+05:30",
+    "published_at": "2026-12-19T11:13:04+05:30",
     "published_langs": [
       "en",
       "gu",
       "hi",
       "ta",
       "te"
-    ]
+    ],
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:49:22+05:30",
+    "last_score_max": 85,
+    "live_url": "https://marketmunafa.com/posts/2026/12/hotel-polo-towers-ipo-ipo-review"
   },
   {
     "company": "NDR InvIT Trust InvIT",
@@ -181,12 +193,12 @@
     ],
     "status": "published",
     "added_at": "2026-12-16T14:11:34.357Z",
-    "price_band": "₹145",
+    "price_band": "Rs.144 to Rs.145",
     "lot_size": 103,
     "issue_size": "750",
     "open_date": "18 Dec 2026",
     "close_date": "22 Dec 2026",
-    "published_at": "2026-12-16T19:43:51+05:30",
+    "published_at": "2026-12-19T11:14:36+05:30",
     "published_langs": [
       "en",
       "gu",
@@ -194,7 +206,11 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/ndr-invit-trust-invit-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/ndr-invit-trust-invit-ipo-review",
+    "rhp_auto_upgraded": true,
+    "updated_at": "2026-12-19T10:49:26+05:30",
+    "last_score_max": 100,
+    "rhp_upgraded_at": "2026-12-19T11:14:36+05:30"
   },
   {
     "company": "Apar Advertisers",
@@ -231,12 +247,12 @@
     ],
     "status": "published",
     "added_at": "2026-12-17T14:48:17.629Z",
-    "price_band": "₹114 - ₹120",
+    "price_band": "Rs.114 to Rs.120",
     "lot_size": 1600,
     "issue_size": "70",
     "open_date": "17 Dec 2026",
     "close_date": "21 Dec 2026",
-    "published_at": "2026-12-17T20:22:31+05:30",
+    "published_at": "2026-12-19T11:16:02+05:30",
     "published_langs": [
       "en",
       "gu",
@@ -244,7 +260,10 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/harit-industries-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/harit-industries-ipo-review",
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:49:31+05:30",
+    "last_score_max": 85
   },
   {
     "company": "Sagar Defence Engineering",
@@ -256,9 +275,9 @@
       "https://www.sagardefence.com/investor/file/1c4e3bec-1edd-4aa6-9df8-6b0eabdbf63c",
       "https://www.sagardefence.com/investor/file/ccbbc659-bb49-4abe-94d9-4cf1954ff7d9"
     ],
-    "status": "published",
+    "status": "pending",
     "added_at": "2026-12-18T06:44:32.297Z",
-    "price_band": "₹98",
+    "price_band": "Rs.93 to Rs.98",
     "lot_size": 153,
     "issue_size": "3409.29",
     "open_date": "22 Dec 2026",
@@ -271,7 +290,11 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/sagar-defence-engineering-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/sagar-defence-engineering-ipo-review",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:49:39+05:30"
   },
   {
     "company": "Krishna Buildspace",
@@ -288,9 +311,9 @@
       "https://krishna.build/assets/docs/FinancialsCompany/Annual_Audit_Report_FY_2024-25.pdf?v=1",
       "https://krishna.build/assets/docs/FinancialsCompany/Annual_Audit_Report_FY_2023-24.pdf?v=1"
     ],
-    "status": "published",
+    "status": "pending",
     "added_at": "2026-12-18T12:23:59.277Z",
-    "price_band": "₹136",
+    "price_band": "Rs.129 to Rs.136",
     "lot_size": 110,
     "issue_size": "134.64",
     "open_date": "22 Dec 2026",
@@ -303,7 +326,11 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/krishna-buildspace-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/krishna-buildspace-ipo-review",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:49:47+05:30"
   },
   {
     "company": "Maharaja Polyfab",
@@ -331,5 +358,158 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/maharaja-polyfab-ipo-review"
+  },
+  {
+    "company": "Integris Medtech",
+    "slug": "integris-medtech-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [
+      "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796811919748.pdf"
+    ],
+    "status": "pending",
+    "last_score_max": 50,
+    "rhp_url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796811919748.pdf",
+    "rhp_doc_type": "Prospectus",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:50:38+05:30"
+  },
+  {
+    "company": "Veritas Finance",
+    "slug": "veritas-finance-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [
+      "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796963161800.pdf"
+    ],
+    "status": "pending",
+    "last_score_max": 50,
+    "rhp_url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796963161800.pdf",
+    "rhp_doc_type": "RHP",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:50:39+05:30"
+  },
+  {
+    "company": "Oravel Stays",
+    "slug": "oravel-stays-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [
+      "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797483707980.pdf"
+    ],
+    "status": "pending",
+    "last_score_max": 50,
+    "price_band": "Rs 12 to Rs.13",
+    "rhp_url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797483707980.pdf",
+    "rhp_doc_type": "RHP",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:51:22+05:30"
+  },
+  {
+    "company": "Atomberg Technologies & Oravel Stays",
+    "slug": "atomberg-technologies-oravel-stays-ipo-subscription-review-2026-12-15",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [
+      "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797483707980.pdf"
+    ],
+    "status": "pending",
+    "last_score_max": 0,
+    "rhp_url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797483707980.pdf",
+    "rhp_doc_type": "RHP",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:52:53+05:30"
+  },
+  {
+    "company": "Ujin Pharma",
+    "slug": "ujin-pharma-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [],
+    "status": "pending",
+    "last_score_max": 0,
+    "price_band": "Rs.145 to Rs.153",
+    "open_date": "17-Dec-2026",
+    "close_date": "21-Dec-2026",
+    "issue_size": "13405980",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:53:02+05:30"
+  },
+  {
+    "company": "Appl Containers",
+    "slug": "appl-containers-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [],
+    "status": "pending",
+    "last_score_max": 0,
+    "price_band": "Rs.774 to Rs.819",
+    "open_date": "17-Dec-2026",
+    "close_date": "21-Dec-2026",
+    "issue_size": "2621500",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:53:38+05:30"
+  },
+  {
+    "company": "NDR InvIT Trust",
+    "slug": "ndr-invit-trust-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [],
+    "status": "pending",
+    "last_score_max": 0,
+    "price_band": "Rs.144 to Rs.145",
+    "open_date": "18-Dec-2026",
+    "close_date": "22-Dec-2026",
+    "issue_size": "28645845",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:53:39+05:30"
+  },
+  {
+    "company": "APPL Containers",
+    "slug": "appl-containers-ipo-review-apply-or-avoid-132911",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [],
+    "status": "pending",
+    "last_score_max": 0,
+    "price_band": "Rs.774 to Rs.819",
+    "open_date": "17-Dec-2026",
+    "close_date": "21-Dec-2026",
+    "issue_size": "2621500",
+    "force": true,
+    "rhp_upgrade_pending": true,
+    "rhp_auto_upgraded": false,
+    "updated_at": "2026-12-19T10:53:58+05:30"
   }
 ]
