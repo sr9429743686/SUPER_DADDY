@@ -586,14 +586,20 @@
     "rhp_urls": [
       "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Navi%20Limited%20_%20AP_p.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-19T17:42:09.999Z",
     "rhp_doc_type": "DRHP",
     "rhp_url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Navi%20Limited%20_%20AP_p.pdf",
     "rhp_pdf_path": "ipo_pdfs/navi/rhp_1797506740177_compressed.pdf",
-    "verification_errors": [
-      "FY26: Revenue (₹30,061.65 Cr) exceeds Total Income (₹25,981.91 Cr)"
+    "published_at": "2026-12-19T23:15:23+05:30",
+    "last_score_max": 30,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
     ],
-    "verification_checked_at": "2026-12-19T22:51:10+05:30"
+    "live_url": "https://marketmunafa.com/posts/2026/12/navi-ipo-review"
   }
 ]
