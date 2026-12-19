@@ -987,6 +987,215 @@ def select_human_format(today_key, mode, recent_posts=None):
     return chosen
 
 
+# 5 Data-Driven Human IPO Review Archetypes (Zero cookie-cutter 7-box templates!)
+# Automatically picks the sharpest real-world angle from the company's verified SEBI data,
+# puts the single most important takeaway right in Paragraph 1 (`lead`), varies section count
+# (4 to 6 sections) & word length naturally, and ALWAYS keeps company-specific FAQs at the bottom.
+IPO_REVIEW_ARCHETYPES = {
+    "VALUATION_FIRST": {
+        "id": "VALUATION_FIRST",
+        "name": "Valuation & Peer-Pricing Angle",
+        "min_sections": 5,
+        "max_sections": 6,
+        "min_en_words": 600,
+        "target_en_words": "820-1,020",
+        "min_indic_chars": 1000,
+        "min_highlights": 4,
+        "min_faqs": 3,
+        "faq_target": "4",
+        "lead_hook": "OPEN PARAGRAPH 1 STRAIGHT WITH THE ASKING PRICE & VALUATION: State the confirmed Price Band, exact IPO P/E multiple vs. listed peers (or ROE/PAT backing), and the core question every investor is asking — is this IPO priced reasonably or leaving little on the table?",
+        "heading_style": "Use sharp price-and-value contrast headings (e.g. 'Does a 28x P/E Hold Up Against Listed Peers?' / '₹136 ના ભાવે વેલ્યુએશન કેટલું વ્યાજબી?' / 'क्या ₹136 का भाव कमाई के मुकाबले सही है?'). NEVER use generic textbook titles.",
+        "sections_blueprint": [
+            ("Price Band, P/E Valuation & Peer Reality", "130-165 words across 2-3 crisp paragraphs: break down the asking price band, lot investment, exact P/E from `fundamental_scorecard`, and how it stacks up against `listed_peers` (only verified figures)."),
+            ("3-Year Financial Results, Margins & Balance Sheet", "150-190 words across 3 crisp paragraphs: walk through Revenue, Total Income, PAT, Net Worth, Borrowings, ROE % and Operating Cash Flow from `three_year_financial_table` and `fundamental_scorecard`."),
+            ("How the Company Actually Makes Money", "125-160 words across 2-3 paragraphs: core business, origin, plants/network, products and promoter/management execution."),
+            ("Where the Edge Lies — And Where the Risks Sit", "135-175 words across 3 paragraphs: weigh the strongest verified business positives side by side with debt, concentration, margin or competitive risks."),
+            ("IPO Fund Usage & Growth Road Ahead", "110-145 words across 2 paragraphs: Fresh Issue vs OFS split, exact Objects of the Issue, and realistic expansion plans."),
+            ("Bottom-Line Editorial View", "105-140 words across 2 paragraphs: straight human wrap-up citing the verified scorecard/star rating and noting that listing performance also depends on QIB/NII demand and market mood — ZERO buy/apply/avoid calls."),
+        ],
+    },
+    "GROWTH_TURNAROUND": {
+        "id": "GROWTH_TURNAROUND",
+        "name": "Earnings Growth & Turnaround Story",
+        "min_sections": 5,
+        "max_sections": 6,
+        "min_en_words": 600,
+        "target_en_words": "820-1,020",
+        "min_indic_chars": 1000,
+        "min_highlights": 4,
+        "min_faqs": 3,
+        "faq_target": "4",
+        "lead_hook": "OPEN PARAGRAPH 1 STRAIGHT WITH THE BIGGEST EARNINGS JUMP OR TURNAROUND: Put the sharpest verified revenue/profit surge (or shift from loss to profit) in the opening sentence, and immediately ask whether the jump is repeatable or a pre-IPO peak.",
+        "heading_style": "Use crisp investigative reporter headings driven by numbers and momentum (e.g. 'Profit Doubled in Two Years — What Actually Changed?' / 'બે વર્ષમાં નફો બમણો: પાછળનું અસલી કારણ શું?' / 'दो साल में मुनाफा दोगुना, पर क्या रफ्तार टिकेगी?').",
+        "sections_blueprint": [
+            ("Inside the 3-Year Earnings & Balance Sheet Trajectory", "155-195 words across 3 crisp paragraphs: dissect the Revenue, Total Income, PAT, Net Worth, Borrowings, ROE % and CFO trend from `three_year_financial_table` and `fundamental_scorecard`, including any pre-IPO margin jump watch."),
+            ("What Is Driving This Business on the Ground", "130-165 words across 2-3 paragraphs: company background, products/verticals, plants/capacity, customers and why demand picked up."),
+            ("Core Strengths Backing the Growth", "115-150 words across 2 paragraphs: concrete competitive advantages backed strictly by the filing data."),
+            ("Risks That Could Cool the Momentum", "125-160 words across 2-3 paragraphs: borrowings, working capital stretch, customer/sector concentration, competition or valuation risks."),
+            ("IPO Structure, Fund Deployment & Next Phase", "115-150 words across 2 paragraphs: Fresh Issue vs OFS %, Objects of the Issue, and stated future expansion plans."),
+            ("Editorial Takeaway", "105-140 words across 2 paragraphs: candid balance of growth vs. risk citing exact verified scorecard/star rating and noting listing-day market mood — ZERO buy/avoid advice."),
+        ],
+    },
+    "RISK_OFS_WATCH": {
+        "id": "RISK_OFS_WATCH",
+        "name": "Risk, Debt & OFS Watchdog Angle",
+        "min_sections": 5,
+        "max_sections": 6,
+        "min_en_words": 580,
+        "target_en_words": "780-980",
+        "min_indic_chars": 980,
+        "min_highlights": 4,
+        "min_faqs": 3,
+        "faq_target": "4",
+        "lead_hook": "OPEN PARAGRAPH 1 STRAIGHT WITH THE KEY INVESTOR CAUTION: Lead upfront with the most glaring verified risk — whether it is a heavy Offer for Sale (OFS) where money goes to exiting holders, elevated borrowings, negative operating cash flow, or past losses — in a calm, factual human voice.",
+        "heading_style": "Use direct, honest question-and-fact headings that respect an intelligent reader (e.g. 'Why Is Most of This IPO an Offer for Sale?' / 'દેવું વધ્યું અને કેશ ફ્લો પર દબાણ — આંકડા શું કહે છે?' / 'ज्यादा कर्ज और OFS के बीच असली तस्वीर क्या है?').",
+        "sections_blueprint": [
+            ("The Main Caution Investors Must Read First", "135-175 words across 2-3 crisp paragraphs: unpack the headline risk (high OFS %, debt load, negative CFO, losses or client concentration) strictly using verified SEBI filing facts."),
+            ("3-Year Financial Numbers, Debt & Cash Flow Check", "150-190 words across 3 crisp paragraphs: full transparent breakdown of Revenue, PAT, Assets, Net Worth, Borrowings, Debt-to-Equity and CFO from `three_year_financial_table` and `fundamental_scorecard`."),
+            ("The Underlying Business & Promoters", "125-160 words across 2-3 paragraphs: what the company actually builds/sells, operating track record, plants/network and promoter background."),
+            ("What Still Works in the Company's Favour", "115-145 words across 2 paragraphs: genuine verified strengths and business cushions — keep it fair and balanced, not one-sided."),
+            ("Where the IPO Money Goes & Future Plans", "110-145 words across 2 paragraphs: exact Objects of the Issue (or note plainly if 100% OFS brings zero fresh capital to the company) plus future roadmap."),
+            ("Balanced Final Word", "105-135 words across 2 paragraphs: honest weighing of the positives vs. red flags with verified scorecard/star rating — ZERO apply/avoid recommendations."),
+        ],
+    },
+    "BUSINESS_DEEP_DIVE": {
+        "id": "BUSINESS_DEEP_DIVE",
+        "name": "Business & Balance-Sheet Deep Dive",
+        "min_sections": 5,
+        "max_sections": 5,
+        "min_en_words": 520,
+        "target_en_words": "700-920",
+        "min_indic_chars": 880,
+        "min_highlights": 4,
+        "min_faqs": 3,
+        "faq_target": "3-4",
+        "lead_hook": "OPEN PARAGRAPH 1 STRAIGHT WITH THE BUSINESS SCALE & AUDITED TRACK RECORD: Start with what the company actually makes, its real operating scale, and its latest reported turnover/profit — do NOT waste paragraph 1 complaining that the price band is TBA.",
+        "heading_style": "Use clear, newspaper-feature headings tailored to this company's industry (e.g. 'Inside the Manufacturing Engine & Revenue Mix' / 'કંપનીનો અસલી ધંધો, પ્લાન્ટ અને ગ્રાહક નેટવર્ક' / 'कंपनी का असली कारोबार और कमाई का मॉडल').",
+        "sections_blueprint": [
+            ("Inside the Business, Products & Operating Scale", "145-185 words across 3 crisp paragraphs: origin, core business model, products/services, plants/capacity, customer base and promoters."),
+            ("3-Year Financial Results & Balance Sheet Strength", "155-195 words across 3 crisp paragraphs: detailed breakdown of Total Income, Revenue, PAT, Total Assets, Net Worth, Borrowings, ROE % and CFO from `three_year_financial_table` and `fundamental_scorecard`."),
+            ("Key Strengths vs. Practical Business Risks", "145-185 words across 3 crisp paragraphs: contrast the company's verified competitive advantages against its real operational, debt, or industry risks."),
+            ("IPO Purpose & Growth Roadmap Ahead", "115-150 words across 2 paragraphs: exact Objects of the Issue (Fresh Issue vs OFS if disclosed) and planned capacity or market expansion."),
+            ("Editorial View Ahead of Pricing", "105-135 words across 2 paragraphs: crisp summary citing verified scorecard metrics (and stating plainly in 1 line if Price Band/P/E is awaited) — ZERO apply/avoid advice."),
+        ],
+    },
+    "CRISP_SME_BRIEF": {
+        "id": "CRISP_SME_BRIEF",
+        "name": "2-Minute Crisp SME Investor Brief",
+        "min_sections": 4,
+        "max_sections": 5,
+        "min_en_words": 400,
+        "target_en_words": "520-690",
+        "min_indic_chars": 700,
+        "min_highlights": 3,
+        "min_faqs": 3,
+        "faq_target": "3",
+        "lead_hook": "OPEN PARAGRAPH 1 WITH A TIGHT 2-3 SENTENCE SME SNAPSHOT: Put the sharpest verified number (Revenue/PAT or Price Band + SME minimum 2-lot retail ticket size) upfront with zero fluff.",
+        "heading_style": "Use ultra-crisp, scannable 4-7 word headings built for busy SME investors (e.g. 'Business & SME Offer Snapshot' / '3 વર્ષની કમાણી અને દેવાની સ્થિતિ' / 'ताकत, जोखिम और SME लॉट का गणित').",
+        "sections_blueprint": [
+            ("Business Snapshot & SME Issue Structure", "115-150 words across 2 crisp paragraphs: what the company does, who runs it, Fresh vs OFS split, Objects of the Issue, and SME lot size reality."),
+            ("3-Year Financials, Margins & Debt Check", "130-165 words across 2-3 crisp paragraphs: exact Revenue, PAT, Net Worth, Borrowings, ROE % and P/E (if price band is live) strictly from `three_year_financial_table` and `fundamental_scorecard`."),
+            ("What Looks Good — And What Needs Caution", "120-155 words across 2-3 crisp paragraphs: concrete verified strengths vs. real risks (debt, client concentration, and post-listing SME liquidity/higher minimum ticket size)."),
+            ("Short Editorial Verdict", "90-120 words across 2 crisp paragraphs: straight, honest bottom line referencing verified scorecard/star rating and noting that listing gains depend on institutional demand and market sentiment — ZERO apply/avoid advice."),
+        ],
+    },
+}
+
+
+def select_ipo_review_archetype(ipo_obj, recent_posts=None):
+    """
+    DATA-DRIVEN HUMAN STORY ARCHETYPE SELECTOR:
+    Picks the single most natural journalistic angle from the company's ACTUAL verified data
+    so every IPO review reads differently, leads with its most important truth in Paragraph 1,
+    and varies section count (4–6) & length naturally (ZERO cookie-cutter templates!).
+    """
+    if not isinstance(ipo_obj, dict):
+        return IPO_REVIEW_ARCHETYPES["BUSINESS_DEEP_DIVE"]
+
+    seg = str(ipo_obj.get("segment") or "Mainboard").strip().upper()
+    sc = ipo_obj.get("fundamental_scorecard") or {}
+    fin_tbl = ipo_obj.get("three_year_financial_table") or []
+    upper_p = _parse_upper_price(ipo_obj.get("price_band"))
+
+    # Inspect verified signals from scorecard & 3-year financials
+    ofs_pct = ipo_obj.get("ofs_pct")
+    pe_val = sc.get("ipo_pe")
+    de_val = sc.get("debt_to_equity")
+    cfo_neg = bool(sc.get("cfo_negative")) or ("negative" in str(sc.get("cfo_summary") or "").lower())
+    has_loss_latest = False
+    rev_jump_pct = 0.0
+    pat_turnaround = False
+
+    if fin_tbl:
+        latest_r = fin_tbl[0]
+        pat_l, _ = _parse_financial_cell_value(latest_r.get("profit_loss"))
+        if pat_l is not None and pat_l < 0:
+            has_loss_latest = True
+        # Compare latest full FY vs oldest full FY in table
+        full_fys = [r for r in fin_tbl if str(r.get("period") or "").strip().upper().startswith("FY")]
+        if len(full_fys) >= 2:
+            r_new, _ = _parse_financial_cell_value(full_fys[0].get("revenue") or full_fys[0].get("total_income"))
+            r_old, _ = _parse_financial_cell_value(full_fys[-1].get("revenue") or full_fys[-1].get("total_income"))
+            p_new, _ = _parse_financial_cell_value(full_fys[0].get("profit_loss"))
+            p_old, _ = _parse_financial_cell_value(full_fys[-1].get("profit_loss"))
+            if r_new and r_old and r_old > 0:
+                rev_jump_pct = ((r_new - r_old) / r_old) * 100.0
+            if p_new is not None and p_old is not None and p_old <= 0 and p_new > 0:
+                pat_turnaround = True
+
+    # Build ranked candidate list based strictly on what is MOST important about THIS company!
+    ranked = []
+    if seg == "SME":
+        ranked.append("CRISP_SME_BRIEF")
+
+    has_strong_risk = bool(
+        (ofs_pct is not None and float(ofs_pct) >= 65.0)
+        or (de_val is not None and float(de_val) >= 1.25)
+        or cfo_neg
+        or has_loss_latest
+    )
+    has_valuation_hook = bool(upper_p > 0 and pe_val is not None and float(pe_val) > 0)
+    has_growth_hook = bool(pat_turnaround or rev_jump_pct >= 35.0)
+
+    if has_strong_risk:
+        ranked.append("RISK_OFS_WATCH")
+    if has_valuation_hook:
+        ranked.append("VALUATION_FIRST")
+    if has_growth_hook:
+        ranked.append("GROWTH_TURNAROUND")
+    if not has_valuation_hook:
+        ranked.append("BUSINESS_DEEP_DIVE")
+
+    # Fill remaining fallbacks in deterministic company-hash rotation so consecutive posts never look identical
+    all_ids = ["VALUATION_FIRST", "GROWTH_TURNAROUND", "RISK_OFS_WATCH", "BUSINESS_DEEP_DIVE", "CRISP_SME_BRIEF"]
+    comp_seed = int(hashlib.md5(str(ipo_obj.get("company") or "ipo").lower().encode("utf-8")).hexdigest()[:6], 16)
+    for off in range(len(all_ids)):
+        cid = all_ids[(comp_seed + off) % len(all_ids)]
+        if cid not in ranked:
+            # Don't force VALUATION_FIRST if Price Band isn't announced yet
+            if cid == "VALUATION_FIRST" and upper_p <= 0:
+                continue
+            # Don't force CRISP_SME_BRIEF on a Mainboard IPO unless nothing else matched
+            if cid == "CRISP_SME_BRIEF" and seg != "SME":
+                continue
+            ranked.append(cid)
+
+    if not ranked:
+        ranked = ["BUSINESS_DEEP_DIVE"]
+
+    chosen_id = ranked[0]
+    # Avoid repeating the exact same archetype on 2 consecutive IPO posts if a strong 2nd angle exists!
+    last_arch = ""
+    for rp in (recent_posts or [])[:4]:
+        if isinstance(rp, dict) and rp.get("ipo_archetype"):
+            last_arch = str(rp["ipo_archetype"]).strip()
+            break
+    if last_arch and chosen_id == last_arch and len(ranked) >= 2:
+        chosen_id = ranked[1]
+
+    return IPO_REVIEW_ARCHETYPES[chosen_id]
+
+
 # ==========================================
 # 3. HTTP / NSE / BSE / YAHOO / RSS FETCHERS
 # ==========================================
@@ -7398,6 +7607,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "desk": desk_title,
             "date": ist_now.strftime("%d %b %Y"),
             "focus_mode": "FULL_7POINT_IPO_REVIEW",
+            "ipo_review_archetype": select_ipo_review_archetype(chosen_obj)["id"],
             "custom_slug_prefix": review_slug,
             "exact_seo_slug": review_slug,
             "focused_ipos": [chosen_obj],
@@ -9277,6 +9487,339 @@ FORBIDDEN_PORTAL_MENTIONS_RE = re.compile(
 )
 
 
+def _auto_heal_pack_in_python(pack, lang_code, context_data):
+    """
+    PURE-PYTHON AUTO-HEALER (0 GEMINI CALLS!):
+    Automatically fixes minor mechanical / formatting / script issues BEFORE `run_python_gate`
+    so the bot NEVER burns extra Gemini calls (`Round 1/1 fixing 1 issue(s)`, `Native-script rescue`,
+    or `In-Run Retry Pass`) for trivial things Python can fix in 1 millisecond:
+      1. Converts stray Devanagari danda (`।`) to `.` in EN/GU/TA/TE.
+      2. Strips minor cross-script leaks (<= 14 stray foreign-script chars, e.g. 2 Hindi chars in Tamil!).
+      3. Fixes `seo_title` locally when the article body is already pure native script (e.g. TE 5650 chars, ratio 0.96)
+         but only `seo_title` came back in English (`title_chars=0`) — skips wasteful full-article rewrite!
+      4. Caps total em-dashes (`—`) to max 2 across the ENTIRE article (`lead` + all `sections`).
+      5. Auto-cleans banned AI/robotic phrases, markdown (`**`, `##`), and trims/pads `meta_description` & `seo_title`.
+      6. Splits English wall-of-text paragraphs (>100 words) cleanly at sentence boundaries.
+      7. Replaces generic template headings & breaks 3 identical consecutive sentence openers.
+    """
+    if not isinstance(pack, dict):
+        return pack
+
+    healed_actions = []
+
+    extra_phrase_cleanup = [
+        (r"સમજી\s+વિચારીને\s+નિર્ણય", "તથ્યોના આધારે નિર્ણય"),
+        (r"સાવચેતીપૂર્વક\s+નિર્ણય", "વિગતો જોઈને નિર્ણય"),
+        (r"રોકાણકારોએ\s+સમજી\s+વિચારીને", "રોકાણકારોએ તમામ આંકડા જોઈને"),
+        (r"રોકાણકારોએ\s+સાવચેત\s+રહેવું", "રોકાણકારોએ આ જોખમ ધ્યાનમાં રાખવું"),
+        (r"આવનારા\s+સમયમાં\s+ખબર\s+પડશે", "લિસ્ટિંગ અને આગામી પરિણામોથી ચિત્ર સ્પષ્ટ થશે"),
+        (r"આવનારા\s+સમયમાં\s+સ્પષ્ટ\s+થશે", "આગામી ક્વાર્ટરના પરિણામોથી સ્પષ્ટ થશે"),
+        (r"જાતે\s+જ?\s*તપાસી\s+લેવ[ાું]", "RHP માંથી ચકાસી લેવા"),
+        (r"આ\s+લેખમાં\s+આપણે\s*", ""),
+        (r"આ\s+લેખમાં\s*", ""),
+        (r"આ\s+રિવ્યૂમાં\s+આપણે\s*", ""),
+        (r"આ\s+અહેવાલમાં\s*", ""),
+        (r"આ\s+રિપોર્ટમાં\s+આપણે\s*", ""),
+        (r"વધુમાં\s*,\s*", ""),
+        (r"આ\s+ઉપરાંત\s*,\s*", ""),
+        (r"એકંદરે\s*,\s*", ""),
+        (r"અંતમાં\s*,\s*", ""),
+        (r"પરિણામે\s*,\s*", ""),
+        (r"સાબિત\s+થઈ\s+શકે\s+છે", "બની શકે છે"),
+        (r"વિષય\s+બની\s+શકે\s+છે", "મુદ્દો બની શકે છે"),
+        (r"સારી\s+સ્થિતિમાં\s+છે", "મજબૂત સ્થિતિ ધરાવે છે"),
+        (r"મજબૂત\s+સ્થિતિમાં\s+છે", "સારી પકડ ધરાવે છે"),
+        (r"મજબૂત\s+ફંડામેન્ટલ્સ", "સારા નાણાકીય આંકડા"),
+        (r"નોંધપાત્ર\s+વૃદ્ધિ", "સારો વધારો"),
+        (r"સારો\s+ટ્રેક\s+રેકોર્ડ", "નિયમિત કામગીરીનો ઇતિહાસ"),
+        (r"सोच-समझकर\s+फैसला", "तथ्यों के आधार पर निर्णय"),
+        (r"सोच-समझकर\s+निर्णय", "आंकड़ों के आधार पर निर्णय"),
+        (r"इस\s+लेख\s+में\s+हम\s*", ""),
+        (r"इस\s+लेख\s+में\s*", ""),
+        (r"इस\s+रिपोर्ट\s+में\s*", ""),
+        (r"इस\s+रिव्यू\s+में\s+हम\s*", ""),
+        (r"इसके\s+अलावा\s*,?\s*", ""),
+        (r"कुल\s+मिलाकर\s*,?\s*", ""),
+        (r"संक्षेप\s+में\s*,?\s*", ""),
+        (r"अंत\s+में\s*,\s*", ""),
+        (r"मजबूत\s+फंडामेंटल", "बेहतर वित्तीय आंकड़े"),
+        (r"शानदार\s+ट्रैक\s+रिकॉर्ड", "नियमित कामकाजी इतिहास"),
+        (r"उल्लेखनीय\s+वृद्धि", "तेज बढ़त"),
+        (r"साबित\s+हो\s+सकता\s+है", "बन सकता है"),
+        (r"\bin\s+this\s+(?:article|report)\s*,?\s*", ""),
+        (r"\bhere(?:'s|\s+is)\s+a\s+(?:look|breakdown)\s+(?:at|of)\s*", ""),
+        (r"\blet(?:'s|\s+us)\s+(?:dive\s+into|break\s+down|examine|explore|take\s+a\s+look\s+at|look\s+at)\s*", ""),
+        (r"\binvestors\s+should\s+carefully\s+evaluate\b", "investors need to weigh"),
+        (r"\binvestors\s+should\s+keep\s+an\s+eye\s+on\b", "key triggers include"),
+        (r"\bkeep\s+a\s+close\s+eye\s+on\b", "track"),
+        (r"\bclosely\s+monitor\b", "track"),
+        (r"\bremains\s+to\s+be\s+seen\b", "depends on execution"),
+        (r"\bhealthy\s+margins\b", "steady margins"),
+        (r"\bimpressive\s+growth\b", "sharp growth"),
+        (r"\bsignificant\s+traction\b", "steady demand"),
+        (r"\bcomprehensive\s+overview\b", "full breakdown"),
+        (r"\bstrong\s+market\s+presence\b", "established market reach"),
+        (r"\bstands\s+out\s+as\b", "acts as"),
+        (r"\bfinancial\s+health\b", "balance-sheet position"),
+        (r"\bmarket\s+participants\b", "investors"),
+        (r"\bcautious\s+optimism\b", "measured interest"),
+    ]
+
+    foreign_ranges = []
+    for oc, rng in SCRIPT_RANGES.items():
+        if lang_code == "en" or oc != lang_code:
+            foreign_ranges.append(rng)
+    foreign_script_re = re.compile("[" + "".join(foreign_ranges) + "]") if foreign_ranges else None
+
+    flat_before = flatten_pack(pack)
+    danda_fixed = 0
+    foreign_stripped = 0
+
+    total_foreign_cnt = 0
+    if foreign_script_re:
+        flat_no_danda = flat_before.replace("।", ".") if lang_code != "hi" else flat_before
+        total_foreign_cnt += len(foreign_script_re.findall(flat_no_danda))
+    total_foreign_cnt += len(ARABIC_URDU_RE.findall(flat_before))
+    total_foreign_cnt += len(UNSUPPORTED_SCRIPT_RE.findall(flat_before))
+    should_strip_foreign = 0 < total_foreign_cnt <= 14
+
+    def _clean_str_node(s):
+        nonlocal danda_fixed, foreign_stripped
+        if not isinstance(s, str) or not s:
+            return s
+        out_s = s
+        if lang_code != "hi" and "।" in out_s:
+            danda_fixed += out_s.count("।")
+            out_s = out_s.replace("।", ".")
+        if should_strip_foreign:
+            if foreign_script_re:
+                n_f = len(foreign_script_re.findall(out_s))
+                if n_f:
+                    foreign_stripped += n_f
+                    out_s = foreign_script_re.sub("", out_s)
+            n_au = len(ARABIC_URDU_RE.findall(out_s)) + len(UNSUPPORTED_SCRIPT_RE.findall(out_s))
+            if n_au:
+                foreign_stripped += n_au
+                out_s = ARABIC_URDU_RE.sub("", UNSUPPORTED_SCRIPT_RE.sub("", out_s))
+        out_s = re.sub(r"\*\*([^*]+)\*\*", r"\1", out_s)
+        out_s = out_s.replace("**", "")
+        out_s = re.sub(r"(?m)^\s*#{1,4}\s+", "", out_s)
+        out_s = out_s.replace("##", "")
+        for pat, rep in extra_phrase_cleanup:
+            out_s = re.sub(pat, rep, out_s, flags=re.I)
+        paras = [re.sub(r"[ \t]{2,}", " ", p).strip() for p in re.split(r"\n\s*\n", out_s)]
+        return "\n\n".join(p for p in paras if p)
+
+    def _walk_clean(obj):
+        if isinstance(obj, str):
+            return _clean_str_node(obj)
+        if isinstance(obj, list):
+            return [_walk_clean(x) for x in obj]
+        if isinstance(obj, dict):
+            return {k: _walk_clean(v) for k, v in obj.items()}
+        return obj
+
+    pack = _walk_clean(pack)
+    if danda_fixed:
+        healed_actions.append(f"danda->dot({danda_fixed})")
+    if foreign_stripped:
+        healed_actions.append(f"stripped_foreign_chars({foreign_stripped})")
+
+    # 2. Cap total em-dashes (`—`) to MAX 2 across ENTIRE `lead` + `sections[].body`!
+    em_seen = 0
+    def _cap_em_dashes(text_s):
+        nonlocal em_seen
+        if not text_s or "—" not in text_s:
+            return text_s
+        out_chars = []
+        for ch in text_s:
+            if ch == "—":
+                em_seen += 1
+                if em_seen > 2:
+                    out_chars.append("-")
+                    continue
+            out_chars.append(ch)
+        return "".join(out_chars)
+
+    em_before = (str(pack.get("lead") or "") + " ".join(str(s.get("body") or "") for s in (pack.get("sections") or []))).count("—")
+    if em_before > 2:
+        pack["lead"] = _cap_em_dashes(str(pack.get("lead") or ""))
+        for sec in (pack.get("sections") or []):
+            if isinstance(sec, dict) and sec.get("body"):
+                sec["body"] = _cap_em_dashes(str(sec["body"]))
+        healed_actions.append(f"capped_em_dashes({em_before}->2)")
+
+    # 3. Auto-fix native `seo_title` locally when body is ALREADY pure native script (e.g. TE 5650 chars, ratio 0.96)
+    if lang_code != "en":
+        rng = SCRIPT_RANGES[lang_code]
+        seo_t = str(pack.get("seo_title") or "").strip()
+        tc, tr = script_stats(seo_t, rng)
+        all_c, all_r = script_stats(flatten_pack(pack), rng)
+        if all_c >= 300 and all_r >= 0.35 and (tc < 8 or tr < 0.25 or len(seo_t) < 22 or len(seo_t) > 118):
+            comp_name = ""
+            f_ipos = (context_data or {}).get("focused_ipos") or []
+            if f_ipos and isinstance(f_ipos[0], dict):
+                comp_name = str(f_ipos[0].get("company") or "").strip()
+            comp_short = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_name, flags=re.I).strip()[:36] if comp_name else ""
+            native_ipo_suffix = {
+                "gu": "IPO રિવ્યૂ: ભાવ, તારીખો, 3 વર્ષના રિઝલ્ટ અને સંપૂર્ણ વિશ્લેષણ",
+                "hi": "IPO रिव्यू: प्राइस बैंड, तारीखें, 3 साल के नतीजे और पूरा विश्लेषण",
+                "ta": "IPO விமர்சனம்: விலை, தேதிகள், 3 ஆண்டு நிதி முடிவுகள் மற்றும் அலசல்",
+                "te": "IPO రివ్యూ: ధర, తేదీలు, 3 ఏళ్ల ఆర్థిక ఫలితాలు మరియు పూర్తి విశ్లేషణ",
+            }
+            native_gen_suffix = {
+                "gu": "આજના મુખ્ય અપડેટ્સ અને સંપૂર્ણ વિશ્લેષણ",
+                "hi": "आज के प्रमुख अपडेट्स और पूरा विश्लेषण",
+                "ta": "இன்றைய முக்கிய செய்திகள் மற்றும் முழு அலசல்",
+                "te": "నేటి ప్రధాన అప్‌డేట్స్ మరియు పూర్తి విశ్లేషణ",
+            }
+            if comp_short and bool(f_ipos):
+                new_t = f"{comp_short} {native_ipo_suffix[lang_code]}"
+            else:
+                lead_first = re.split(r"(?<=[.!?।])\s+", str(pack.get("lead") or "").strip())[0].strip()
+                if len(lead_first) >= 24:
+                    new_t = lead_first[:104].rsplit(" ", 1)[0].rstrip(" ,;:-–—.।")
+                else:
+                    new_t = f"{seo_t[:32]} - {native_gen_suffix[lang_code]}"
+            if len(new_t) > 114:
+                new_t = new_t[:114].rsplit(" ", 1)[0].rstrip(" ,;:-–—")
+            pack["seo_title"] = new_t
+            healed_actions.append(f"localized_seo_title(was_chars={tc})")
+
+    # 4. Trim overlong titles & trim/pad meta_description cleanly
+    seo_t2 = str(pack.get("seo_title") or "").strip()
+    if lang_code == "en" and len(seo_t2) > 105:
+        pack["seo_title"] = seo_t2[:103].rsplit(" ", 1)[0].rstrip(" ,;:-–—|")
+        healed_actions.append("trimmed_en_title")
+    elif lang_code != "en" and len(seo_t2) > 116:
+        pack["seo_title"] = seo_t2[:114].rsplit(" ", 1)[0].rstrip(" ,;:-–—|")
+        healed_actions.append("trimmed_native_title")
+
+    meta_d = str(pack.get("meta_description") or "").strip()
+    min_meta_len = 80 if lang_code == "en" else 65
+    max_meta_len = 152
+    if len(meta_d) > max_meta_len:
+        pack["meta_description"] = clean_meta_description(meta_d, max_len=max_meta_len, lang_code=lang_code)
+        healed_actions.append("trimmed_meta")
+    elif len(meta_d) < min_meta_len and str(pack.get("lead") or "").strip():
+        lead_s = " ".join(str(pack.get("lead") or "").split()).strip()
+        cand_m = clean_meta_description(f"{meta_d} {lead_s}".strip() if meta_d else lead_s, max_len=148, lang_code=lang_code)
+        if len(cand_m) >= min_meta_len:
+            pack["meta_description"] = cand_m
+            healed_actions.append("expanded_short_meta")
+
+    # 5. Break English wall-of-text paragraphs (>100 words) cleanly on sentence boundaries
+    if lang_code == "en":
+        split_cnt = 0
+        for sec in (pack.get("sections") or []):
+            if not isinstance(sec, dict) or not sec.get("body"):
+                continue
+            paras = [p.strip() for p in re.split(r"\n\s*\n", str(sec["body"])) if p.strip()]
+            new_paras = []
+            for p in paras:
+                if len(p.split()) > 100:
+                    sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", p) if x.strip()]
+                    if len(sents) >= 2:
+                        chunk, w_acc = [], 0
+                        for sent in sents:
+                            sw = len(sent.split())
+                            if chunk and (w_acc + sw) > 75:
+                                new_paras.append(" ".join(chunk))
+                                chunk, w_acc = [sent], sw
+                            else:
+                                chunk.append(sent)
+                                w_acc += sw
+                        if chunk:
+                            new_paras.append(" ".join(chunk))
+                        split_cnt += 1
+                        continue
+                new_paras.append(p)
+            sec["body"] = "\n\n".join(new_paras)
+        if split_cnt:
+            healed_actions.append(f"split_long_paras({split_cnt})")
+
+    # 6. Auto-strip accidental third-party portal names
+    if FORBIDDEN_PORTAL_MENTIONS_RE.search(flatten_pack(pack)):
+        def _strip_portals(o):
+            if isinstance(o, str):
+                return re.sub(r"\s{2,}", " ", FORBIDDEN_PORTAL_MENTIONS_RE.sub("official exchange filings", o)).strip()
+            if isinstance(o, list):
+                return [_strip_portals(x) for x in o]
+            if isinstance(o, dict):
+                return {k: _strip_portals(v) for k, v in o.items()}
+            return o
+        pack = _strip_portals(pack)
+        healed_actions.append("cleaned_portal_mention")
+
+    # 7. Auto-replace generic banned headings
+    is_full_ipo = str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW"
+    banned_hdgs_chk = (
+        [bh for bh in BANNED_TEMPLATE_HEADINGS if bh not in ("conclusion", "निष्कर्ष")]
+        if is_full_ipo else BANNED_TEMPLATE_HEADINGS
+    )
+    safe_hdg_map = {
+        "en": "Key Financial & Market Assessment",
+        "gu": "મુખ્ય નાણાકીય અને બજાર વિશ્લેષણ",
+        "hi": "मुख्य वित्तीय और बाजार विश्लेषण",
+        "ta": "முக்கிய நிதி மற்றும் சந்தை மதிப்பீடு",
+        "te": "ప్రధాన ఆర్థిక మరియు మార్కెట్ విశ్లేషణ",
+    }
+    for sec in (pack.get("sections") or []):
+        if isinstance(sec, dict) and sec.get("heading"):
+            hl = str(sec["heading"]).strip().lower()
+            if any(bh in hl for bh in banned_hdgs_chk):
+                sec["heading"] = safe_hdg_map.get(lang_code, safe_hdg_map["en"])
+                healed_actions.append("replaced_generic_heading")
+
+    # 8. Break 3 identical consecutive sentence openers in regional languages without burning a Gemini call!
+    if lang_code != "en":
+        nat_prefixes = {
+            "gu": ["હાલમાં", "સાથે જ", "બીજી તરફ"],
+            "hi": ["फिलहाल", "वहीं", "साथ ही"],
+            "ta": ["தற்போது", "இதனுடன்", "மறுபுறம்"],
+            "te": ["ప్రస్తుతం", "అదే సమయంలో", "దీనితో పాటు"],
+        }.get(lang_code, [])
+        rep_fixed = 0
+        if nat_prefixes:
+            for sec in (pack.get("sections") or []):
+                if not isinstance(sec, dict) or not sec.get("body"):
+                    continue
+                body_str = str(sec["body"])
+                sents_chk = [x.strip() for x in re.split(r"(?<=[.!?।])\s+", body_str) if len(x.strip().split()) >= 4]
+                ops_chk = [x.split()[0] for x in sents_chk]
+                if any(ops_chk[k] == ops_chk[k + 1] == ops_chk[k + 2] for k in range(len(ops_chk) - 2)):
+                    paras = re.split(r"(\n\s*\n)", body_str)
+                    rebuilt_parts = []
+                    prev_ops = []
+                    p_idx = 0
+                    for part in paras:
+                        if re.fullmatch(r"\n\s*\n", part):
+                            rebuilt_parts.append(part)
+                            continue
+                        p_sents = [x.strip() for x in re.split(r"(?<=[.!?।])\s+", part.strip()) if x.strip()]
+                        new_p_sents = []
+                        for st in p_sents:
+                            toks = st.split()
+                            if len(toks) >= 4:
+                                op = toks[0]
+                                if len(prev_ops) >= 2 and prev_ops[-1] == op and prev_ops[-2] == op:
+                                    pref = nat_prefixes[p_idx % len(nat_prefixes)]
+                                    p_idx += 1
+                                    st = f"{pref} {st}"
+                                    op = pref.split()[0]
+                                    rep_fixed += 1
+                                prev_ops.append(op)
+                            new_p_sents.append(st)
+                        rebuilt_parts.append(" ".join(new_p_sents))
+                    sec["body"] = "".join(rebuilt_parts)
+        if rep_fixed:
+            healed_actions.append(f"varied_sentence_openers({rep_fixed})")
+
+    if healed_actions:
+        log.info("🤖 [%s] Bot Pure-Python Auto-Heal fixed %d item(s) (0 Gemini calls): %s", lang_code.upper(), len(healed_actions), ", ".join(healed_actions))
+    return pack
+
+
 def run_python_gate(pack, lang_code, context_data):
     failures = []
     if pack.get("meta_description") and len(str(pack["meta_description"]).strip()) > 155:
@@ -9286,10 +9829,17 @@ def run_python_gate(pack, lang_code, context_data):
     flat = flatten_pack(pack)
 
     is_full_ipo_review = str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW"
-    min_en_words_use = 760 if is_full_ipo_review else MIN_ENGLISH_WORDS
-    min_indic_chars_use = 1280 if is_full_ipo_review else 620
-    min_highlights_use = 5 if is_full_ipo_review else 4
-    min_faqs_use = 4 if is_full_ipo_review else 3
+    ipo_arch = None
+    if is_full_ipo_review:
+        arch_id = str((context_data or {}).get("ipo_review_archetype") or "").strip()
+        ipo_arch = IPO_REVIEW_ARCHETYPES.get(arch_id)
+        if ipo_arch is None:
+            f_list = (context_data or {}).get("focused_ipos") or []
+            ipo_arch = select_ipo_review_archetype(f_list[0] if f_list else {})
+    min_en_words_use = ipo_arch["min_en_words"] if ipo_arch else MIN_ENGLISH_WORDS
+    min_indic_chars_use = ipo_arch["min_indic_chars"] if ipo_arch else 620
+    min_highlights_use = ipo_arch["min_highlights"] if ipo_arch else 4
+    min_faqs_use = ipo_arch["min_faqs"] if ipo_arch else 3
 
     if lang_code == "en":
         if len(seo_t) < 32 or len(seo_t) > 108:
@@ -9313,7 +9863,7 @@ def run_python_gate(pack, lang_code, context_data):
 
     if len(pack.get("highlights") or []) < min_highlights_use:
         failures.append(f"[{lang_code}] highlights must have at least {min_highlights_use} detailed fact-rich points.")
-    min_secs = 7 if is_full_ipo_review else 3
+    min_secs = ipo_arch["min_sections"] if ipo_arch else 3
     secs = pack.get("sections") or []
     if len(secs) < min_secs:
         failures.append(f"[{lang_code}] must include {min_secs} distinct sections (got {len(secs)}).")
@@ -9381,15 +9931,14 @@ def run_python_gate(pack, lang_code, context_data):
                     break
 
     has_3y_tbl_ctx = bool((((context_data or {}).get("focused_ipos") or [{}])[0]).get("three_year_financial_table"))
-    if is_full_ipo_review and has_3y_tbl_ctx and len(secs) >= 5:
-        sec5_body = str(secs[4].get("body") or "")
-        sec5_nums = re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", sec5_body)
-        # Filter out pure fiscal year digits like 2024/2025/2026/3 to ensure actual financial metrics are cited!
-        non_year_nums = [n for n in sec5_nums if n.replace(",", "") not in {"1", "2", "3", "2022", "2023", "2024", "2025", "2026", "2027"}]
-        if len(non_year_nums) < 3:
+    if is_full_ipo_review and has_3y_tbl_ctx and secs:
+        all_prose = str(pack.get("lead") or "") + " " + " ".join(str(s.get("body") or "") for s in secs)
+        all_nums = re.findall(r"\d+(?:,\d+)*(?:\.\d+)?", all_prose)
+        non_year_nums = [n for n in all_nums if n.replace(",", "") not in {"1", "2", "3", "4", "5", "2021", "2022", "2023", "2024", "2025", "2026", "2027"}]
+        if len(non_year_nums) < 4:
             failures.append(
-                f"[{lang_code}] Section #5 (3-Year Financial Results & Balance Sheet) has too few real financial figures ({len(non_year_nums)}). "
-                "Cite at least 3-6 exact verified Revenue, Profit/Loss, Assets, Net Worth or Borrowings numbers from `three_year_financial_table` — NEVER write generic fluff!"
+                f"[{lang_code}] IPO Review prose cites too few real financial figures ({len(non_year_nums)}). "
+                "Cite at least 4-8 exact verified Revenue, Profit/Loss, Assets, Net Worth or Borrowings numbers from `three_year_financial_table` — NEVER write generic fluff!"
             )
 
     failures.extend(verify_numbers_against_context(pack, context_data, lang_code))
@@ -9415,8 +9964,23 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
         "te": ("తెలుగు లిపి (Telugu Unicode)", "నేటి డివిడెండ్, బోనస్ మరియు స్టాక్ స్ప్లిట్ వార్తలు | IPO రివ్యూ: వ్యాపారం, 3 సంవత్సరాల ఫలితాలు & రిస్కులు"),
     }
     ns_label, ns_example = native_script_samples.get(lang_code, (lname, ""))
+    is_deep_review = (str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
+    ipo_arch = None
+    if is_deep_review:
+        arch_id = str((context_data or {}).get("ipo_review_archetype") or "").strip()
+        ipo_arch = IPO_REVIEW_ARCHETYPES.get(arch_id)
+        if ipo_arch is None:
+            f_list = (context_data or {}).get("focused_ipos") or []
+            ipo_arch = select_ipo_review_archetype(f_list[0] if f_list else {})
+            if isinstance(context_data, dict):
+                context_data["ipo_review_archetype"] = ipo_arch["id"]
+
     lang_script_rule = (
-        ("Write a rich, authoritative, deeply informative Indian English deep-dive (1,050-1,350 words total across lead, 5-6 highlights, 7 detailed sections, and 5 FAQs)." if str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW" else "Write in plain, crisp Indian English (420-580 words total across lead, highlights, sections, and FAQs).")
+        (
+            f"Write an original, natural, human-written Indian English IPO review ({ipo_arch['target_en_words']} words total across opening paragraph, {ipo_arch['min_highlights']}-5 highlights, {len(ipo_arch['sections_blueprint'])} tailored sections, and {ipo_arch['faq_target']} company-specific FAQs at the end)."
+            if is_deep_review and ipo_arch else
+            "Write in plain, crisp Indian English (420-580 words total across lead, highlights, sections, and FAQs)."
+        )
         if lang_code == "en" else
         f"MANDATORY NATIVE SCRIPT RULE ({ns_label}): You MUST write EVERY SINGLE JSON VALUE — `seo_title`, `meta_description`, `lead`, `highlights`, `sections[].heading`, `sections[].body`, `faqs[].q`, `faqs[].a`, `seo_keywords` — in 100% pure {ns_label} (NOT English, NOT Romanized transliteration!). Example style: '{ns_example}'. Keep ONLY numbers (0-9), company names, and stock symbols (Nifty 50, Sensex, NSE, BSE, SEBI, IPO) in English. If you write English prose, the report is IMMEDIATELY REJECTED with 0 points!"
     )
@@ -9429,19 +9993,14 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
         if lang_code == "gu" else ""
     )
 
-    is_deep_review = (str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
-    if is_deep_review:
-        sections_json_spec = (
-            '  "sections": [\n'
-            f'    {{"heading": "Natural unnumbered editorial heading about Company Business, Promoters & Operations in {lname}", "body": "140-185 words across 3 crisp human paragraphs (use \\n\\n): origin, promoters, products, plants & distribution"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about What Works in the Company\'s Favour (Strengths) in {lname}", "body": "130-170 words across 2-3 crisp paragraphs (use \\n\\n): concrete business edges, client stickiness & scale"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Key Risks, Debt & Weak Spots in {lname}", "body": "130-170 words across 2-3 crisp paragraphs (use \\n\\n): debt/losses, concentration, competition & margin pressures"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Why the Company Is Raising IPO Money in {lname}", "body": "115-150 words across 2-3 crisp paragraphs (use \\n\\n): exact verified fund usage, capex/debt/working capital"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Last 3 Years Financial Results & Balance Sheet in {lname}", "body": "155-200 words across 3 crisp paragraphs (use \\n\\n): deep breakdown of Total Income, Revenue, Profit/Loss (PAT), Assets, Net Worth & Borrowings"}},\n'
-            f'    {{"heading": "Natural unnumbered heading about Future Plans & Growth Roadmap in {lname}", "body": "115-150 words across 2-3 crisp paragraphs (use \\n\\n): expansion plans, new products & long-term drivers"}},\n'
-            f'    {{"heading": "Natural unnumbered heading for Final Verdict / નિષ્કર્ષ / निष्कर्ष in {lname}", "body": "120-155 words across 2-3 crisp paragraphs (use \\n\\n): candid balanced editorial wrap-up with zero buy/sell tips"}}\n'
-            '  ],\n'
-        )
+    if is_deep_review and ipo_arch:
+        bp_lines = []
+        for idx_bp, (bp_topic, bp_desc) in enumerate(ipo_arch["sections_blueprint"]):
+            comma = "," if idx_bp < len(ipo_arch["sections_blueprint"]) - 1 else ""
+            bp_lines.append(
+                f'    {{"heading": "Original, company-specific unnumbered heading in {lname} covering: {bp_topic}", "body": "{bp_desc} (use \\n\\n between short 2-3 sentence paragraphs)"}}{comma}'
+            )
+        sections_json_spec = '  "sections": [\n' + "\n".join(bp_lines) + '\n  ],\n'
     else:
         sections_json_spec = (
             '  "sections": [\n'
@@ -9471,15 +10030,15 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
        (b) Company Business Model & Official Financial Profile strictly from `official_pdf_financial_excerpt` and `company_website_financial_profile` (mentioning Revenue, Profit, business verticals, or Objects of Issue ONLY if printed in the data — NEVER invent financial numbers!).
        (c) Official Demand vs. Unofficial GMP Reality: Address what investors searching for GMP/review want to know by analysing verified QIB/NII/Retail subscription strength and transparently stating that GMP is unofficial/unregulated (NEVER invent a ₹ GMP figure or listing-gain prediction!).
        (d) Exact Allotment Date (SEBI T+3), Basis of Allotment PDF (if present in `allotment_pdf_url` / `company_official_pdfs`), and how to check allotment on BSE, NSE & this specific IPO's registrar (`direct_registrar_portal`).
-   - For Full 7-Point IPO Review (`upcoming_ipo_review` / `focus_mode == "FULL_7POINT_IPO_REVIEW"`): Write a thorough, 100% human-written IPO review strictly on the company in `focused_ipos[0]` using ONLY verified official facts from `company_website_financial_profile`, `annual_report_and_balance_sheet_intel`, and `three_year_financial_table` (sourced strictly from the company's official website, Annual Reports, Balance Sheets, and Audited Financial Results). STRICT RULE: NEVER mention, quote, or cite InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, or Angel One anywhere — rely 100% on official NSE/BSE/SEBI filings and the company's own official website/annual reports! You MUST return EXACTLY 7 sections in `sections[]` covering these 7 mandatory investor points in order (each with a natural, clear heading in {lname}):
-       Section 1 — **Company Overview & Business (કંપની વિશે માહિતી, કંપની શું કરે છે અને શેનો ધંધો કરે છે):** When the company started, its core business, products/services, facilities/plants, and customers.
-       Section 2 — **What Is Good About the Company (કંપનીમાં શું સારું છે / Key Strengths):** Concrete business/financial strengths backed by real facts from the data.
-       Section 3 — **What Is Weak or Risky (કંપનીમાં શું ખરાબ છે / Key Risks & Concerns):** Real risks, debt/borrowing load, customer concentration, litigation, margin/cash-flow pressures, or SME liquidity risk.
-       Section 4 — **Why Is the Company Launching an IPO? (કંપની IPO કેમ લાવી રહી છે? / Objects of the Issue):** Exact stated uses of IPO funds (debt repayment, expansion/capex, working capital, Fresh Issue vs OFS).
-       Section 5 — **Last 3 Years Financial Results, Balance Sheet & Fundamental Scorecard (છેલ્લા 3 વર્ષના પરિણામો, બેલેન્સશીટ અને ફંડામેન્ટલ સ્કોરકાર્ડ):** Clearly explain the last 3 years' Total Income, Revenue, Profit/Loss (PAT), Total Assets, Net Worth, and Borrowings strictly from `three_year_financial_table` AND cite the exact Python-verified `fundamental_scorecard` numbers — ROE %, PAT Margin %, Debt-to-Equity, P/E vs Peer Median P/E (if price band is disclosed; otherwise state plainly that P/E valuation will be known once RHP Price Band is announced), Operating Cash Flow check (`cfo_summary`), Pre-IPO margin jump watch (`pre_ipo_margin_jump_alert` if present), and Listed Peers (`listed_peers` if present). NEVER compute your own math or invent a single rupee figure!
-       Section 6 — **Future Plans & Growth Roadmap (ભવિષ્ય માટે કંપનીનું શું આયોજન છે):** Planned capacity expansion, new products/markets, debt reduction, or long-term roadmap from website/RHP, plus exact Fresh Issue vs OFS % and Promoter Holding pre/post IPO if present in `fundamental_scorecard`.
-       Section 7 — **Editorial Verdict / નિષ્કર્ષ / निष्कर्ष (No Apply/Avoid Advice):** Speak straight like a seasoned human analyst — highlight the 2 strongest verified numbers from `fundamental_scorecard` alongside the 1 biggest question/risk investors cannot ignore. Explicitly mention the verified Valuation status (`valuation_code` / `score_display` and exact Python-verified `star_rating_display` out of 5 if available — NEVER invent or alter the star rating) and note plainly that actual listing-day opening price also depends on QIB/NII subscription demand and listing-day market mood alongside fundamentals (ZERO "Apply/Buy/Avoid" tips, ZERO listing-price predictions, ZERO AI clichés).
-     For `seo_title` and `meta_description`, weave "<Company Name> IPO Review" naturally with 1–2 exact verified headline numbers from `fundamental_scorecard` / `three_year_financial_table` (such as exact P/E, ROE, Debt-to-Equity, Score, or Revenue/PAT) — strictly accurate, zero clickbait!
+   - For IPO Review (`upcoming_ipo_review` / `focus_mode == "FULL_7POINT_IPO_REVIEW"`):
+      ASSIGNED UNIQUE IPO STORY ARCHETYPE: [{(ipo_arch or {}).get("id", "BUSINESS_DEEP_DIVE")} — {(ipo_arch or {}).get("name", "Business Deep Dive")}]
+      * PARAGRAPH-1 LEAD RULE (MOST IMPORTANT FACT FIRST!): {(ipo_arch or {}).get("lead_hook", "Put the single most important verified fact about this company in sentence 1.")}
+      * HEADING STYLE RULE (UNIQUE PER COMPANY!): {(ipo_arch or {}).get("heading_style", "Write natural, company-specific headings in everyday language.")}
+      * NATURAL HUMAN VARIATION (ZERO COOKIE-CUTTER TEMPLATE!): Write as a real financial journalist covering THIS specific company — vary your phrasing, sentence rhythm, and transitions completely so NO two IPO reviews on Market Munafa sound alike. Follow the EXACT {len((ipo_arch or {}).get("sections_blueprint") or [])} tailored sections specified in the JSON schema below (do NOT force a repetitive 7-box list!).
+      * FACTUAL GROUNDING: Use ONLY verified facts from `company_website_financial_profile`, `annual_report_and_balance_sheet_intel`, `three_year_financial_table`, and Python-verified `fundamental_scorecard` (ROE %, PAT Margin %, Debt-to-Equity, P/E vs Peer Median P/E, CFO check, Fresh vs OFS %, Promoter Holding, exact `star_rating_display` out of 5 if available). NEVER mention InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours!
+      * ZERO BUY/APPLY/AVOID ADVICE: End the final section with a candid human balance of verified strengths vs. risks and note plainly that listing-day opening price also depends on institutional subscription demand and market mood.
+      * FAQs AT THE END: Write {(ipo_arch or {}).get("faq_target", "3-4")} sharp, company-specific investor FAQs (placed at the bottom of the page) answering real questions about THIS IPO's dates, price/lot, financials, or risks — zero generic filler questions.
+      * SEO TITLE & META: Weave "<Company Name> IPO Review" naturally with 1–2 exact verified headline numbers (e.g., Price Band, P/E, Revenue, PAT, or Debt) — strictly accurate, zero clickbait!
    - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
    - For Banking & RBI Desk (`banking_rbi`): Write directly for ordinary Indian bank customers, home-loan borrowers, FD depositors, credit-card users, and banking-stock readers in warm, crystal-clear human language. Focus ONLY on the top verified stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. Explain clearly what actually changes for a customer, borrower, cardholder, or employee (e.g., RBI notice/penalty, repo/MCLR/home-loan/FD rate move, credit card charge or benefit change, bank merger, MD/CEO change, NPA shift, staff wage update, or loan waiver). NEVER invent interest rates, card cashback percentages, or unverified offers not present in the VERIFIED LIVE DATA. Mention the exact bank name (e.g., RBI, SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank, IDFC FIRST Bank, Axis Bank, Kotak Bank, Gujarat Gramin Bank) and tell readers to verify final terms on the official bank/RBI website!
 6. GOOGLE TRENDS & LIVE SEO KEYWORDS (ORGANIC TRAFFIC BOOST — ZERO KEYWORD STUFFING):
@@ -9495,13 +10054,12 @@ Return ONLY valid JSON:
   "seo_title": "Crisp factual Google News/Discover headline in {lname} for {today_str}",
   "meta_description": "Complete 110-146 char sentence in {lname} summarizing today's key verified figures",
   "lead": "70-95 word compelling, human-written opening lead with the sharpest verified fact upfront",
-  "highlights": ["Detailed fact-rich bullet 1", "Bullet 2", "Bullet 3", "Bullet 4", "Bullet 5 (mandatory for IPO reviews)"],
+  "highlights": ["Crisp verified point 1", "Verified point 2", "Verified point 3", "Verified point 4 (add 5th only if genuinely distinct)"],
 {sections_json_spec}  "faqs": [
-    {{"q": "Natural reader question 1 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
-    {{"q": "Natural reader question 2 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
-    {{"q": "Natural reader question 3 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
-    {{"q": "Natural reader question 4 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
-    {{"q": "Natural reader question 5 in {lname} (for IPO reviews)?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}}
+    {{"q": "Natural company-specific question 1 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
+    {{"q": "Natural company-specific question 2 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
+    {{"q": "Natural company-specific question 3 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
+    {{"q": "Natural company-specific question 4 in {lname} (optional for crisp SME briefs)?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}}
   ],
   "seo_keywords": ["5 to 7 clean, high-intent search keywords in {lname} matching today's article"]{extra_en_keys}{extra_gu_key}
 }}
@@ -9513,6 +10071,7 @@ Return ONLY valid JSON:
         parsed = parse_json_safely(call_ai_json(draft_prompt, temperature=0.45 if draft_try == 0 else 0.35, preferred_model=pref_m))
         if isinstance(parsed, dict) and parsed.get("sections"):
             cur = clean_text_polish(enforce_english_digits(parsed), lang_hint=lang_code)
+            cur = _auto_heal_pack_in_python(cur, lang_code, context_data)
             break
         time.sleep(1.5)
     if not cur:
@@ -9529,7 +10088,9 @@ Return ONLY valid JSON:
         rng_chk = SCRIPT_RANGES[lang_code]
         t_chars, t_ratio = script_stats(str(draft_obj.get("seo_title") or ""), rng_chk)
         all_chars, all_ratio = script_stats(flatten_pack(draft_obj), rng_chk)
-        if t_chars >= 8 and all_chars >= 300 and all_ratio >= 0.35:
+        if all_chars >= 300 and all_ratio >= 0.35:
+            if t_chars < 8:
+                draft_obj = _auto_heal_pack_in_python(draft_obj, lang_code, context_data)
             return draft_obj
 
         log.warning(
@@ -9615,12 +10176,13 @@ CURRENT DRAFT: {json.dumps(cur, ensure_ascii=False)}
         # Stay strictly on budget-friendly primary model (gemini-3.5-flash-lite) for all audit fixes
         aud_model = GEMINI_MODEL
         if py_fails:
-            log.info("🔧 [%s | %s] Round %d/%d fixing %d issue(s) using %s...", mode.upper(), lang_code.upper(), rnd, MAX_AUDIT_ROUNDS, len(py_fails), aud_model)
+            log.info("🔧 [%s | %s] Round %d/%d fixing %d issue(s) using %s | Issues: %s", mode.upper(), lang_code.upper(), rnd, MAX_AUDIT_ROUNDS, len(py_fails), aud_model, " ; ".join(py_fails[:3]))
         aud = parse_json_safely(call_ai_json(audit_prompt, temperature=0.18 if py_fails else 0.12, preferred_model=aud_model))
         if not isinstance(aud, dict):
             time.sleep(1.5)
             continue
         aud = clean_text_polish(enforce_english_digits(aud), lang_hint=lang_code)
+        aud = _auto_heal_pack_in_python(aud, lang_code, context_data)
         ed_sc = int(aud.get("editor_score", 0))
         ed_issues = [str(x).strip() for x in (aud.get("issues_found") or []) if str(x).strip()]
         post_py, post_fails = run_python_gate(aud, lang_code, context_data)
@@ -11610,10 +12172,18 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
     for s_idx, s in enumerate(secs_list):
         h_txt = str(s.get("heading", ""))
         chunk = f'<h2 style="font-size:20px;color:#0f172a;margin:26px 0 10px 0;line-height:1.38;font-weight:800;">{html.escape(h_txt)}</h2>'
-        # Place the BSE_PDF_BOT-style 3-Year Financial Table + Bar Chart (સ્તંભ આલેખ) directly inside Section 5!
+        # Place the 3-Year Financial Table + Bar Chart directly inside whichever section discusses financials/earnings/debt!
         if inline_fin_visual_html and not fin_injected and (
-            (len(secs_list) >= 7 and s_idx == 4)
-            or re.search(r"balance\s*sheet|financial\s+result|3\s*year|નાણાકીય|બેલેન્સશીટ|વર્ષના|वित्तीय|बैलेंसशीट|निதி|ఆర్థిక", h_txt, flags=re.I)
+            re.search(
+                r"balance\s*sheet|financial|earnings|3[\s-]*year|numbers|revenue|profit|debt|cash\s*flow|"
+                r"નાણાકીય|બેલેન્સશીટ|વર્ષન[ાી]|કમાણી|નફો|દેવ[ુું]|આંકડા|"
+                r"वित्तीय|बैलेंसशीट|साल|कमाई|मुनाफा|कर्ज|आंकड़|"
+                r"நிதி|வருவாய்|லாபம்|ஆண்டு|"
+                r"ఆర్థిక|ఆదాయం|లాభం|ఏళ్ల|సంవత్సర",
+                h_txt,
+                flags=re.I,
+            )
+            or (len(secs_list) >= 7 and s_idx == 4)
         ):
             chunk += f"{inline_fin_visual_html}{_paras_html(s.get('body', ''))}"
             fin_injected = True
@@ -11621,7 +12191,9 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
             chunk += _paras_html(s.get("body", ""))
         sec_chunks.append(chunk)
     if inline_fin_visual_html and not fin_injected:
-        sec_chunks.append(inline_fin_visual_html)
+        # Clean fallback: place right after Section 1 (index 1) rather than dumping at the very end
+        ins_pos = min(1, len(sec_chunks))
+        sec_chunks.insert(ins_pos, inline_fin_visual_html)
     sec_html = "".join(sec_chunks)
 
     faq_cards, faq_schema_items = "", []
@@ -11640,7 +12212,7 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
     elif st == "ANALYST_NOTEBOOK":
         arranged = f"{lead_box}{tables_html}{sec_html}{hi_box}{bottom_rating_html}{faq_box}"
     elif st == "QA_BRIEFING":
-        arranged = f"{hi_box}{sec_html}{tables_html}{bottom_rating_html}{faq_box}"
+        arranged = f"{lead_box}{hi_box}{sec_html}{tables_html}{bottom_rating_html}{faq_box}"
     elif st == "DATA_FIRST_DESK":
         arranged = f"{lead_box}{tables_html}{hi_box}{sec_html}{bottom_rating_html}{faq_box}"
     else:
@@ -13047,6 +13619,12 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
 
     saved_style = str(desk_state.get("writing_style") or "").strip()
     fmt_cfg = next((f for f in HUMAN_FORMATS if f["id"] == saved_style), None) or select_human_format(today_key, state_slot, recent_posts)
+    if str((ctx or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
+        f_ipos_sel = (ctx or {}).get("focused_ipos") or []
+        if f_ipos_sel:
+            arch_picked = select_ipo_review_archetype(f_ipos_sel[0], recent_posts=recent_posts)
+            ctx["ipo_review_archetype"] = arch_picked["id"]
+            log.info("✍️ IPO Human Story Archetype Selected: [%s — %s] (%d sections | EN target %s words)", arch_picked["id"], arch_picked["name"], len(arch_picked["sections_blueprint"]), arch_picked["target_en_words"])
     desk_state["writing_style"] = fmt_cfg["id"]
     log.info("🎨 Human Format Selected: %s (%s)", fmt_cfg["id"], fmt_cfg["name"])
 
