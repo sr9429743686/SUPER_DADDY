@@ -572,5 +572,23 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/eco-fuel-system-ipo-review"
+  },
+  {
+    "company": "Navi Limited",
+    "slug": "navi-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/navi/rhp_1797506740177.pdf"
+    ],
+    "rhp_urls": [
+      "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Navi%20Limited%20_%20AP_p.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-19T17:18:53.629Z",
+    "rhp_doc_type": "DRHP",
+    "rhp_url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Navi%20Limited%20_%20AP_p.pdf",
+    "rhp_pdf_path": "ipo_pdfs/navi/rhp_1797506740177.pdf"
   }
 ]
