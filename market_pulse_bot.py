@@ -5196,10 +5196,65 @@ def _rewrite_cloud_share_url(raw_url):
     return u
 
 
+def _unwrap_sebi_pdf_url(raw_url, timeout=20):
+    """
+    Unwraps SEBI RHP / DRHP / Prospectus HTML viewer pages (`sebi.gov.in/filings/...`)
+    to extract the direct `.pdf` file URL embedded inside SEBI's PDF.js iframe (`?file=...pdf`)
+    or `attachdocs/...pdf` links. Returns the direct `.pdf` URL if found, else original URL.
+    """
+    u = str(raw_url or "").strip()
+    if not u.startswith("http"):
+        return u
+    low_u = u.lower()
+    if "sebi.gov.in" not in low_u or low_u.split("?")[0].endswith(".pdf"):
+        return u
+
+    html_txt = ""
+    resp = http_get(u, timeout=timeout)
+    if resp and getattr(resp, "text", None):
+        html_txt = resp.text
+    else:
+        try:
+            hdrs = dict(HTTP_HEADERS)
+            hdrs["Referer"] = "https://www.sebi.gov.in/"
+            r2 = requests.get(u, headers=hdrs, timeout=timeout, allow_redirects=True, verify=False)
+            if r2.status_code == 200 and r2.text:
+                html_txt = r2.text
+        except Exception:
+            pass
+
+    if not html_txt:
+        return u
+
+    # 1. SEBI PDF.js iframe viewer (`?file=https://www.sebi.gov.in/sebi_data/attachdocs/...pdf`)
+    for m_if in re.finditer(r'file=(https?://[^&"\'\s<>]+\.pdf)', html_txt, flags=re.I):
+        cand = urllib.parse.unquote(html.unescape(m_if.group(1))).strip()
+        if cand.startswith("http") and cand.lower().split("?")[0].endswith(".pdf"):
+            log.info("🔗 Unwrapped SEBI iframe PDF URL: %s", cand[:95])
+            return cand
+
+    # 2. Direct SEBI attachdocs PDF URL in HTML source
+    m_att = re.search(r'https?://www\.sebi\.gov\.in/sebi_data/attachdocs/[^\s"\'<>]+\.pdf', html_txt, flags=re.I)
+    if m_att:
+        cand = html.unescape(m_att.group(0)).strip()
+        log.info("🔗 Unwrapped SEBI attachdocs PDF URL: %s", cand[:95])
+        return cand
+
+    # 3. Relative or absolute `.pdf` link in iframe/anchor on sebi.gov.in
+    for m_rel in re.finditer(r'(?:src|href)=["\']([^"\']+\.pdf(?:\?[^"\']*)?)["\']', html_txt, flags=re.I):
+        cand = urllib.parse.urljoin("https://www.sebi.gov.in/", html.unescape(m_rel.group(1)).strip())
+        if "sebi.gov.in" in cand.lower():
+            log.info("🔗 Unwrapped SEBI PDF link: %s", cand[:95])
+            return cand
+
+    return u
+
+
 def _fetch_any_url_dossier(raw_url, company_hint="", timeout=45):
     """
     UNIVERSAL SINGLE-LINK READER (ZERO PDF-ONLY DRAMA!):
     Accepts ANY single URL the user pastes:
+      - SEBI RHP / DRHP / Prospectus viewer pages (auto-unwraps iframe PDF!)
       - Direct PDF link (text OR scanned)
       - Direct DOCX / TXT / CSV link
       - Google Drive / Google Docs / Google Sheets share link
@@ -5211,6 +5266,7 @@ def _fetch_any_url_dossier(raw_url, company_hint="", timeout=45):
     if not orig_u.startswith("http"):
         return {}, "invalid_url"
     eff_u = _rewrite_cloud_share_url(orig_u)
+    eff_u = _unwrap_sebi_pdf_url(eff_u, timeout=20)
     lbl = urllib.parse.unquote(urllib.parse.urlparse(eff_u).path.rsplit("/", 1)[-1]) or urllib.parse.urlparse(eff_u).netloc or "link"
 
     resp = http_get(eff_u, timeout=timeout)
@@ -5952,10 +6008,11 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
     listed_paths = set()
     for qit in queue_items:
         if isinstance(qit, dict):
-            for p in (qit.get("pdf_paths") or []):
+            for p in (qit.get("pdf_paths") or []) + (qit.get("rhp_pdf_paths") or []):
                 listed_paths.add(os.path.normpath(str(p)))
-            if qit.get("pdf_path"):
-                listed_paths.add(os.path.normpath(str(qit["pdf_path"])))
+            for pk in ("pdf_path", "rhp_pdf_path"):
+                if qit.get(pk):
+                    listed_paths.add(os.path.normpath(str(qit[pk])))
 
     SUPPORTED_UPLOAD_EXTS = (".pdf", ".docx", ".txt", ".md", ".csv", ".html", ".htm", ".jpg", ".jpeg", ".png", ".webp")
     if os.path.isdir(IPO_PDF_DIR):
@@ -6008,15 +6065,39 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         else:
             log.info("🚀 Manual IPO Queue: Processing user-queued PENDING IPO '%s' (slug=%s) — will publish cleanly!", comp_clean, review_slug)
 
-        # Gather ALL uploaded sources: PDF, DOCX, TXT, CSV, HTML, Images, ANY single URL (Web/Drive/Docs/PDF), AND pasted Notes!
-        pdf_paths = list(item.get("pdf_paths") or item.get("file_paths") or [])
-        for pk in ("pdf_path", "file_path"):
-            if item.get(pk) and item[pk] not in pdf_paths:
-                pdf_paths.insert(0, item[pk])
-        pdf_urls = list(item.get("pdf_urls") or item.get("urls") or [])
-        for uk in ("pdf_url", "url", "link"):
-            if item.get(uk) and item[uk] not in pdf_urls:
-                pdf_urls.insert(0, item[uk])
+        # Gather ALL uploaded sources — Dedicated RHP / DRHP PDFs & Links ALWAYS get TOP PRIORITY!
+        rhp_doc_type = str(item.get("rhp_doc_type") or "").strip()
+        rhp_pdf_paths = []
+        for rp in ([item.get("rhp_pdf_path")] if item.get("rhp_pdf_path") else []) + list(item.get("rhp_pdf_paths") or []):
+            rp_s = str(rp or "").strip()
+            if rp_s and rp_s not in rhp_pdf_paths:
+                rhp_pdf_paths.append(rp_s)
+
+        rhp_urls = []
+        for ru in ([item.get("rhp_url")] if item.get("rhp_url") else []) + list(item.get("rhp_urls") or []):
+            ru_s = str(ru or "").strip()
+            if ru_s.startswith("http") and ru_s not in rhp_urls:
+                rhp_urls.append(ru_s)
+
+        has_dedicated_rhp = bool(rhp_pdf_paths or rhp_urls)
+        if has_dedicated_rhp:
+            log.info(
+                "📑 Dedicated %s inputs detected for '%s': %d Link(s) + %d PDF(s) (TOP PRIORITY).",
+                rhp_doc_type or "RHP/DRHP", comp_clean, len(rhp_urls), len(rhp_pdf_paths),
+            )
+
+        pdf_paths = list(rhp_pdf_paths)
+        for p_gen in list(item.get("pdf_paths") or item.get("file_paths") or []) + [item.get("pdf_path"), item.get("file_path")]:
+            pg_s = str(p_gen or "").strip()
+            if pg_s and pg_s not in pdf_paths:
+                pdf_paths.append(pg_s)
+
+        pdf_urls = list(rhp_urls)
+        for u_gen in list(item.get("pdf_urls") or item.get("urls") or []) + [item.get("pdf_url"), item.get("url"), item.get("link")]:
+            ug_s = str(u_gen or "").strip()
+            if ug_s.startswith("http") and ug_s not in pdf_urls:
+                pdf_urls.append(ug_s)
+
         manual_notes = " ".join(str(item.get("notes") or item.get("raw_text") or item.get("text") or "").split()).strip()
 
         per_pdf_dossiers = []
@@ -6044,8 +6125,8 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                 combined_meta["lot_size"] = d_obj["lot_size"]
             return True
 
-        # 1. Local uploaded files (PDF / DOCX / TXT / CSV / HTML / JPG / PNG)
-        for lp in pdf_paths[:5]:
+        # 1. Local uploaded files (Dedicated RHP/DRHP PDFs first, then Annual Reports / DOCX / TXT / CSV / HTML / Images)
+        for lp in pdf_paths[:8]:
             lp_norm = str(lp or "").strip().lstrip("/")
             if lp_norm and os.path.exists(lp_norm):
                 try:
@@ -6063,12 +6144,13 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                 except Exception as exc:
                     log.warning("Failed reading local file %s: %s", lp_norm, exc)
 
-        # 2. ANY URL (1 single link is enough! PDF / DOCX / Google Drive / Google Docs / Company Website / Webpage)
-        for pu in pdf_urls[:5]:
+        # 2. ANY URL (Dedicated RHP/DRHP/SEBI links first, then Annual Reports / Drive / Docs / Company Website)
+        for pu in pdf_urls[:8]:
             pu_c = str(pu or "").strip()
             if not pu_c.startswith("http"):
                 continue
-            d, dl_status = _fetch_any_url_dossier(pu_c, company_hint=comp_clean, timeout=45)
+            url_timeout = 60 if pu_c in rhp_urls else 45
+            d, dl_status = _fetch_any_url_dossier(pu_c, company_hint=comp_clean, timeout=url_timeout)
             if _absorb_dossier(d):
                 log.info(
                     "🌐 Loaded link for '%s': %s [%s | MGT7=%s | FinRows=%d]",
@@ -6289,7 +6371,10 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
             "registrar": reg_val,
             "lead_managers": "",
-            "rhp_url": pdf_urls[0] if pdf_urls else "",
+            "rhp_url": (_unwrap_sebi_pdf_url(rhp_urls[0], timeout=20) if rhp_urls else (pdf_urls[0] if pdf_urls else "")),
+            "sebi_filing_url": (rhp_urls[0] if (rhp_urls and "sebi.gov.in" in rhp_urls[0].lower()) else ""),
+            "rhp_doc_type": rhp_doc_type or ("RHP" if has_dedicated_rhp else ""),
+            "has_dedicated_rhp": has_dedicated_rhp,
             "company_website": comp_site,
             "company_website_financial_profile": site_profile or ({"website": comp_site} if comp_site else {}),
             "annual_report_and_balance_sheet_intel": intel_obj,
@@ -6304,7 +6389,11 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "promoter_holding_post_pct": pdf_struct.get("promoter_holding_post_pct") if pdf_struct.get("promoter_holding_post_pct") is not None else py_extras_merged.get("promoter_holding_post_pct"),
             "operating_cash_flow": pdf_struct.get("operating_cash_flow") or py_extras_merged.get("operating_cash_flow") or [],
             "listed_peers": pdf_struct.get("listed_peers") or [],
-            "document_source_label": pdf_struct.get("document_source_label") or "Official IPO Offer Document / Annual Report PDF",
+            "document_source_label": (
+                f"Official {rhp_doc_type} PDF"
+                if (has_dedicated_rhp and rhp_doc_type)
+                else (pdf_struct.get("document_source_label") or "Official IPO Offer Document / Annual Report PDF")
+            ),
             "source_origin": "Official IPO Offer Document / Annual Report PDF",
             "from_manual_pdf_queue": True,
         }
@@ -10226,19 +10315,26 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
             # ZERO third-party media, portal, CDN, or external links!
             is_company_link_only = (mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
             doc_rows = []
-            if not is_company_link_only:
-                if ipo.get("rhp_url"):
+            show_dedicated_rhp_row = bool(
+                ipo.get("has_dedicated_rhp")
+                and ipo.get("rhp_url")
+                and not FORBIDDEN_PORTAL_MENTIONS_RE.search(str(ipo.get("rhp_url") or ""))
+            )
+            if (not is_company_link_only) or show_dedicated_rhp_row:
+                if ipo.get("rhp_url") and not FORBIDDEN_PORTAL_MENTIONS_RE.search(str(ipo.get("rhp_url") or "")):
+                    rhp_lbl_disp = str(ipo.get("rhp_doc_type") or "DRHP / RHP").strip()
                     doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>Official Offer Document (DRHP / RHP PDF)</td>"
-                        f"<td style='padding:8px;'>SEBI / Exchange / Company</td>"
+                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>Official Offer Document ({html.escape(rhp_lbl_disp)} PDF)</td>"
+                        f"<td style='padding:8px;'>SEBI / Exchange / Lead Manager</td>"
                         f"<td style='padding:8px;'><a href='{html.escape(ipo['rhp_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open Official PDF &#8599;</a></td></tr>"
                     )
                 if ipo.get("sebi_filing_url") and ipo.get("sebi_filing_url") != ipo.get("rhp_url"):
                     doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>SEBI Official DRHP / RHP Filing Page</td>"
+                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>SEBI Official {html.escape(str(ipo.get('rhp_doc_type') or 'DRHP / RHP'))} Filing Page</td>"
                         f"<td style='padding:8px;'>SEBI (sebi.gov.in)</td>"
                         f"<td style='padding:8px;'><a href='{html.escape(ipo['sebi_filing_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>View on SEBI &#8599;</a></td></tr>"
                     )
+            if not is_company_link_only:
                 for doc in (ipo.get("company_official_pdfs") or [])[:4]:
                     d_lnk = doc.get("link") or ""
                     d_btn = f"<a href='{html.escape(d_lnk, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a>" if d_lnk else "-"
