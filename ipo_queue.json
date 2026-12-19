@@ -309,14 +309,14 @@
       "https://krishna.build/assets/docs/FinancialsCompany/Annual_Audit_Report_FY_2024-25.pdf?v=1",
       "https://krishna.build/assets/docs/FinancialsCompany/Annual_Audit_Report_FY_2023-24.pdf?v=1"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-18T12:23:59.277Z",
     "price_band": "Rs.129 to Rs.136",
     "lot_size": 110,
     "issue_size": "134.64",
     "open_date": "22 Dec 2026",
     "close_date": "24 Dec 2026",
-    "published_at": "2026-12-18T17:57:48+05:30",
+    "published_at": "2026-12-19T17:52:46+05:30",
     "published_langs": [
       "en",
       "gu",
@@ -336,9 +336,7 @@
       "ipo_pdfs/krishna-buildspace/rhp_1797404463504.pdf"
     ],
     "rhp_pdf_path": "ipo_pdfs/krishna-buildspace/rhp_1797404463504.pdf",
-    "targeted_update": true,
-    "update_action": "rhp_auto_full",
-    "update_scope": "tables_scorecard_only"
+    "last_score_max": 100
   },
   {
     "company": "Maharaja Polyfab",
