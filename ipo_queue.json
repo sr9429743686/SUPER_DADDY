@@ -330,7 +330,19 @@
     "force": true,
     "rhp_upgrade_pending": true,
     "rhp_auto_upgraded": false,
-    "updated_at": "2026-12-19T10:49:47+05:30"
+    "updated_at": "2026-12-19T11:49:29.107Z",
+    "rhp_urls": [
+      "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/KBL_Annexure%20II_Abridged%20Prospectus_p.pdf"
+    ],
+    "rhp_url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/KBL_Annexure%20II_Abridged%20Prospectus_p.pdf",
+    "rhp_doc_type": "RHP",
+    "rhp_pdf_paths": [
+      "ipo_pdfs/krishna-buildspace/rhp_1797404463504.pdf"
+    ],
+    "rhp_pdf_path": "ipo_pdfs/krishna-buildspace/rhp_1797404463504.pdf",
+    "targeted_update": true,
+    "update_action": "rhp_auto_full",
+    "update_scope": "tables_scorecard_only"
   },
   {
     "company": "Maharaja Polyfab",
