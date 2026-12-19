@@ -2953,7 +2953,7 @@ def _discover_official_company_website(company_name):
 
 def _extract_company_website_from_text(text, company_name=""):
     """Finds an official company website URL inside an official filing snippet (strictly blocking third-party/aggregator domains)."""
-    for m in re.finditer(r"(?:https?://)?(?:www\.)?([a-z0-9][a-z0-9\-]{2,40}\.(?:com|in|co\.in|org|net|io))\b", str(text or ""), flags=re.I):
+    for m in re.finditer(r"(?:https?://)?(?:www\.)?([a-z0-9][a-z0-9\-]{2,40}\.(?:com|in|co\.in|org|net|io|build|tech|co))\b", str(text or ""), flags=re.I):
         dom = m.group(1).lower()
         cand_u = f"https://www.{dom}"
         if _is_verified_company_domain(cand_u, company_name):
@@ -4846,8 +4846,15 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
         "ofs_pct": None,
         "promoter_holding_pre_pct": None,
         "promoter_holding_post_pct": None,
+        "listed_peers": [],
+        "open_date": "",
+        "close_date": "",
     }
     cf_txt = " ".join(str((sections_dict or {}).get("cash_flow_statement") or "").split())
+    if not re.search(r"net\s+cash\s+(?:flow\s+)?(?:/\s*\(?used)?\s*(?:generated\s+from|from|used\s+in)", cf_txt, flags=re.I):
+        rk_cf = " ".join(str((sections_dict or {}).get("risk_factors") or "").split())
+        if re.search(r"net\s+cash\s+flow\s+from", rk_cf, flags=re.I):
+            cf_txt = f"{cf_txt} {rk_cf}".strip()
     basis_txt = " ".join(str((sections_dict or {}).get("basis_for_issue_price") or "").split())
     cap_txt = " ".join(str((sections_dict or {}).get("capital_structure_and_issue") or "").split())
     pl_txt = " ".join(str((sections_dict or {}).get("three_year_financials") or "").split())
@@ -4880,7 +4887,7 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
                 if lbl not in cf_periods:
                     cf_periods.append(lbl)
         for pat in (
-            r"net\s+cash\s+(?:flow\s+)?(?:generated\s+from|from|used\s+in|\(used\s+in\))\s*(?:/\s*\(?used\s+in\)?)?\s*operating\s+activities(?:\s*\([a1]\))?",
+            r"net\s+cash\s+(?:flow\s+)?(?:/\s*\(?used(?:\s+in)?\)?\s*)?(?:generated\s+from|from|used\s+in|\(used\s+in\))\s*(?:/\s*\(?used\s+in\)?)?\s*operating\s+activities(?:\s*\([a1]\))?",
             r"cash\s+(?:generated\s+from|used\s+in)\s+operating\s+activities(?:\s*\([a1]\))?",
         ):
             mc = re.search(pat, cf_txt, flags=re.I)
@@ -4904,6 +4911,8 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
         if not src_t:
             continue
         for pat in (
+            r"basic\s+eps\s*\(in\s*₹\)\s*diluted\s+eps\s*\(in\s*₹\)[^0-9]{0,45}fiscal\s+202[4-7]\s+(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
+            r"weighted\s+average\s+for\s+the\s+above\s+three\s+fiscals\s+(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
             r"weighted\s+average\s+(?:basic\s+)?(?:eps|earnings\s+per\s+(?:equity\s+)?share)[^0-9\(\-]{0,65}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
             r"(?:basic\s+and\s+diluted|basic)\s+(?:eps|earnings\s+per\s+(?:equity\s+)?share)[^0-9\(\-]{0,65}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
             r"\bbasic\s*\((?:in\s*)?(?:₹|rs\.?)\)[^0-9\(\-]{0,40}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
@@ -4995,6 +5004,56 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
             if 0 < v1 <= 100 and 0 < v2 <= 100:
                 out["promoter_holding_pre_pct"] = round(v1, 2)
                 out["promoter_holding_post_pct"] = round(v2, 2)
+
+    # E. Listed Industry Peers from Basis for Offer Price (100% Pure Python — 0 AI calls!)
+    if basis_txt and re.search(r"industry\s+peers?", basis_txt, flags=re.I):
+        p_div = _unit_div(basis_txt)
+        m_psec = re.search(r"consolidated.{0,260}?industry\s+peers?\s*:(.{60,2600})", basis_txt, flags=re.I) or re.search(r"industry\s+peers?\s*:(.{60,2600})", basis_txt, flags=re.I)
+        if m_psec:
+            p_chunk = m_psec.group(1)
+            seen_p = set()
+            # Format: "<Peer Name> <FV> <Price> <Rev> <PAT> <EPS_b> <EPS_d> <NAV> <PE> <RONW>%"
+            peer_re = re.compile(
+                r"([A-Z][A-Za-z0-9&.,'\-\s]{4,58}?(?:Limited|Ltd\.?)\*{0,2})\s+"
+                r"(?:1|2|5|10)\s+"
+                r"([0-9,]+\.\d{1,2})\s+"
+                r"([0-9,]+\.\d{1,2})\s+"
+                r"(\(?-?[0-9,]+\.\d{1,2}\)?)\s+"
+                r"(\(?-?[0-9,]+\.\d{1,2}\)?)\s+"
+                r"(\(?-?[0-9,]+\.\d{1,2}\)?)\s+"
+                r"([0-9,]+\.\d{1,2})\s+"
+                r"([0-9,]+\.\d{1,2}|NA|N\.A\.)\s+"
+                r"(-?[0-9]+\.\d{1,2})\s*%",
+            )
+            for pm in peer_re.finditer(p_chunk):
+                pname = re.sub(r"\*+$", "", pm.group(1)).strip()
+                pk = re.sub(r"[^a-z0-9]+", "", re.sub(r"\b(limited|ltd)\b", "", pname.lower()))[:24]
+                if pk in seen_p or len(pname) < 4:
+                    continue
+                seen_p.add(pk)
+                rev_cr = float(pm.group(3).replace(",", "")) / p_div
+                pe_raw = pm.group(8).replace(",", "")
+                pe_v = round(float(pe_raw), 2) if re.match(r"^\d+(?:\.\d+)?$", pe_raw) else None
+                roe_v = round(float(pm.group(9)), 2)
+                if pe_v is not None and not (1.0 <= pe_v <= 500.0):
+                    pe_v = None
+                out["listed_peers"].append({
+                    "name": pname[:48],
+                    "pe": pe_v,
+                    "roe": roe_v,
+                    "revenue": f"₹{rev_cr:,.2f} Cr",
+                })
+                if len(out["listed_peers"]) >= 5:
+                    break
+
+    # F. Bid/Offer Open & Close Dates from Cover Page (100% Pure Python!)
+    if cov_txt:
+        m_op = re.search(r"bid\s*/?\s*offer\s+opens\s+on[^A-Za-z0-9]{0,20}(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday),?\s+)?([A-Za-z]+\s+\d{1,2},?\s+202\d|\d{1,2}\s+[A-Za-z]+,?\s+202\d)", cov_txt, flags=re.I)
+        m_cl = re.search(r"bid\s*/?\s*offer\s+closes\s+on[#*]?[^A-Za-z0-9]{0,20}(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday),?\s+)?([A-Za-z]+\s+\d{1,2},?\s+202\d|\d{1,2}\s+[A-Za-z]+,?\s+202\d)", cov_txt, flags=re.I)
+        if m_op:
+            out["open_date"] = " ".join(m_op.group(1).replace(",", "").split()).strip()
+        if m_cl:
+            out["close_date"] = " ".join(m_cl.group(1).replace(",", "").split()).strip()
     return out
 
 
@@ -5601,27 +5660,40 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
             if raw_t:
                 page_cache[idx] = " ".join(raw_t.split())
 
-        # Discover TOC jump pages from first 12 pages (catches SME & Mainboard DRHP/RHP TOCs!)
-        toc_blob = " ".join(page_cache.get(i, "") for i in range(min(12, num_pages)))
+        # Auto-detect printed-page-number offset (e.g. Doc page "1" = PDF index 7 -> offset = +6)
+        doc_page_offset = 0
+        for p_i in range(min(18, num_pages)):
+            pt = page_cache.get(p_i, "")
+            if re.search(r"SECTION\s+I\s*[–—-]\s*GENERAL.*DEFINITIONS\s+AND\s+ABBREVIATIONS", pt[:450], flags=re.I):
+                doc_page_offset = max(0, p_i - 1)
+                break
+
+        # Discover TOC jump pages from first 14 pages (catches SME & Mainboard DRHP/RHP TOCs cleanly!)
+        toc_blob = " ".join(page_cache.get(i, "") for i in range(min(14, num_pages)))
         toc_jumps = []
         seen_idx = set(page_cache.keys())
-        for m in re.finditer(
-            r"(basis\s+for\s+(?:issue|offer)\s+price|capital\s+structure|summary\s+of\s+(?:the\s+)?(?:issue|offer)|"
-            r"statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement|restated\s+(?:consolidated\s+|standalone\s+)?financial|"
-            r"financial\s+(?:information|statements?|summary|performance)|objects\s+of\s+the\s+(?:issue|offer)|"
-            r"management['’]?s\s+discussion|business\s+overview|our\s+business|"
-            r"risk\s+factors|history\s+and\s+certain|our\s+promoters)"
-            r"[^0-9]{0,95}(\d{1,3})\b",
-            toc_blob,
-            flags=re.I,
-        ):
-            pg_ref = int(m.group(2))
-            if 1 <= pg_ref < num_pages:
-                for off in (-1, 0, 1, 2, 3, 4, 5, 6, 8, 10):
-                    cand = pg_ref + off
-                    if 0 <= cand < num_pages and cand not in seen_idx:
-                        seen_idx.add(cand)
-                        toc_jumps.append(cand)
+        toc_patterns = [
+            (r"summary\s+of\s+financial\s+information[^0-9]{0,240}(\d{1,3})\b", 10),
+            (r"basis\s+for\s+(?:issue|offer)\s+price[^0-9]{0,240}(\d{1,3})\b", 8),
+            (r"capital\s+structure[^0-9]{0,240}(\d{1,3})\b", 5),
+            (r"objects\s+of\s+the\s+(?:issue|offer)[^0-9]{0,240}(\d{1,3})\b", 5),
+            (r"statement\s+of\s+cash\s+flows?[^0-9]{0,240}(\d{1,3})\b", 5),
+            (r"restated\s+(?:consolidated\s+|standalone\s+)?financial[^0-9]{0,240}(\d{1,3})\b", 8),
+            (r"(?:summary\s+of\s+(?:the\s+)?(?:issue|offer)|the\s+offer)[^0-9]{0,240}(\d{1,3})\b", 3),
+            (r"(?:business\s+overview|our\s+business|management['’]?s\s+discussion|our\s+promoters)[^0-9]{0,240}(\d{1,3})\b", 3),
+        ]
+        for t_pat, span_n in toc_patterns:
+            for m in re.finditer(t_pat, toc_blob, flags=re.I):
+                pg_s = m.group(1) if m.lastindex else ""
+                if not pg_s:
+                    continue
+                pg_ref = int(pg_s) + doc_page_offset
+                if 1 <= pg_ref < num_pages:
+                    for off in range(-1, span_n + 1):
+                        cand = pg_ref + off
+                        if 0 <= cand < num_pages and cand not in seen_idx:
+                            seen_idx.add(cand)
+                            toc_jumps.append(cand)
 
         for idx in toc_jumps[:65]:
             if (time.monotonic() - t0) > 40.0:
@@ -5648,9 +5720,9 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
             all_page_texts.append(clean)
 
             if idx < 4:
-                cover_parts.append(clean[:1150])
+                cover_parts.append(clean[:5500])
             if idx < 22 and not out_meta["website"]:
-                out_meta["website"] = _extract_company_website_from_text(clean)
+                out_meta["website"] = _extract_company_website_from_text(clean, company_name=company_hint)
             if idx < 18 and not out_meta["registrar"]:
                 reg_m = re.search(
                     r"\b(Bigshare\s+Services(?:\s+Private\s+Limited|\s+Pvt\.?\s*Ltd\.?)?|"
@@ -5678,10 +5750,14 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
             is_auditor_boilerplate = bool(re.search(r"independent\s+auditors['’]?\s+(?:examination\s+)?report|auditors['’]?\s+responsibilities|we\s+did\s+not\s+audit", low[:600]))
             is_toc_or_cover = (idx <= 3 and dec_nums_cnt < 8)
 
-            # 1. SCORED PROFIT & LOSS / 3-YEAR FINANCIALS (Numeric tables crush cover/auditor boilerplate!)
+            # 1. SCORED PROFIT & LOSS / 3-YEAR FINANCIALS (Numeric tables crush cover/auditor/peer boilerplate!)
             pl_score = 0
-            if re.search(r"statement\s+of\s+profit\s+and\s+loss|summary\s+of\s+our\s+financial\s+performance|key\s+highlights\s+of\s+our\s+financial", low):
+            if re.search(r"restated\s+(?:consolidated\s+|standalone\s+)?statement\s+of\s+profit\s+and\s+loss", low[:280]):
+                pl_score += 120
+            elif re.search(r"statement\s+of\s+profit\s+and\s+loss|summary\s+of\s+our\s+financial\s+performance|key\s+highlights\s+of\s+our\s+financial", low):
                 pl_score += 70
+            if re.search(r"\bindustry\s+peers?\b|garuda|ahluwalia|peer\s+group|definitions\s+and\s+abbreviations", low[:400]):
+                pl_score -= 60
             if re.search(r"\brevenue\s+from\s+operations\b", low):
                 pl_score += 45
             if re.search(r"\btotal\s+income\b", low):
@@ -5701,8 +5777,12 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
 
             # 2. SCORED BALANCE SHEET / ASSETS / NET WORTH / BORROWINGS
             bs_score = 0
-            if re.search(r"statement\s+of\s+assets\s+and\s+liabilities|\bbalance\s+sheet\b", low):
+            if re.search(r"restated\s+(?:consolidated\s+|standalone\s+)?statement\s+of\s+assets\s+and\s+liabilities", low[:280]):
+                bs_score += 125
+            elif re.search(r"statement\s+of\s+assets\s+and\s+liabilities|\bbalance\s+sheet\b", low):
                 bs_score += 75
+            if re.search(r"\bas\s+certified\s+by\b|definitions\s+and\s+abbreviations|basis\s+for\s+offer\s+price", low[:320]):
+                bs_score -= 60
             if re.search(r"\btotal\s+assets\b", low):
                 bs_score += 45
             if re.search(r"\b(equity\s+attributable\s+to\s+owners|total\s+equity|net\s+worth|reserves\s+and\s+surplus)\b", low):
@@ -5757,8 +5837,12 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
 
             # 8. SCORED CASH FLOW STATEMENT (Operating Cash Flow / CFO)
             cf_score = 0
-            if re.search(r"statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement|restated\s+(?:consolidated\s+|standalone\s+)?cash\s+flow", low):
+            if re.search(r"restated\s+(?:consolidated\s+|standalone\s+)?statement\s+of\s+cash\s+flows?", low[:280]):
+                cf_score += 130
+            elif re.search(r"statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement|restated\s+(?:consolidated\s+|standalone\s+)?cash\s+flow", low):
                 cf_score += 75
+            if re.search(r"\bterm\s+description\b|definitions\s+and\s+abbreviations", low[:320]):
+                cf_score -= 95
             if re.search(r"cash\s+flows?\s+from\s+operating\s+activities|net\s+cash\s+(?:generated\s+from|from|used\s+in)\s*(?:/\s*\(?used\s+in\)?)?\s*operating\s+activities", low):
                 cf_score += 60
             if dec_nums_cnt >= 10:
@@ -5774,8 +5858,8 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
             bp_score = 0
             if re.search(r"basis\s+for\s+(?:issue|offer)\s+price", low):
                 bp_score += 75
-            if re.search(r"comparison\s+with\s+listed\s+(?:industry\s+)?peers?|listed\s+industry\s+peers?|peer\s+group\s+comparison|industry\s+peer", low):
-                bp_score += 65
+            if re.search(r"comparison\s+with\s+listed\s+(?:industry\s+)?peers?|listed\s+industry\s+peers?|peer\s+group\s+comparison|industry\s+peers?\s*:", low):
+                bp_score += 95
             if re.search(r"weighted\s+average\s+eps|basic\s+(?:and\s+diluted\s+)?eps|earnings\s+per\s+(?:equity\s+)?share|return\s+on\s+net\s+worth|p/e\s+ratio", low):
                 bp_score += 45
             if dec_nums_cnt >= 6:
@@ -5806,8 +5890,8 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
     cap_map = {
         "three_year_financials": (3, 9500),
         "balance_sheet_and_debt": (3, 8500),
-        "cash_flow_statement": (2, 5500),
-        "basis_for_issue_price": (3, 6500),
+        "cash_flow_statement": (3, 7500),
+        "basis_for_issue_price": (4, 8500),
         "capital_structure_and_issue": (2, 4200),
         "business_and_history": (3, 4200),
         "promoters_and_strengths": (2, 3000),
@@ -5829,7 +5913,7 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
         final_sections.get("three_year_financials", ""),
         final_sections.get("balance_sheet_and_debt", ""),
     )
-    cover_joined = " ".join(cover_parts)[:2400]
+    cover_joined = " ".join(cover_parts)[:16500]
     py_extras = _extract_pdf_fundamental_extras_python(final_sections, cover_text=cover_joined)
 
     if form_fields_blob:
@@ -6378,35 +6462,8 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
     queue_items = _load_ipo_queue_raw()
     published_registry = _build_published_ipo_registry()
 
-    # Also auto-detect any loose `.pdf` files dropped directly in `ipo_pdfs/` if not listed in ipo_queue.json
-    listed_paths = set()
-    for qit in queue_items:
-        if isinstance(qit, dict):
-            for p in (qit.get("pdf_paths") or []) + (qit.get("rhp_pdf_paths") or []):
-                listed_paths.add(os.path.normpath(str(p)))
-            for pk in ("pdf_path", "rhp_pdf_path"):
-                if qit.get(pk):
-                    listed_paths.add(os.path.normpath(str(qit[pk])))
-
-    SUPPORTED_UPLOAD_EXTS = (".pdf", ".docx", ".txt", ".md", ".csv", ".html", ".htm", ".jpg", ".jpeg", ".png", ".webp")
-    if os.path.isdir(IPO_PDF_DIR):
-        for root_d, _dirs, files in os.walk(IPO_PDF_DIR):
-            for fn in sorted(files):
-                if not fn.lower().endswith(SUPPORTED_UPLOAD_EXTS):
-                    continue
-                rel_p = os.path.normpath(os.path.join(root_d, fn))
-                if rel_p in listed_paths:
-                    continue
-                inferred_name = re.sub(r"[_\-]+", " ", os.path.splitext(fn)[0]).strip().title()
-                inferred_slug = re.sub(r"[^a-z0-9]+", "-", inferred_name.lower()).strip("-")[:48]
-                queue_items.append({
-                    "company": inferred_name,
-                    "slug": inferred_slug,
-                    "pdf_paths": [rel_p],
-                    "pdf_urls": [],
-                    "status": "pending",
-                    "_from_loose_dir": True,
-                })
+    # STRICT QUEUE-ONLY RULE: Process ONLY explicit entries from `ipo_queue.json`.
+    # NEVER auto-create fake IPO posts from loose filenames in `ipo_pdfs/` (prevents garbage slugs like `rhp-1797404463504-ipo-review`)!
 
     # SAFETY CLEANUP: Revert any OLD IPOs that were auto-queued (`rhp_upgrade_pending=True`) in an earlier run
     # back to `published` immediately so 0 Gemini tokens are ever spent on old IPOs!
@@ -6642,11 +6699,19 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "ofs_pct": None,
             "promoter_holding_pre_pct": None,
             "promoter_holding_post_pct": None,
+            "listed_peers": [],
+            "open_date": "",
+            "close_date": "",
         }
         for pd in per_pdf_dossiers:
             ex = pd.get("extras") or {}
             if not py_extras_merged["operating_cash_flow"] and ex.get("operating_cash_flow"):
                 py_extras_merged["operating_cash_flow"] = ex["operating_cash_flow"]
+            if not py_extras_merged["listed_peers"] and ex.get("listed_peers"):
+                py_extras_merged["listed_peers"] = ex["listed_peers"]
+            for dk in ("open_date", "close_date"):
+                if not py_extras_merged[dk] and ex.get(dk):
+                    py_extras_merged[dk] = ex[dk]
             for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
                 if py_extras_merged[ek] is None and ex.get(ek) is not None:
                     py_extras_merged[ek] = ex[ek]
@@ -6681,10 +6746,19 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             ],
         }
 
-        # Extract structured facts + 3-year financial table strictly from uploaded docs (0 Gemini calls if price-only edit with no docs!)
-        if is_targeted_update and update_action == "price_valuation" and pdf_sources_loaded == 0:
+        # ZERO-GEMINI PURE-PYTHON MODE for Targeted Tables/Scorecard Updates (Box 3):
+        # When `targeted_tables_only=True` (default in Box 3), 100% of financials, CFO, EPS, Fresh/OFS %,
+        # Listed Peers, and Dates are extracted deterministically in Python — ZERO Gemini calls!
+        # Even for brand-new IPOs, if Python already extracted full rows + extras cleanly, avoid wasting AI tokens.
+        is_tables_only_targeted = bool(is_targeted_update and update_scope != "full_republish")
+        py_rows_ready = _sanitize_verified_financial_table(python_extracted_rows)
+        if is_tables_only_targeted and (len(py_rows_ready) >= 2 or pdf_sources_loaded == 0 or update_action == "price_valuation"):
             pdf_struct = {}
-            log.info("⚡ Targeted Price/Valuation edit for '%s' — skipping AI PDF extraction (0 Gemini tokens)!", comp_clean)
+            log.info(
+                "⚡ ZERO-GEMINI PURE-PYTHON MODE for '%s': Python extracted %d fin rows, EPS=%s, Fresh=%s%%, Peers=%d (0 Gemini tokens!)",
+                comp_clean, len(py_rows_ready), py_extras_merged.get("post_ipo_eps"),
+                py_extras_merged.get("fresh_issue_pct"), len(py_extras_merged.get("listed_peers") or []),
+            )
         else:
             pdf_struct = _extract_structured_ipo_dossier_from_pdf_text(comp_clean, combined_payload)
         fin_tbl = _sanitize_verified_financial_table(pdf_struct.get("three_year_financial_table") or [])
@@ -6768,8 +6842,8 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
 
         seg_val = "SME" if "sme" in str(item.get("segment") or pdf_struct.get("segment") or "").lower() else "Mainboard"
         pb_val = manual_pb or _clean_manual_str(pdf_struct.get("price_band")) or "To Be Announced"
-        open_d = manual_open or _clean_manual_str(pdf_struct.get("open_date")) or "TBA"
-        close_d = manual_close or _clean_manual_str(pdf_struct.get("close_date")) or "TBA"
+        open_d = manual_open or _clean_manual_str(pdf_struct.get("open_date")) or _clean_manual_str(py_extras_merged.get("open_date")) or "TBA"
+        close_d = manual_close or _clean_manual_str(pdf_struct.get("close_date")) or _clean_manual_str(py_extras_merged.get("close_date")) or "TBA"
         issue_sz_raw = manual_issue_sz or _clean_manual_str(pdf_struct.get("issue_size")) or "-"
         reg_val = manual_reg or _clean_manual_str(pdf_struct.get("registrar")) or _clean_manual_str(combined_meta.get("registrar")) or "Check Official RHP"
         lot_val = manual_lot or int(pdf_struct.get("lot_size") or combined_meta.get("lot_size") or 0)
@@ -6842,7 +6916,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "promoter_holding_pre_pct": pdf_struct.get("promoter_holding_pre_pct") if pdf_struct.get("promoter_holding_pre_pct") is not None else py_extras_merged.get("promoter_holding_pre_pct"),
             "promoter_holding_post_pct": pdf_struct.get("promoter_holding_post_pct") if pdf_struct.get("promoter_holding_post_pct") is not None else py_extras_merged.get("promoter_holding_post_pct"),
             "operating_cash_flow": pdf_struct.get("operating_cash_flow") or py_extras_merged.get("operating_cash_flow") or [],
-            "listed_peers": pdf_struct.get("listed_peers") or [],
+            "listed_peers": pdf_struct.get("listed_peers") or py_extras_merged.get("listed_peers") or [],
             "document_source_label": (
                 f"Official {rhp_doc_type} PDF"
                 if (has_dedicated_rhp and rhp_doc_type)
@@ -9035,13 +9109,25 @@ DRAFT TO CONVERT INTO PURE {ns_label}:
     best_total = -1
     hard_blocker_kws = ("UNVERIFIED FIGURE", "UNVERIFIED AMOUNT", "UNVERIFIED PERCENTAGE", "UNVERIFIED SUBSCRIPTION", "UNVERIFIED YEAR", "Cross-script", "Arabic/Urdu", "Unsupported foreign script", "Third-party IPO portal", "External non-company link", "must be natural in native script", "full text too short or leaked into English", "has too few real financial figures", "Bot/AI self-reference", "Stray 'AI' word", "Banned AI/robotic/SEBI-unsafe phrases")
 
-    effective_rounds = max(MAX_AUDIT_ROUNDS, 2)
+    # FAST 1-CALL TOKEN-SAVER:
+    # Check Python Gate FIRST — if the first draft already scores 100/100 with 0 errors,
+    # accept immediately WITHOUT wasting an extra Gemini Chief Editor call (cuts API calls by 60%+)!
+    init_py_sc, init_py_fails = run_python_gate(cur, lang_code, context_data)
+    if init_py_sc == 100 and not init_py_fails:
+        log.info("⚡ [%s | %s] Passed Python Gate 100/100 on Draft #1 — skipping extra AI audit call (1 Gemini call total)!", mode.upper(), lang_code.upper())
+        return cur
+
+    effective_rounds = max(1, min(2, MAX_AUDIT_ROUNDS))
     for rnd in range(1, effective_rounds + 1):
         py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
+        if py_sc == 100 and not py_fails:
+            return cur
         # If regional script STILL failed (e.g., chars=0), rescue into native script FIRST before running low-temp audit!
         if lang_code != "en" and any("native script" in f or "leaked into English" in f for f in py_fails):
             cur = _rescue_native_script_if_needed(cur, attempt_idx=rnd + 1)
             py_sc, py_fails = run_python_gate(cur, lang_code, context_data)
+            if py_sc == 100 and not py_fails:
+                return cur
 
         alerts = (
             "CRITICAL PYTHON GATE ERRORS TO FIX 100%:\n- " + "\n- ".join(py_fails)
@@ -11412,13 +11498,7 @@ def _count_pending_manual_ipo_items():
         st = str(it.get("status") or "pending").strip().lower()
         if st not in ("published", "done", "completed", "skipped") and str(it.get("company") or "").strip():
             pending_cnt += 1
-    if os.path.isdir(IPO_PDF_DIR):
-        for root_d, _dirs, files in os.walk(IPO_PDF_DIR):
-            for fn in files:
-                if fn.lower().endswith(".pdf"):
-                    rel_p = os.path.normpath(os.path.join(root_d, fn))
-                    if rel_p not in listed_paths:
-                        pending_cnt += 1
+    # Strict queue-only count (never count unlisted PDFs inside ipo_pdfs/)
     return pending_cnt
 
 
@@ -12296,9 +12376,7 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     # Official RHP / Prospectus & Price Band auto-enrichment runs ONLY for newly queued pending IPOs.
     manual_pending = _count_pending_manual_ipo_items()
 
-    if not GEMINI_LIMITER.can_call(2):
-        log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
-        return False
+    # Note: Targeted tables/scorecard updates need 0 Gemini calls, so only check quota if non-targeted posts run.
 
     if manual_pending > 0:
         log.info(
@@ -12324,12 +12402,17 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
 
     published_count = 0
     for idx_u, single_ctx in enumerate(batch_ctxs, 1):
-        if not GEMINI_LIMITER.can_call(2):
-            log.warning("🛑 Daily Gemini quota low after %d upcoming IPO reviews — remaining IPOs will continue on next run.", published_count)
-            break
         slug_pref = single_ctx.get("custom_slug_prefix") or f"upcoming-ipo-review-{idx_u}"
         sub_state_key = f"upcoming_ipo_review|{slug_pref}"
         if single_ctx.get("targeted_tables_only"):
+            log.info("⚡ [%d/%d] Targeted Tables & Scorecard Patch (0 Gemini Tokens!) -> %s", idx_u, len(batch_ctxs), single_ctx.get("desk", slug_pref))
+            if patch_live_ipo_post_tables_and_scorecard(single_ctx):
+                published_count += 1
+                continue
+        if not GEMINI_LIMITER.can_call(2):
+            log.warning("🛑 Daily Gemini quota low after %d upcoming IPO reviews — remaining IPOs will continue on next run.", published_count)
+            break
+        if False:
             log.info("⚡ [%d/%d] Targeted Tables & Scorecard Patch (0 Article Tokens) -> %s", idx_u, len(batch_ctxs), single_ctx.get("desk", slug_pref))
             if patch_live_ipo_post_tables_and_scorecard(single_ctx):
                 published_count += 1
