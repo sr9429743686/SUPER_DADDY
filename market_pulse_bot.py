@@ -4440,6 +4440,9 @@ def mark_ipo_queue_item_published(
                 it["published_at"] = get_ist_now().isoformat(timespec="seconds")
                 it.pop("force", None)
                 it.pop("rhp_upgrade_pending", None)
+                it.pop("targeted_update", None)
+                it.pop("update_action", None)
+                it.pop("update_scope", None)
                 if scorecard_max is not None:
                     it["last_score_max"] = int(scorecard_max)
             else:
@@ -6439,18 +6442,27 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             c_slug_base = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip().lower()).strip("-")[:48]
         review_slug = c_slug_base if c_slug_base.endswith("-ipo-review") else f"{c_slug_base}-ipo-review"
 
-        # NEW & UPCOMING IPOs ONLY GUARD:
-        # If this exact IPO slug is ALREADY live in all 5 languages on marketmunafa.com,
-        # NEVER edit or republish it — lock it as `published` immediately (0 Gemini tokens)!
+        is_targeted_update = bool(item.get("targeted_update"))
+        update_action = str(item.get("update_action") or "").strip().lower()
+        update_scope = str(item.get("update_scope") or "tables_scorecard_only").strip().lower()
+
+        # NEW & UPCOMING IPOs ONLY GUARD (with explicit single-IPO Targeted Update override from Box 3):
+        # Never touch any old IPO automatically — ONLY process an already-live IPO when the user
+        # explicitly submitted it via Box 3 (`targeted_update=True`)!
         live_slug_langs = set((published_registry.get("slug_langs") or {}).get(review_slug) or set())
         missing_live_langs = [lc for lc in ACTIVE_LANGS if lc not in live_slug_langs] if live_slug_langs else []
-        is_incomplete_live = bool(live_slug_langs and missing_live_langs)
-        if len(live_slug_langs) >= len(ACTIVE_LANGS):
+        is_incomplete_live = bool(live_slug_langs and missing_live_langs and not is_targeted_update)
+        if len(live_slug_langs) >= len(ACTIVE_LANGS) and not is_targeted_update:
             log.info("⏭️ Skipping already-published IPO '%s' (all %d languages live — New & Upcoming IPOs Only mode, 0 tokens).", comp_clean, len(ACTIVE_LANGS))
             if not item.get("_from_loose_dir"):
                 mark_ipo_queue_item_published(review_slug, published_langs=sorted(list(live_slug_langs)), all_complete=True)
             continue
-        if is_incomplete_live:
+        if is_targeted_update:
+            log.info(
+                "🎯 Targeted Old-IPO Update [%s | scope=%s]: Processing ONLY '%s' (slug=%s)!",
+                update_action or "custom", update_scope, comp_clean, review_slug,
+            )
+        elif is_incomplete_live:
             log.info("🔄 New IPO Queue: '%s' is missing languages %s on live site — finishing remaining languages!", comp_clean, [x.upper() for x in missing_live_langs])
         else:
             log.info("🚀 New & Upcoming IPO Queue: Processing brand-new IPO '%s' (slug=%s)!", comp_clean, review_slug)
@@ -6472,8 +6484,8 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         has_dedicated_rhp = bool(rhp_pdf_paths or rhp_urls)
         # NEW-IPO-ONLY AUTO-RHP & PRICE BAND ENRICHMENT (0 Gemini tokens — pure Python SEBI/NSE/BSE check!):
         # Runs ONLY for this newly uploaded PENDING IPO if RHP/Prospectus or Price Band wasn't manually provided.
-        needs_auto_rhp = (not has_dedicated_rhp) or (rhp_doc_type.upper() == "DRHP")
-        needs_auto_pb = _is_blank_or_tba(item.get("price_band"))
+        needs_auto_rhp = (not has_dedicated_rhp) or (rhp_doc_type.upper() == "DRHP") or (is_targeted_update and update_action == "auto_fetch_rhp")
+        needs_auto_pb = _is_blank_or_tba(item.get("price_band")) or (is_targeted_update and update_action == "auto_fetch_rhp")
         if needs_auto_rhp or needs_auto_pb:
             try:
                 if new_ipo_official_catalog is None:
@@ -6669,8 +6681,12 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             ],
         }
 
-        # Extract structured facts + 3-year financial table strictly from the uploaded PDFs (ZERO paid GoogleSearch!)
-        pdf_struct = _extract_structured_ipo_dossier_from_pdf_text(comp_clean, combined_payload)
+        # Extract structured facts + 3-year financial table strictly from uploaded docs (0 Gemini calls if price-only edit with no docs!)
+        if is_targeted_update and update_action == "price_valuation" and pdf_sources_loaded == 0:
+            pdf_struct = {}
+            log.info("⚡ Targeted Price/Valuation edit for '%s' — skipping AI PDF extraction (0 Gemini tokens)!", comp_clean)
+        else:
+            pdf_struct = _extract_structured_ipo_dossier_from_pdf_text(comp_clean, combined_payload)
         fin_tbl = _sanitize_verified_financial_table(pdf_struct.get("three_year_financial_table") or [])
 
         # Merge deterministic Python Ind-AS / MGT-7 rows if AI missed any year or returned fewer rows!
@@ -6701,6 +6717,16 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             fb_tbl = _sanitize_verified_financial_table(_extract_3yr_table_from_official_text(raw_fin_txt))
             if len(fb_tbl) > len(fin_tbl):
                 fin_tbl = fb_tbl
+
+        # On Targeted Old-IPO Updates (e.g., Price Band / EPS / Fresh% edit without re-uploading Annual Report),
+        # recover the already-verified 3-Year Financial Table directly from the live English page (0 AI tokens!).
+        if len(fin_tbl) == 0 and is_targeted_update:
+            live_en_r = http_get(f"{SITE_BASE_URL}/{review_slug}", timeout=12)
+            if live_en_r and getattr(live_en_r, "text", None):
+                recov_tbl = _sanitize_verified_financial_table(_parse_3yr_financial_tables_from_html(live_en_r.text))
+                if recov_tbl:
+                    fin_tbl = recov_tbl
+                    log.info("♻️ Recovered %d verified 3-year financial rows from live page for '%s' (0 AI tokens)!", len(fin_tbl), comp_clean)
 
         # Manual Upload Friendly Mode: NEVER hard-block a user-uploaded IPO just because 3-year table rows weren't extracted!
         if len(fin_tbl) == 0:
@@ -6841,7 +6867,10 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "exact_seo_slug": review_slug,
             "focused_ipos": [chosen_obj],
             "from_manual_pdf_queue": True,
-            "force_republish": False,
+            "targeted_update": bool(is_targeted_update),
+            "targeted_tables_only": bool(is_targeted_update and update_scope != "full_republish"),
+            "update_action": update_action,
+            "force_republish": bool(is_targeted_update and update_scope == "full_republish"),
             "resume_incomplete_live": bool(is_incomplete_live),
             "live_slug_langs": sorted(list(live_slug_langs)),
             "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never publish unverified GMP promises or buy/sell tips.",
@@ -10145,7 +10174,8 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
 
     th_html = "".join(f"<th style='padding:9px 10px;text-align:left;font-weight:700;white-space:nowrap;'>{html.escape(c)}</th>" for c in u["cols"])
     return f"""
-    <div style="margin:20px 0 22px 0;background:#ffffff;border:1.5px solid #cbd5e1;border-top:4px solid #b91c1c;border-radius:10px;padding:15px 16px;">
+    <!-- MM_IPO_SCORECARD_START -->
+    <div class="mm-ipo-scorecard-card" style="margin:20px 0 22px 0;background:#ffffff;border:1.5px solid #cbd5e1;border-top:4px solid #b91c1c;border-radius:10px;padding:15px 16px;">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
         <h3 style="margin:0;font-size:17.5px;font-weight:800;color:#0f172a;">{html.escape(u['title'])}</h3>
         <span style="display:inline-block;background:{v_bg};color:{v_col};border:1px solid {v_col};font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;">{html.escape(v_lbl)}</span>
@@ -10161,6 +10191,7 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
       <p style="margin:6px 0 0 0;font-size:12px;color:#64748b;line-height:1.55;">{html.escape(u['note'])}</p>
     </div>
     {peer_html}
+    <!-- MM_IPO_SCORECARD_END -->
     """
 
 
@@ -12014,6 +12045,241 @@ def resume_incomplete_language_posts(max_posts=3):
     return repaired_count
 
 
+def _replace_balanced_div_at(html_str, start_idx, replacement_html):
+    """Replaces a single balanced `<div>...</div>` block starting at `start_idx` cleanly."""
+    if start_idx < 0:
+        return html_str, False
+    depth = 0
+    end_idx = -1
+    for m in re.finditer(r"<(/?)div\b[^>]*>", html_str[start_idx:], flags=re.I):
+        if m.group(1) == "/":
+            depth -= 1
+            if depth == 0:
+                end_idx = start_idx + m.end()
+                break
+        else:
+            depth += 1
+    if end_idx > start_idx:
+        return html_str[:start_idx] + replacement_html + html_str[end_idx:], True
+    return html_str, False
+
+
+def _patch_ipo_article_tables_and_scorecard(article_html, ipo_obj, ctx, lang_code):
+    """
+    Replaces ONLY the Quick Fact Strip, Key IPO Details table, Fundamental & Valuation Scorecard
+    (and Peers table), 3-Year Financial Table + SVG Bar Chart (if updated), and Bottom 5-Star
+    Fundamental Rating card inside an already-live language `<article>` — keeping 100% of the
+    human-written prose, headings, highlights & FAQs untouched (0 Gemini tokens!).
+    """
+    out = str(article_html or "")
+    if not out or not isinstance(ipo_obj, dict):
+        return out
+
+    company = ipo_obj.get("company") or ""
+    sc = ipo_obj.get("fundamental_scorecard") or {}
+    fin_3yr = ipo_obj.get("three_year_financial_table") or []
+
+    # 1. Rebuild fresh Quick Fact Strip + Key IPO Details table via existing `build_desk_tables_html`
+    fresh_tables = build_desk_tables_html("upcoming_ipo_review", ctx, lang_code=lang_code)
+    m_strip = re.search(r"<div style='display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 18px 0;'>.*?</div>\s*(?=\n|<div|$)", fresh_tables, flags=re.I | re.S)
+    fresh_strip_html = ""
+    if m_strip:
+        st_i = fresh_tables.find("<div style='display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 18px 0;'>")
+        _, _ok_s = _replace_balanced_div_at(fresh_tables, st_i, "")
+        # Extract exact balanced strip div
+        depth = 0
+        for dm in re.finditer(r"<(/?)div\b[^>]*>", fresh_tables[st_i:], flags=re.I):
+            depth += (-1 if dm.group(1) == "/" else 1)
+            if depth == 0:
+                fresh_strip_html = fresh_tables[st_i: st_i + dm.end()]
+                break
+
+    # Extract exact balanced Key IPO Details div from fresh_tables
+    fresh_key_tbl = ""
+    m_kt = re.search(r"<div style=\"margin:20px 0;\">\s*<h2[^>]*>[^<]*Key IPO Details", fresh_tables, flags=re.I | re.S)
+    if m_kt:
+        kt_i = m_kt.start()
+        depth = 0
+        for dm in re.finditer(r"<(/?)div\b[^>]*>", fresh_tables[kt_i:], flags=re.I):
+            depth += (-1 if dm.group(1) == "/" else 1)
+            if depth == 0:
+                fresh_key_tbl = fresh_tables[kt_i: kt_i + dm.end()]
+                break
+
+    # Patch A: Quick Fact Strip
+    if fresh_strip_html:
+        idx_st = out.find("<div style='display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 18px 0;'>")
+        if idx_st < 0:
+            idx_st = out.find('<div style="display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 18px 0;">')
+        if idx_st >= 0:
+            out, _ = _replace_balanced_div_at(out, idx_st, fresh_strip_html)
+
+    # Patch B: Key IPO Details Table
+    if fresh_key_tbl:
+        m_old_kt = re.search(r"<div\s+style=[\"']margin:20px 0;[\"']>\s*<h2[^>]*>[^<]*Key IPO Details", out, flags=re.I | re.S)
+        if m_old_kt:
+            out, _ = _replace_balanced_div_at(out, m_old_kt.start(), fresh_key_tbl)
+
+    # Patch C: Fundamental & Valuation Scorecard (+ Listed Peers table)
+    fresh_sc_html = _build_ipo_fundamental_scorecard_html(company, sc, lang_code=lang_code) if (sc and sc.get("rows")) else ""
+    if fresh_sc_html:
+        m_marked = re.search(r"<!--\s*MM_IPO_SCORECARD_START\s*-->.*?<!--\s*MM_IPO_SCORECARD_END\s*-->", out, flags=re.I | re.S)
+        if m_marked:
+            out = out[:m_marked.start()] + fresh_sc_html + out[m_marked.end():]
+        else:
+            m_old_sc = re.search(
+                r"<div\b[^>]*style=[\"']margin:20px 0 22px 0;background:#ffffff;border:1\.5px solid #cbd5e1;border-top:4px solid #b91c1c;border-radius:10px;padding:15px 16px;[\"']>",
+                out,
+                flags=re.I,
+            )
+            if m_old_sc:
+                # Also remove old Listed Peers table immediately following old scorecard if present
+                sc_start = m_old_sc.start()
+                out, replaced_sc = _replace_balanced_div_at(out, sc_start, fresh_sc_html)
+                if replaced_sc:
+                    after_pos = sc_start + len(fresh_sc_html)
+                    tail = out[after_pos: after_pos + 2200]
+                    m_old_peer = re.match(r"\s*<div\s+style=[\"']margin:20px 0;[\"']>\s*<h2[^>]*>[^<]*(?:Listed Industry Peers|લિસ્ટેડ હરીફ|लिस्टेड कंपनियां|பட்டியலிடப்பட்ட|లిస్టెడ్)", tail, flags=re.I | re.S)
+                    if m_old_peer:
+                        p_start = after_pos + tail.find("<div")
+                        out, _ = _replace_balanced_div_at(out, p_start, "")
+            else:
+                # If older post didn't have a scorecard yet, insert right before Bottom Star Rating or FAQs!
+                m_ins = re.search(r"<section\s+class=[\"']mm-ipo-star-rating[\"']", out, flags=re.I)
+                if m_ins:
+                    out = out[:m_ins.start()] + fresh_sc_html + out[m_ins.start():]
+
+    # Patch D: 3-Year Financial Table + Bar Chart (when new financial rows exist)
+    if fin_3yr and ctx.get("update_action") in ("rhp_auto_full", "financials_docs", "auto_fetch_rhp"):
+        fresh_3y_html = _build_3yr_financial_table_and_chart_html(company, fin_3yr, lang_code=lang_code)
+        m_old_3y = re.search(
+            r"<div\s+style=[\"']margin:20px 0;[\"']>\s*<h2[^>]*>[^<]*(?:Last 3 Years Financial Results|છેલ્લા 3 વર્ષના નાણાકીય પરિણામો|पिछले 3 साल के वित्तीय नतीजे|கடந்த 3 ஆண்டு நிதி முடிவுகள்|గత 3 సంవత్సరాల ఆర్థిక ఫలితాలు)",
+            out,
+            flags=re.I | re.S,
+        )
+        if m_old_3y and fresh_3y_html:
+            st_3y = m_old_3y.start()
+            out, ok_3y = _replace_balanced_div_at(out, st_3y, fresh_3y_html)
+            if ok_3y:
+                # Remove old SVG bar chart div right after old 3-year table so there are no duplicate charts!
+                after_3y = st_3y + len(fresh_3y_html)
+                tail_3y = out[after_3y: after_3y + 1200]
+                m_old_chart = re.match(r"\s*<div\b[^>]*border-radius:10px[^>]*>.*?<svg\b", tail_3y, flags=re.I | re.S)
+                if m_old_chart:
+                    c_start = after_3y + tail_3y.find("<div")
+                    out, _ = _replace_balanced_div_at(out, c_start, "")
+
+    # Patch E: Bottom 5-Star Fundamental Rating Card
+    fresh_star_html = _build_ipo_bottom_star_rating_html(company, sc, lang_code=lang_code) if (sc and sc.get("rows")) else ""
+    if fresh_star_html:
+        m_old_star = re.search(r"<section\b[^>]*class=[\"']mm-ipo-star-rating[\"'][^>]*>.*?</section>", out, flags=re.I | re.S)
+        if m_old_star:
+            out = out[:m_old_star.start()] + fresh_star_html + out[m_old_star.end():]
+
+    return out
+
+
+def patch_live_ipo_post_tables_and_scorecard(ctx):
+    """
+    0-ARTICLE-TOKEN TARGETED IPO UPDATER:
+    Updates ONLY the IPO tables, 3-Year Financials, Fundamental & Valuation Scorecard (%),
+    5-Star Rating card, and `data/ipo-fundamentals.json` across ALL 5 live languages on
+    `marketmunafa.com` — keeping the entire existing human-written article intact!
+    """
+    focused = (ctx or {}).get("focused_ipos") or []
+    if not focused:
+        return False
+    ipo = focused[0]
+    slug = str(ctx.get("exact_seo_slug") or ctx.get("custom_slug_prefix") or ipo.get("review_slug") or "").strip().lower()
+    if not slug:
+        return False
+
+    recent_posts = fetch_existing_posts(limit=400)
+    post_meta = None
+    for rp in (recent_posts or []):
+        if not isinstance(rp, dict):
+            continue
+        rp_sl = re.sub(r"\.html?$", "", str(rp.get("slug") or rp.get("url") or "").strip().lower().rstrip("/").rsplit("/", 1)[-1])
+        if rp_sl == slug:
+            post_meta = rp
+            break
+
+    langs_map = (post_meta.get("langs") if isinstance(post_meta, dict) and isinstance(post_meta.get("langs"), dict) else {})
+    lang_payloads = {}
+    for lc in ACTIVE_LANGS:
+        l_obj = langs_map.get(lc) if isinstance(langs_map.get(lc), dict) else {}
+        l_url = str(l_obj.get("url") or (f"{SITE_BASE_URL}/{slug}" if lc == "en" else f"{SITE_BASE_URL}/{lc}/{slug}"))
+        if l_url.startswith("/"):
+            l_url = f"{SITE_BASE_URL}{l_url}"
+        resp = http_get(l_url, timeout=14)
+        if not resp or not getattr(resp, "text", None):
+            continue
+        l_html = resp.text
+        m_art = re.search(
+            r"(<script[^>]+application/ld\+json[^>]*>.*?</script>\s*<article\b[^>]*>.*?</article>|<article\b[^>]*>.*?</article>)",
+            l_html,
+            flags=re.I | re.S,
+        )
+        if not m_art:
+            continue
+        patched_art = _patch_ipo_article_tables_and_scorecard(m_art.group(1), ipo, ctx, lc)
+        m_lt = re.search(r"<title[^>]*>(.*?)</title>", l_html, flags=re.I | re.S)
+        l_title = str(l_obj.get("title") or (html.unescape(strip_html(m_lt.group(1))).split("|")[0].strip() if m_lt else ctx.get("desk", slug)))[:115]
+        m_ld = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']', l_html, flags=re.I)
+        l_desc = html.unescape(m_ld.group(1)).strip() if m_ld else f"{ipo['company']} IPO Review, Valuation & Fundamental Scorecard."
+        lang_payloads[lc] = {
+            "title": l_title,
+            "body_html": patched_art,
+            "description": l_desc,
+        }
+
+    if "en" not in lang_payloads:
+        log.warning("⚠️ Targeted patch could not fetch live EN HTML for '%s' — falling back to full publish.", slug)
+        return False
+
+    thumb_u = str((post_meta or {}).get("thumbnail") or (post_meta or {}).get("image") or "").strip()
+    labels_use = list((post_meta or {}).get("labels") or (post_meta or {}).get("tags") or ["IPO", ipo.get("segment") or "Mainboard", "Stock Market"])
+    if not POST_TO_WEBSITE or not (os.getenv("WEB_GH_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip():
+        return False
+
+    pub_res = publish_multilingual_to_website(
+        lang_payloads=lang_payloads,
+        labels=labels_use,
+        thumb_url=thumb_u,
+        local_thumb_path=None,
+        custom_slug=slug,
+    )
+    live_u = str((pub_res or {}).get("url") or "").strip()
+    if not live_u:
+        return False
+
+    all_urls = (pub_res or {}).get("urls") or {"en": live_u}
+    sync_ipo_fundamental_hub_json(
+        mode="upcoming_ipo_review",
+        ctx={**ctx, "force_republish": True},
+        custom_slug=slug,
+        all_urls=all_urls,
+        lang_payloads=lang_payloads,
+        thumb_url=thumb_u,
+    )
+    sc = ipo.get("fundamental_scorecard") or {}
+    mark_ipo_queue_item_published(
+        slug,
+        live_url=live_u,
+        published_langs=list(lang_payloads.keys()),
+        all_complete=True,
+        scorecard_max=sc.get("max_possible_score"),
+        has_price_band=(str(ipo.get("price_band") or "").strip().lower() not in ("", "-", "tba", "to be announced", "n/a")),
+        has_rhp=bool(ipo.get("has_dedicated_rhp")),
+    )
+    log.info(
+        "🎉 [TARGETED SCORECARD PATCH LIVE — 0 ARTICLE TOKENS] '%s' updated in %d languages (%s) | Score=%s -> %s",
+        ipo["company"], len(lang_payloads), "/".join(x.upper() for x in lang_payloads.keys()),
+        sc.get("score_display") or "-", live_u,
+    )
+    return True
+
+
 def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     """
     UNLIMITED UPCOMING IPO DEEP REVIEW ENGINE (ZERO Daily / Per-Run Cap!):
@@ -12063,6 +12329,11 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
             break
         slug_pref = single_ctx.get("custom_slug_prefix") or f"upcoming-ipo-review-{idx_u}"
         sub_state_key = f"upcoming_ipo_review|{slug_pref}"
+        if single_ctx.get("targeted_tables_only"):
+            log.info("⚡ [%d/%d] Targeted Tables & Scorecard Patch (0 Article Tokens) -> %s", idx_u, len(batch_ctxs), single_ctx.get("desk", slug_pref))
+            if patch_live_ipo_post_tables_and_scorecard(single_ctx):
+                published_count += 1
+                continue
         log.info("📌 [%d/%d] Processing Dedicated Upcoming IPO Review -> %s", idx_u, len(batch_ctxs), single_ctx.get("desk", slug_pref))
         ok = run_desk(
             "upcoming_ipo_review",
