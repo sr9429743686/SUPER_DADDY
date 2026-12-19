@@ -1,25 +1,19 @@
-name: Market Munafa Editorial Desk (Manual IPO, Auto-RHP Sync & Banking/RBI)
+name: Market Munafa Editorial Desk (Manual IPO Review & Today's Banking/RBI)
 
 on:
   push:
     paths:
       - "ipo_queue.json"
       - "ipo_pdfs/**"
-  schedule:
-    # દરરોજ સવારે 11:30 IST (06:00 UTC) અને સાંજે 6:30 IST (13:00 UTC)
-    # માત્ર જૂના પબ્લિશ IPO માં નવો RHP / Price Band ચેક કરીને ઓટો-અપડેટ કરશે (નવો RHP ન હોય તો 0 AI calls)
-    - cron: "0 6 * * *"
-    - cron: "0 13 * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "Select Desk Mode"
+        description: "Select Desk Mode (Manual Only — New IPOs Only)"
         required: true
         default: "upcoming_ipo_review"
         type: choice
         options:
           - upcoming_ipo_review
-          - rhp_auto_sync
           - banking_rbi
           - resume_incomplete
 
@@ -48,14 +42,12 @@ jobs:
           pip install --upgrade pip
           pip install requests curl_cffi pillow pypdf google-genai openai
 
-      - name: Resolve Desk Mode
+      - name: Resolve Manual Desk Mode
         id: resolve_mode
         shell: bash
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "mode=rhp_auto_sync" >> "$GITHUB_OUTPUT"
           else
             echo "mode=${{ github.event.inputs.mode || 'upcoming_ipo_review' }}" >> "$GITHUB_OUTPUT"
           fi
