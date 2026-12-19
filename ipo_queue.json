@@ -580,16 +580,17 @@
     "pdf_paths": [],
     "pdf_urls": [],
     "rhp_pdf_paths": [
-      "ipo_pdfs/navi/rhp_1797506740177.pdf"
+      "ipo_pdfs/navi/rhp_1797506740177.pdf",
+      "ipo_pdfs/navi/rhp_1797506740177_compressed.pdf"
     ],
     "rhp_urls": [
       "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Navi%20Limited%20_%20AP_p.pdf"
     ],
-    "status": "verification_failed",
-    "added_at": "2026-12-19T17:18:53.629Z",
+    "status": "pending",
+    "added_at": "2026-12-19T17:42:09.999Z",
     "rhp_doc_type": "DRHP",
     "rhp_url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Navi%20Limited%20_%20AP_p.pdf",
-    "rhp_pdf_path": "ipo_pdfs/navi/rhp_1797506740177.pdf",
+    "rhp_pdf_path": "ipo_pdfs/navi/rhp_1797506740177_compressed.pdf",
     "verification_errors": [
       "FY26: Revenue (₹30,061.65 Cr) exceeds Total Income (₹25,981.91 Cr)"
     ],
