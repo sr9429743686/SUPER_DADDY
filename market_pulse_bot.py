@@ -4415,7 +4415,15 @@ def _save_ipo_queue_raw(items):
         log.warning("ipo_queue.json save warning: %s", exc)
 
 
-def mark_ipo_queue_item_published(slug_or_company, live_url="", published_langs=None, all_complete=True):
+def mark_ipo_queue_item_published(
+    slug_or_company,
+    live_url="",
+    published_langs=None,
+    all_complete=True,
+    scorecard_max=None,
+    has_price_band=None,
+    has_rhp=None,
+):
     items = _load_ipo_queue_raw()
     if not items:
         return
@@ -4431,6 +4439,21 @@ def mark_ipo_queue_item_published(slug_or_company, live_url="", published_langs=
                 it["status"] = "published"
                 it["published_at"] = get_ist_now().isoformat(timespec="seconds")
                 it.pop("force", None)
+                it.pop("rhp_upgrade_pending", None)
+                if scorecard_max is not None:
+                    it["last_score_max"] = int(scorecard_max)
+                pb_ok = bool(has_price_band) if has_price_band is not None else (
+                    str(it.get("price_band") or "").strip().lower() not in ("", "-", "tba", "to be announced", "n/a")
+                )
+                rhp_ok = bool(has_rhp) if has_rhp is not None else bool(
+                    it.get("rhp_url") or it.get("rhp_urls") or it.get("rhp_pdf_path") or it.get("rhp_pdf_paths")
+                )
+                # Only mark fully upgraded once scorecard reaches full 95-100 scale (or RHP + Price Band both present)
+                if (scorecard_max is not None and int(scorecard_max) >= 95) or (pb_ok and rhp_ok and str(it.get("rhp_doc_type") or "").upper() != "DRHP"):
+                    it["rhp_auto_upgraded"] = True
+                    it["rhp_upgraded_at"] = get_ist_now().isoformat(timespec="seconds")
+                else:
+                    it["rhp_auto_upgraded"] = False
             else:
                 it["status"] = "pending"
                 it["force"] = True
@@ -4442,7 +4465,7 @@ def mark_ipo_queue_item_published(slug_or_company, live_url="", published_langs=
     if changed:
         _save_ipo_queue_raw(items)
         if all_complete:
-            log.info("✅ Marked '%s' as published (all languages complete) in %s.", slug_or_company, IPO_QUEUE_FILE)
+            log.info("✅ Marked '%s' as published (all languages complete | max_score=%s) in %s.", slug_or_company, scorecard_max or "-", IPO_QUEUE_FILE)
         else:
             log.info("⏳ Kept '%s' as pending in %s (%s live; remaining languages will finish on next run).", slug_or_company, IPO_QUEUE_FILE, "/".join(x.upper() for x in (published_langs or [])))
 
@@ -4932,12 +4955,42 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
             tot_sh = fr_sh + ofs_sh
             out["fresh_issue_pct"] = round((fr_sh / tot_sh) * 100.0, 1)
             out["ofs_pct"] = round((ofs_sh / tot_sh) * 100.0, 1)
-        elif fr_sh > 0 and not re.search(r"\boffer\s+for\s+sale\b", cov_txt, flags=re.I):
-            out["fresh_issue_pct"] = 100.0
-            out["ofs_pct"] = 0.0
-        elif ofs_sh > 0 and not re.search(r"\bfresh\s+issue\b", cov_txt, flags=re.I):
-            out["fresh_issue_pct"] = 0.0
-            out["ofs_pct"] = 100.0
+        else:
+            # Fallback: Mainboard RHPs often print `[●] Equity Shares` with Rupee amounts (`aggregating up to ₹12,000 million`)
+            def _scale_rs(m_obj):
+                if not m_obj:
+                    return 0.0
+                v = float(m_obj.group(1).replace(",", ""))
+                u = str(m_obj.group(2) or "").lower()
+                if "crore" in u or u == "cr":
+                    return v
+                if "million" in u or u == "mn":
+                    return v / 10.0
+                if "lakh" in u:
+                    return v / 100.0
+                return v
+            m_fr_rs = re.search(
+                r"fresh\s+issue.{0,160}?aggregating\s+(?:up\s+to\s+)?(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]+)?)\s*(crores?|cr\b|millions?|mn\b|lakhs?)?",
+                issue_blob,
+                flags=re.I,
+            )
+            m_ofs_rs = re.search(
+                r"offer\s+for\s+sale.{0,160}?aggregating\s+(?:up\s+to\s+)?(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]+)?)\s*(crores?|cr\b|millions?|mn\b|lakhs?)?",
+                issue_blob,
+                flags=re.I,
+            )
+            fr_rs = _scale_rs(m_fr_rs)
+            ofs_rs = _scale_rs(m_ofs_rs)
+            if fr_rs > 0 and ofs_rs > 0:
+                tot_rs = fr_rs + ofs_rs
+                out["fresh_issue_pct"] = round((fr_rs / tot_rs) * 100.0, 1)
+                out["ofs_pct"] = round((ofs_rs / tot_rs) * 100.0, 1)
+            elif (fr_sh > 0 or fr_rs > 0) and not re.search(r"\boffer\s+for\s+sale\b", cov_txt, flags=re.I):
+                out["fresh_issue_pct"] = 100.0
+                out["ofs_pct"] = 0.0
+            elif (ofs_sh > 0 or ofs_rs > 0) and not re.search(r"\bfresh\s+issue\b", cov_txt, flags=re.I):
+                out["fresh_issue_pct"] = 0.0
+                out["ofs_pct"] = 100.0
 
     # D. Promoter Holding Pre-IPO & Post-IPO %
     prom_blob = f"{cap_txt} {cov_txt}"
@@ -5988,6 +6041,550 @@ def _lookup_official_exchange_ipo_price_band(company_name):
     except Exception:
         pass
     return {}
+
+
+SEBI_OFFICIAL_RHP_LISTING_URL = (
+    "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11"
+)
+SEBI_OFFICIAL_PROSPECTUS_LISTING_URL = (
+    "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=12"
+)
+
+
+def _rhp_match_tokens(text):
+    cleaned = re.sub(
+        r"\b(limited|limite|ltd|india|indian|industries|industry|private|pvt|public|ipo|"
+        r"rhp|drhp|red|herring|abridged|prospectus|addendum|corrigendum|final|to|of|the|and|review)\b",
+        " ",
+        str(text or "").lower(),
+    )
+    return {w for w in re.findall(r"[a-z0-9]+", cleaned) if len(w) > 2}
+
+
+def _names_match_company_strict(company_name, candidate_title):
+    t_comp = _rhp_match_tokens(company_name)
+    t_cand = _rhp_match_tokens(candidate_title)
+    if not t_comp or not t_cand:
+        return False
+    if t_comp.issubset(t_cand):
+        return True
+    overlap = t_comp & t_cand
+    if len(t_comp) == 1:
+        return len(overlap) == 1 and len(next(iter(t_comp))) >= 4
+    if len(overlap) >= 2:
+        return True
+    ck_a, _ = _normalize_ipo_brand_key(company_name)
+    ck_b, _ = _normalize_ipo_brand_key(candidate_title)
+    if len(ck_a) >= 6 and len(ck_b) >= 6 and (ck_a == ck_b or ck_a in ck_b or ck_b in ck_a):
+        return True
+    return False
+
+
+def _scrape_sebi_offer_listing_rows(listing_url, doc_type_label="RHP"):
+    """Scrapes SEBI RHP (smid=11) or Final Prospectus (smid=12) listing table cleanly."""
+    rows_out = []
+    resp = http_get(listing_url, timeout=18)
+    if not resp or not getattr(resp, "text", None):
+        return rows_out
+    html_txt = resp.text
+    for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html_txt, flags=re.I | re.S):
+        links = re.findall(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', tr, flags=re.I | re.S)
+        if not links:
+            continue
+        tds = [" ".join(html.unescape(strip_html(c)).split()).strip() for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)]
+        filing_date = tds[0][:24] if tds else ""
+        main_url = ""
+        main_title = ""
+        abridged_url = ""
+        for href_raw, lbl_raw in links:
+            title = " ".join(html.unescape(strip_html(lbl_raw)).split()).strip()
+            t_low = title.lower()
+            if not title or "addendum" in t_low or "corrigendum" in t_low:
+                continue
+            full_u = urllib.parse.urljoin("https://www.sebi.gov.in/", html.unescape(href_raw).strip())
+            if "abridged" in t_low:
+                if not abridged_url:
+                    abridged_url = full_u
+            elif not main_url:
+                main_url = full_u
+                main_title = title
+        if main_title and (main_url or abridged_url):
+            rows_out.append({
+                "title": main_title,
+                "date": filing_date,
+                "doc_type": doc_type_label,
+                "detail_url": main_url,
+                "abridged_detail_url": abridged_url,
+            })
+    return rows_out
+
+
+def _scrape_bsesme_offer_documents():
+    """Scrapes BSE SME official Public Issues / Offer Documents pages for SME RHP / Prospectus PDFs."""
+    rows_out = []
+    seen_u = set()
+    for page_u in (
+        "https://www.bsesme.com/Public_Issues/Offer_Documents.aspx",
+        "https://www.bsesme.com/Public_Issues/Public_Issues.aspx",
+    ):
+        resp = http_get(page_u, timeout=14)
+        if not resp or not getattr(resp, "text", None):
+            continue
+        for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", resp.text, flags=re.I | re.S):
+            plain_row = " ".join(html.unescape(strip_html(tr)).split()).strip()
+            if len(plain_row) < 8:
+                continue
+            for m_a in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', tr, flags=re.I | re.S):
+                href = html.unescape(m_a.group(1)).strip()
+                lbl = " ".join(html.unescape(strip_html(m_a.group(2))).split()).strip()
+                full_u = urllib.parse.urljoin(page_u, href)
+                low_blob = f"{lbl} {href} {plain_row}".lower()
+                if not full_u.lower().split("?")[0].endswith(".pdf"):
+                    continue
+                if "drhp" in low_blob or "draft" in low_blob:
+                    continue
+                if not re.search(r"\b(rhp|red\s*herring|prospectus|offer\s*document)\b", low_blob):
+                    continue
+                if full_u in seen_u:
+                    continue
+                seen_u.add(full_u)
+                doc_t = "Prospectus" if ("prospectus" in low_blob and "rhp" not in low_blob and "red herring" not in low_blob) else "RHP"
+                rows_out.append({
+                    "title": plain_row[:160],
+                    "doc_type": doc_t,
+                    "pdf_url": full_u,
+                })
+    return rows_out
+
+
+def _build_official_rhp_and_exchange_catalog():
+    """
+    Fetches official RHP / Prospectus & Price Band catalogs ONCE per run across:
+      1. SEBI Official RHP Listing (`smid=11`) & Final Prospectus Listing (`smid=12`)
+      2. NSE Official Active / Upcoming / Recent IPOs (`nseindia.com`)
+      3. BSE Official Public Issues (`bseindia.com`) + BSE SME Offer Documents (`bsesme.com`)
+    """
+    catalog = {
+        "sebi_rows": [],
+        "nse_rows": [],
+        "bse_issues": [],
+        "bsesme_docs": [],
+    }
+    # 1. SEBI RHP (smid=11) + Final Prospectus (smid=12)
+    catalog["sebi_rows"].extend(_scrape_sebi_offer_listing_rows(SEBI_OFFICIAL_RHP_LISTING_URL, "RHP"))
+    catalog["sebi_rows"].extend(_scrape_sebi_offer_listing_rows(SEBI_OFFICIAL_PROSPECTUS_LISTING_URL, "Prospectus"))
+
+    # 2. NSE Official IPOs (Mainboard + NSE Emerge SME)
+    try:
+        nse_sess, nse_hdrs = create_nse_session()
+        ipo_hdrs = dict(nse_hdrs)
+        ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
+        seen_sym = set()
+        for ep in (
+            "https://www.nseindia.com/api/ipo-current-issue",
+            "https://www.nseindia.com/api/all-upcoming-issues?category=ipo",
+            "https://www.nseindia.com/api/ipo-past-issues",
+        ):
+            r = nse_sess.get(ep, headers=ipo_hdrs, timeout=12)
+            if r.status_code != 200:
+                continue
+            payload = r.json()
+            rows = payload if isinstance(payload, list) else (payload.get("data", []) if isinstance(payload, dict) else [])
+            for row in rows[:45]:
+                if not isinstance(row, dict):
+                    continue
+                sym = str(row.get("symbol") or "").strip()
+                comp = str(row.get("companyName") or row.get("company") or sym).strip()
+                series = str(row.get("series") or row.get("securityType") or "EQ").upper()
+                if not comp or any(b in series for b in ("DEBT", "NCD", "BOND")):
+                    continue
+                k_sym = sym or comp.lower()[:28]
+                if k_sym in seen_sym:
+                    continue
+                seen_sym.add(k_sym)
+                catalog["nse_rows"].append({
+                    "company": comp,
+                    "symbol": sym,
+                    "series": "SME" if "SME" in series else "EQ",
+                    "price_band": str(row.get("issuePrice") or row.get("priceRange") or "").strip(),
+                    "open_date": str(row.get("issueStartDate") or row.get("ipoStartDate") or "").strip(),
+                    "close_date": str(row.get("issueEndDate") or row.get("ipoEndDate") or "").strip(),
+                    "issue_size": str(row.get("issueSize") or "").strip(),
+                })
+        catalog["_nse_sess"] = nse_sess
+        catalog["_nse_hdrs"] = ipo_hdrs
+    except Exception as exc:
+        log.warning("Auto-RHP NSE catalog warning: %s", exc)
+
+    # 3. BSE Official Public Issues + BSE SME Offer Documents
+    try:
+        catalog["bse_issues"] = _fetch_bse_official_public_issues(get_ist_now().date())
+    except Exception as exc:
+        log.warning("Auto-RHP BSE catalog warning: %s", exc)
+    try:
+        catalog["bsesme_docs"] = _scrape_bsesme_offer_documents()
+    except Exception as exc:
+        log.warning("Auto-RHP BSE SME docs warning: %s", exc)
+
+    log.info(
+        "📡 Auto-RHP Official Catalog loaded: SEBI=%d | NSE=%d | BSE=%d | BSE-SME PDFs=%d",
+        len(catalog["sebi_rows"]), len(catalog["nse_rows"]), len(catalog["bse_issues"]), len(catalog["bsesme_docs"]),
+    )
+    return catalog
+
+
+def _find_company_website_rhp_pdf(company_name, existing_urls=None):
+    """Checks the company's own official Investor Relations / IPO pages for a newly uploaded RHP / Prospectus PDF."""
+    site_root = _extract_official_root_from_pdf_urls(existing_urls or [], company_name)
+    if not site_root:
+        site_root = _discover_official_company_website(company_name)
+    if not site_root:
+        return "", ""
+    base_host = (urllib.parse.urlparse(site_root).hostname or "").lower()
+    root_dom = base_host[4:] if base_host.startswith("www.") else base_host
+
+    def _allowed_host(u):
+        h = (urllib.parse.urlparse(u).hostname or "").lower()
+        return (h == root_dom or h.endswith("." + root_dom)) or any(h == cd or h.endswith("." + cd) for cd in PDF_CDN_ALLOWED_HOSTS)
+
+    for rel_p in ("/investors", "/investor-relations", "/ipo", "/offer-documents", "/pages/investor-relations", "/"):
+        page_u = urllib.parse.urljoin(site_root.rstrip("/") + "/", rel_p.lstrip("/"))
+        resp = http_get(page_u, timeout=8)
+        if not resp or not getattr(resp, "text", None):
+            continue
+        for m_a in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', resp.text, flags=re.I | re.S):
+            href = html.unescape(m_a.group(1)).strip()
+            lbl = " ".join(html.unescape(strip_html(m_a.group(2))).split()).strip()
+            full_u = _clean_tracking_query_params(urllib.parse.urljoin(page_u, href))
+            if not full_u.lower().split("?")[0].endswith(".pdf") or not _allowed_host(full_u):
+                continue
+            blob = f"{lbl} {href}".lower()
+            if "drhp" in blob or "draft" in blob or "addendum" in blob or "corrigendum" in blob:
+                continue
+            if re.search(r"\b(rhp|red[\s_-]*herring|final[\s_-]*prospectus|prospectus)\b", blob):
+                doc_t = "Prospectus" if ("prospectus" in blob and "rhp" not in blob and "red" not in blob) else "RHP"
+                return full_u, doc_t
+    return "", ""
+
+
+def _discover_official_rhp_and_price_for_ipo(company_name, catalog, existing_urls=None):
+    """
+    Finds official RHP / Prospectus PDFs and confirmed Price Band / Dates / Lot Size / Registrar
+    for a single old IPO using the pre-fetched official catalog.
+    """
+    found = {
+        "rhp_urls": [],
+        "rhp_doc_type": "",
+        "price_band": "",
+        "open_date": "",
+        "close_date": "",
+        "lot_size": 0,
+        "issue_size": "",
+        "registrar": "",
+        "sources": [],
+    }
+
+    def _clean_val(v):
+        s = " ".join(str(v or "").split()).strip()
+        return "" if s.lower() in ("", "-", "tba", "n/a", "na", "null", "none", "to be announced") else s
+
+    # 1. SEBI Official RHP / Prospectus Listing
+    for srow in (catalog.get("sebi_rows") or []):
+        if _names_match_company_strict(company_name, srow.get("title", "")):
+            main_pdf = _unwrap_sebi_pdf_url(srow.get("detail_url", ""), timeout=20) if srow.get("detail_url") else ""
+            abr_pdf = _unwrap_sebi_pdf_url(srow.get("abridged_detail_url", ""), timeout=20) if srow.get("abridged_detail_url") else ""
+            if main_pdf and main_pdf not in found["rhp_urls"]:
+                found["rhp_urls"].append(main_pdf)
+            if abr_pdf and abr_pdf not in found["rhp_urls"]:
+                found["rhp_urls"].append(abr_pdf)
+            if not found["rhp_doc_type"]:
+                found["rhp_doc_type"] = srow.get("doc_type") or "RHP"
+            if found["rhp_urls"]:
+                found["sources"].append(f"SEBI {found['rhp_doc_type']}")
+                break
+
+    # 2. NSE Official IPOs (Mainboard & NSE Emerge SME)
+    for nrow in (catalog.get("nse_rows") or []):
+        if _names_match_company_strict(company_name, nrow.get("company", "")):
+            pb = _clean_val(nrow.get("price_band"))
+            if pb:
+                found["price_band"] = pb
+            if _clean_val(nrow.get("open_date")):
+                found["open_date"] = _clean_val(nrow.get("open_date"))
+            if _clean_val(nrow.get("close_date")):
+                found["close_date"] = _clean_val(nrow.get("close_date"))
+            if _clean_val(nrow.get("issue_size")):
+                found["issue_size"] = _clean_val(nrow.get("issue_size"))
+            sym = nrow.get("symbol") or ""
+            if sym and catalog.get("_nse_sess") and catalog.get("_nse_hdrs"):
+                det = _fetch_nse_ipo_detail_breakdown(catalog["_nse_sess"], catalog["_nse_hdrs"], sym, nrow.get("series", "EQ"))
+                if det.get("lot_size"):
+                    found["lot_size"] = int(det["lot_size"])
+                if _clean_val(det.get("registrar")):
+                    found["registrar"] = _clean_val(det["registrar"])
+                if _clean_val(det.get("issue_size")) and not found["issue_size"]:
+                    found["issue_size"] = _clean_val(det["issue_size"])
+                if det.get("rhp_url") and det["rhp_url"] not in found["rhp_urls"]:
+                    found["rhp_urls"].append(det["rhp_url"])
+                    if not found["rhp_doc_type"]:
+                        found["rhp_doc_type"] = "RHP"
+            found["sources"].append("NSE IPO API")
+            break
+
+    # 3. BSE Official Public Issues (Mainboard & BSE SME)
+    for brow in (catalog.get("bse_issues") or []):
+        if _names_match_company_strict(company_name, brow.get("company", "")):
+            pb = _clean_val(brow.get("price_band"))
+            if pb and not found["price_band"]:
+                found["price_band"] = pb
+            if _clean_val(brow.get("open_date")) and not found["open_date"]:
+                found["open_date"] = _clean_val(brow.get("open_date"))
+            if _clean_val(brow.get("close_date")) and not found["close_date"]:
+                found["close_date"] = _clean_val(brow.get("close_date"))
+            if _clean_val(brow.get("issue_size")) and not found["issue_size"]:
+                found["issue_size"] = _clean_val(brow.get("issue_size"))
+            if brow.get("rhp_url") and brow["rhp_url"] not in found["rhp_urls"]:
+                found["rhp_urls"].append(brow["rhp_url"])
+                if not found["rhp_doc_type"]:
+                    found["rhp_doc_type"] = "Prospectus" if "prospectus" in brow["rhp_url"].lower() else "RHP"
+            found["sources"].append("BSE Public Issues")
+            break
+
+    # 4. BSE SME Offer Documents PDFs
+    if not found["rhp_urls"]:
+        for sdoc in (catalog.get("bsesme_docs") or []):
+            if _names_match_company_strict(company_name, sdoc.get("title", "")):
+                pu = sdoc.get("pdf_url") or ""
+                if pu and pu not in found["rhp_urls"]:
+                    found["rhp_urls"].append(pu)
+                    if not found["rhp_doc_type"]:
+                        found["rhp_doc_type"] = sdoc.get("doc_type") or "Prospectus"
+                    found["sources"].append("BSE SME Offer Docs")
+                    break
+
+    # 5. Company's Own Official Website RHP / Prospectus Fallback
+    if not found["rhp_urls"]:
+        w_pdf, w_doc_t = _find_company_website_rhp_pdf(company_name, existing_urls=existing_urls)
+        if w_pdf:
+            found["rhp_urls"].append(w_pdf)
+            if not found["rhp_doc_type"]:
+                found["rhp_doc_type"] = w_doc_t or "RHP"
+            found["sources"].append("Company Official Website")
+
+    return found
+
+
+def _fetch_published_ipo_hub_items():
+    """Reads `data/ipo-fundamentals.json` from `marketmunafa-web` to detect old published IPOs with incomplete scorecards (<100)."""
+    import base64 as _b64
+    gh_token = (os.getenv("WEB_GH_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip()
+    web_repo = (os.getenv("WEB_REPO") or "sr9429743686/marketmunafa-web").strip()
+    web_branch = (os.getenv("WEB_BRANCH") or "main").strip()
+    if gh_token and "/" in web_repo:
+        try:
+            api_url = f"https://api.github.com/repos/{web_repo}/contents/data/ipo-fundamentals.json?ref={urllib.parse.quote(web_branch)}"
+            r = requests.get(
+                api_url,
+                headers={"Authorization": f"token {gh_token}", "Accept": "application/vnd.github+json"},
+                timeout=12,
+            )
+            if r.status_code == 200:
+                raw_b64 = str((r.json() or {}).get("content") or "").replace("\n", "")
+                if raw_b64:
+                    parsed = json.loads(_b64.b64decode(raw_b64).decode("utf-8"))
+                    if isinstance(parsed, list):
+                        return parsed
+                    if isinstance(parsed, dict) and isinstance(parsed.get("items"), list):
+                        return parsed["items"]
+        except Exception as exc:
+            log.warning("Auto-RHP Hub GitHub read warning: %s", exc)
+    try:
+        r_pub = http_get(f"{SITE_BASE_URL}/data/ipo-fundamentals.json", timeout=10)
+        if r_pub:
+            parsed = r_pub.json()
+            if isinstance(parsed, list):
+                return parsed
+            if isinstance(parsed, dict) and isinstance(parsed.get("items"), list):
+                return parsed["items"]
+    except Exception:
+        pass
+    return []
+
+
+def auto_upgrade_published_ipos_with_rhp(max_upgrades=None):
+    """
+    AUTOMATIC OLD-IPO RHP / PROSPECTUS & PRICE BAND UPGRADER:
+      Scans ALL previously published IPOs (in `ipo_queue.json` AND incomplete ones on
+      `marketmunafa.com/data/ipo-fundamentals.json` where Valuation/Issue Structure was `TBA`
+      or `max_score < 100`).
+      When an official RHP / Final Prospectus PDF (SEBI / BSE SME / Company Site) OR a
+      confirmed Exchange Price Band (NSE / BSE) becomes available:
+        - Automatically attaches `rhp_url`, `rhp_urls` (+ Abridged Prospectus), `rhp_doc_type`,
+          `price_band`, `open_date`, `close_date`, `lot_size`, `issue_size`, `registrar`
+        - Marks the IPO as `status: "pending"` + `force: True` in `ipo_queue.json`
+        - Saves `ipo_queue.json` so the bot immediately regenerates the full 100-point
+          Fundamental & Valuation Scorecard across all 5 languages and syncs the IPO Hub!
+      Returns count of old IPOs queued for automatic RHP upgrade (0 if none ready yet).
+    """
+    queue_items = _load_ipo_queue_raw()
+    hub_items = _fetch_published_ipo_hub_items()
+
+    hub_by_slug = {}
+    for hi in (hub_items or []):
+        if isinstance(hi, dict) and hi.get("slug"):
+            hub_by_slug[str(hi["slug"]).strip().lower()] = hi
+
+    def _is_tba(v):
+        return str(v or "").strip().lower() in ("", "-", "tba", "to be announced", "n/a", "na", "null", "none")
+
+    def _item_needs_rhp_upgrade(q_it, hub_rec=None):
+        st = str(q_it.get("status") or "pending").strip().lower()
+        if st not in ("published", "done", "completed"):
+            return False
+        if q_it.get("rhp_auto_upgraded") is True:
+            return False
+        # Skip old closed/listed IPOs older than 90 days if already completed
+        has_rhp = bool(q_it.get("rhp_url") or q_it.get("rhp_urls") or q_it.get("rhp_pdf_path") or q_it.get("rhp_pdf_paths"))
+        is_drhp_only = str(q_it.get("rhp_doc_type") or "").strip().upper() == "DRHP"
+        missing_pb = _is_tba(q_it.get("price_band"))
+        missing_fresh = (q_it.get("fresh_issue_pct") is None and q_it.get("ofs_pct") is None)
+        missing_eps = (q_it.get("post_ipo_eps") is None)
+        last_max = int(q_it.get("last_score_max") or 0)
+        if hub_rec and isinstance(hub_rec.get("scorecard"), dict):
+            h_sc = hub_rec["scorecard"]
+            h_max = int(h_sc.get("max_score") or 0)
+            if h_max > 0:
+                last_max = h_max
+            if h_sc.get("valuation_code") == "price_band_awaited":
+                missing_pb = True
+            if h_sc.get("fresh_issue_pct") is None and h_sc.get("ofs_pct") is None:
+                missing_fresh = True
+            if h_sc.get("ipo_pe") is None:
+                missing_eps = True
+            if last_max >= 95 and not missing_pb and (has_rhp and not is_drhp_only):
+                return False
+        return (not has_rhp) or is_drhp_only or missing_pb or missing_fresh or missing_eps or (0 < last_max < 95)
+
+    # Collect candidates from ipo_queue.json + any old incomplete published IPOs from live IPO Hub
+    target_entries = []
+    known_slugs = set()
+    for idx_q, it in enumerate(queue_items):
+        if not isinstance(it, dict):
+            continue
+        sl = str(it.get("slug") or "").strip().lower()
+        if sl:
+            known_slugs.add(sl)
+        hub_rec = hub_by_slug.get(sl)
+        if _item_needs_rhp_upgrade(it, hub_rec):
+            target_entries.append(("queue", idx_q, it, hub_rec))
+
+    # Also check already-published old IPOs on `data/ipo-fundamentals.json` not yet in `ipo_queue.json`
+    for sl_h, h_rec in hub_by_slug.items():
+        if sl_h in known_slugs:
+            continue
+        comp_h = str(h_rec.get("company") or "").strip()
+        if len(comp_h) < 3:
+            continue
+        h_sc = h_rec.get("scorecard") if isinstance(h_rec.get("scorecard"), dict) else {}
+        h_max = int(h_sc.get("max_score") or 0)
+        h_pb_tba = _is_tba(h_rec.get("price_band")) or h_sc.get("valuation_code") == "price_band_awaited"
+        h_fresh_tba = (h_sc.get("fresh_issue_pct") is None and h_sc.get("ofs_pct") is None)
+        if h_pb_tba or h_fresh_tba or (0 < h_max < 95):
+            stub = {
+                "company": comp_h,
+                "slug": sl_h,
+                "segment": h_rec.get("segment") or "Mainboard",
+                "pdf_paths": [],
+                "pdf_urls": [],
+                "rhp_pdf_paths": [],
+                "rhp_urls": [],
+                "status": "published",
+                "last_score_max": h_max,
+            }
+            if not _is_tba(h_rec.get("price_band")):
+                stub["price_band"] = h_rec["price_band"]
+            target_entries.append(("hub_only", -1, stub, h_rec))
+
+    if not target_entries:
+        log.info("✅ Auto-RHP Check: All published IPOs already have complete RHP / Price Band scorecards.")
+        return 0
+
+    log.info("🔍 Auto-RHP Check: Scanning official SEBI / NSE / BSE / BSE-SME sources for %d old published IPO(s)...", len(target_entries))
+    catalog = _build_official_rhp_and_exchange_catalog()
+
+    upgraded_cnt = 0
+    limit_u = int(max_upgrades) if (max_upgrades is not None and int(max_upgrades) > 0) else None
+
+    for origin_kind, q_idx, it, _hub_rec in target_entries:
+        if limit_u is not None and upgraded_cnt >= limit_u:
+            break
+        comp = str(it.get("company") or "").strip()
+        if not comp:
+            continue
+        existing_all_urls = list(it.get("rhp_urls") or []) + list(it.get("pdf_urls") or [])
+        if it.get("rhp_url") and it["rhp_url"] not in existing_all_urls:
+            existing_all_urls.insert(0, it["rhp_url"])
+
+        disc = _discover_official_rhp_and_price_for_ipo(comp, catalog, existing_urls=existing_all_urls)
+
+        existing_rhp_set = set(str(u).strip() for u in (it.get("rhp_urls") or []) if u)
+        if it.get("rhp_url"):
+            existing_rhp_set.add(str(it["rhp_url"]).strip())
+
+        new_rhp_urls = [u for u in (disc.get("rhp_urls") or []) if u and u not in existing_rhp_set]
+        new_pb = disc.get("price_band") or ""
+        had_pb = not _is_tba(it.get("price_band"))
+        got_new_pb = bool(new_pb and (not had_pb or new_pb != str(it.get("price_band") or "").strip()))
+        got_new_dates = bool(disc.get("open_date") and _is_tba(it.get("open_date")))
+        got_new_lot = bool(disc.get("lot_size") and not int(it.get("lot_size") or 0))
+        got_new_size = bool(disc.get("issue_size") and _is_tba(it.get("issue_size")))
+
+        # Trigger upgrade ONLY if genuine new official RHP/Prospectus PDF OR new confirmed Price Band arrived!
+        if not (new_rhp_urls or got_new_pb):
+            continue
+
+        if new_rhp_urls:
+            merged_rhp = list(dict.fromkeys(new_rhp_urls + list(it.get("rhp_urls") or [])))
+            it["rhp_urls"] = merged_rhp
+            it["rhp_url"] = merged_rhp[0]
+            it["rhp_doc_type"] = disc.get("rhp_doc_type") or "RHP"
+        if got_new_pb:
+            it["price_band"] = new_pb
+        if got_new_dates:
+            it["open_date"] = disc["open_date"]
+            if disc.get("close_date"):
+                it["close_date"] = disc["close_date"]
+        if got_new_lot:
+            it["lot_size"] = int(disc["lot_size"])
+        if got_new_size:
+            it["issue_size"] = disc["issue_size"]
+        if disc.get("registrar") and _is_tba(it.get("registrar")):
+            it["registrar"] = disc["registrar"]
+
+        it["status"] = "pending"
+        it["force"] = True
+        it["rhp_upgrade_pending"] = True
+        it["rhp_auto_upgraded"] = False
+        it["updated_at"] = get_ist_now().isoformat(timespec="seconds")
+
+        if origin_kind == "hub_only":
+            queue_items.append(it)
+        else:
+            queue_items[q_idx] = it
+
+        upgraded_cnt += 1
+        log.info(
+            "🚀 AUTO-RHP UPGRADE QUEUED for old IPO '%s': Sources=%s | New RHP Links=%d | Price Band=%s",
+            comp, ", ".join(disc.get("sources") or ["Official"]) or "Official",
+            len(new_rhp_urls), it.get("price_band") or "TBA",
+        )
+
+    if upgraded_cnt > 0:
+        _save_ipo_queue_raw(queue_items)
+        log.info("✅ Auto-RHP Check: %d old published IPO(s) updated in %s and queued for full 100-point scorecard republish!", upgraded_cnt, IPO_QUEUE_FILE)
+    else:
+        log.info("ℹ️ Auto-RHP Check: No new RHP / Prospectus / Price Band releases found yet for the %d old IPO(s).", len(target_entries))
+    return upgraded_cnt
 
 
 def collect_manual_uploaded_ipo_contexts(max_items=None):
@@ -10943,10 +11540,11 @@ def _count_pending_manual_ipo_items():
     for it in q_items:
         if not isinstance(it, dict):
             continue
-        for p in (it.get("pdf_paths") or []):
+        for p in (it.get("pdf_paths") or []) + (it.get("rhp_pdf_paths") or []):
             listed_paths.add(os.path.normpath(str(p)))
-        if it.get("pdf_path"):
-            listed_paths.add(os.path.normpath(str(it["pdf_path"])))
+        for pk in ("pdf_path", "rhp_pdf_path"):
+            if it.get(pk):
+                listed_paths.add(os.path.normpath(str(it[pk])))
         st = str(it.get("status") or "pending").strip().lower()
         if st not in ("published", "done", "completed", "skipped") and str(it.get("company") or "").strip():
             pending_cnt += 1
@@ -11594,6 +12192,13 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     today_key = get_ist_now().strftime("%Y-%m-%d")
     already_today = count_upcoming_reviews_published_today(today_key)
     run_target = int(max_items_override) if (max_items_override is not None and int(max_items_override) > 0) else None
+
+    # STEP 0: Automatically check if any OLD published IPO now has an official RHP / Prospectus / Price Band!
+    try:
+        auto_upgrade_published_ipos_with_rhp(max_upgrades=run_target)
+    except Exception as rhp_u_exc:
+        log.warning("⚠️ Auto-RHP old-IPO upgrade check warning: %s", rhp_u_exc)
+
     manual_pending = _count_pending_manual_ipo_items()
 
     if not GEMINI_LIMITER.can_call(2):
@@ -11956,11 +12561,19 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                     [(f"review|{x.get('review_slug') or custom_slug}", x.get("company", "")) for x in (ctx.get("focused_ipos") or [])],
                 )
             if ctx.get("from_manual_pdf_queue"):
+                _p_ipo = ((ctx.get("focused_ipos") or [{}])[0]) if isinstance(ctx, dict) else {}
+                _p_sc = _p_ipo.get("fundamental_scorecard") if isinstance(_p_ipo, dict) else {}
+                _sc_max = _p_sc.get("max_possible_score") if isinstance(_p_sc, dict) else None
+                _pb_s = str(_p_ipo.get("price_band") or "").strip().lower()
+                _has_pb = _pb_s not in ("", "-", "tba", "to be announced", "n/a")
                 mark_ipo_queue_item_published(
                     custom_slug,
                     live_url=live_url,
                     published_langs=ready_langs,
                     all_complete=all_langs_done,
+                    scorecard_max=_sc_max,
+                    has_price_band=_has_pb,
+                    has_rhp=bool(_p_ipo.get("has_dedicated_rhp")),
                 )
 
         if not desk_state.get("telegram_sent") and ("gu" in ready_langs or ("gu" not in ACTIVE_LANGS and "en" in ready_langs)):
@@ -12004,7 +12617,7 @@ def main():
     parser = argparse.ArgumentParser(description="Market Munafa Automated Newsroom Pulse Bot")
     parser.add_argument(
         "--mode",
-        choices=["auto", "resume_incomplete", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
+        choices=["auto", "resume_incomplete", "rhp_auto_sync", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
         default=os.getenv("PULSE_MODE", "auto"),
     )
     parser.add_argument(
@@ -12017,6 +12630,13 @@ def main():
     if args.mode == "resume_incomplete":
         log.info("🔄 Active Mode: resume_incomplete | IST: %s", ist_now.strftime("%d %b %Y %I:%M %p IST"))
         resume_incomplete_language_posts(max_posts=5)
+        return
+    if args.mode == "rhp_auto_sync":
+        log.info("🔄 Active Mode: rhp_auto_sync (Auto-RHP Upgrade for Old Published IPOs) | IST: %s", ist_now.strftime("%d %b %Y %I:%M %p IST"))
+        init_db()
+        upgraded_n = auto_upgrade_published_ipos_with_rhp()
+        if upgraded_n > 0 or _count_pending_manual_ipo_items() > 0:
+            run_upcoming_ipo_batch(force_run=True)
         return
     mode = auto_detect_mode(ist_now) if args.mode == "auto" else args.mode
     log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
@@ -12050,6 +12670,16 @@ def main():
                 published_any = True
         if not published_any:
             log.info("🛑 Human Editor Pre-Check: આજે %s છે — શેરબજાર અને ગોલ્ડ માર્કેટ બંધ છે તથા NSE/BSE/RBI/બેન્કોમાં કોઈ નવા તાજા સત્તાવાર સમાચાર નથી. પોસ્ટ સ્કિપ કરી (0 API calls).", ist_now.strftime("%A, %d %b %Y"))
+
+    # AUTOMATIC OLD-IPO RHP / PRICE BAND UPGRADE CHECK on every `auto` run (0 AI calls if no new RHP arrived!)
+    if args.mode == "auto" and mode != "upcoming_ipo_review" and GEMINI_LIMITER.can_call(12):
+        try:
+            upgraded_auto = auto_upgrade_published_ipos_with_rhp(max_upgrades=2)
+            if upgraded_auto > 0:
+                log.info("🚀 Auto-RHP upgraded %d old IPO(s) — republishing full 100-point scorecard now!", upgraded_auto)
+                run_upcoming_ipo_batch(force_run=True, max_items_override=2)
+        except Exception as auto_rhp_exc:
+            log.warning("⚠️ Auto-RHP background check warning: %s", auto_rhp_exc)
 
     # ALWAYS auto-check & finish any post left incomplete in any language (EN/GU/HI/TA/TE)!
     try:
