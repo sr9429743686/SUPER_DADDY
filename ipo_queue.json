@@ -511,5 +511,26 @@
     "issue_size": "2621500",
     "rhp_auto_upgraded": false,
     "updated_at": "2026-12-19T10:53:58+05:30"
+  },
+  {
+    "company": "PhonePe",
+    "slug": "phonepe-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/phonepe/rhp_1796790587268.pdf"
+    ],
+    "rhp_urls": [],
+    "rhp_pdf_path": "ipo_pdfs/phonepe/rhp_1796790587268.pdf",
+    "rhp_doc_type": "DRHP",
+    "issue_size": "-",
+    "open_date": "TBA",
+    "close_date": "TBA",
+    "status": "pending",
+    "targeted_update": true,
+    "update_action": "rhp_auto_full",
+    "update_scope": "tables_scorecard_only",
+    "updated_at": "2026-12-19T15:50:45.419Z"
   }
 ]
