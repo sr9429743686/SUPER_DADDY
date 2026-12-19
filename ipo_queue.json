@@ -29,8 +29,15 @@
     "pdf_urls": [],
     "status": "published",
     "added_at": "2026-12-14T16:34:56.020Z",
-    "published_at": "2026-12-14T22:09:19+05:30",
-    "live_url": "https://marketmunafa.com/posts/2026/12/phonepe-ipo-review"
+    "published_at": "2026-12-19T21:22:58+05:30",
+    "live_url": "https://marketmunafa.com/posts/2026/12/phonepe-ipo-review",
+    "last_score_max": 50,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "te"
+    ]
   },
   {
     "company": "KUKU (Mebigo Labs)",
@@ -527,10 +534,16 @@
     "issue_size": "-",
     "open_date": "TBA",
     "close_date": "TBA",
-    "status": "pending",
-    "targeted_update": true,
-    "update_action": "rhp_auto_full",
-    "update_scope": "tables_scorecard_only",
-    "updated_at": "2026-12-19T15:50:45.419Z"
+    "status": "published",
+    "updated_at": "2026-12-19T15:50:45.419Z",
+    "published_at": "2026-12-19T21:22:58+05:30",
+    "last_score_max": 50,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/phonepe-ipo-review"
   }
 ]
