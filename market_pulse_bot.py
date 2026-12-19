@@ -4442,21 +4442,8 @@ def mark_ipo_queue_item_published(
                 it.pop("rhp_upgrade_pending", None)
                 if scorecard_max is not None:
                     it["last_score_max"] = int(scorecard_max)
-                pb_ok = bool(has_price_band) if has_price_band is not None else (
-                    str(it.get("price_band") or "").strip().lower() not in ("", "-", "tba", "to be announced", "n/a")
-                )
-                rhp_ok = bool(has_rhp) if has_rhp is not None else bool(
-                    it.get("rhp_url") or it.get("rhp_urls") or it.get("rhp_pdf_path") or it.get("rhp_pdf_paths")
-                )
-                # Only mark fully upgraded once scorecard reaches full 95-100 scale (or RHP + Price Band both present)
-                if (scorecard_max is not None and int(scorecard_max) >= 95) or (pb_ok and rhp_ok and str(it.get("rhp_doc_type") or "").upper() != "DRHP"):
-                    it["rhp_auto_upgraded"] = True
-                    it["rhp_upgraded_at"] = get_ist_now().isoformat(timespec="seconds")
-                else:
-                    it["rhp_auto_upgraded"] = False
             else:
                 it["status"] = "pending"
-                it["force"] = True
             if published_langs is not None:
                 it["published_langs"] = list(published_langs)
             if live_url:
@@ -6374,219 +6361,6 @@ def _discover_official_rhp_and_price_for_ipo(company_name, catalog, existing_url
     return found
 
 
-def _fetch_published_ipo_hub_items():
-    """Reads `data/ipo-fundamentals.json` from `marketmunafa-web` to detect old published IPOs with incomplete scorecards (<100)."""
-    import base64 as _b64
-    gh_token = (os.getenv("WEB_GH_TOKEN") or os.getenv("GITHUB_TOKEN") or "").strip()
-    web_repo = (os.getenv("WEB_REPO") or "sr9429743686/marketmunafa-web").strip()
-    web_branch = (os.getenv("WEB_BRANCH") or "main").strip()
-    if gh_token and "/" in web_repo:
-        try:
-            api_url = f"https://api.github.com/repos/{web_repo}/contents/data/ipo-fundamentals.json?ref={urllib.parse.quote(web_branch)}"
-            r = requests.get(
-                api_url,
-                headers={"Authorization": f"token {gh_token}", "Accept": "application/vnd.github+json"},
-                timeout=12,
-            )
-            if r.status_code == 200:
-                raw_b64 = str((r.json() or {}).get("content") or "").replace("\n", "")
-                if raw_b64:
-                    parsed = json.loads(_b64.b64decode(raw_b64).decode("utf-8"))
-                    if isinstance(parsed, list):
-                        return parsed
-                    if isinstance(parsed, dict) and isinstance(parsed.get("items"), list):
-                        return parsed["items"]
-        except Exception as exc:
-            log.warning("Auto-RHP Hub GitHub read warning: %s", exc)
-    try:
-        r_pub = http_get(f"{SITE_BASE_URL}/data/ipo-fundamentals.json", timeout=10)
-        if r_pub:
-            parsed = r_pub.json()
-            if isinstance(parsed, list):
-                return parsed
-            if isinstance(parsed, dict) and isinstance(parsed.get("items"), list):
-                return parsed["items"]
-    except Exception:
-        pass
-    return []
-
-
-def auto_upgrade_published_ipos_with_rhp(max_upgrades=None):
-    """
-    AUTOMATIC OLD-IPO RHP / PROSPECTUS & PRICE BAND UPGRADER:
-      Scans ALL previously published IPOs (in `ipo_queue.json` AND incomplete ones on
-      `marketmunafa.com/data/ipo-fundamentals.json` where Valuation/Issue Structure was `TBA`
-      or `max_score < 100`).
-      When an official RHP / Final Prospectus PDF (SEBI / BSE SME / Company Site) OR a
-      confirmed Exchange Price Band (NSE / BSE) becomes available:
-        - Automatically attaches `rhp_url`, `rhp_urls` (+ Abridged Prospectus), `rhp_doc_type`,
-          `price_band`, `open_date`, `close_date`, `lot_size`, `issue_size`, `registrar`
-        - Marks the IPO as `status: "pending"` + `force: True` in `ipo_queue.json`
-        - Saves `ipo_queue.json` so the bot immediately regenerates the full 100-point
-          Fundamental & Valuation Scorecard across all 5 languages and syncs the IPO Hub!
-      Returns count of old IPOs queued for automatic RHP upgrade (0 if none ready yet).
-    """
-    queue_items = _load_ipo_queue_raw()
-    hub_items = _fetch_published_ipo_hub_items()
-
-    hub_by_slug = {}
-    for hi in (hub_items or []):
-        if isinstance(hi, dict) and hi.get("slug"):
-            hub_by_slug[str(hi["slug"]).strip().lower()] = hi
-
-    def _is_tba(v):
-        return str(v or "").strip().lower() in ("", "-", "tba", "to be announced", "n/a", "na", "null", "none")
-
-    def _item_needs_rhp_upgrade(q_it, hub_rec=None):
-        st = str(q_it.get("status") or "pending").strip().lower()
-        if st not in ("published", "done", "completed"):
-            return False
-        if q_it.get("rhp_auto_upgraded") is True:
-            return False
-        # Skip old closed/listed IPOs older than 90 days if already completed
-        has_rhp = bool(q_it.get("rhp_url") or q_it.get("rhp_urls") or q_it.get("rhp_pdf_path") or q_it.get("rhp_pdf_paths"))
-        is_drhp_only = str(q_it.get("rhp_doc_type") or "").strip().upper() == "DRHP"
-        missing_pb = _is_tba(q_it.get("price_band"))
-        missing_fresh = (q_it.get("fresh_issue_pct") is None and q_it.get("ofs_pct") is None)
-        missing_eps = (q_it.get("post_ipo_eps") is None)
-        last_max = int(q_it.get("last_score_max") or 0)
-        if hub_rec and isinstance(hub_rec.get("scorecard"), dict):
-            h_sc = hub_rec["scorecard"]
-            h_max = int(h_sc.get("max_score") or 0)
-            if h_max > 0:
-                last_max = h_max
-            if h_sc.get("valuation_code") == "price_band_awaited":
-                missing_pb = True
-            if h_sc.get("fresh_issue_pct") is None and h_sc.get("ofs_pct") is None:
-                missing_fresh = True
-            if h_sc.get("ipo_pe") is None:
-                missing_eps = True
-            if last_max >= 95 and not missing_pb and (has_rhp and not is_drhp_only):
-                return False
-        return (not has_rhp) or is_drhp_only or missing_pb or missing_fresh or missing_eps or (0 < last_max < 95)
-
-    # Collect candidates from ipo_queue.json + any old incomplete published IPOs from live IPO Hub
-    target_entries = []
-    known_slugs = set()
-    for idx_q, it in enumerate(queue_items):
-        if not isinstance(it, dict):
-            continue
-        sl = str(it.get("slug") or "").strip().lower()
-        if sl:
-            known_slugs.add(sl)
-        hub_rec = hub_by_slug.get(sl)
-        if _item_needs_rhp_upgrade(it, hub_rec):
-            target_entries.append(("queue", idx_q, it, hub_rec))
-
-    # Also check already-published old IPOs on `data/ipo-fundamentals.json` not yet in `ipo_queue.json`
-    for sl_h, h_rec in hub_by_slug.items():
-        if sl_h in known_slugs:
-            continue
-        comp_h = str(h_rec.get("company") or "").strip()
-        if len(comp_h) < 3:
-            continue
-        h_sc = h_rec.get("scorecard") if isinstance(h_rec.get("scorecard"), dict) else {}
-        h_max = int(h_sc.get("max_score") or 0)
-        h_pb_tba = _is_tba(h_rec.get("price_band")) or h_sc.get("valuation_code") == "price_band_awaited"
-        h_fresh_tba = (h_sc.get("fresh_issue_pct") is None and h_sc.get("ofs_pct") is None)
-        if h_pb_tba or h_fresh_tba or (0 < h_max < 95):
-            stub = {
-                "company": comp_h,
-                "slug": sl_h,
-                "segment": h_rec.get("segment") or "Mainboard",
-                "pdf_paths": [],
-                "pdf_urls": [],
-                "rhp_pdf_paths": [],
-                "rhp_urls": [],
-                "status": "published",
-                "last_score_max": h_max,
-            }
-            if not _is_tba(h_rec.get("price_band")):
-                stub["price_band"] = h_rec["price_band"]
-            target_entries.append(("hub_only", -1, stub, h_rec))
-
-    if not target_entries:
-        log.info("✅ Auto-RHP Check: All published IPOs already have complete RHP / Price Band scorecards.")
-        return 0
-
-    log.info("🔍 Auto-RHP Check: Scanning official SEBI / NSE / BSE / BSE-SME sources for %d old published IPO(s)...", len(target_entries))
-    catalog = _build_official_rhp_and_exchange_catalog()
-
-    upgraded_cnt = 0
-    limit_u = int(max_upgrades) if (max_upgrades is not None and int(max_upgrades) > 0) else None
-
-    for origin_kind, q_idx, it, _hub_rec in target_entries:
-        if limit_u is not None and upgraded_cnt >= limit_u:
-            break
-        comp = str(it.get("company") or "").strip()
-        if not comp:
-            continue
-        existing_all_urls = list(it.get("rhp_urls") or []) + list(it.get("pdf_urls") or [])
-        if it.get("rhp_url") and it["rhp_url"] not in existing_all_urls:
-            existing_all_urls.insert(0, it["rhp_url"])
-
-        disc = _discover_official_rhp_and_price_for_ipo(comp, catalog, existing_urls=existing_all_urls)
-
-        existing_rhp_set = set(str(u).strip() for u in (it.get("rhp_urls") or []) if u)
-        if it.get("rhp_url"):
-            existing_rhp_set.add(str(it["rhp_url"]).strip())
-
-        new_rhp_urls = [u for u in (disc.get("rhp_urls") or []) if u and u not in existing_rhp_set]
-        new_pb = disc.get("price_band") or ""
-        had_pb = not _is_tba(it.get("price_band"))
-        got_new_pb = bool(new_pb and (not had_pb or new_pb != str(it.get("price_band") or "").strip()))
-        got_new_dates = bool(disc.get("open_date") and _is_tba(it.get("open_date")))
-        got_new_lot = bool(disc.get("lot_size") and not int(it.get("lot_size") or 0))
-        got_new_size = bool(disc.get("issue_size") and _is_tba(it.get("issue_size")))
-
-        # Trigger upgrade ONLY if genuine new official RHP/Prospectus PDF OR new confirmed Price Band arrived!
-        if not (new_rhp_urls or got_new_pb):
-            continue
-
-        if new_rhp_urls:
-            merged_rhp = list(dict.fromkeys(new_rhp_urls + list(it.get("rhp_urls") or [])))
-            it["rhp_urls"] = merged_rhp
-            it["rhp_url"] = merged_rhp[0]
-            it["rhp_doc_type"] = disc.get("rhp_doc_type") or "RHP"
-        if got_new_pb:
-            it["price_band"] = new_pb
-        if got_new_dates:
-            it["open_date"] = disc["open_date"]
-            if disc.get("close_date"):
-                it["close_date"] = disc["close_date"]
-        if got_new_lot:
-            it["lot_size"] = int(disc["lot_size"])
-        if got_new_size:
-            it["issue_size"] = disc["issue_size"]
-        if disc.get("registrar") and _is_tba(it.get("registrar")):
-            it["registrar"] = disc["registrar"]
-
-        it["status"] = "pending"
-        it["force"] = True
-        it["rhp_upgrade_pending"] = True
-        it["rhp_auto_upgraded"] = False
-        it["updated_at"] = get_ist_now().isoformat(timespec="seconds")
-
-        if origin_kind == "hub_only":
-            queue_items.append(it)
-        else:
-            queue_items[q_idx] = it
-
-        upgraded_cnt += 1
-        log.info(
-            "🚀 AUTO-RHP UPGRADE QUEUED for old IPO '%s': Sources=%s | New RHP Links=%d | Price Band=%s",
-            comp, ", ".join(disc.get("sources") or ["Official"]) or "Official",
-            len(new_rhp_urls), it.get("price_band") or "TBA",
-        )
-
-    if upgraded_cnt > 0:
-        _save_ipo_queue_raw(queue_items)
-        log.info("✅ Auto-RHP Check: %d old published IPO(s) updated in %s and queued for full 100-point scorecard republish!", upgraded_cnt, IPO_QUEUE_FILE)
-    else:
-        log.info("ℹ️ Auto-RHP Check: No new RHP / Prospectus / Price Band releases found yet for the %d old IPO(s).", len(target_entries))
-    return upgraded_cnt
-
-
 def collect_manual_uploaded_ipo_contexts(max_items=None):
     """
     Reads pending IPOs uploaded by the user via `ipo-upload.html` (`ipo_queue.json`)
@@ -6631,6 +6405,24 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     "_from_loose_dir": True,
                 })
 
+    # SAFETY CLEANUP: Revert any OLD IPOs that were auto-queued (`rhp_upgrade_pending=True`) in an earlier run
+    # back to `published` immediately so 0 Gemini tokens are ever spent on old IPOs!
+    reverted_old_cnt = 0
+    for q_clean in queue_items:
+        if isinstance(q_clean, dict) and q_clean.get("rhp_upgrade_pending") and str(q_clean.get("status") or "").strip().lower() == "pending":
+            q_clean["status"] = "published"
+            q_clean.pop("rhp_upgrade_pending", None)
+            q_clean.pop("force", None)
+            reverted_old_cnt += 1
+    if reverted_old_cnt > 0:
+        _save_ipo_queue_raw([q for q in queue_items if not q.get("_from_loose_dir")])
+        log.info("🧹 Reverted %d previously auto-queued old IPO(s) back to published (New-IPO-Only Mode — 0 Gemini tokens spent).", reverted_old_cnt)
+
+    def _is_blank_or_tba(v):
+        return str(v or "").strip().lower() in ("", "-", "tba", "to be announced", "n/a", "na", "null", "none")
+
+    new_ipo_official_catalog = None  # Lazy-loaded ONCE ONLY if a NEW pending IPO needs RHP/Price Band
+
     contexts = []
     for item in queue_items:
         if not isinstance(item, dict):
@@ -6647,20 +6439,21 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             c_slug_base = re.sub(r"[^a-z0-9]+", "-", re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip().lower()).strip("-")[:48]
         review_slug = c_slug_base if c_slug_base.endswith("-ipo-review") else f"{c_slug_base}-ipo-review"
 
-        # MANUAL UPLOAD OBEDIENCE RULE:
-        # Every `status: "pending"` entry in `ipo_queue.json` was explicitly queued by the user for publishing.
-        # NEVER silently skip it or mark it `published` because of fuzzy slug/DB matches!
-        # Only skip if it is NOT a queue item (i.e., loose file in ipo_pdfs/) AND exact slug already has all 5 live languages.
+        # NEW & UPCOMING IPOs ONLY GUARD:
+        # If this exact IPO slug is ALREADY live in all 5 languages on marketmunafa.com,
+        # NEVER edit or republish it — lock it as `published` immediately (0 Gemini tokens)!
         live_slug_langs = set((published_registry.get("slug_langs") or {}).get(review_slug) or set())
         missing_live_langs = [lc for lc in ACTIVE_LANGS if lc not in live_slug_langs] if live_slug_langs else []
-        is_incomplete_live = bool(live_slug_langs and missing_live_langs and not item.get("force"))
-        if item.get("_from_loose_dir") and len(live_slug_langs) >= len(ACTIVE_LANGS):
-            log.info("⏭️ Loose file '%s' already live in all %d languages — skipping.", comp_clean, len(ACTIVE_LANGS))
+        is_incomplete_live = bool(live_slug_langs and missing_live_langs)
+        if len(live_slug_langs) >= len(ACTIVE_LANGS):
+            log.info("⏭️ Skipping already-published IPO '%s' (all %d languages live — New & Upcoming IPOs Only mode, 0 tokens).", comp_clean, len(ACTIVE_LANGS))
+            if not item.get("_from_loose_dir"):
+                mark_ipo_queue_item_published(review_slug, published_langs=sorted(list(live_slug_langs)), all_complete=True)
             continue
         if is_incomplete_live:
-            log.info("🔄 Manual IPO Queue: '%s' is missing languages %s on live site — resuming to complete all %d languages!", comp_clean, [x.upper() for x in missing_live_langs], len(ACTIVE_LANGS))
+            log.info("🔄 New IPO Queue: '%s' is missing languages %s on live site — finishing remaining languages!", comp_clean, [x.upper() for x in missing_live_langs])
         else:
-            log.info("🚀 Manual IPO Queue: Processing user-queued PENDING IPO '%s' (slug=%s) — will publish cleanly!", comp_clean, review_slug)
+            log.info("🚀 New & Upcoming IPO Queue: Processing brand-new IPO '%s' (slug=%s)!", comp_clean, review_slug)
 
         # Gather ALL uploaded sources — Dedicated RHP / DRHP PDFs & Links ALWAYS get TOP PRIORITY!
         rhp_doc_type = str(item.get("rhp_doc_type") or "").strip()
@@ -6677,6 +6470,44 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                 rhp_urls.append(ru_s)
 
         has_dedicated_rhp = bool(rhp_pdf_paths or rhp_urls)
+        # NEW-IPO-ONLY AUTO-RHP & PRICE BAND ENRICHMENT (0 Gemini tokens — pure Python SEBI/NSE/BSE check!):
+        # Runs ONLY for this newly uploaded PENDING IPO if RHP/Prospectus or Price Band wasn't manually provided.
+        needs_auto_rhp = (not has_dedicated_rhp) or (rhp_doc_type.upper() == "DRHP")
+        needs_auto_pb = _is_blank_or_tba(item.get("price_band"))
+        if needs_auto_rhp or needs_auto_pb:
+            try:
+                if new_ipo_official_catalog is None:
+                    new_ipo_official_catalog = _build_official_rhp_and_exchange_catalog()
+                existing_hint_urls = list(rhp_urls) + list(item.get("pdf_urls") or item.get("urls") or [])
+                disc_new = _discover_official_rhp_and_price_for_ipo(comp_clean, new_ipo_official_catalog, existing_urls=existing_hint_urls)
+                if needs_auto_rhp and disc_new.get("rhp_urls"):
+                    for d_ru in disc_new["rhp_urls"]:
+                        if d_ru and d_ru not in rhp_urls:
+                            rhp_urls.append(d_ru)
+                    if disc_new.get("rhp_doc_type"):
+                        rhp_doc_type = disc_new["rhp_doc_type"]
+                    has_dedicated_rhp = bool(rhp_pdf_paths or rhp_urls)
+                if needs_auto_pb and disc_new.get("price_band"):
+                    item["price_band"] = disc_new["price_band"]
+                if _is_blank_or_tba(item.get("open_date")) and disc_new.get("open_date"):
+                    item["open_date"] = disc_new["open_date"]
+                if _is_blank_or_tba(item.get("close_date")) and disc_new.get("close_date"):
+                    item["close_date"] = disc_new["close_date"]
+                if not int(_parse_num_safe(item.get("lot_size") or 0)) and disc_new.get("lot_size"):
+                    item["lot_size"] = int(disc_new["lot_size"])
+                if _is_blank_or_tba(item.get("issue_size")) and disc_new.get("issue_size"):
+                    item["issue_size"] = disc_new["issue_size"]
+                if _is_blank_or_tba(item.get("registrar")) and disc_new.get("registrar"):
+                    item["registrar"] = disc_new["registrar"]
+                if disc_new.get("rhp_urls") or disc_new.get("price_band"):
+                    log.info(
+                        "✨ New-IPO Auto-RHP Enriched '%s': Sources=%s | RHP Links=%d | Price Band=%s",
+                        comp_clean, ", ".join(disc_new.get("sources") or ["Official"]),
+                        len(disc_new.get("rhp_urls") or []), item.get("price_band") or "TBA",
+                    )
+            except Exception as new_rhp_exc:
+                log.warning("⚠️ New-IPO Auto-RHP check warning for '%s': %s", comp_clean, new_rhp_exc)
+
         if has_dedicated_rhp:
             log.info(
                 "📑 Dedicated %s inputs detected for '%s': %d Link(s) + %d PDF(s) (TOP PRIORITY).",
@@ -7010,7 +6841,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "exact_seo_slug": review_slug,
             "focused_ipos": [chosen_obj],
             "from_manual_pdf_queue": True,
-            "force_republish": bool(item.get("force") or (not is_incomplete_live)),
+            "force_republish": False,
             "resume_incomplete_live": bool(is_incomplete_live),
             "live_slug_langs": sorted(list(live_slug_langs)),
             "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never publish unverified GMP promises or buy/sell tips.",
@@ -11545,6 +11376,8 @@ def _count_pending_manual_ipo_items():
         for pk in ("pdf_path", "rhp_pdf_path"):
             if it.get(pk):
                 listed_paths.add(os.path.normpath(str(it[pk])))
+        if it.get("rhp_upgrade_pending"):
+            continue
         st = str(it.get("status") or "pending").strip().lower()
         if st not in ("published", "done", "completed", "skipped") and str(it.get("company") or "").strip():
             pending_cnt += 1
@@ -12193,12 +12026,8 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     already_today = count_upcoming_reviews_published_today(today_key)
     run_target = int(max_items_override) if (max_items_override is not None and int(max_items_override) > 0) else None
 
-    # STEP 0: Automatically check if any OLD published IPO now has an official RHP / Prospectus / Price Band!
-    try:
-        auto_upgrade_published_ipos_with_rhp(max_upgrades=run_target)
-    except Exception as rhp_u_exc:
-        log.warning("⚠️ Auto-RHP old-IPO upgrade check warning: %s", rhp_u_exc)
-
+    # NEW-IPO-ONLY POLICY: Never touch or republish old published IPOs automatically!
+    # Official RHP / Prospectus & Price Band auto-enrichment runs ONLY for newly queued pending IPOs.
     manual_pending = _count_pending_manual_ipo_items()
 
     if not GEMINI_LIMITER.can_call(2):
@@ -12617,7 +12446,7 @@ def main():
     parser = argparse.ArgumentParser(description="Market Munafa Automated Newsroom Pulse Bot")
     parser.add_argument(
         "--mode",
-        choices=["auto", "resume_incomplete", "rhp_auto_sync", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
+        choices=["auto", "resume_incomplete", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
         default=os.getenv("PULSE_MODE", "auto"),
     )
     parser.add_argument(
@@ -12630,13 +12459,6 @@ def main():
     if args.mode == "resume_incomplete":
         log.info("🔄 Active Mode: resume_incomplete | IST: %s", ist_now.strftime("%d %b %Y %I:%M %p IST"))
         resume_incomplete_language_posts(max_posts=5)
-        return
-    if args.mode == "rhp_auto_sync":
-        log.info("🔄 Active Mode: rhp_auto_sync (Auto-RHP Upgrade for Old Published IPOs) | IST: %s", ist_now.strftime("%d %b %Y %I:%M %p IST"))
-        init_db()
-        upgraded_n = auto_upgrade_published_ipos_with_rhp()
-        if upgraded_n > 0 or _count_pending_manual_ipo_items() > 0:
-            run_upcoming_ipo_batch(force_run=True)
         return
     mode = auto_detect_mode(ist_now) if args.mode == "auto" else args.mode
     log.info("🕒 Active Mode: %s | IST: %s", mode, ist_now.strftime("%d %b %Y %I:%M %p IST"))
@@ -12670,16 +12492,6 @@ def main():
                 published_any = True
         if not published_any:
             log.info("🛑 Human Editor Pre-Check: આજે %s છે — શેરબજાર અને ગોલ્ડ માર્કેટ બંધ છે તથા NSE/BSE/RBI/બેન્કોમાં કોઈ નવા તાજા સત્તાવાર સમાચાર નથી. પોસ્ટ સ્કિપ કરી (0 API calls).", ist_now.strftime("%A, %d %b %Y"))
-
-    # AUTOMATIC OLD-IPO RHP / PRICE BAND UPGRADE CHECK on every `auto` run (0 AI calls if no new RHP arrived!)
-    if args.mode == "auto" and mode != "upcoming_ipo_review" and GEMINI_LIMITER.can_call(12):
-        try:
-            upgraded_auto = auto_upgrade_published_ipos_with_rhp(max_upgrades=2)
-            if upgraded_auto > 0:
-                log.info("🚀 Auto-RHP upgraded %d old IPO(s) — republishing full 100-point scorecard now!", upgraded_auto)
-                run_upcoming_ipo_batch(force_run=True, max_items_override=2)
-        except Exception as auto_rhp_exc:
-            log.warning("⚠️ Auto-RHP background check warning: %s", auto_rhp_exc)
 
     # ALWAYS auto-check & finish any post left incomplete in any language (EN/GU/HI/TA/TE)!
     try:
