@@ -10,6 +10,7 @@ Covers 8 Automated Desks for marketmunafa.com:
   6. `fii_bulk`              — FII/DII Cash Market Flows + NSE Bulk/Block Deals + BSE Insider Disclosures
   7. `gold_silver_macro`     — Gold, Silver, Crude Oil, USD/INR, DXY, GIFT Nifty Evening & SEBI/NSE Macro Circulars
   8. `banking_rbi`           — RBI Official Notices/Repo Rate & Major/Regional Indian Bank Announcements (HDFC, ICICI, SBI, BoB, PNB, Union, Indian, IDFC, Central, Axis, Kotak, Gujarat Gramin Bank)
+  9. `pib_trade_policy`      — Official Govt of India PIB Press Releases, Bilateral Trade Deals / FTA, Cabinet Approvals, GST/Tax & Commerce Policy (100% Direct Official Links — ZERO Google Search)
 
 Features:
   - 5 Distinct Human Writing Styles & Page Layouts (rotates automatically — never feels like an AI template)
@@ -136,7 +137,9 @@ SEND_TO_TELEGRAM = os.getenv("SEND_TO_TELEGRAM", "true").lower() == "true"
 
 REQUIRED_TOTAL_SCORE = 200
 MAX_AUDIT_ROUNDS = max(1, min(4, int(os.getenv("MAX_AUDIT_ROUNDS", "1"))))
-MIN_ENGLISH_WORDS = 360
+MIN_ENGLISH_WORDS = 300
+BANKING_MAX_AGE_DAYS = max(0, int(os.getenv("BANKING_MAX_AGE_DAYS", "2")))
+PIB_MAX_AGE_DAYS = max(0, int(os.getenv("PIB_MAX_AGE_DAYS", "2")))
 
 ALL_SUPPORTED_LANGS = ("en", "gu", "hi", "ta", "te")
 _env_langs = [x.strip().lower() for x in os.getenv("PUBLISH_LANGS", "en,gu,hi,ta,te").split(",") if x.strip()]
@@ -173,6 +176,8 @@ OFFICIAL_FEEDS = {
     "rbi_notifications": "https://rbi.org.in/notifications_rss.xml",
     "rbi_speeches": "https://rbi.org.in/speeches_rss.xml",
     "pib_finance": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
+    "pib_all_releases": "https://pib.gov.in/Allrel.aspx",
+    "commerce_press": "https://www.commerce.gov.in/press-releases/",
 }
 
 OFFICIAL_IPO_PORTALS = [
@@ -281,7 +286,11 @@ BANKING_TOPIC_RULES = [
     ("governance_and_major", "Bank Staff Salary / Wage / HR", 34,
      r"\b(bank\s+(?:staff|employees?|officers?|union|workers?)|wage\s+revision|bipartite\s+settlement|salary\s+(?:hike|revision|cut|increase|reduction)|dearness\s+allowance|da\s+hike|5[- ]day\s+(?:work\s+)?week|five[- ]day\s+banking|bank\s+strike|pension\s+revision|bonus\s+for\s+bank)\b"),
     ("rates_loans_cards", "New Bank Launch / Customer Offer", 30,
-     r"\b(launches?\s+.*(?:card|account|loan|upi|app|deposit|scheme|facility|offer)|festive\s+offer|zero\s+balance|processing\s+fee\s+waiver|special\s+fd|cashback\s+offer|upi\s+(?:limit|new\s+rule|feature|auto-?pay)|digital\s+rupee|cbdc|atm\s+(?:charges?|fee|withdrawal|rule)|minimum\s+balance|kyc\s+(?:rule|update|deadline|norm))\b"),
+     r"\b(launches?\s+.*(?:card|account|loan|upi|app|deposit|scheme|facility|offer)|festive\s+offer|zero\s+balance|processing\s+fee\s+waiver|special\s+fd|cashback\s+offer|upi\s+(?:limit|new\s+rule|feature|auto-?pay|transactions?|volume|data)|digital\s+rupee|cbdc|atm\s+(?:charges?|fee|withdrawal|rule)|minimum\s+balance|kyc\s+(?:rule|update|deadline|norm)|gold\s+loan|locker\s+(?:rule|agreement|charges?)|service\s+charges?)\b"),
+    ("rbi_and_govt", "RBI Liquidity / Forex / Lending Guidelines", 34,
+     r"\b(forex\s+reserves?|foreign\s+exchange\s+reserves?|liquidity|vrr|vrrr|omo|open\s+market\s+operation|g-?sec|treasury\s+bills?|t-?bill|sovereign\s+gold\s+bond|sgb\s+redemption|co-?lending|digital\s+lending|nbfc\s+(?:norm|rule|guideline|action)|payment\s+aggregator|fintech\s+norm|bank\s+credit\s+growth|sectoral\s+deployment\s+of\s+bank\s+credit|bulletin)\b"),
+    ("governance_and_major", "Bank Business / Credit & Deposit Growth", 32,
+     r"\b(business\s+update|provisional\s+(?:business|numbers|figures)|deposits?\s+(?:grew|rose|up|jumped|crossed)|advances?\s+(?:grew|rose|up|jumped|crossed)|credit\s+growth|casa\s+ratio|fund\s+raising|qip|tier[- ]?[12]\s+bonds?|infrastructure\s+bonds?|branch\s+expansion|dividend\s+declared)\b"),
 ]
 
 ALLOWED_MARKET_LATIN_RE = re.compile(
@@ -1005,8 +1014,8 @@ IPO_REVIEW_ARCHETYPES = {
         "name": "Valuation & Peer-Pricing Angle",
         "min_sections": 5,
         "max_sections": 6,
-        "min_en_words": 600,
-        "target_en_words": "820-1,020",
+        "min_en_words": 460,
+        "target_en_words": "620-820",
         "min_indic_chars": 1000,
         "min_highlights": 4,
         "min_faqs": 3,
@@ -1027,8 +1036,8 @@ IPO_REVIEW_ARCHETYPES = {
         "name": "Earnings Growth & Turnaround Story",
         "min_sections": 5,
         "max_sections": 6,
-        "min_en_words": 600,
-        "target_en_words": "820-1,020",
+        "min_en_words": 460,
+        "target_en_words": "620-820",
         "min_indic_chars": 1000,
         "min_highlights": 4,
         "min_faqs": 3,
@@ -1049,8 +1058,8 @@ IPO_REVIEW_ARCHETYPES = {
         "name": "Risk, Debt & OFS Watchdog Angle",
         "min_sections": 5,
         "max_sections": 6,
-        "min_en_words": 580,
-        "target_en_words": "780-980",
+        "min_en_words": 450,
+        "target_en_words": "600-780",
         "min_indic_chars": 980,
         "min_highlights": 4,
         "min_faqs": 3,
@@ -1071,8 +1080,8 @@ IPO_REVIEW_ARCHETYPES = {
         "name": "Business & Balance-Sheet Deep Dive",
         "min_sections": 5,
         "max_sections": 5,
-        "min_en_words": 520,
-        "target_en_words": "700-920",
+        "min_en_words": 420,
+        "target_en_words": "560-740",
         "min_indic_chars": 880,
         "min_highlights": 4,
         "min_faqs": 3,
@@ -1092,7 +1101,7 @@ IPO_REVIEW_ARCHETYPES = {
         "name": "2-Minute Crisp SME Investor Brief",
         "min_sections": 4,
         "max_sections": 5,
-        "min_en_words": 400,
+        "min_en_words": 340,
         "target_en_words": "520-690",
         "min_indic_chars": 700,
         "min_highlights": 3,
@@ -1248,6 +1257,14 @@ def http_get(url, headers=None, timeout=15):
             return r
     except Exception:
         pass
+    # Fallback for Indian official government/exchange/bank domains with incomplete SSL chains on Linux runners
+    if any(dom in u_low for dom in (".gov.in", ".org.in", "rbi.org.in", "pib.gov.in", "bseindia.com", "bsesme.com", "nseindia.com", "sbi.co.in", "pnbindia.in", "bankofbaroda.in", "unionbankofindia.co.in", "indianbank.in", "centralbankofindia.co.in")):
+        try:
+            r2 = requests.get(url, headers=hdrs, timeout=timeout, verify=False, allow_redirects=True)
+            if r2.status_code == 200 and r2.content:
+                return r2
+        except Exception:
+            pass
     return None
 
 
@@ -9018,7 +9035,7 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
         return None
 
     # 2. Freshness & Already-Seen Guard
-    if not _is_recent_pub_date(pub_date_str, max_age_days=7):
+    if not _is_recent_pub_date(pub_date_str, max_age_days=BANKING_MAX_AGE_DAYS):
         return None
     if is_banking_item_seen(t_clean, link):
         return None
@@ -9104,24 +9121,109 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
     return item_out
 
 
+def _fetch_direct_official_page_excerpt(url, max_chars=950):
+    """
+    Opens a DIRECT official RBI / PIB / Bank / Commerce press-release link (HTML or PDF)
+    and extracts crisp, verified factual paragraphs — ZERO Google Search!
+    """
+    u = str(url or "").strip()
+    if not u.startswith("http"):
+        return ""
+    if u.lower().split("?")[0].endswith(".pdf"):
+        return extract_pdf_snippet(u, max_pages=2, max_chars=max_chars)
+    resp = http_get(u, timeout=12)
+    if not resp or not getattr(resp, "text", None):
+        return ""
+    raw_h = resp.text
+    cleaned = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside|form)[^>]*>.*?</\1>", " ", raw_h, flags=re.I | re.S)
+    paras = []
+    for pm in re.finditer(r"<(?:p|div|td|li)\b[^>]*>(.*?)</(?:p|div|td|li)>", cleaned, flags=re.I | re.S):
+        inner = pm.group(1)
+        if "<table" in inner.lower() or "<div" in inner.lower():
+            continue
+        txt = " ".join(html.unescape(strip_html(inner)).split()).strip()
+        if len(txt) < 45 or len(txt) > 650:
+            continue
+        if re.search(r"\b(copyright|all rights reserved|skip to main|screen reader|cookie|privacy policy|last updated|visitor count|facebook|twitter|whatsapp|print this page|posted on:\s*$)\b", txt, flags=re.I):
+            continue
+        if txt not in paras:
+            paras.append(txt)
+        if sum(len(x) for x in paras) >= max_chars:
+            break
+    return " ".join(paras)[:max_chars].strip()
+
+
+def _extract_closest_date_near_anchor(html_txt, start_pos, end_pos, date_re):
+    """Finds the date belonging strictly to THIS link's row/card (`<tr>`/`<li>`/`<div>`), never a neighbouring item's date."""
+    pre_raw = html_txt[max(0, start_pos - 240): start_pos]
+    post_raw = html_txt[end_pos: min(len(html_txt), end_pos + 180)]
+    # Clip at nearest closing block tag so we never bleed into a previous/next sibling item!
+    pre_clip = re.split(r"</(?:tr|li|div|article|p)\s*>", pre_raw, flags=re.I)[-1]
+    post_clip = re.split(r"</(?:tr|li|div|article|p)\s*>", post_raw, flags=re.I)[0]
+    pre_matches = list(date_re.finditer(strip_html(pre_clip)))
+    if pre_matches:
+        return pre_matches[-1].group(0).strip()
+    post_m = date_re.search(strip_html(post_clip))
+    if post_m:
+        return post_m.group(0).strip()
+    return ""
+
+
 def _scrape_official_bank_press_page(bank_name, page_url, limit=6):
     """
-    Directly reads an official Indian bank's own press-release / notice HTML page (first-party domain only).
-    Extracts clean announcement links strictly on the same official bank domain.
+    Directly reads an official Indian bank's / RBI's / NPCI's own press-release HTML page (first-party domain only).
+    Extracts surrounding filing dates when printed so STRICTLY LATEST updates win (ZERO Google Search!).
     """
-    resp = http_get(page_url, timeout=7)
+    resp = http_get(page_url, timeout=12)
     if not resp or not getattr(resp, "text", None):
         return []
     html_txt = resp.text
     out = []
     seen_t = set()
-    # Extract anchor links with substantial editorial headline text (>= 26 chars)
+    date_re = re.compile(
+        r"\b(?:\d{1,2}[\s\-/](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/,]+20\d{2}|"
+        r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2}|"
+        r"\d{1,2}[/\-.]\d{1,2}[/\-.]20\d{2})\b",
+        flags=re.I,
+    )
+    is_rbi_page = "rbi.org.in" in page_url.lower()
+    cur_rbi_date = ""
+
+    if is_rbi_page:
+        for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html_txt, flags=re.I | re.S):
+            plain_tr = " ".join(html.unescape(strip_html(tr)).split()).strip()
+            dm_hdr = date_re.search(plain_tr)
+            if dm_hdr and len(plain_tr) < 42:
+                cur_rbi_date = dm_hdr.group(0).strip()
+                continue
+            for m in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', tr, flags=re.I | re.S):
+                href = html.unescape(m.group(1)).strip()
+                label = " ".join(html.unescape(strip_html(m.group(2))).split()).strip()
+                if len(label) < 22 or len(label) > 210:
+                    continue
+                if re.search(r"\b(pdf|hindi|download|click here|archive|previous|next|more)\b", label, flags=re.I) and len(label) < 35:
+                    continue
+                full_url = urllib.parse.urljoin(page_url, href)
+                if not _is_official_banking_url(full_url):
+                    continue
+                tk = re.sub(r"[^a-z0-9]", "", label.lower())[:40]
+                if tk in seen_t:
+                    continue
+                seen_t.add(tk)
+                row_dt = (date_re.search(plain_tr).group(0).strip() if date_re.search(plain_tr) else cur_rbi_date)
+                out.append({"title": label, "description": "", "link": full_url, "pub_date": row_dt})
+                if len(out) >= limit:
+                    return out
+        if out:
+            return out
+
+    undated_count = 0
     for m in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', html_txt, flags=re.I | re.S):
         href = html.unescape(m.group(1)).strip()
         label = " ".join(html.unescape(strip_html(m.group(2))).split()).strip()
-        if len(label) < 26 or len(label) > 210:
+        if len(label) < 24 or len(label) > 210:
             continue
-        if re.search(r"\b(cookie|privacy policy|terms and conditions|skip to|click here to|login|netbanking|apply online|careers|locate us|sitemap|feedback|copyright)\b", label, flags=re.I):
+        if re.search(r"\b(cookie|privacy policy|terms and conditions|skip to|click here to|login|netbanking|apply online|careers|locate us|sitemap|feedback|copyright|disclaimer)\b", label, flags=re.I):
             continue
         full_url = urllib.parse.urljoin(page_url, href)
         if not _is_official_banking_url(full_url):
@@ -9129,17 +9231,21 @@ def _scrape_official_bank_press_page(bank_name, page_url, limit=6):
         tk = re.sub(r"[^a-z0-9]", "", label.lower())[:40]
         if tk in seen_t:
             continue
+        pub_dt = _extract_closest_date_near_anchor(html_txt, m.start(), m.end(), date_re)
+        if not pub_dt:
+            if undated_count >= 2:
+                continue
+            undated_count += 1
         seen_t.add(tk)
         out.append({
             "title": label,
             "description": "",
             "link": full_url,
-            "pub_date": "",
+            "pub_date": pub_dt,
         })
         if len(out) >= limit:
             break
     return out
-
 
 
 def _google_search_official_banking_rbi_updates(ist_now):
@@ -9374,6 +9480,22 @@ def collect_banking_rbi_data():
         if len(selected) >= 10:
             break
 
+    # DIRECT-LINK DETAIL READER (ZERO Google Search): Open top 3 official RBI / Bank links to pull exact verified facts!
+    direct_reads_b = 0
+    for item_b in selected[:5]:
+        if direct_reads_b >= 3:
+            break
+        if item_b.get("official_pdf_excerpt"):
+            continue
+        lnk_b = str(item_b.get("link") or "").strip()
+        if lnk_b.startswith("http") and not lnk_b.rstrip("/").endswith(("bseindia.com", "rbi.org.in", "sbi.co.in", "hdfcbank.com", "icicibank.com")):
+            ex_b = _fetch_direct_official_page_excerpt(lnk_b, max_chars=850)
+            if ex_b and len(ex_b) >= 60:
+                item_b["official_page_excerpt"] = ex_b
+                if not item_b.get("summary"):
+                    item_b["summary"] = ex_b[:220] + ("..." if len(ex_b) > 220 else "")
+                direct_reads_b += 1
+
     rbi_and_govt = [x for x in selected if x["bucket"] == "rbi_and_govt"][:5]
     rates_loans_cards = [x for x in selected if x["bucket"] == "rates_loans_cards"][:5]
     governance_and_major = [x for x in selected if x["bucket"] == "governance_and_major"][:5]
@@ -9413,6 +9535,229 @@ def collect_banking_rbi_data():
         "bank_announcements_and_governance": governance_and_major,
         "total_verified_updates": len(selected),
         "official_bank_portals": [{"name": n, "url": u} for n, u in OFFICIAL_BANK_PORTALS],
+    }
+
+
+# ==========================================
+# 4E. OFFICIAL PIB, TRADE DEALS, FTA & CABINET POLICY DESK (100% Direct Official Links — ZERO Google Search!)
+# ==========================================
+PIB_OFFICIAL_DOMAINS = ("pib.gov.in", "commerce.gov.in", "finmin.nic.in", "dgft.gov.in", "indiabudget.gov.in")
+
+PIB_TRADE_POLICY_RULES = [
+    ("trade_deals", "Trade Deal / FTA / Export-Import", 50,
+     r"\b(trade\s+deal|free\s+trade\s+agreement|\bfta\b|\bcepa\b|\becta\b|\befta\b|\btepa\b|bilateral\s+trade|trade\s+agreement|"
+     r"trade\s+pact|tariff\s+(?:cut|reduction|hike|relief)|customs\s+duty|export\s+duty|import\s+duty|anti-?dumping|"
+     r"merchandise\s+exports?|india['’]?s\s+foreign\s+trade|trade\s+deficit|commerce\s+(?:minister|ministry|secretary)|"
+     r"dgft|special\s+economic\s+zone|\bsez\b|india[- ](?:us|uk|eu|uae|oman|australia|japan|asean|canada|russia|china)\s+trade|"
+     r"export\s+promotion|foreign\s+trade\s+policy|wto\s+trade)\b"),
+    ("cabinet_infra", "Union Cabinet / Infra / Sector Approval", 44,
+     r"\b(union\s+cabinet|cabinet\s+approves?|ccea|cabinet\s+committee\s+on\s+economic\s+affairs|"
+     r"pli\s+scheme|production\s+linked\s+incentive|semiconductor\s+(?:mission|fab|plant|unit)|"
+     r"railway\s+(?:projects?|corridor|line)|national\s+highway|expressway|metro\s+rail|port\s+development|"
+     r"green\s+hydrogen|solar\s+mission|renewable\s+energy\s+project|defence\s+(?:acquisition|procurement|corridor|export)|"
+     r"telecom\s+spectrum|data\s+cent(?:re|er)\s+policy|msp\s+(?:hike|approved|for\s+kharif|for\s+rabi))\b"),
+    ("finance_tax", "Finance Ministry / GST / Tax / Macro", 42,
+     r"\b(gst\s+(?:council|collection|revenue|rate|cut|exemption)|gross\s+gst|direct\s+tax\s+collection|income\s+tax\s+(?:act|rule|slab|relief|return)|"
+     r"ministry\s+of\s+finance|finance\s+minister|small\s+savings?\s+(?:scheme|rate)|ppf\s+interest|sukanya\s+samriddhi|"
+     r"sovereign\s+gold\s+bond|disinvestment|fiscal\s+deficit|cpi\s+inflation|retail\s+inflation|wpi\s+inflation|"
+     r"iip\s+growth|gdp\s+(?:growth|estimate|data)|capex\s+outlay|infrastructure\s+investment|oil\s+and\s+gas\s+block|crude\s+windfall)\b"),
+]
+
+PIB_JUNK_RE = re.compile(
+    r"\b(mann\s+ki\s+baat|condoles?|condolence|greetings?\s+on|birthday\s+wishes|felicitates?|award\s+ceremony|"
+    r"cultural\s+festival|yoga\s+day|swachhata\s+pakhwada|book\s+launch|painting\s+competition|"
+    r"speech\s+at\s+convocation|inaugurates?\s+exhibition|sports\s+meet|khelo\s+india|film\s+festival|"
+    r"parliament\s+question\s+hour\s+list|weather\s+warning|monsoon\s+update)\b",
+    flags=re.I,
+)
+
+
+def _is_official_pib_url(url):
+    try:
+        host = (urllib.parse.urlparse(str(url or "").strip()).hostname or "").lower()
+    except Exception:
+        return False
+    return bool(host) and any(host == d or host.endswith("." + d) for d in PIB_OFFICIAL_DOMAINS)
+
+
+def _scrape_pib_all_releases_direct(limit=45):
+    """Directly opens `https://pib.gov.in/Allrel.aspx` (TODAY's official PIB releases) — ZERO Google Search!"""
+    out = []
+    seen_u = set()
+    resp = http_get(OFFICIAL_FEEDS["pib_all_releases"], timeout=14)
+    if not resp or not getattr(resp, "text", None):
+        return out
+    today_str = get_ist_now().strftime("%d %b %Y")
+    for m in re.finditer(r'<a\b[^>]*href=["\']([^"\']*PressRelease(?:Page|Detail)\.aspx\?PRID=\d+[^"\']*)["\'][^>]*>(.*?)</a>', resp.text, flags=re.I | re.S):
+        href = html.unescape(m.group(1)).strip()
+        title = " ".join(html.unescape(strip_html(m.group(2))).split()).strip()
+        if len(title) < 20 or len(title) > 220:
+            continue
+        full_u = urllib.parse.urljoin("https://pib.gov.in/", href)
+        if full_u in seen_u:
+            continue
+        seen_u.add(full_u)
+        out.append({
+            "source": "PIB Govt of India (Live)",
+            "title": title,
+            "description": "",
+            "link": full_u,
+            "pub_date": today_str,
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _scrape_commerce_ministry_direct(limit=20):
+    """Directly opens `https://www.commerce.gov.in/press-releases/` for official Indian Trade Deal / FTA / Export news."""
+    out = []
+    seen_u = set()
+    resp = http_get(OFFICIAL_FEEDS["commerce_press"], timeout=14)
+    if not resp or not getattr(resp, "text", None):
+        return out
+    date_re = re.compile(
+        r"\b(?:\d{1,2}[\s\-/](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/,]+20\d{2}|"
+        r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2}|"
+        r"\d{1,2}[/\-.]\d{1,2}[/\-.]20\d{2})\b",
+        flags=re.I,
+    )
+    for m in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', resp.text, flags=re.I | re.S):
+        href = html.unescape(m.group(1)).strip()
+        title = " ".join(html.unescape(strip_html(m.group(2))).split()).strip()
+        if len(title) < 24 or len(title) > 220:
+            continue
+        if re.search(r"\b(skip to|privacy|terms|contact|sitemap|home|archive|read more|download pdf)\b", title, flags=re.I) and len(title) < 35:
+            continue
+        full_u = urllib.parse.urljoin("https://www.commerce.gov.in/", href)
+        if not _is_official_pib_url(full_u) or full_u in seen_u:
+            continue
+        pub_dt = _extract_closest_date_near_anchor(resp.text, m.start(), m.end(), date_re)
+        if not pub_dt and len(out) >= 2:
+            continue
+        seen_u.add(full_u)
+        out.append({
+            "source": "Ministry of Commerce & Industry",
+            "title": title,
+            "description": "",
+            "link": full_u,
+            "pub_date": pub_dt,
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
+def collect_pib_trade_policy_data():
+    """
+    OFFICIAL PIB, TRADE DEALS, FTA, COMMERCE & CABINET POLICY DESK (100% Direct Official Links — ZERO Google Search!):
+      1) PIB Official RSS (`pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3`)
+      2) PIB Official Live Today Releases (`pib.gov.in/Allrel.aspx`)
+      3) Ministry of Commerce & Industry Press Releases (`commerce.gov.in/press-releases/`)
+    Strictly LATEST ONLY (today & yesterday via `PIB_MAX_AGE_DAYS`).
+    Opens the top 4 matched official press-release URLs directly to extract real ₹ Crore / tariff / sector facts!
+    """
+    ist = get_ist_now()
+    raw_items = []
+    raw_items.extend(fetch_rss_items(OFFICIAL_FEEDS["pib_finance"], "PIB Govt of India", limit=55))
+    raw_items.extend(_scrape_pib_all_releases_direct(limit=45))
+    raw_items.extend(_scrape_commerce_ministry_direct(limit=20))
+
+    candidates = []
+    seen_norm = set()
+    for it in raw_items:
+        t_clean = " ".join(str(it.get("title") or "").split()).strip()
+        d_clean = " ".join(str(it.get("description") or "").split()).strip()
+        lnk = str(it.get("link") or "").strip()
+        pdate = str(it.get("pub_date") or "").strip()
+        if len(t_clean) < 18:
+            continue
+        if lnk and not _is_official_pib_url(lnk):
+            continue
+        if not _is_recent_pub_date(pdate, max_age_days=PIB_MAX_AGE_DAYS):
+            continue
+        if is_desk_item_seen("pib_trade_policy", t_clean, lnk):
+            continue
+        blob = f"{t_clean} {d_clean}"
+        if PIB_JUNK_RE.search(blob):
+            continue
+
+        best_bucket = ""
+        best_cat = ""
+        best_w = 0
+        hits = 0
+        for bk, cat_lbl, weight, pat in PIB_TRADE_POLICY_RULES:
+            if re.search(pat, blob, flags=re.I):
+                hits += 1
+                if weight > best_w:
+                    best_w = weight
+                    best_bucket = bk
+                    best_cat = cat_lbl
+        if best_w == 0:
+            continue
+
+        nk = re.sub(r"[^a-z0-9]+", "", t_clean.lower())[:46]
+        if nk in seen_norm:
+            continue
+        seen_norm.add(nk)
+
+        score = best_w + (10 if hits >= 2 else 0) + (8 if re.search(r"₹|rs\.?|crore|billion|million|%|lakh", blob, flags=re.I) else 0)
+        candidates.append({
+            "bucket": best_bucket,
+            "category": best_cat,
+            "title": t_clean[:190],
+            "summary": d_clean[:240],
+            "link": lnk,
+            "source": it.get("source") or "PIB Govt of India",
+            "date": pdate[:24] or ist.strftime("%d %b %Y"),
+            "score": score,
+        })
+
+    candidates.sort(key=lambda x: x["score"], reverse=True)
+    selected = []
+    for cand in candidates:
+        norm_new = " ".join(re.findall(r"[a-z0-9]+", cand["title"].lower()))
+        if any(difflib.SequenceMatcher(None, norm_new, " ".join(re.findall(r"[a-z0-9]+", k["title"].lower()))).ratio() >= 0.56 for k in selected):
+            continue
+        selected.append(cand)
+        if len(selected) >= 8:
+            break
+
+    # DIRECT-LINK FULL PRESS RELEASE READING (Top 4 official PIB/Commerce pages — ZERO Google Search!)
+    for item_p in selected[:4]:
+        lnk_p = item_p.get("link") or ""
+        if lnk_p.startswith("http"):
+            ex_p = _fetch_direct_official_page_excerpt(lnk_p, max_chars=1100)
+            if ex_p and len(ex_p) >= 60:
+                item_p["official_release_excerpt"] = ex_p
+                if not item_p.get("summary"):
+                    item_p["summary"] = ex_p[:230] + ("..." if len(ex_p) > 230 else "")
+
+    trade_deals = [x for x in selected if x["bucket"] == "trade_deals"][:4]
+    cabinet_infra = [x for x in selected if x["bucket"] == "cabinet_infra"][:4]
+    finance_tax = [x for x in selected if x["bucket"] == "finance_tax"][:4]
+
+    dominant = selected[0]["category"] if selected else "India Trade Deals, PIB & Economic Policy"
+    top_headline = selected[0]["title"] if selected else ""
+    slug_hint = "india-trade-deal-fta-export-policy-update" if trade_deals else (
+        "union-cabinet-approvals-infra-pli-policy-update" if cabinet_infra else "pib-finance-gst-tax-economy-policy-update"
+    )
+
+    log.info(
+        "🏛️ PIB & Trade Policy Desk (Direct Official Links) collected %d latest updates (Trade/FTA: %d | Cabinet/Infra: %d | Finance/Tax: %d)",
+        len(selected), len(trade_deals), len(cabinet_infra), len(finance_tax),
+    )
+    return {
+        "desk": "PIB Official Policy, India Trade Deals, FTA & Cabinet Approvals",
+        "date": ist.strftime("%d %b %Y"),
+        "snapshot_time_ist": ist.strftime("%I:%M %p IST"),
+        "dominant_topic": dominant,
+        "top_story_headline": top_headline,
+        "custom_slug_prefix": slug_hint,
+        "trade_deals_and_commerce": trade_deals,
+        "cabinet_and_infra_approvals": cabinet_infra,
+        "finance_gst_and_macro_policy": finance_tax,
+        "total_verified_updates": len(selected),
     }
 
 # Rotating visual photo themes per desk so NO two posts ever get the same thumbnail back-to-back!
@@ -9494,6 +9839,20 @@ DYNAMIC_THUMB_THEMES = {
         ("bank_hq_skyline", "Corporate Bank Headquarters Glass Building India", "Banking Updates"),
         ("digital_banking_app", "Mobile Banking App Financial Security Phone", "Indian Banks Desk"),
         ("bank_vault_finance", "Bank Finance Boardroom Corporate Governance", "PSU & Private Banks"),
+    ],
+    "pib_trade": [
+        ("cargo_port_export", "International Cargo Container Ship Port India Trade Export", "India Trade Deals"),
+        ("global_trade_agreement", "Global Trade Logistics Shipping Port Finance Commerce", "FTA & Commerce"),
+        ("export_industry_india", "Manufacturing Export Supply Chain Port Cargo India", "Trade & Tariffs"),
+    ],
+    "pib_cabinet": [
+        ("parliament_policy", "Government Architecture New Delhi Economic Policy India", "Cabinet Approvals"),
+        ("infra_highway_rail", "Modern Highway Railway Infrastructure Construction India", "Infra & PLI Desk"),
+        ("power_solar_grid", "Renewable Solar Energy Grid Industrial Plant India", "Policy & Capex"),
+    ],
+    "pib_finance": [
+        ("finance_ministry_desk", "Indian Rupee Finance Ministry Tax Policy Economy Desk", "Finance & GST"),
+        ("economic_growth_chart", "Macro Economic Policy Budget Numbers Growth India", "PIB Economy Desk"),
     ],
 }
 
@@ -9586,6 +9945,19 @@ def build_dynamic_thumbnail_meta(mode, ctx, en_pack, today_key):
         if b_idx:
             b_pills.append(f"{b_idx[0]['name']} {b_idx[0]['pct']:+.2f}%")
         return c_lbl, p_q, bdg, short_s, "RBI / BANKS", tk, b_pills[:2]
+
+    if mode == "pib_trade_policy":
+        dom_p = str(ctx.get("dominant_topic") or "").lower()
+        if "trade" in dom_p or "fta" in dom_p or ctx.get("trade_deals_and_commerce"):
+            p_pool, p_badge, p_comp = "pib_trade", "INDIA TRADE DEAL & FTA", "India Trade & FTA"
+        elif "cabinet" in dom_p or "infra" in dom_p or ctx.get("cabinet_and_infra_approvals"):
+            p_pool, p_badge, p_comp = "pib_cabinet", "CABINET & POLICY DESK", "Cabinet & Infra Policy"
+        else:
+            p_pool, p_badge, p_comp = "pib_finance", "PIB FINANCE & ECONOMY", "PIB Policy Desk"
+        tk_p, pq_p, _ = _pick_non_repeating_thumb_theme("pib_trade_policy", p_pool, f"pib|{today_key}|{dom_p}")
+        short_s_p = _short_title_hook_for_thumb(raw_sub, seo_t, max_words=6) or "Official Govt Policy Impact"
+        p_pills = [str(ctx.get("dominant_topic") or "PIB Official")[:26], f"{ctx.get('total_verified_updates', 0)} Official Releases"]
+        return p_comp, pq_p, str(en_p.get("thumb_badge") or p_badge)[:28], short_s_p, "PIB / GOVT OF INDIA", tk_p, p_pills[:2]
 
     if mode == "closing_wrap":
         nifty_q = next((x for x in (ctx.get("domestic_indices") or []) if "nifty 50" in str(x.get("name", "")).lower()), None)
@@ -9725,6 +10097,7 @@ MODE_FINANCE_TREND_MATCH = {
     "upcoming_ipo_review": ("ipo", "drhp", "rhp", "upcoming ipo", "ipo review", "sme ipo", "mainboard ipo", "gmp", "allotment", "share"),
     "ipo_allotment_chances": ("ipo", "allotment", "chance", "chances", "probability", "subscription", "basis of allotment", "kfintech", "mufg", "link intime", "bigshare"),
     "banking_rbi": ("rbi", "repo rate", "home loan", "credit card", "hdfc bank", "icici bank", "sbi", "bank of baroda", "pnb", "union bank", "idfc first", "axis bank", "kotak", "fd rate", "bank merger", "npa", "loan waiver", "bank holiday", "bank salary"),
+    "pib_trade_policy": ("trade deal", "fta", "india us trade", "india uk trade", "tariff", "customs duty", "export", "gst", "cabinet", "pli scheme", "semiconductor", "railway", "defence", "pib", "budget", "gdp", "inflation"),
 }
 
 MODE_SUGGEST_SEEDS = {
@@ -9790,6 +10163,13 @@ MODE_SUGGEST_SEEDS = {
         "hi": ["RBI के नए नियम", "बैंक ब्याज दर आज", "होम लोन ब्याज दर", "क्रेडिट कार्ड नए नियम"],
         "ta": ["RBI புதிய விதிகள்", "வங்கி வட்டி விகிதம்", "கிரெடிட் கார்டு செய்திகள்"],
         "te": ["RBI కొత్త నిబంధనలు", "బ్యాంక్ వడ్డీ రేట్లు", "క్రెడిట్ కార్డ్ వార్తలు"],
+    },
+    "pib_trade_policy": {
+        "en": ["india trade deal news today", "union cabinet decision today", "gst customs duty news india", "india export import policy"],
+        "gu": ["ભારત ટ્રેડ ડીલ ન્યૂઝ", "કેબિનેટ નિર્ણય આજે", "GST ટેક્સ ન્યૂઝ", "શેરબજાર પોલિસી અસર"],
+        "hi": ["भारत ट्रेड डील न्यूज़ आज", "कैबिनेट फैसला आज", "जीएसटी कस्टम ड्यूटी न्यूज़", "भारत निर्यात नीति"],
+        "ta": ["இந்தியா வர்த்தக ஒப்பந்தம்", "மத்திய அமைச்சரவை முடிவுகள்"],
+        "te": ["భారత్ ట్రేడ్ డీల్ వార్తలు", "కేంద్ర కేబినెట్ నిర్ణయాలు"],
     },
 }
 
@@ -10830,9 +11210,9 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
     else:
         sections_json_spec = (
             '  "sections": [\n'
-            f'    {{"heading": "Natural human heading 1 in {lname}", "body": "135-170 words in crisp 2-3 sentence paragraphs (use \\n\\n)"}},\n'
-            f'    {{"heading": "Natural human heading 2 in {lname}", "body": "135-170 words in crisp 2-3 sentence paragraphs (use \\n\\n)"}},\n'
-            f'    {{"heading": "Natural human heading 3 in {lname}", "body": "125-160 words in crisp 2-3 sentence paragraphs (use \\n\\n)"}}\n'
+            f'    {{"heading": "Sharp, story-specific QUESTION heading ending with ? in {lname} covering the #1 biggest verified update/impact", "body": "95-135 words across 2 short, punchy paragraphs (use \\n\\n) — put the direct answer in sentence 1, zero padding!"}},\n'
+            f'    {{"heading": "Distinct QUESTION heading ending with ? in {lname} explaining what changes for investors, customers, or sectors", "body": "95-135 words across 2 short, punchy paragraphs (use \\n\\n) with exact verified numbers/dates/names."}},\n'
+            f'    {{"heading": "Practical heading (question with ? OR sharp takeaway title) in {lname} on what to watch or check next", "body": "85-120 words across 2 crisp paragraphs (use \\n\\n) — straight human insight, zero filler or buy/sell tips."}}\n'
             '  ],\n'
         )
 
@@ -10867,6 +11247,12 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
       * SEO TITLE & META: Weave "<Company Name> IPO Review" naturally with 1–2 exact verified headline numbers (e.g., Price Band, P/E, Revenue, PAT, or Debt) — strictly accurate, zero clickbait!
    - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
    - For Banking & RBI Desk (`banking_rbi`): Write directly for ordinary Indian bank customers, home-loan borrowers, FD depositors, credit-card users, and banking-stock readers in warm, crystal-clear human language. Focus ONLY on the top verified stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. Explain clearly what actually changes for a customer, borrower, cardholder, or employee (e.g., RBI notice/penalty, repo/MCLR/home-loan/FD rate move, credit card charge or benefit change, bank merger, MD/CEO change, NPA shift, staff wage update, or loan waiver). NEVER invent interest rates, card cashback percentages, or unverified offers not present in the VERIFIED LIVE DATA. Mention the exact bank name (e.g., RBI, SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank, IDFC FIRST Bank, Axis Bank, Kotak Bank, Gujarat Gramin Bank) and tell readers to verify final terms on the official bank/RBI website!
+   - For PIB, Trade Deals & Cabinet Policy Desk (`pib_trade_policy`): Write like a crisp Indian business-newspaper editor explaining official Govt of India PIB & Ministry of Commerce releases to ordinary investors and readers. Put the #1 biggest official trade deal, FTA, tariff/customs change, Cabinet ₹ Crore approval, or GST/tax policy shift right in sentence 1! Use ONLY verified facts from `trade_deals_and_commerce`, `cabinet_and_infra_approvals`, `finance_gst_and_macro_policy` and their `official_release_excerpt`. Clearly explain which Indian sectors/industries (e.g., Textiles, Pharma, Auto, Railways, Defence, Solar, IT, Electronics, Exports) or citizens are impacted without giving stock buy/sell tips!
+   - CRISP QUALITY & QUESTION-HEADINGS RULE (ALL DESKS):
+     * Readers prefer crisp, sharp, high-value writing over bloated long essays — keep every sentence tight and meaningful, ZERO padding!
+     * PUT THE MAIN POINT AT THE VERY TOP (`lead`): Sentence 1 must immediately give the reader the single most important news/number — ZERO slow intros!
+     * VARIED PARAGRAPH HEADINGS WITH `?`: Make at least 2 of your section headings crisp, natural human questions ending with `?` tailored strictly to TODAY's exact story (e.g. in Gujarati: "આ નિર્ણયથી તમારા ખિસ્સા કે શેરબજાર પર શું અસર પડશે?", "કયા સેક્ટરના શેર ફોકસમાં રહેશે?", "કંપનીના આંકડામાં સૌથી મોટું જોખમ ક્યાં છે?"; in Hindi: "इस फैसले से आम निवेशक और बाजार पर क्या असर पड़ेगा?"; in English: "Which Sectors Stand to Gain Most From This Deal?"). Vary heading style naturally across sections so no two posts look identical!
+     * ARTICLE-SPECIFIC FAQs ONLY: Every FAQ question & answer at the bottom MUST be strictly about the exact company, bank, trade deal, policy, date, or numbers in THIS article — NEVER write generic textbook FAQs like "What is an IPO?", "What is RBI?", or "What is PIB?"!
 6. GOOGLE TRENDS & LIVE SEO KEYWORDS (ORGANIC TRAFFIC BOOST — ZERO KEYWORD STUFFING):
    - Live Google Trends India Cues: {trends_str}
    - High-Intent {lname} Search Keywords (Google Suggest India): {kws_str}
@@ -10882,10 +11268,9 @@ Return ONLY valid JSON:
   "lead": "70-95 word compelling, human-written opening lead with the sharpest verified fact upfront",
   "highlights": ["Crisp verified point 1", "Verified point 2", "Verified point 3", "Verified point 4 (add 5th only if genuinely distinct)"],
 {sections_json_spec}  "faqs": [
-    {{"q": "Natural company-specific question 1 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
-    {{"q": "Natural company-specific question 2 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
-    {{"q": "Natural company-specific question 3 in {lname}?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}},
-    {{"q": "Natural company-specific question 4 in {lname} (optional for crisp SME briefs)?", "a": "Clear 2-3 sentence factual answer using ONLY verified numbers."}}
+    {{"q": "Specific reader question 1 directly about THIS article's exact company/bank/trade-deal/policy in {lname}?", "a": "Direct, crisp 2-sentence factual answer using ONLY verified facts/numbers from today's data."}},
+    {{"q": "Specific reader question 2 directly about THIS article's key numbers, dates, or impact in {lname}?", "a": "Direct, crisp 2-sentence factual answer using ONLY verified facts/numbers from today's data."}},
+    {{"q": "Specific reader question 3 directly about risks, eligibility, or next steps in THIS article in {lname}?", "a": "Direct, crisp 2-sentence factual answer using ONLY verified facts/numbers from today's data."}}
   ],
   "seo_keywords": ["5 to 7 clean, high-intent search keywords in {lname} matching today's article"]{extra_en_keys}{extra_gu_key}
 }}
@@ -12843,6 +13228,48 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
 
         blocks.append(_build_official_bank_portals_html(lang_code))
 
+    elif mode == "pib_trade_policy":
+        def _pib_rows(items_list):
+            out_r = []
+            for idx_r, it in enumerate(items_list):
+                bg = "#f8fafc" if idx_r % 2 == 1 else "#ffffff"
+                t_esc = html.escape(it["title"])
+                if it.get("link"):
+                    t_cell = (
+                        f"<a href='{html.escape(it['link'], quote=True)}' target='_blank' rel='nofollow noopener' "
+                        f"style='color:#b91c1c;font-weight:700;text-decoration:none;'>{t_esc} &#8599;</a>"
+                    )
+                else:
+                    t_cell = f"<strong>{t_esc}</strong>"
+                if it.get("summary"):
+                    t_cell += f"<div style='font-size:12.5px;color:#475569;margin-top:4px;line-height:1.5;'>{html.escape(it['summary'][:180])}</div>"
+                out_r.append(
+                    f"<tr style='background:{bg};border-bottom:1px solid #e2e8f0;'>"
+                    f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-weight:700;color:#b91c1c;white-space:nowrap;'>{html.escape(it['category'])}</td>"
+                    f"<td style='padding:9px 10px;border:1px solid #e2e8f0;'>{t_cell}</td>"
+                    f"<td style='padding:9px 10px;border:1px solid #e2e8f0;font-size:12.5px;color:#475569;white-space:nowrap;'>{html.escape(it.get('date') or '')}</td></tr>"
+                )
+            return "".join(out_r)
+
+        if ctx.get("trade_deals_and_commerce"):
+            blocks.append(_table_wrap(
+                "Official India Trade Deals, FTA & Commerce Ministry Updates",
+                ["Category", "Official PIB / Commerce Release", "Date"],
+                _pib_rows(ctx["trade_deals_and_commerce"]),
+            ))
+        if ctx.get("cabinet_and_infra_approvals"):
+            blocks.append(_table_wrap(
+                "Union Cabinet Approvals, PLI & Infrastructure Projects",
+                ["Category", "Official Cabinet / PIB Release", "Date"],
+                _pib_rows(ctx["cabinet_and_infra_approvals"]),
+            ))
+        if ctx.get("finance_gst_and_macro_policy"):
+            blocks.append(_table_wrap(
+                "Ministry of Finance, GST, Tax & Macro Policy Updates",
+                ["Category", "Official PIB / Finance Release", "Date"],
+                _pib_rows(ctx["finance_gst_and_macro_policy"]),
+            ))
+
     return "\n".join(blocks)
 
 
@@ -13154,6 +13581,13 @@ DESK_META = {
         "thumb_badge": "RBI & BANKING UPDATES",
         "thumb_kw": "Reserve Bank of India SBI HDFC ICICI Banking Finance Mumbai",
     },
+    "pib_trade_policy": {
+        "slug_prefix": "india-trade-deals-pib-cabinet-economy-policy",
+        "labels": ["ECONOMY & POLICY", "TRADE & PIB"],
+        "thumb_comp": "PIB & India Trade Deals",
+        "thumb_badge": "PIB • TRADE & POLICY",
+        "thumb_kw": "India Trade Agreement Export Port New Delhi Economic Policy",
+    },
 }
 
 
@@ -13173,6 +13607,7 @@ TRADING_DAY_ONLY_MODES = {
 WEEKEND_ACTIVE_MODES = (
     "corporate_actions",
     "banking_rbi",
+    "pib_trade_policy",
     "ipo_desk",
 )
 
@@ -13259,29 +13694,31 @@ def auto_detect_mode(ist_dt=None):
             return "upcoming_ipo_review"
         if mins < 13 * 60 + 45:
             return "corporate_actions"
-        if mins < 16 * 60 + 45:
+        if mins < 16 * 60 + 15:
             return "banking_rbi"
-        return "ipo_desk"
+        return "pib_trade_policy"
     if wd == 6:
         if mins < 12 * 60 + 15:
             return "upcoming_ipo_review"
         if mins < 13 * 60 + 45:
             return "corporate_actions"
-        if mins < 16 * 60 + 45:
+        if mins < 16 * 60 + 15:
             return "banking_rbi"
-        return "ipo_desk"
+        return "pib_trade_policy"
 
     if mins < 10 * 60:
         return "pre_market"
-    if mins < 12 * 60 + 15:
+    if mins < 12 * 60:
         return "upcoming_ipo_review"
-    if mins < 13 * 60 + 45:
+    if mins < 13 * 60 + 15:
         return "corporate_actions"
-    if mins < 15 * 60 + 15:
+    if mins < 14 * 60 + 45:
         return "banking_rbi"
-    if mins < 16 * 60 + 50:
+    if mins < 15 * 60 + 45:
+        return "pib_trade_policy"
+    if mins < 17 * 60:
         return "closing_wrap"
-    if mins < 17 * 60 + 35:
+    if mins < 17 * 60 + 45:
         return "ipo_desk"
     if mins < 18 * 60 + 30:
         return "ipo_allotment_chances"
@@ -14403,6 +14840,11 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         if not ctx.get("total_verified_updates"):
             log.info("ℹ️ No high-impact official RBI or Indian Bank announcements passed the quality filter today — skipping with 0 API calls.")
             return False
+    elif mode == "pib_trade_policy":
+        ctx = collect_pib_trade_policy_data()
+        if not ctx.get("total_verified_updates"):
+            log.info("ℹ️ No fresh official PIB / Trade Deal / Cabinet policy releases found today — skipping with 0 API calls.")
+            return False
     else:
         raise ValueError(f"Unknown mode: {mode}")
 
@@ -14631,6 +15073,9 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
             mark_desk_complete_in_db(desk_key, mode, custom_slug, lang_payloads["en"]["title"], live_url)
             if mode == "banking_rbi":
                 mark_banking_items_seen((ctx.get("rbi_and_govt_updates") or []) + (ctx.get("rates_loans_and_cards") or []) + (ctx.get("bank_announcements_and_governance") or []))
+            elif mode == "pib_trade_policy":
+                pib_all_seen = (ctx.get("trade_deals_and_commerce") or []) + (ctx.get("cabinet_and_infra_approvals") or []) + (ctx.get("finance_gst_and_macro_policy") or [])
+                mark_desk_items_seen("pib_trade_policy", [(x.get("title", ""), x.get("link", "")) for x in pib_all_seen])
             elif mode == "corporate_actions":
                 mark_desk_items_seen("corporate_actions", [(a.get("company", "") + " " + a.get("details", ""), a.get("link", "")) for a in (ctx.get("actions") or [])])
             elif mode in ("ipo_desk", "upcoming_ipo_review"):
@@ -14654,7 +15099,7 @@ def main():
     parser = argparse.ArgumentParser(description="Market Munafa Automated Newsroom Pulse Bot")
     parser.add_argument(
         "--mode",
-        choices=["auto", "resume_incomplete", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
+        choices=["auto", "resume_incomplete", "pre_market", "upcoming_ipo_review", "corporate_actions", "banking_rbi", "pib_trade_policy", "closing_wrap", "ipo_desk", "ipo_allotment_chances", "fii_bulk", "gold_silver_macro"],
         default=os.getenv("PULSE_MODE", "auto"),
     )
     parser.add_argument(
@@ -14688,10 +15133,18 @@ def main():
             if run_desk("upcoming_ipo_review", force_run=args.force):
                 ran = True
 
+    if not ran and args.mode == "auto" and ist_now.weekday() < 5 and GEMINI_LIMITER.can_call(12):
+        for extra_fb in ("banking_rbi", "pib_trade_policy"):
+            if extra_fb != mode:
+                log.info("🔄 Auto-Check Fresh Official Desk: Scanning [%s]...", extra_fb.upper())
+                if run_desk(extra_fb, force_run=args.force):
+                    ran = True
+                    break
+
     # શનિ-રવિ auto મોડમાં ગોલ્ડ/ગ્લોબલ માર્કેટ બંધ હોવાથી માત્ર સત્તાવાર ફાઈલિંગ/બેન્ક/IPO નોટિસ ડેસ્ક જ ચેક થશે;
     # જો કોઈ નવા તાજા સત્તાવાર સમાચાર ન હોય, તો ખાલી/વાસી પોસ્ટ મૂકવાને બદલે 0 API કોલ્સ સાથે શાંતિથી બંધ થશે!
     if not ran and args.mode == "auto" and ist_now.weekday() in (5, 6):
-        wknd_desks = ("banking_rbi", "corporate_actions") if STRICT_MANUAL_IPO_ONLY else ("banking_rbi", "corporate_actions", "ipo_desk")
+        wknd_desks = ("banking_rbi", "pib_trade_policy", "corporate_actions") if STRICT_MANUAL_IPO_ONLY else ("banking_rbi", "pib_trade_policy", "corporate_actions", "ipo_desk")
         fallback_order = [m for m in wknd_desks if m != mode]
         published_any = False
         for fb_mode in fallback_order:
