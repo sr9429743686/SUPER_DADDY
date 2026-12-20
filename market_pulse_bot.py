@@ -108,6 +108,14 @@ IPO_PDF_DIR = os.getenv("IPO_PDF_DIR", "ipo_pdfs").strip() or "ipo_pdfs"
 # Automatic IPO discovery, portal scraping, and automatic IPO publishing are STRICTLY DISABLED.
 # IPO reviews run ONLY after the user manually uploads IPO details/files/links in `ipo_queue.json` / `ipo_pdfs/`.
 STRICT_MANUAL_IPO_ONLY = os.getenv("STRICT_MANUAL_IPO_ONLY", "true").lower() != "false"
+# HYBRID LATEST-ONLY OFFICIAL IPO AUTO-DISCOVERY (SEBI + BSE + BSE SME + NSE ONLY — ZERO third-party portals!):
+# - Manual uploads in `ipo_queue.json` ALWAYS run with Priority #1.
+# - When enabled (default: true), automatically scans official SEBI (DRHP/RHP/Prospectus),
+#   BSE Mainboard/SME, BSE SME (`bsesme.com`) & NSE for TODAY's / LATEST DRHP & RHP filings
+#   (max age = AUTO_OFFICIAL_IPO_MAX_AGE_DAYS, default 1 day = today + yesterday) and queues
+#   only brand-new filings into the same 2-Pass Verified review pipeline!
+AUTO_OFFICIAL_IPO_DISCOVERY = os.getenv("AUTO_OFFICIAL_IPO_DISCOVERY", "true").lower() != "false"
+AUTO_OFFICIAL_IPO_MAX_AGE_DAYS = max(0, int(os.getenv("AUTO_OFFICIAL_IPO_MAX_AGE_DAYS", "1")))
 REQUIRE_BOT_DOUBLE_VERIFICATION = os.getenv("REQUIRE_BOT_DOUBLE_VERIFICATION", "true").lower() != "false"
 
 OPENROUTER_KEYS = [
@@ -6904,12 +6912,18 @@ def _lookup_official_exchange_ipo_price_band(company_name):
     return {}
 
 
+SEBI_OFFICIAL_DRHP_LISTING_URL = (
+    "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=10"
+)
 SEBI_OFFICIAL_RHP_LISTING_URL = (
     "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11"
 )
 SEBI_OFFICIAL_PROSPECTUS_LISTING_URL = (
     "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=12"
 )
+BSE_OFFICIAL_IPODRHP_URL = "https://www.bseindia.com/markets/publicissues/ipodrhp"
+BSE_SME_OFFICIAL_ISSUES_URL = "https://www.bsesme.com/PublicIssues/PublicIssues.aspx?id=2"
+BSE_SME_OFFICIAL_DRHP_URL = "https://www.bsesme.com/PublicIssues/SMEIPODRHP.aspx"
 
 
 def _rhp_match_tokens(text):
@@ -6980,42 +6994,490 @@ def _scrape_sebi_offer_listing_rows(listing_url, doc_type_label="RHP"):
     return rows_out
 
 
-def _scrape_bsesme_offer_documents():
-    """Scrapes BSE SME official Public Issues / Offer Documents pages for SME RHP / Prospectus PDFs."""
+def _parse_official_filing_date(raw_text):
+    """
+    Parses Indian official SEBI / BSE / BSE SME / NSE filing dates from text or table cells.
+    Supports: 'Dec 20, 2026', 'December 20, 2026', '20 Dec 2026', '20-Dec-2026', '20-Dec-26',
+    '20/12/2026', '20-12-2026', '20.12.2026', '2026-12-20'. Returns `datetime.date` or `None`.
+    """
+    s = " ".join(str(raw_text or "").replace(",", " ").split()).strip()
+    if not s or s.upper() in ("-", "TBA", "N/A", "NA"):
+        return None
+    # Try direct full-string parse first
+    for fmt in (
+        "%b %d %Y", "%B %d %Y", "%d %b %Y", "%d %B %Y",
+        "%d-%b-%Y", "%d-%B-%Y", "%d-%b-%y",
+        "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y-%m-%d",
+        "%m/%d/%Y",
+    ):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except Exception:
+            pass
+    # Regex extract date substring inside a longer cell/row
+    patterns = [
+        (r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})\s+(20\d{2})\b", "%b %d %Y"),
+        (r"\b(\d{1,2})[\s\-/](Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[\s\-/](20\d{2}|\d{2})\b", None),
+        (r"\b(\d{1,2})[/.\-](\d{1,2})[/.\-](20\d{2})\b", "%d/%m/%Y"),
+        (r"\b(20\d{2})-(\d{1,2})-(\d{1,2})\b", "%Y-%m-%d"),
+    ]
+    for pat, fmt in patterns:
+        m = re.search(pat, s, flags=re.I)
+        if not m:
+            continue
+        try:
+            if fmt == "%b %d %Y":
+                mon3 = m.group(1)[:3].title()
+                return datetime.strptime(f"{mon3} {int(m.group(2))} {m.group(3)}", "%b %d %Y").date()
+            elif fmt is None:
+                mon3 = m.group(2)[:3].title()
+                yr = m.group(3)
+                yr4 = f"20{yr}" if len(yr) == 2 else yr
+                return datetime.strptime(f"{int(m.group(1))} {mon3} {yr4}", "%d %b %Y").date()
+            elif fmt == "%d/%m/%Y":
+                d_i, m_i, y_i = int(m.group(1)), int(m.group(2)), int(m.group(3))
+                if 1 <= m_i <= 12 and 1 <= d_i <= 31:
+                    return datetime(y_i, m_i, d_i).date()
+            elif fmt == "%Y-%m-%d":
+                return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).date()
+        except Exception:
+            continue
+    return None
+
+
+def _is_latest_official_filing_date(date_obj, today_date, max_age_days=1, allow_future_days=0):
+    """Returns True ONLY if `date_obj` is today or within the last `max_age_days` days (strictly LATEST!)."""
+    if date_obj is None or today_date is None:
+        return False
+    delta_days = (today_date - date_obj).days
+    return (-int(allow_future_days) <= delta_days <= int(max_age_days))
+
+
+def _scrape_bsesme_offer_documents(include_drhp=False):
+    """
+    Scrapes the REAL official BSE SME portal pages (fixed working URLs without underscores):
+      - https://www.bsesme.com/PublicIssues/SMEIPODRHP.aspx (SME DRHP / RHP / Prospectus)
+      - https://www.bsesme.com/PublicIssues/PublicIssues.aspx?id=2 (Live & Upcoming BSE SME IPOs)
+    """
     rows_out = []
     seen_u = set()
-    for page_u in (
-        "https://www.bsesme.com/Public_Issues/Offer_Documents.aspx",
-        "https://www.bsesme.com/Public_Issues/Public_Issues.aspx",
-    ):
-        resp = http_get(page_u, timeout=14)
+    urls_to_scan = [
+        (BSE_SME_OFFICIAL_DRHP_URL, "DRHP"),
+        (BSE_SME_OFFICIAL_ISSUES_URL, "RHP"),
+    ]
+    for page_u, default_doc_t in urls_to_scan:
+        resp = http_get(page_u, timeout=16)
         if not resp or not getattr(resp, "text", None):
             continue
         for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", resp.text, flags=re.I | re.S):
-            plain_row = " ".join(html.unescape(strip_html(tr)).split()).strip()
-            if len(plain_row) < 8:
+            tds = [
+                " ".join(html.unescape(strip_html(c)).split()).strip()
+                for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)
+            ]
+            plain_row = " ".join(tds).strip() if tds else " ".join(html.unescape(strip_html(tr)).split()).strip()
+            if len(plain_row) < 6:
                 continue
+            row_low = plain_row.lower()
+            if any(b in row_low for b in ("addendum", "corrigendum", "withdrawal", "ncd", "debenture", "rights issue")):
+                continue
+
+            # Extract date from any cell in the row
+            row_date_str = ""
+            for cell in tds:
+                if _parse_official_filing_date(cell) is not None:
+                    row_date_str = cell[:28]
+                    break
+            if not row_date_str and _parse_official_filing_date(plain_row) is not None:
+                row_date_str = _parse_official_filing_date(plain_row).strftime("%d %b %Y")
+
+            # Extract clean company name (typically first non-numeric, non-date cell)
+            comp_guess = ""
+            for cell in tds:
+                c_clean = _clean_ipo_company_name(cell)
+                if len(c_clean) >= 4 and not re.match(r"^[\d\s/\-.:]+$", c_clean) and _parse_official_filing_date(cell) is None:
+                    if not re.match(r"^(?:drhp|rhp|prospectus|download|view|pdf|open|click|sme|mainboard)$", c_clean, flags=re.I):
+                        comp_guess = c_clean
+                        break
+
             for m_a in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', tr, flags=re.I | re.S):
                 href = html.unescape(m_a.group(1)).strip()
                 lbl = " ".join(html.unescape(strip_html(m_a.group(2))).split()).strip()
+                if not href or href.lower().startswith("javascript:"):
+                    continue
                 full_u = urllib.parse.urljoin(page_u, href)
                 low_blob = f"{lbl} {href} {plain_row}".lower()
                 if not full_u.lower().split("?")[0].endswith(".pdf"):
                     continue
-                if "drhp" in low_blob or "draft" in low_blob:
-                    continue
-                if not re.search(r"\b(rhp|red\s*herring|prospectus|offer\s*document)\b", low_blob):
+                is_drhp = ("drhp" in low_blob or "draft" in low_blob) and ("red herring" not in low_blob or "draft" in low_blob)
+                if is_drhp and not include_drhp:
                     continue
                 if full_u in seen_u:
                     continue
                 seen_u.add(full_u)
-                doc_t = "Prospectus" if ("prospectus" in low_blob and "rhp" not in low_blob and "red herring" not in low_blob) else "RHP"
+                if is_drhp:
+                    doc_t = "DRHP"
+                elif "prospectus" in low_blob and "rhp" not in low_blob and "red herring" not in low_blob:
+                    doc_t = "Prospectus"
+                else:
+                    doc_t = default_doc_t if default_doc_t == "DRHP" and include_drhp else "RHP"
                 rows_out.append({
+                    "company": comp_guess or _clean_ipo_company_name(lbl) or plain_row[:65],
                     "title": plain_row[:160],
+                    "date": row_date_str,
                     "doc_type": doc_t,
+                    "segment": "SME",
                     "pdf_url": full_u,
+                    "source": "BSE SME Official",
                 })
     return rows_out
+
+
+def _scrape_bse_official_drhp_rhp_filings():
+    """
+    Scrapes BSE India's official Mainboard & SME Offer Documents page:
+      - https://www.bseindia.com/markets/publicissues/ipodrhp
+    Returns recent DRHP / RHP / Prospectus entries with exact PDF URL, filing date, and Mainboard/SME segment.
+    """
+    rows_out = []
+    seen_u = set()
+    resp = http_get(BSE_OFFICIAL_IPODRHP_URL, timeout=16)
+    if not resp or not getattr(resp, "text", None):
+        return rows_out
+    for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", resp.text, flags=re.I | re.S):
+        tds = [
+            " ".join(html.unescape(strip_html(c)).split()).strip()
+            for c in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, flags=re.I | re.S)
+        ]
+        plain_row = " ".join(tds).strip() if tds else " ".join(html.unescape(strip_html(tr)).split()).strip()
+        if len(plain_row) < 6:
+            continue
+        row_low = plain_row.lower()
+        if any(b in row_low for b in ("addendum", "corrigendum", "withdrawal", "ncd", "debenture", "rights issue")):
+            continue
+
+        row_date_str = ""
+        for cell in tds:
+            if _parse_official_filing_date(cell) is not None:
+                row_date_str = cell[:28]
+                break
+
+        comp_guess = ""
+        for cell in tds:
+            c_clean = _clean_ipo_company_name(cell)
+            if len(c_clean) >= 4 and not re.match(r"^[\d\s/\-.:]+$", c_clean) and _parse_official_filing_date(cell) is None:
+                if not re.match(r"^(?:drhp|rhp|prospectus|download|view|pdf|open|click|sme|mainboard|ipo)$", c_clean, flags=re.I):
+                    comp_guess = c_clean
+                    break
+
+        for m_a in re.finditer(r'<a\b[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', tr, flags=re.I | re.S):
+            href = html.unescape(m_a.group(1)).strip()
+            lbl = " ".join(html.unescape(strip_html(m_a.group(2))).split()).strip()
+            if not href or href.lower().startswith("javascript:"):
+                continue
+            full_u = urllib.parse.urljoin("https://www.bseindia.com/", href)
+            if not full_u.lower().split("?")[0].endswith(".pdf") or full_u in seen_u:
+                continue
+            seen_u.add(full_u)
+            blob_l = f"{lbl} {href} {plain_row}".lower()
+            is_sme = bool(re.search(r"\bsme\b", blob_l))
+            if "drhp" in blob_l or "draft" in blob_l:
+                doc_t = "DRHP"
+            elif "rhp" in blob_l or "red herring" in blob_l:
+                doc_t = "RHP"
+            else:
+                doc_t = "Prospectus"
+            rows_out.append({
+                "company": comp_guess or _clean_ipo_company_name(lbl) or plain_row[:65],
+                "title": plain_row[:160],
+                "date": row_date_str,
+                "doc_type": doc_t,
+                "segment": "SME" if is_sme else "Mainboard",
+                "pdf_url": full_u,
+                "source": f"BSE Official ({'SME' if is_sme else 'Mainboard'} {doc_t})",
+            })
+    return rows_out
+
+
+def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_override=None):
+    """
+    LATEST-ONLY OFFICIAL DRHP / RHP AUTO-DISCOVERY ENGINE (SEBI + BSE + BSE SME + NSE ONLY!):
+      - Scans ONLY official Indian regulatory & exchange portals:
+          1) SEBI Official RHP (`smid=11`), Prospectus (`smid=12`), DRHP (`smid=10`)
+          2) BSE SME Official (`bsesme.com/PublicIssues/SMEIPODRHP.aspx` & `PublicIssues.aspx?id=2`)
+          3) BSE Official Mainboard/SME DRHP & Public Issues (`bseindia.com/markets/publicissues/ipodrhp` & API)
+          4) NSE Official Mainboard & NSE Emerge SME Active/Upcoming IPOs (`nseindia.com`)
+      - STRICTLY LATEST ONLY: Only queues IPOs whose official DRHP/RHP filing date is TODAY or
+        within `max_age_days` (default `AUTO_OFFICIAL_IPO_MAX_AGE_DAYS = 1` day -> today & yesterday)
+        OR NSE/BSE live/imminent IPOs opening today/within 3 days with an official RHP PDF!
+      - ZERO THIRD-PARTY PORTALS: Never scrapes InvestorGain, Chittorgarh, IPOWatch, Zerodha, or Angel One.
+      - PRESERVES MANUAL UPLOADS: Never alters or overwrites user's manual entries in `ipo_queue.json`;
+        newly discovered official entries are appended with `auto_discovered=True` so manual uploads always run first.
+    Returns number of brand-new official IPOs added to `ipo_queue.json`.
+    """
+    if not AUTO_OFFICIAL_IPO_DISCOVERY:
+        return 0
+
+    today_d = today_date_override or get_ist_now().date()
+    age_cap = AUTO_OFFICIAL_IPO_MAX_AGE_DAYS if max_age_days is None else max(0, int(max_age_days))
+
+    published_registry = _build_published_ipo_registry()
+    existing_queue = _load_ipo_queue_raw()
+
+    # Build lookup of ALL companies already in `ipo_queue.json` (any status: pending/published/verification_failed/skipped)
+    queued_slugs = set()
+    queued_brand_keys = set()
+    for q_it in existing_queue:
+        if not isinstance(q_it, dict):
+            continue
+        qs = str(q_it.get("slug") or "").strip().lower()
+        qc = str(q_it.get("company") or "").strip()
+        if qs:
+            queued_slugs.add(qs)
+            queued_slugs.add(qs if qs.endswith("-ipo-review") else f"{qs}-ipo-review")
+        if qc:
+            bk, _ = _normalize_ipo_brand_key(qc)
+            if len(bk) >= 4:
+                queued_brand_keys.add(bk)
+
+    candidates_by_key = {}  # brand_key -> merged candidate dict
+    doc_rank = {"RHP": 3, "Prospectus": 2, "DRHP": 1}
+
+    def _register_candidate(company_raw, segment, doc_type, pdf_url, filing_date_obj, source_lbl,
+                            price_band="", open_date="", close_date="", lot_size=0, registrar="", issue_size="",
+                            allow_future_days=0):
+        if not _is_latest_official_filing_date(filing_date_obj, today_d, max_age_days=age_cap, allow_future_days=allow_future_days):
+            return
+        comp_c = _clean_ipo_company_name(_extract_company_from_sebi_drhp_title(company_raw)) or _clean_ipo_company_name(company_raw)
+        if len(comp_c) < 3:
+            return
+        if re.search(r"\b(ncd|bond|debenture|invit|reit|rights\s+issue|buyback|mutual\s+fund|sovereign\s+gold)\b", comp_c, flags=re.I):
+            return
+        bk, _ = _normalize_ipo_brand_key(comp_c)
+        if len(bk) < 3:
+            return
+        slug_base = re.sub(
+            r"[^a-z0-9]+", "-",
+            re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_c, flags=re.I).strip().lower()
+        ).strip("-")[:48]
+        if len(slug_base) < 3:
+            return
+        review_slug = slug_base if slug_base.endswith("-ipo-review") else f"{slug_base}-ipo-review"
+
+        # 1. Anti-duplicate against existing `ipo_queue.json` (manual OR earlier auto-discovered)
+        if slug_base in queued_slugs or review_slug in queued_slugs or bk in queued_brand_keys:
+            return
+        # 2. Anti-duplicate against live website (`posts.json`) + SQLite DB
+        already_live, _why = _is_ipo_already_published(comp_c, review_slug, published_registry)
+        if already_live:
+            return
+        if is_desk_item_seen("upcoming_ipo_review", f"review|{comp_c}", ""):
+            return
+
+        seg_norm = "SME" if "sme" in str(segment or "").lower() else "Mainboard"
+        dt_norm = doc_type if doc_type in doc_rank else "DRHP"
+        pdf_u = str(pdf_url or "").strip()
+        if not pdf_u.startswith("http"):
+            return
+
+        cur = candidates_by_key.get(bk)
+        if cur is None:
+            candidates_by_key[bk] = {
+                "company": comp_c,
+                "slug": slug_base,
+                "segment": seg_norm,
+                "rhp_doc_type": dt_norm,
+                "rhp_url": pdf_u,
+                "rhp_urls": [pdf_u],
+                "price_band": price_band or "",
+                "open_date": open_date or "",
+                "close_date": close_date or "",
+                "lot_size": int(lot_size or 0),
+                "registrar": registrar or "",
+                "issue_size": issue_size or "",
+                "filing_date": filing_date_obj.strftime("%d %b %Y"),
+                "discovered_from": source_lbl,
+                "status": "pending",
+                "auto_discovered": True,
+                "queued_at": get_ist_now().isoformat(timespec="seconds"),
+            }
+        else:
+            # Prefer RHP > Prospectus > DRHP; merge Price Band / Dates / Lot Size / Registrar if richer!
+            if doc_rank.get(dt_norm, 0) > doc_rank.get(cur.get("rhp_doc_type", "DRHP"), 0):
+                cur["rhp_doc_type"] = dt_norm
+                cur["rhp_url"] = pdf_u
+                cur["discovered_from"] = source_lbl
+            if pdf_u not in cur["rhp_urls"]:
+                cur["rhp_urls"].append(pdf_u)
+            if seg_norm == "SME":
+                cur["segment"] = "SME"
+            if price_band and not cur.get("price_band"):
+                cur["price_band"] = price_band
+            if open_date and not cur.get("open_date"):
+                cur["open_date"] = open_date
+            if close_date and not cur.get("close_date"):
+                cur["close_date"] = close_date
+            if lot_size and not cur.get("lot_size"):
+                cur["lot_size"] = int(lot_size)
+            if registrar and not cur.get("registrar"):
+                cur["registrar"] = registrar
+            if issue_size and not cur.get("issue_size"):
+                cur["issue_size"] = issue_size
+
+    # SOURCE 1: SEBI Official RHP (smid=11), Prospectus (smid=12), DRHP (smid=10)
+    for sebi_u, d_type in (
+        (SEBI_OFFICIAL_RHP_LISTING_URL, "RHP"),
+        (SEBI_OFFICIAL_PROSPECTUS_LISTING_URL, "Prospectus"),
+        (SEBI_OFFICIAL_DRHP_LISTING_URL, "DRHP"),
+    ):
+        try:
+            for srow in _scrape_sebi_offer_listing_rows(sebi_u, d_type):
+                f_dt = _parse_official_filing_date(srow.get("date"))
+                if not _is_latest_official_filing_date(f_dt, today_d, max_age_days=age_cap, allow_future_days=0):
+                    continue
+                # Prefer full DRHP/RHP over Abridged Prospectus (avoid AP_p.pdf when full filing is right there!)
+                target_u = srow.get("detail_url") or srow.get("abridged_detail_url") or ""
+                if not target_u:
+                    continue
+                direct_pdf = _unwrap_sebi_pdf_url(target_u, timeout=20)
+                if not direct_pdf:
+                    continue
+                seg_s = "SME" if re.search(r"\bsme\b", str(srow.get("title") or ""), flags=re.I) else "Mainboard"
+                _register_candidate(
+                    srow.get("title", ""), seg_s, d_type, direct_pdf, f_dt,
+                    f"SEBI Official {d_type} ({f_dt.strftime('%d %b %Y')})",
+                )
+        except Exception as exc:
+            log.warning("Auto-Discovery SEBI %s warning: %s", d_type, exc)
+
+    # SOURCE 2: BSE SME Official Portal (`bsesme.com/PublicIssues/SMEIPODRHP.aspx` & `PublicIssues.aspx?id=2`)
+    try:
+        for brow in _scrape_bsesme_offer_documents(include_drhp=True):
+            f_dt = _parse_official_filing_date(brow.get("date"))
+            if not _is_latest_official_filing_date(f_dt, today_d, max_age_days=age_cap, allow_future_days=2):
+                continue
+            _register_candidate(
+                brow.get("company") or brow.get("title", ""),
+                "SME",
+                brow.get("doc_type") or "DRHP",
+                brow.get("pdf_url", ""),
+                f_dt,
+                f"BSE SME Official {brow.get('doc_type') or 'Filing'} ({f_dt.strftime('%d %b %Y')})",
+                allow_future_days=2,
+            )
+    except Exception as exc:
+        log.warning("Auto-Discovery BSE SME warning: %s", exc)
+
+    # SOURCE 3: BSE India Official Mainboard & SME DRHP/RHP (`bseindia.com/markets/publicissues/ipodrhp`) + BSE Public Issues
+    try:
+        for bdoc in _scrape_bse_official_drhp_rhp_filings():
+            f_dt = _parse_official_filing_date(bdoc.get("date"))
+            if not _is_latest_official_filing_date(f_dt, today_d, max_age_days=age_cap, allow_future_days=0):
+                continue
+            _register_candidate(
+                bdoc.get("company") or bdoc.get("title", ""),
+                bdoc.get("segment") or "Mainboard",
+                bdoc.get("doc_type") or "DRHP",
+                bdoc.get("pdf_url", ""),
+                f_dt,
+                f"{bdoc.get('source', 'BSE Official')} ({f_dt.strftime('%d %b %Y')})",
+            )
+    except Exception as exc:
+        log.warning("Auto-Discovery BSE IPODRHP warning: %s", exc)
+
+    try:
+        for biss in _fetch_bse_official_public_issues(today_d):
+            op_dt = _parse_official_filing_date(biss.get("open_date"))
+            rhp_u = str(biss.get("rhp_url") or "").strip()
+            if op_dt and rhp_u.startswith("http") and _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=3):
+                pb_v = "" if str(biss.get("price_band") or "").lower() in ("", "-", "tba", "to be announced") else biss.get("price_band")
+                _register_candidate(
+                    biss.get("company", ""),
+                    biss.get("segment") or "Mainboard",
+                    "RHP",
+                    rhp_u,
+                    op_dt,
+                    f"BSE Public Issues ({op_dt.strftime('%d %b %Y')})",
+                    price_band=pb_v,
+                    open_date=biss.get("open_date") or "",
+                    close_date=biss.get("close_date") or "",
+                    issue_size=biss.get("issue_size") or "",
+                    allow_future_days=3,
+                )
+    except Exception as exc:
+        log.warning("Auto-Discovery BSE Public Issues warning: %s", exc)
+
+    # SOURCE 4: NSE Official Mainboard & NSE Emerge SME IPOs (Live / Opening within 3 days with RHP PDF)
+    try:
+        nse_sess, nse_hdrs = create_nse_session()
+        ipo_hdrs = dict(nse_hdrs)
+        ipo_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
+        for ep in (
+            "https://www.nseindia.com/api/ipo-current-issue",
+            "https://www.nseindia.com/api/all-upcoming-issues?category=ipo",
+        ):
+            r = nse_sess.get(ep, headers=ipo_hdrs, timeout=12)
+            if r.status_code != 200:
+                continue
+            payload = r.json()
+            rows = payload if isinstance(payload, list) else (payload.get("data", []) if isinstance(payload, dict) else [])
+            for row in rows[:30]:
+                if not isinstance(row, dict):
+                    continue
+                sym = str(row.get("symbol") or "").strip()
+                comp = str(row.get("companyName") or sym).strip()
+                series = str(row.get("series") or "EQ").upper()
+                if not comp or any(b in series for b in ("DEBT", "NCD", "BOND")):
+                    continue
+                op_s = str(row.get("issueStartDate") or "").strip()
+                cl_s = str(row.get("issueEndDate") or "").strip()
+                op_dt = _parse_official_filing_date(op_s)
+                if not _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=3):
+                    continue
+                det = _fetch_nse_ipo_detail_breakdown(nse_sess, ipo_hdrs, sym, "SME" if "SME" in series else "EQ") if sym else {}
+                rhp_u = str(det.get("rhp_url") or "").strip()
+                if not rhp_u.startswith("http"):
+                    continue
+                pb_s = str(row.get("issuePrice") or row.get("priceRange") or "").strip()
+                if pb_s.lower() in ("", "-", "tba", "to be announced"):
+                    pb_s = ""
+                _register_candidate(
+                    comp,
+                    "SME" if "SME" in series else "Mainboard",
+                    "RHP",
+                    rhp_u,
+                    op_dt,
+                    f"NSE Official IPO ({op_dt.strftime('%d %b %Y')})",
+                    price_band=pb_s,
+                    open_date=op_s,
+                    close_date=cl_s,
+                    lot_size=int(det.get("lot_size") or 0),
+                    registrar=det.get("registrar") or "",
+                    issue_size=det.get("issue_size") or str(row.get("issueSize") or "").strip(),
+                    allow_future_days=3,
+                )
+    except Exception as exc:
+        log.warning("Auto-Discovery NSE IPO warning: %s", exc)
+
+    if not candidates_by_key:
+        log.info(
+            "📡 Latest Official DRHP/RHP Scan (%s, max age %dd): 0 brand-new unseen SEBI/BSE/BSE-SME/NSE filings found.",
+            today_d.strftime("%d %b %Y"), age_cap,
+        )
+        return 0
+
+    new_entries = list(candidates_by_key.values())
+    # Sort newly discovered items: RHP before DRHP, Mainboard & SME both included cleanly!
+    new_entries.sort(key=lambda x: (-doc_rank.get(x.get("rhp_doc_type", "DRHP"), 0), x.get("company", "")))
+    existing_queue.extend(new_entries)
+    _save_ipo_queue_raw(existing_queue)
+    log.info(
+        "🆕 Auto-Queued %d brand-new LATEST Official DRHP/RHP IPO(s) (%s, max %dd): %s",
+        len(new_entries),
+        today_d.strftime("%d %b %Y"),
+        age_cap,
+        ", ".join(f"{x['company']} [{x['segment']} {x['rhp_doc_type']} | {x['filing_date']}]" for x in new_entries),
+    )
+    return len(new_entries)
 
 
 def _build_official_rhp_and_exchange_catalog():
@@ -7270,8 +7732,13 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
 
     new_ipo_official_catalog = None  # Lazy-loaded ONCE ONLY if a NEW pending IPO needs RHP/Price Band
 
+    # PRIORITY ORDER: User's MANUAL uploads ALWAYS process BEFORE auto-discovered official DRHP/RHP items!
+    ordered_queue_items = (
+        [q for q in queue_items if isinstance(q, dict) and not q.get("auto_discovered")]
+        + [q for q in queue_items if isinstance(q, dict) and q.get("auto_discovered")]
+    )
     contexts = []
-    for item in queue_items:
+    for item in ordered_queue_items:
         if not isinstance(item, dict):
             continue
         status = str(item.get("status") or "pending").strip().lower()
@@ -12647,7 +13114,7 @@ def _count_pending_manual_ipo_items():
         if it.get("rhp_upgrade_pending"):
             continue
         st = str(it.get("status") or "pending").strip().lower()
-        if st not in ("published", "done", "completed", "skipped") and str(it.get("company") or "").strip():
+        if st not in ("published", "done", "completed", "skipped", "verification_failed") and str(it.get("company") or "").strip():
             pending_cnt += 1
     # Strict queue-only count (never count unlisted PDFs inside ipo_pdfs/)
     return pending_cnt
@@ -13556,22 +14023,27 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     already_today = count_upcoming_reviews_published_today(today_key)
     run_target = int(max_items_override) if (max_items_override is not None and int(max_items_override) > 0) else None
 
-    # NEW-IPO-ONLY POLICY: Never touch or republish old published IPOs automatically!
-    # Official RHP / Prospectus & Price Band auto-enrichment runs ONLY for newly queued pending IPOs.
-    manual_pending = _count_pending_manual_ipo_items()
+    # HYBRID LATEST-ONLY OFFICIAL + MANUAL IPO ENGINE:
+    # Step 1: Check official SEBI (DRHP/RHP/Prospectus), BSE, BSE SME & NSE for TODAY's / LATEST filings
+    #         (ONLY new filings within AUTO_OFFICIAL_IPO_MAX_AGE_DAYS; manual uploads stay Priority #1!).
+    newly_auto_queued = 0
+    if AUTO_OFFICIAL_IPO_DISCOVERY:
+        try:
+            newly_auto_queued = auto_discover_and_queue_latest_official_ipos()
+        except Exception as disc_exc:
+            log.warning("⚠️ Latest Official DRHP/RHP auto-discovery warning: %s", disc_exc)
 
-    # Note: Targeted tables/scorecard updates need 0 Gemini calls, so only check quota if non-targeted posts run.
+    manual_pending = _count_pending_manual_ipo_items()
 
     if manual_pending > 0:
         log.info(
-            "📥 Manual IPO Queue has %d pending user upload(s) — processing ALL uploaded IPOs (published today so far: %d)!",
-            manual_pending, already_today,
+            "📥 IPO Queue has %d pending IPO(s) (manual uploads first + %d newly discovered today | published today: %d)!",
+            manual_pending, newly_auto_queued, already_today,
         )
         batch_ctxs = collect_manual_uploaded_ipo_contexts(max_items=run_target)
     elif STRICT_MANUAL_IPO_ONLY:
         log.info(
-            "🛑 STRICT MANUAL-ONLY IPO POLICY: 0 pending uploads in %s / %s — automatic IPO posting is DISABLED. Upload IPO details manually first (0 API calls).",
-            IPO_QUEUE_FILE, IPO_PDF_DIR,
+            "ℹ️ 0 pending manual uploads & 0 brand-new official SEBI/BSE/BSE-SME/NSE DRHP/RHP filings today (0 API calls).",
         )
         return False
     else:
@@ -14013,8 +14485,8 @@ def main():
     # FII/DII & Gold/Silver runs NEVER get delayed, starved of quota, or blocked by IPO batches!).
     if not ran and args.mode == "auto" and mode != "upcoming_ipo_review":
         manual_pend_m = _count_pending_manual_ipo_items()
-        if manual_pend_m > 0 and GEMINI_LIMITER.can_call(12):
-            log.info("📥 Primary desk [%s] had no fresh post — processing %d pending manual IPO upload(s) from %s...", mode.upper(), manual_pend_m, IPO_QUEUE_FILE)
+        if (manual_pend_m > 0 or AUTO_OFFICIAL_IPO_DISCOVERY) and GEMINI_LIMITER.can_call(12):
+            log.info("📥 Primary desk [%s] had no fresh post — checking manual queue (%d pending) & latest official SEBI/BSE/BSE-SME/NSE DRHP/RHP filings...", mode.upper(), manual_pend_m)
             if run_desk("upcoming_ipo_review", force_run=args.force):
                 ran = True
         elif not STRICT_MANUAL_IPO_ONLY and GEMINI_LIMITER.can_call(12):
