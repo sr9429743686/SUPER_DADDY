@@ -228,7 +228,7 @@
     "pdf_urls": [
       "https://www.aparadvertisers.com/files/RHP-AAL-12122026.pdf"
     ],
-    "status": "published",
+    "status": "pending",
     "added_at": "2026-12-17T14:45:41.687Z",
     "price_band": "₹71 - ₹75",
     "lot_size": 1600,
@@ -243,7 +243,16 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/apar-advertisers-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/apar-advertisers-ipo-review",
+    "rhp_pdf_paths": [
+      "ipo_pdfs/apar-advertisers/rhp_Apar_industry_compressed.pdf"
+    ],
+    "rhp_pdf_path": "ipo_pdfs/apar-advertisers/rhp_Apar_industry_compressed.pdf",
+    "rhp_doc_type": "RHP",
+    "targeted_update": true,
+    "update_action": "rhp_auto_full",
+    "update_scope": "tables_scorecard_only",
+    "updated_at": "2026-12-20T08:21:43.006Z"
   },
   {
     "company": "Harit Industries",
