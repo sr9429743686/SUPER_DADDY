@@ -1222,14 +1222,17 @@ def http_get(url, headers=None, timeout=15):
     elif "bseindia.com" in u_low:
         hdrs["Referer"] = "https://www.bseindia.com/"
         hdrs["Origin"] = "https://www.bseindia.com"
-    elif u_low.split("?")[0].endswith(".pdf"):
+    elif "bsesme.com" in u_low:
+        hdrs["Referer"] = "https://www.bsesme.com/"
+        hdrs["Origin"] = "https://www.bsesme.com"
+    elif u_low.split("?")[0].endswith((".pdf", ".zip")):
         try:
             p_u = urllib.parse.urlparse(str(url))
             if p_u.scheme and p_u.netloc:
                 hdrs["Referer"] = f"{p_u.scheme}://{p_u.netloc}/"
         except Exception:
             pass
-        hdrs["Accept"] = "application/pdf,application/octet-stream,*/*;q=0.8"
+        hdrs["Accept"] = "application/pdf,application/zip,application/octet-stream,*/*;q=0.8"
     if headers:
         hdrs.update(headers)
     if c_requests is not None:
@@ -3941,7 +3944,7 @@ def _fetch_bse_official_public_issues(today_date):
             "qib_num": 0.0, "nii_num": 0.0, "snii_num": 0.0, "bnii_num": 0.0, "retail_num": 0.0, "total_num": 0.0,
             "registrar": "Check Official DRHP / RHP",
             "lead_managers": "",
-            "rhp_url": rhp_u if str(rhp_u or "").lower().endswith(".pdf") else "",
+            "rhp_url": rhp_u if str(rhp_u or "").lower().split("?")[0].endswith((".pdf", ".zip")) else "",
             "company_website": "",
             "status": status_lbl or "Upcoming",
             "priority_score": prio,
@@ -5576,10 +5579,191 @@ def _build_text_dossier(plain_text, source_label="", html_source="", company_hin
     }
 
 
+def _score_zip_member_for_ipo(member_name, file_size):
+    """
+    Ranks files inside a BSE / BSE SME / manual `.zip` archive so the main RHP/DRHP/Prospectus
+    or Restated Financial PDF ALWAYS wins over small cover pages, forms, or addenda.
+    """
+    low = str(member_name or "").lower()
+    base = os.path.basename(low)
+    if not base or base.startswith(".") or "__macosx" in low:
+        return -9999
+    ext = os.path.splitext(base)[1]
+    if ext not in (".pdf", ".docx", ".txt", ".csv", ".html", ".htm"):
+        return -9999
+
+    score = 100 if ext == ".pdf" else 30
+    if re.search(r"\b(rhp|red[\s_-]*herring)\b", low) and "draft" not in low and "drhp" not in low:
+        score += 120
+    elif "prospectus" in low and "abridged" not in low and "draft" not in low:
+        score += 95
+    elif re.search(r"\b(drhp|udrhp|draft[\s_-]*red[\s_-]*herring)\b", low):
+        score += 85
+    elif re.search(r"(restated|financial|balance[\s_-]*sheet|annual[\s_-]*report|mgt[\s_-]*7|profit|result)", low):
+        score += 65
+
+    if re.search(r"(abridged|addendum|corrigendum|application[\s_-]*form|bid[\s_-]*cum|gid|gist|banner|advertisement|pre[\s_-]*issue[\s_-]*ad)", low):
+        score -= 75
+    # Larger PDFs inside a BSE ZIP are typically the main DRHP/RHP document
+    if file_size >= 500 * 1024:
+        score += 45
+    elif file_size >= 100 * 1024:
+        score += 20
+    elif file_size < 5 * 1024:
+        score -= 30
+    return score
+
+
+def _merge_ipo_dossiers(dossiers, combined_label=""):
+    """Merges multiple extracted PDF/document dossiers (e.g., from a multi-file ZIP) cleanly."""
+    merged = {
+        "source": combined_label,
+        "cover": "",
+        "raw_sections": {},
+        "website": "",
+        "registrar": "",
+        "lot_size": 0,
+        "form_fields": "",
+        "mgt7_row": None,
+        "indas_rows": [],
+        "extras": {
+            "operating_cash_flow": [],
+            "post_ipo_eps": None,
+            "fresh_issue_pct": None,
+            "ofs_pct": None,
+            "promoter_holding_pre_pct": None,
+            "promoter_holding_post_pct": None,
+            "listed_peers": [],
+            "open_date": "",
+            "close_date": "",
+        },
+    }
+    seen_periods = set()
+    cover_parts = []
+    ff_parts = []
+    for d in dossiers:
+        if not isinstance(d, dict):
+            continue
+        if d.get("cover"):
+            cover_parts.append(str(d["cover"])[:6000])
+        if d.get("form_fields"):
+            ff_parts.append(str(d["form_fields"])[:1500])
+        if d.get("website") and not merged["website"]:
+            merged["website"] = d["website"]
+        if d.get("registrar") and not merged["registrar"]:
+            merged["registrar"] = d["registrar"]
+        if d.get("lot_size") and not merged["lot_size"]:
+            merged["lot_size"] = int(_parse_num_safe(d["lot_size"]))
+        if d.get("mgt7_row"):
+            if merged["mgt7_row"] is None:
+                merged["mgt7_row"] = d["mgt7_row"]
+            p_k = re.sub(r"[^a-z0-9]", "", str(d["mgt7_row"].get("period") or "").lower())
+            if p_k and p_k not in seen_periods:
+                seen_periods.add(p_k)
+                merged["indas_rows"].append(d["mgt7_row"])
+        for row in (d.get("indas_rows") or []):
+            if not isinstance(row, dict):
+                continue
+            p_k = re.sub(r"[^a-z0-9]", "", str(row.get("period") or "").lower())
+            if p_k and p_k not in seen_periods:
+                seen_periods.add(p_k)
+                merged["indas_rows"].append(row)
+        for sk, sv in (d.get("raw_sections") or {}).items():
+            sv_s = str(sv or "").strip()
+            if not sv_s:
+                continue
+            if sk not in merged["raw_sections"]:
+                merged["raw_sections"][sk] = sv_s
+            elif len(merged["raw_sections"][sk]) < 8500 and sv_s[:120] not in merged["raw_sections"][sk]:
+                merged["raw_sections"][sk] = (merged["raw_sections"][sk] + " | " + sv_s)[:9500]
+        ex = d.get("extras") or {}
+        if ex.get("operating_cash_flow") and not merged["extras"]["operating_cash_flow"]:
+            merged["extras"]["operating_cash_flow"] = ex["operating_cash_flow"]
+        if ex.get("listed_peers") and not merged["extras"]["listed_peers"]:
+            merged["extras"]["listed_peers"] = ex["listed_peers"]
+        for dk in ("open_date", "close_date"):
+            if ex.get(dk) and not merged["extras"][dk]:
+                merged["extras"][dk] = ex[dk]
+        for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
+            if ex.get(ek) is not None and merged["extras"][ek] is None:
+                merged["extras"][ek] = ex[ek]
+
+    merged["cover"] = " ".join(cover_parts)[:16500]
+    merged["form_fields"] = " | ".join(ff_parts)[:2800]
+    return merged
+
+
+def _extract_zip_archive_dossier_from_bytes(zip_bytes, source_label="", company_hint="", max_member_bytes=65 * 1024 * 1024, max_files=3):
+    """
+    SAFE IN-MEMORY `.zip` ARCHIVE READER (for BSE / BSE SME / Manual `.zip` DRHP/RHP bundles):
+      - Unzips strictly in RAM (zero temp files on disk) with zip-bomb size cap (65 MB/member).
+      - Automatically ignores `__MACOSX/`, hidden dotfiles, images/junk, and prioritizes the
+        main RHP / DRHP / Prospectus / Restated Financial PDF inside the archive.
+      - Supports both single-PDF BSE ZIPs AND multi-PDF yearly report ZIPs (reads up to top 3 files).
+    """
+    empty = {"source": source_label, "raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0, "mgt7_row": None, "indas_rows": [], "extras": {}, "form_fields": ""}
+    if not zip_bytes:
+        return empty
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(zip_bytes))
+    except Exception as exc:
+        log.warning("ZIP open warning (%s): %s", source_label or "archive.zip", exc)
+        return empty
+
+    extracted_dossiers = []
+    used_names = []
+    with zf:
+        ranked = []
+        for info in zf.infolist():
+            if info.is_dir() or info.file_size <= 0:
+                continue
+            if info.file_size > max_member_bytes:
+                log.warning("⚠️ Skipping oversized ZIP member '%s' (%.1f MB > limit).", info.filename, info.file_size / (1024 * 1024))
+                continue
+            sc = _score_zip_member_for_ipo(info.filename, info.file_size)
+            if sc > -500:
+                ranked.append((sc, info.file_size, info))
+        ranked.sort(key=lambda x: (-x[0], -x[1]))
+        # Drop low-value forms/abridged/addenda whenever at least one genuine DRHP/RHP/Financial PDF exists!
+        good_ranked = [x for x in ranked if x[0] >= 50]
+        if good_ranked:
+            ranked = good_ranked
+
+        if not ranked:
+            log.warning("⚠️ ZIP archive '%s' contained 0 readable PDF/DOCX/text IPO files.", source_label or "archive.zip")
+            return empty
+
+        for sc, fsz, info in ranked[:max_files]:
+            try:
+                member_bytes = zf.read(info)
+                member_lbl = os.path.basename(info.filename) or info.filename
+                d_sub = _extract_any_file_dossier_from_bytes(member_bytes, source_label=member_lbl, company_hint=company_hint)
+                if d_sub and (d_sub.get("cover") or d_sub.get("raw_sections") or d_sub.get("indas_rows") or d_sub.get("mgt7_row")):
+                    extracted_dossiers.append(d_sub)
+                    used_names.append(member_lbl)
+                    # Stop early if the top-ranked main RHP/DRHP/Prospectus PDF already gave us multi-year financials!
+                    if sc >= 170 and len(d_sub.get("indas_rows") or []) >= 2:
+                        break
+            except Exception as m_exc:
+                log.warning("ZIP member read warning (%s -> %s): %s", source_label, info.filename, m_exc)
+
+    if not extracted_dossiers:
+        return empty
+
+    log.info(
+        "🗜️ Unzipped '%s' in RAM -> read %d file(s): %s",
+        source_label or "archive.zip", len(used_names), ", ".join(used_names[:3]),
+    )
+    if len(extracted_dossiers) == 1:
+        extracted_dossiers[0]["source"] = f"{source_label} :: {used_names[0]}" if source_label else used_names[0]
+        return extracted_dossiers[0]
+    return _merge_ipo_dossiers(extracted_dossiers, combined_label=f"{source_label} ({', '.join(used_names[:3])})")
+
+
 def _extract_any_file_dossier_from_bytes(file_bytes, source_label="", company_hint=""):
     """
     UNIVERSAL FILE READER (ZERO PDF-ONLY DRAMA!):
-    Accepts PDF (text or scanned), DOCX, TXT, MD, CSV, HTML, JSON, JPG, PNG, WEBP!
+    Accepts PDF (text or scanned), ZIP (BSE/BSE SME DRHP/RHP bundles), DOCX, TXT, MD, CSV, HTML, JSON, JPG, PNG, WEBP!
     """
     if not file_bytes:
         return {"source": source_label, "raw_sections": {}, "cover": "", "website": "", "registrar": "", "lot_size": 0, "mgt7_row": None, "indas_rows": [], "extras": {}, "form_fields": ""}
@@ -5596,6 +5780,11 @@ def _extract_any_file_dossier_from_bytes(file_bytes, source_label="", company_hi
         if docx_txt:
             log.info("📝 Extracted %d chars from DOCX '%s'.", len(docx_txt), source_label)
             return _build_text_dossier(docx_txt, source_label=source_label, company_hint=company_hint)
+
+    # 2B. ZIP Archive (BSE / BSE SME / Manual `.zip` DRHP/RHP bundles — unzipped safely in RAM!)
+    if low_name.endswith(".zip") or (file_bytes[:4] in (b"PK  ", b"PK  ") and b"word/document.xml" not in file_bytes[:4096] and b"xl/workbook.xml" not in file_bytes[:4096]):
+        if zipfile.is_zipfile(io.BytesIO(file_bytes)):
+            return _extract_zip_archive_dossier_from_bytes(file_bytes, source_label=source_label, company_hint=company_hint)
 
     # 3. Images (JPG / PNG / WEBP -> Gemini Vision OCR)
     img_mime = ""
@@ -5678,7 +5867,7 @@ def _unwrap_sebi_pdf_url(raw_url, timeout=20):
     if not u.startswith("http"):
         return u
     low_u = u.lower()
-    if "sebi.gov.in" not in low_u or low_u.split("?")[0].endswith(".pdf"):
+    if "sebi.gov.in" not in low_u or low_u.split("?")[0].endswith((".pdf", ".zip")):
         return u
 
     html_txt = ""
@@ -5763,13 +5952,16 @@ def _fetch_any_url_dossier(raw_url, company_hint="", timeout=45):
     if not raw_bytes:
         return {}, "empty_response"
 
-    # Case 1: PDF / DOCX / Image / Plain-text direct file
+    # Case 1: PDF / ZIP / DOCX / Image / Plain-text direct file
     if _normalize_pdf_bytes(raw_bytes):
         d = _extract_raw_pdf_dossier_from_bytes(raw_bytes, source_label=lbl, company_hint=company_hint)
         return d, f"pdf_{len(raw_bytes)//1024}kb"
     if lbl.lower().endswith(".docx") or "wordprocessingml" in content_type or (raw_bytes[:2] == b"PK" and b"word/document.xml" in raw_bytes[:4096]):
         d = _extract_any_file_dossier_from_bytes(raw_bytes, source_label=lbl if lbl.lower().endswith(".docx") else "document.docx", company_hint=company_hint)
         return d, f"docx_{len(raw_bytes)//1024}kb"
+    if lbl.lower().endswith(".zip") or "application/zip" in content_type or "x-zip" in content_type or (raw_bytes[:4] == b"PK\x03\x04" and zipfile.is_zipfile(io.BytesIO(raw_bytes))):
+        d = _extract_zip_archive_dossier_from_bytes(raw_bytes, source_label=lbl if lbl.lower().endswith(".zip") else "archive.zip", company_hint=company_hint)
+        return d, f"zip_{len(raw_bytes)//1024}kb"
     if any(t in content_type for t in ("image/png", "image/jpeg", "image/webp")):
         d = _extract_any_file_dossier_from_bytes(raw_bytes, source_label=lbl, company_hint=company_hint)
         return d, f"image_{len(raw_bytes)//1024}kb"
@@ -7106,7 +7298,7 @@ def _scrape_bsesme_offer_documents(include_drhp=False):
                     continue
                 full_u = urllib.parse.urljoin(page_u, href)
                 low_blob = f"{lbl} {href} {plain_row}".lower()
-                if not full_u.lower().split("?")[0].endswith(".pdf"):
+                if not full_u.lower().split("?")[0].endswith((".pdf", ".zip")):
                     continue
                 is_drhp = ("drhp" in low_blob or "draft" in low_blob) and ("red herring" not in low_blob or "draft" in low_blob)
                 if is_drhp and not include_drhp:
@@ -7175,7 +7367,7 @@ def _scrape_bse_official_drhp_rhp_filings():
             if not href or href.lower().startswith("javascript:"):
                 continue
             full_u = urllib.parse.urljoin("https://www.bseindia.com/", href)
-            if not full_u.lower().split("?")[0].endswith(".pdf") or full_u in seen_u:
+            if not full_u.lower().split("?")[0].endswith((".pdf", ".zip")) or full_u in seen_u:
                 continue
             seen_u.add(full_u)
             blob_l = f"{lbl} {href} {plain_row}".lower()
@@ -7579,7 +7771,7 @@ def _find_company_website_rhp_pdf(company_name, existing_urls=None):
             href = html.unescape(m_a.group(1)).strip()
             lbl = " ".join(html.unescape(strip_html(m_a.group(2))).split()).strip()
             full_u = _clean_tracking_query_params(urllib.parse.urljoin(page_u, href))
-            if not full_u.lower().split("?")[0].endswith(".pdf") or not _allowed_host(full_u):
+            if not full_u.lower().split("?")[0].endswith((".pdf", ".zip")) or not _allowed_host(full_u):
                 continue
             blob = f"{lbl} {href}".lower()
             if "drhp" in blob or "draft" in blob or "addendum" in blob or "corrigendum" in blob:
