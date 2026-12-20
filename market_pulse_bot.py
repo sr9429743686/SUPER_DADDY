@@ -9955,6 +9955,35 @@ def _auto_heal_pack_in_python(pack, lang_code, context_data):
         if rep_fixed:
             healed_actions.append(f"varied_sentence_openers({rep_fixed})")
 
+    # 8. Strip any stray http(s):// URLs from IPO Review prose (no company website or PDF links publicly!)
+    if str((context_data or {}).get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW":
+        _url_re_h = re.compile(r"\(?\s*https?://[^\s\"'<>)]+\s*\)?", flags=re.I)
+        stripped_u = False
+        for _fk_u in ("lead", "meta_description"):
+            _v_u = str(pack.get(_fk_u) or "")
+            if _url_re_h.search(_v_u):
+                pack[_fk_u] = " ".join(_url_re_h.sub(" ", _v_u).split()).strip()
+                stripped_u = True
+        if isinstance(pack.get("highlights"), list):
+            new_hi_u = []
+            for _h_u in pack["highlights"]:
+                _hs = str(_h_u or "")
+                if _url_re_h.search(_hs):
+                    _hs = " ".join(_url_re_h.sub(" ", _hs).split()).strip()
+                    stripped_u = True
+                new_hi_u.append(_hs)
+            pack["highlights"] = new_hi_u
+        for _s_u in (pack.get("sections") or []):
+            if isinstance(_s_u, dict) and _url_re_h.search(str(_s_u.get("body") or "")):
+                _s_u["body"] = re.sub(r"[ \t]{2,}", " ", _url_re_h.sub("", str(_s_u["body"]))).strip()
+                stripped_u = True
+        for _fq_u in (pack.get("faqs") or []):
+            if isinstance(_fq_u, dict) and _url_re_h.search(str(_fq_u.get("a") or "")):
+                _fq_u["a"] = " ".join(_url_re_h.sub(" ", str(_fq_u["a"])).split()).strip()
+                stripped_u = True
+        if stripped_u:
+            healed_actions.append("stripped_public_urls")
+
     if healed_actions:
         log.info("🤖 [%s] Bot Pure-Python Auto-Heal fixed %d item(s) (0 Gemini calls): %s", lang_code.upper(), len(healed_actions), ", ".join(healed_actions))
     return pack
@@ -10031,12 +10060,10 @@ def run_python_gate(pack, lang_code, context_data):
         m_bad = FORBIDDEN_PORTAL_MENTIONS_RE.search(flat).group(0)
         failures.append(f"[{lang_code}] Third-party IPO portal/media '{m_bad}' mentioned — strictly forbidden in article text! Keep ONLY verified facts & the company's own official link.")
     if is_full_ipo_review:
-        f_comp = ((context_data or {}).get("focused_ipos") or [{}])[0].get("company", "")
         for um in re.finditer(r"https?://[^\s\"\'<>)]+", flat, flags=re.I):
             u_found = um.group(0)
-            if not _is_verified_company_domain(u_found, f_comp):
-                failures.append(f"[{lang_code}] External non-company link '{u_found[:60]}' found in prose — strictly ONLY the company's own official link is allowed!")
-                break
+            failures.append(f"[{lang_code}] External URL '{u_found[:60]}' found in IPO review prose — strictly NO website URLs or PDF links allowed publicly!")
+            break
 
     # Hard Anti-AI / Anti-Bot Footprint Checks
     if re.search(r"\b(chatgpt|openai|gemini|llm|bot)\b", flat, flags=re.I) and not re.search(r"\b(bot)\b", ctx_low):
@@ -10175,7 +10202,7 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
       * PARAGRAPH-1 LEAD RULE (MOST IMPORTANT FACT FIRST!): {(ipo_arch or {}).get("lead_hook", "Put the single most important verified fact about this company in sentence 1.")}
       * HEADING STYLE RULE (UNIQUE PER COMPANY!): {(ipo_arch or {}).get("heading_style", "Write natural, company-specific headings in everyday language.")}
       * NATURAL HUMAN VARIATION (ZERO COOKIE-CUTTER TEMPLATE!): Write as a real financial journalist covering THIS specific company — vary your phrasing, sentence rhythm, and transitions completely so NO two IPO reviews on Market Munafa sound alike. Follow the EXACT {len((ipo_arch or {}).get("sections_blueprint") or [])} tailored sections specified in the JSON schema below (do NOT force a repetitive 7-box list!).
-      * FACTUAL GROUNDING: Use ONLY verified facts from `company_website_financial_profile`, `annual_report_and_balance_sheet_intel`, `three_year_financial_table`, and Python-verified `fundamental_scorecard` (ROE %, PAT Margin %, Debt-to-Equity, P/E vs Peer Median P/E, CFO check, Fresh vs OFS %, Promoter Holding, exact `star_rating_display` out of 5 if available). NEVER mention InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours!
+      * FACTUAL GROUNDING: Use ONLY verified facts from `company_website_financial_profile`, `annual_report_and_balance_sheet_intel`, `three_year_financial_table`, and Python-verified `fundamental_scorecard` (ROE %, PAT Margin %, Debt-to-Equity, P/E vs Peer Median P/E, CFO check, Fresh vs OFS %, Promoter Holding, exact `star_rating_display` out of 5 if available). NEVER mention InvestorGain, Chittorgarh, IPOWatch, IPOPlatform, Zerodha, Angel One, or unofficial GMP rumours — AND NEVER paste any company website URLs (https://...) or PDF links (DRHP/RHP/Results/Annual Report PDFs) anywhere in the article!
       * ZERO BUY/APPLY/AVOID ADVICE: End the final section with a candid human balance of verified strengths vs. risks and note plainly that listing-day opening price also depends on institutional subscription demand and market mood.
       * FAQs AT THE END: Write {(ipo_arch or {}).get("faq_target", "3-4")} sharp, company-specific investor FAQs (placed at the bottom of the page) answering real questions about THIS IPO's dates, price/lot, financials, or risks — zero generic filler questions.
       * SEO TITLE & META: Weave "<Company Name> IPO Review" naturally with 1–2 exact verified headline numbers (e.g., Price Band, P/E, Revenue, PAT, or Debt) — strictly accurate, zero clickbait!
@@ -11436,7 +11463,6 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
         </table>
       </div>
       {"".join(extra_notes)}
-      <div style="margin-top:10px;font-size:12px;color:#475569;"><strong>{html.escape(u['src_lbl'])}:</strong> {html.escape(str(sc.get('document_source_label') or 'Official Filing'))}</div>
       <p style="margin:6px 0 0 0;font-size:12px;color:#64748b;line-height:1.55;">{html.escape(u['note'])}</p>
     </div>
     {peer_html}
@@ -11965,8 +11991,7 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
             ]
             if ipo.get("listing_date"):
                 ov_rows.append(("Expected Listing Date", ipo["listing_date"]))
-            if ipo.get("company_website") and _is_verified_company_domain(ipo["company_website"], ipo["company"]):
-                ov_rows.append(("Official Company Website", f"__LINK__{ipo['company_website']}"))
+            # Official Company Website URL is intentionally kept private/internal (not displayed publicly in IPO reviews).
 
             ov_html = ""
             for k_lbl, v_val in ov_rows:
@@ -12023,62 +12048,9 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                         "".join(sub_rows),
                     ))
 
-            # 3. Official Documents Table
-            # STRICT COMPANY-ONLY LINK RULE FOR `upcoming_ipo_review`:
-            # Include ONLY links hosted directly on THIS company's own verified official domain —
-            # ZERO third-party media, portal, CDN, or external links!
-            is_company_link_only = (mode == "upcoming_ipo_review" or str(ctx.get("focus_mode") or "") == "FULL_7POINT_IPO_REVIEW")
-            doc_rows = []
-            show_dedicated_rhp_row = bool(
-                ipo.get("has_dedicated_rhp")
-                and ipo.get("rhp_url")
-                and not FORBIDDEN_PORTAL_MENTIONS_RE.search(str(ipo.get("rhp_url") or ""))
-            )
-            if (not is_company_link_only) or show_dedicated_rhp_row:
-                if ipo.get("rhp_url") and not FORBIDDEN_PORTAL_MENTIONS_RE.search(str(ipo.get("rhp_url") or "")):
-                    rhp_lbl_disp = str(ipo.get("rhp_doc_type") or "DRHP / RHP").strip()
-                    doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>Official Offer Document ({html.escape(rhp_lbl_disp)} PDF)</td>"
-                        f"<td style='padding:8px;'>SEBI / Exchange / Lead Manager</td>"
-                        f"<td style='padding:8px;'><a href='{html.escape(ipo['rhp_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open Official PDF &#8599;</a></td></tr>"
-                    )
-                if ipo.get("sebi_filing_url") and ipo.get("sebi_filing_url") != ipo.get("rhp_url"):
-                    doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;'>SEBI Official {html.escape(str(ipo.get('rhp_doc_type') or 'DRHP / RHP'))} Filing Page</td>"
-                        f"<td style='padding:8px;'>SEBI (sebi.gov.in)</td>"
-                        f"<td style='padding:8px;'><a href='{html.escape(ipo['sebi_filing_url'], quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>View on SEBI &#8599;</a></td></tr>"
-                    )
-            if not is_company_link_only:
-                for doc in (ipo.get("company_official_pdfs") or [])[:4]:
-                    d_lnk = doc.get("link") or ""
-                    d_btn = f"<a href='{html.escape(d_lnk, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a>" if d_lnk else "-"
-                    doc_rows.append(
-                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:600;'>{html.escape(doc['title'])}</td>"
-                        f"<td style='padding:8px;font-size:12.5px;color:#64748b;'>{html.escape(doc['source'])} ({html.escape(doc['date'])})</td>"
-                        f"<td style='padding:8px;white-space:nowrap;'>{d_btn}</td></tr>"
-                    )
-            for wdoc in ((ipo.get("company_website_financial_profile") or {}).get("company_hosted_docs") or [])[:3]:
-                wu = wdoc.get("url") or ""
-                if not wu or wu == ipo.get("rhp_url"):
-                    continue
-                if is_company_link_only and not _is_verified_company_domain(wu, ipo["company"]):
-                    continue
-                doc_rows.append(
-                    f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:600;'>{html.escape(wdoc.get('title') or wdoc.get('type') or 'Official Document')}</td>"
-                    f"<td style='padding:8px;font-size:12.5px;color:#64748b;'>Company Official Website ({html.escape(wdoc.get('type') or 'PDF')})</td>"
-                    f"<td style='padding:8px;white-space:nowrap;'><a href='{html.escape(wu, quote=True)}' target='_blank' rel='nofollow noopener' style='color:#b91c1c;font-weight:700;'>Open PDF &#8599;</a></td></tr>"
-                )
-            if doc_rows:
-                doc_tbl_title = (
-                    f"{ipo['company']} — Official Company Website Reports & PDFs"
-                    if is_company_link_only else
-                    f"{ipo['company']} — Official Exchange & Company Website PDFs"
-                )
-                blocks.append(_table_wrap(
-                    doc_tbl_title,
-                    ["Document / Report", "Source", "Official Link"],
-                    "".join(doc_rows),
-                ))
+            # 3. Official Documents / DRHP / RHP / Financial Results PDFs Table REMOVED:
+            # Public IPO review pages show our editorial review, tables, charts & scorecard ONLY —
+            # never expose DRHP/RHP/Result PDF links or company website report URLs publicly.
 
         # 4. Focused Direct Allotment Check Box (BSE + NSE + Exact Registrar of this IPO!)
         if mode != "upcoming_ipo_review":
@@ -13454,6 +13426,19 @@ def _patch_ipo_article_tables_and_scorecard(article_html, ipo_obj, ctx, lang_cod
         m_old_star = re.search(r"<section\b[^>]*class=[\"']mm-ipo-star-rating[\"'][^>]*>.*?</section>", out, flags=re.I | re.S)
         if m_old_star:
             out = out[:m_old_star.start()] + fresh_star_html + out[m_old_star.end():]
+
+    # Patch F: Remove any legacy "Official Company Website Reports & PDFs" / "Official Exchange & Company Website PDFs" table
+    for _guard_doc in range(4):
+        m_old_docs = re.search(
+            r"<div\s+style=[\"']margin:20px 0;[\"']>\s*<h2[^>]*>[^<]*(?:Official Company Website Reports|Official Exchange &amp; Company Website PDFs|Official Exchange & Company Website PDFs)",
+            out,
+            flags=re.I | re.S,
+        )
+        if not m_old_docs:
+            break
+        out, did_rm_doc = _replace_balanced_div_at(out, m_old_docs.start(), "")
+        if not did_rm_doc:
+            break
 
     return out
 
