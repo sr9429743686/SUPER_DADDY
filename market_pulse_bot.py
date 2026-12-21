@@ -11558,18 +11558,145 @@ def _is_full_fiscal_year_label(period_str):
     return bool(re.search(r"\b(fy\s*(?:20)?2[0-9]|202[0-9]|mar|march)\b", p))
 
 
+def _detect_interim_months(period_str):
+    """Detects interim/stub period length in months (3 for Q1/Jun, 6 for H1/Sep, 9 for 9M/Dec)."""
+    p = str(period_str or "").strip().lower()
+    if not p or _is_full_fiscal_year_label(p):
+        return None
+    if re.search(r"\bq1\b|\b3m\b|3\s*month|jun|june", p):
+        return 3
+    if re.search(r"\bh1\b|\b6m\b|6\s*month|half|sep|sept", p):
+        return 6
+    if re.search(r"\b9m\b|9\s*month|dec", p):
+        return 9
+    return None
+
+
 def _fiscal_year_sort_key(row):
     per = str((row or {}).get("period") or "").lower()
     m = re.search(r"(?:20)?(2[0-9])", per)
     yr_num = int(m.group(1)) if m else 0
     sub_ord = 4
-    if re.search(r"\bq1\b|3m", per):
+    is_fy_explicit = bool(re.search(r"\bfy\b", per))
+    if re.search(r"\bq1\b|\b3m\b|3\s*month|jun|june", per):
         sub_ord = 1
-    elif re.search(r"\bh1\b|6m|sep", per):
+        if not is_fy_explicit and re.search(r"jun|june", per) and yr_num > 0:
+            yr_num += 1
+    elif re.search(r"\bh1\b|\b6m\b|6\s*month|half|sep|sept", per):
         sub_ord = 2
-    elif re.search(r"\b9m\b|dec", per):
+        if not is_fy_explicit and re.search(r"sep|sept", per) and yr_num > 0:
+            yr_num += 1
+    elif re.search(r"\b9m\b|9\s*month|dec", per):
         sub_ord = 3
+        if not is_fy_explicit and re.search(r"dec", per) and yr_num > 0:
+            yr_num += 1
     return (yr_num, sub_ord)
+
+
+def compute_interim_annualised_metrics(
+    ordered_rows,
+    latest_fy_row,
+    latest_fy_pat_cr,
+    fy_eps_val,
+    upper_price,
+    post_ipo_shares=None,
+    manual_eps_locked=False,
+):
+    """
+    2-IN-1 SMART CURRENT-QUARTER (Q1 / H1 / 9M) ANNUALISATION ENGINE (0 AI tokens):
+      - Detects any interim stub period (Q1/3M, H1/6M, 9M) chronologically newer than the latest full FY.
+      - Computes transparent Annualised PAT, Annualised EPS & Annualised P/E alongside Full-FY P/E.
+      - Valuation Band & Scoring EPS Rule:
+          * H1 (6M) or 9M (9M): uses Annualised EPS directly (6-9 months of real run-rate).
+          * Q1 (3M) only: uses a 50/50 Blended EPS (50% Latest Full FY + 50% Q1 Annualised) so
+            high-growth momentum (e.g. Anjali Labtech) is captured without breaking seasonal/slow Q1s (e.g. Conceptia).
+      - Respects `manual_eps_locked=True` so user-entered EPS in `ipo-upload.html` is never overwritten.
+    """
+    res = {
+        "has_interim": False,
+        "interim_period": None,
+        "interim_months": None,
+        "interim_pat_cr": None,
+        "annualised_pat_cr": None,
+        "annualised_eps": None,
+        "annualised_pe": None,
+        "valuation_eps": fy_eps_val,
+        "valuation_pe": round(upper_price / fy_eps_val, 2) if (upper_price and upper_price > 0 and fy_eps_val and fy_eps_val > 0) else None,
+        "valuation_eps_basis": None,
+        "blend_mode": "full_fy",
+    }
+    if not ordered_rows or not latest_fy_row:
+        return res
+
+    fy_key = _fiscal_year_sort_key(latest_fy_row)
+    interim_cands = [
+        r for r in ordered_rows
+        if (not _is_full_fiscal_year_label(r.get("period")))
+        and _fiscal_year_sort_key(r) > fy_key
+    ]
+    if not interim_cands:
+        return res
+
+    stub = interim_cands[-1]
+    stub_period = str(stub.get("period") or "").strip()
+    months = _detect_interim_months(stub_period)
+    if months not in (3, 6, 9):
+        return res
+
+    stub_pat = _to_crores_safe(stub.get("profit_loss"))
+    if stub_pat is None or stub_pat <= 0:
+        return res
+
+    mult = 12.0 / float(months)
+    ann_pat = round(stub_pat * mult, 2)
+
+    # Sanity guard against extreme one-off seasonal/accounting distortions
+    if latest_fy_pat_cr is not None and latest_fy_pat_cr > 0:
+        ratio = ann_pat / float(latest_fy_pat_cr)
+        if not (0.25 <= ratio <= 3.5):
+            return res
+    else:
+        ratio = None
+
+    ann_eps = None
+    if post_ipo_shares and int(post_ipo_shares) >= 10000:
+        ann_eps = round((ann_pat * 1e7) / float(post_ipo_shares), 2)
+    elif fy_eps_val is not None and fy_eps_val > 0 and ratio is not None:
+        ann_eps = round(float(fy_eps_val) * ratio, 2)
+
+    if ann_eps is None or ann_eps <= 0:
+        return res
+
+    ann_pe = round(float(upper_price) / ann_eps, 2) if (upper_price and upper_price > 0) else None
+    latest_fy_lbl = str(latest_fy_row.get("period") or "FY").strip()
+
+    res.update({
+        "has_interim": True,
+        "interim_period": stub_period,
+        "interim_months": months,
+        "interim_pat_cr": round(stub_pat, 2),
+        "annualised_pat_cr": ann_pat,
+        "annualised_eps": ann_eps,
+        "annualised_pe": ann_pe,
+    })
+
+    if manual_eps_locked or fy_eps_val is None or fy_eps_val <= 0:
+        return res
+
+    if months >= 6:
+        val_eps = ann_eps
+        val_basis = f"{stub_period} Ann. EPS"
+        blend_mode = "interim_annualised"
+    else:
+        val_eps = round((float(fy_eps_val) * 0.50) + (ann_eps * 0.50), 2)
+        val_basis = f"Blended EPS ({latest_fy_lbl} + {stub_period} Ann.)"
+        blend_mode = "q1_blended"
+
+    res["valuation_eps"] = val_eps
+    res["valuation_pe"] = round(float(upper_price) / val_eps, 2) if (upper_price and upper_price > 0 and val_eps > 0) else None
+    res["valuation_eps_basis"] = val_basis
+    res["blend_mode"] = blend_mode
+    return res
 
 
 def _extract_issue_size_cr_from_text(issue_size_str):
@@ -11721,6 +11848,10 @@ def compute_ipo_valuation_band(
     debt_to_equity=None,
     cfo_status_code=None,
     verdict_code=None,
+    eps_basis_label=None,
+    fy_pe=None,
+    annualised_pe=None,
+    annualised_period=None,
 ):
     """
     100% Deterministic Fundamental Valuation Band v2 (Post-IPO EPS + ROE/Growth-Adjusted):
@@ -11843,11 +11974,15 @@ def compute_ipo_valuation_band(
         })
 
     return {
-        "version": 2,
+        "version": 3,
         "applicable": True,
         "issue_price": round(ip, 2),
         "eps": round(ep, 2),
+        "eps_basis": eps_basis_label or "Post-IPO EPS",
         "ipo_pe": ipo_pe,
+        "fy_pe": round(float(fy_pe), 2) if fy_pe else ipo_pe,
+        "annualised_pe": round(float(annualised_pe), 2) if annualised_pe else None,
+        "annualised_period": annualised_period,
         "is_sme": bool(is_sme),
         "basis_mode": basis_mode,
         "peer_capped": peer_capped,
@@ -12010,40 +12145,76 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
             )
         eps_val = eps_info["effective_eps"]
 
+    # --- SMART CURRENT-QUARTER (Q1 / H1 / 9M) ANNUALISED EPS & P/E ---
+    interim_info = compute_interim_annualised_metrics(
+        ordered_rows=ordered,
+        latest_fy_row=latest if full_fys else None,
+        latest_fy_pat_cr=latest_pat,
+        fy_eps_val=eps_val,
+        upper_price=upper_price,
+        post_ipo_shares=eps_info.get("post_ipo_shares"),
+        manual_eps_locked=bool((ipo_obj or {}).get("manual_eps_locked")),
+    )
+    ann_period_lbl = interim_info.get("interim_period")
+    ann_months = interim_info.get("interim_months")
+    ann_eps_val = interim_info.get("annualised_eps")
+    ann_pe_val = interim_info.get("annualised_pe")
+    val_eps_eff = interim_info.get("valuation_eps") if interim_info.get("valuation_eps") is not None else eps_val
+    val_eps_basis = interim_info.get("valuation_eps_basis") or eps_basis_lbl
+    blend_mode_val = interim_info.get("blend_mode") or "full_fy"
+    if interim_info.get("has_interim") and ann_pe_val is not None:
+        log.info(
+            "📅 Interim Annualisation [%s | %sm]: %s Ann. EPS ₹%.2f (Ann. P/E %.2fx) | Valuation EPS ₹%.2f (%s)",
+            ipo_obj.get("company", "IPO"), ann_months, ann_period_lbl, ann_eps_val, ann_pe_val, val_eps_eff, blend_mode_val,
+        )
+
     # --- 1. VALUATION (P/E vs Peers — Max 25 pts) ---
     ipo_pe = None
+    valuation_pe = None
     valuation_code = "price_band_awaited"
     implied_peer_fair_value = None
     pe_vs_peer_pct = None
     if upper_price > 0 and eps_val is not None:
         if eps_val > 0:
             ipo_pe = round(upper_price / eps_val, 2)
+            valuation_pe = round(upper_price / val_eps_eff, 2) if (val_eps_eff and val_eps_eff > 0) else ipo_pe
+            pe_for_score = valuation_pe
             max_possible += 25
+            if interim_info.get("has_interim") and ann_pe_val is not None and ann_period_lbl:
+                metric_txt = (
+                    f"{latest_period} P/E {ipo_pe:.2f}x | {ann_period_lbl} Ann. P/E {ann_pe_val:.2f}x "
+                    f"(Upper Band ₹{upper_price:,.0f}, EPS ₹{eps_val:.2f} / Ann. ₹{ann_eps_val:.2f})"
+                )
+            else:
+                metric_txt = f"P/E {ipo_pe:.2f}x (Upper Band ₹{upper_price:,.0f}, {eps_basis_lbl} ₹{eps_val:.2f})"
+
             if peer_median_pe and peer_median_pe > 0:
-                implied_peer_fair_value = round(eps_val * peer_median_pe, 2)
-                pe_vs_peer_pct = round(((ipo_pe - peer_median_pe) / peer_median_pe) * 100.0, 1)
-                if ipo_pe <= peer_median_pe * 0.90:
+                implied_peer_fair_value = round(val_eps_eff * peer_median_pe, 2)
+                pe_vs_peer_pct = round(((pe_for_score - peer_median_pe) / peer_median_pe) * 100.0, 1)
+                if pe_for_score <= peer_median_pe * 0.90:
                     val_sc, valuation_code = 24, "undervalued"
-                elif ipo_pe <= peer_median_pe * 1.15:
+                elif pe_for_score <= peer_median_pe * 1.15:
                     val_sc, valuation_code = 20, "fair"
-                elif ipo_pe <= peer_median_pe * 1.40:
+                elif pe_for_score <= peer_median_pe * 1.40:
                     val_sc, valuation_code = 13, "moderate_expensive"
                 else:
                     val_sc, valuation_code = 6, "expensive"
                 diff_txt = f"{abs(pe_vs_peer_pct):.1f}% {'below' if pe_vs_peer_pct < 0 else 'above'} Peer Median ({peer_median_pe:.1f}x)"
-                metric_txt = f"P/E {ipo_pe:.2f}x (Upper Band ₹{upper_price:,.0f}, {eps_basis_lbl} ₹{eps_val:.2f})"
                 reading_txt = diff_txt
             else:
-                if ipo_pe <= 20:
+                if pe_for_score <= 20:
                     val_sc, valuation_code = 21, "reasonable_standalone"
-                elif ipo_pe <= 35:
+                elif pe_for_score <= 35:
                     val_sc, valuation_code = 16, "fair"
-                elif ipo_pe <= 55:
+                elif pe_for_score <= 55:
                     val_sc, valuation_code = 10, "moderate_expensive"
                 else:
                     val_sc, valuation_code = 5, "expensive"
-                metric_txt = f"P/E {ipo_pe:.2f}x (Upper Band ₹{upper_price:,.0f}, {eps_basis_lbl} ₹{eps_val:.2f})"
-                reading_txt = "Standalone P/E (Listed peers not disclosed in PDF)"
+                reading_txt = (
+                    f"Standalone P/E (includes {ann_period_lbl} annualised run-rate; no listed peers)"
+                    if (interim_info.get("has_interim") and ann_period_lbl) else
+                    "Standalone P/E (Listed peers not disclosed in PDF)"
+                )
             total_score += val_sc
             rows.append({"key": "valuation", "metric": metric_txt, "reading": reading_txt, "score": val_sc, "max": 25})
         else:
@@ -12291,7 +12462,7 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
     is_sme_sc = "sme" in str(ipo_obj.get("segment") or "").lower()
     valuation_band = compute_ipo_valuation_band(
         issue_price=upper_price,
-        eps_val=eps_val,
+        eps_val=val_eps_eff,
         peer_median_pe=peer_median_pe,
         is_sme=is_sme_sc,
         roe_pct=roe_pct,
@@ -12300,6 +12471,10 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         debt_to_equity=debt_to_equity,
         cfo_status_code=cfo_status_code,
         verdict_code=verdict_code,
+        eps_basis_label=val_eps_basis,
+        fy_pe=ipo_pe,
+        annualised_pe=ann_pe_val,
+        annualised_period=ann_period_lbl,
     )
 
     return {
@@ -12314,6 +12489,14 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         "verdict_code": verdict_code,
         "valuation_code": valuation_code,
         "ipo_pe": ipo_pe,
+        "annualised_period": ann_period_lbl,
+        "annualised_months": ann_months,
+        "annualised_eps": ann_eps_val,
+        "annualised_pe": ann_pe_val,
+        "valuation_eps": val_eps_eff,
+        "valuation_pe": valuation_pe,
+        "valuation_eps_basis": val_eps_basis,
+        "blend_mode": blend_mode_val,
         "post_ipo_eps": eps_val,
         "pre_ipo_eps": pre_ipo_eps_val,
         "eps_basis": eps_basis_lbl,
@@ -12880,9 +13063,14 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
                     f" &bull; No listed peers — ROE &amp; Growth-adjusted benchmark {vb['benchmark_pe']}x P/E"
                 )
             )
+        _vb_eps_basis = html.escape(str(vb.get("eps_basis") or "EPS"))
+        if vb.get("annualised_pe") and vb.get("annualised_period"):
+            _vb_pe_head = f"FY P/E {vb.get('fy_pe', vb['ipo_pe']):.2f}x | {html.escape(str(vb['annualised_period']))} Ann. P/E {vb['annualised_pe']:.2f}x"
+        else:
+            _vb_pe_head = f"Issue P/E {vb['ipo_pe']:.2f}x"
         extra_notes.append(
             f"<div style='background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0f172a;border-radius:8px;padding:12px 13px;margin-top:12px;'>"
-            f"<div style='font-size:13.5px;font-weight:800;color:#0f172a;'>{html.escape(vb_title)} (EPS ₹{vb['eps']:.2f} &bull; Issue P/E {vb['ipo_pe']:.2f}x)</div>"
+            f"<div style='font-size:13.5px;font-weight:800;color:#0f172a;'>{html.escape(vb_title)} ({_vb_eps_basis} ₹{vb['eps']:.2f} &bull; {_vb_pe_head})</div>"
             f"<div style='font-size:12px;color:#475569;margin:3px 0 10px 0;'>Issue Price ₹{vb['issue_price']:,.2f} vs realistic P/E multiples{cap_sub}</div>"
             f"<div style='display:flex;flex-wrap:wrap;gap:9px;'>{''.join(vb_cards)}</div>"
             f"<div style='font-size:11px;color:#64748b;margin-top:8px;'>{html.escape(vb_foot)}</div></div>"
@@ -13575,7 +13763,9 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                 if _sc_kpi.get("post_ipo_market_cap_cr") is not None:
                     kpi_pairs.append(("Est. Post-IPO Market Cap", f"₹{_sc_kpi['post_ipo_market_cap_cr']:,.2f} Cr"))
                 if _sc_kpi.get("ipo_pe") is not None:
-                    kpi_pairs.append(("Issue P/E Multiple", f"{_sc_kpi['ipo_pe']:.2f}x"))
+                    kpi_pairs.append((f"Issue P/E ({_sc_kpi.get('latest_period') or 'FY'})", f"{_sc_kpi['ipo_pe']:.2f}x"))
+                if _sc_kpi.get("annualised_pe") is not None and _sc_kpi.get("annualised_period"):
+                    kpi_pairs.append((f"Annualised P/E ({_sc_kpi['annualised_period']})", f"{_sc_kpi['annualised_pe']:.2f}x (Ann. EPS ₹{_sc_kpi.get('annualised_eps', 0):.2f})"))
                 if _sc_kpi.get("fresh_issue_pct") is not None:
                     kpi_pairs.append(("Fresh Issue vs OFS", f"Fresh {_sc_kpi['fresh_issue_pct']:.0f}% | OFS {_sc_kpi.get('ofs_pct', 0):.0f}%"))
                 if _sc_kpi.get("promoter_holding_pre_pct") is not None or _sc_kpi.get("promoter_holding_post_pct") is not None:
@@ -14321,6 +14511,14 @@ def _build_ipo_hub_entry(ipo_obj, custom_slug, all_urls, lang_payloads, thumb_ur
             "verdict_code": sc.get("verdict_code"),
             "valuation_code": sc.get("valuation_code"),
             "ipo_pe": sc.get("ipo_pe"),
+            "annualised_period": sc.get("annualised_period"),
+            "annualised_months": sc.get("annualised_months"),
+            "annualised_eps": sc.get("annualised_eps"),
+            "annualised_pe": sc.get("annualised_pe"),
+            "valuation_eps": sc.get("valuation_eps"),
+            "valuation_pe": sc.get("valuation_pe"),
+            "valuation_eps_basis": sc.get("valuation_eps_basis"),
+            "blend_mode": sc.get("blend_mode"),
             "post_ipo_eps": sc.get("post_ipo_eps"),
             "pre_ipo_eps": sc.get("pre_ipo_eps"),
             "eps_basis": sc.get("eps_basis"),
