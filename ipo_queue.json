@@ -675,5 +675,28 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/transline-technologies-ipo-review"
+  },
+  {
+    "company": "Conceptia Technologies",
+    "slug": "conceptia-technologies-ipo-review",
+    "segment": "SME",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/conceptia-technologies/rhp_Conceptia_Technologies.pdf"
+    ],
+    "rhp_urls": [
+      "https://www.conceptia.in/wp-content/uploads/2026/12/Conceptia_RHP-19122026.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-21T11:07:20.140Z",
+    "rhp_doc_type": "RHP",
+    "rhp_url": "https://www.conceptia.in/wp-content/uploads/2026/12/Conceptia_RHP-19122026.pdf",
+    "rhp_pdf_path": "ipo_pdfs/conceptia-technologies/rhp_Conceptia_Technologies.pdf",
+    "price_band": "₹81",
+    "lot_size": 1600,
+    "issue_size": "21.07",
+    "open_date": "28 Dec 2026",
+    "close_date": "30 Dec 2026"
   }
 ]
