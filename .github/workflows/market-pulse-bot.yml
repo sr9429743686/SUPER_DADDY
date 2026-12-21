@@ -1,36 +1,22 @@
-name: Market Munafa Editorial Desk (All Desks Auto + Manual)
+name: Market Munafa Editorial Desk (IPO + Banking + PIB)
 
 on:
   push:
     paths:
       - "ipo_queue.json"
-  schedule:
-    - cron: "15 3 * * 1-5"   # 8:45 AM IST  -> pre_market
-    - cron: "30 5 * * *"     # 11:00 AM IST -> upcoming_ipo_review (0 હોય તો banking/pib ચેક કરશે)
-    - cron: "15 7 * * *"     # 12:45 PM IST -> corporate_actions
-    - cron: "30 8 * * *"     # 2:00 PM IST  -> banking_rbi
-    - cron: "35 9 * * *"     # 3:05 PM IST  -> pib_trade_policy
-    - cron: "45 10 * * 1-5"  # 4:15 PM IST  -> closing_wrap
-    - cron: "30 13 * * 1-5"  # 7:00 PM IST  -> fii_bulk
-    - cron: "0 15 * * 1-5"   # 8:30 PM IST  -> gold_silver_macro
   workflow_dispatch:
     inputs:
       mode:
-        description: "Select Desk Mode"
+        description: "Select Desk Mode (No Time Limit)"
         required: true
-        default: "auto"
+        default: "ipo_banking_pib"
         type: choice
         options:
-          - auto
-          - clean_sitemap
+          - ipo_banking_pib
+          - upcoming_ipo_review
           - banking_rbi
           - pib_trade_policy
-          - upcoming_ipo_review
-          - corporate_actions
-          - pre_market
-          - closing_wrap
-          - fii_bulk
-          - gold_silver_macro
+          - clean_sitemap
           - resume_incomplete
 
 permissions:
@@ -64,10 +50,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
             echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "mode=auto" >> "$GITHUB_OUTPUT"
           else
-            echo "mode=${{ github.event.inputs.mode || 'auto' }}" >> "$GITHUB_OUTPUT"
+            echo "mode=${{ github.event.inputs.mode || 'ipo_banking_pib' }}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run Editorial Publishing Desk
@@ -96,7 +80,14 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PUBLISH_LANGS: en,gu,hi,ta,te
         run: |
-          if [ "$PULSE_MODE" = "clean_sitemap" ]; then
+          if [ "$PULSE_MODE" = "ipo_banking_pib" ]; then
+            echo "=== 1/3 Checking Upcoming IPO Review ==="
+            python -u market_pulse_bot.py --mode "upcoming_ipo_review" || true
+            echo "=== 2/3 Checking Banking / RBI ==="
+            python -u market_pulse_bot.py --mode "banking_rbi" || true
+            echo "=== 3/3 Checking PIB / Trade Policy ==="
+            python -u market_pulse_bot.py --mode "pib_trade_policy" || true
+          elif [ "$PULSE_MODE" = "clean_sitemap" ]; then
             python -u web_publisher.py --clean-sitemap
           else
             python -u market_pulse_bot.py --mode "$PULSE_MODE"
