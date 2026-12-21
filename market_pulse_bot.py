@@ -11710,10 +11710,23 @@ def compute_auto_post_ipo_eps(
     }
 
 
-def compute_ipo_valuation_band(issue_price, eps_val, peer_median_pe=None, is_sme=False):
+def compute_ipo_valuation_band(
+    issue_price,
+    eps_val,
+    peer_median_pe=None,
+    is_sme=False,
+    roe_pct=None,
+    rev_growth_pct=None,
+    pat_growth_pct=None,
+    debt_to_equity=None,
+    cfo_status_code=None,
+    verdict_code=None,
+):
     """
-    100% Deterministic Fundamental Valuation Band (Post-IPO EPS basis):
-      - Caps extreme Mainboard Peer Median P/E (e.g. 124x) to realistic SME (30x) / Mainboard (45x) limits.
+    100% Deterministic Fundamental Valuation Band v2 (Post-IPO EPS + ROE/Growth-Adjusted):
+      - When Listed Peers exist: anchors to Peer Median P/E with realistic SME (30x) / Mainboard (45x-60x) cap.
+      - When NO Listed Peers exist (e.g. niche/high-growth Mainboard IPOs): derives benchmark P/E from
+        ROE %, YoY Revenue/PAT Growth, Debt/Equity & CFO so strong high-growth IPOs never show fake -50% red cards.
       - Respects NSE/BSE SME +90% listing-day price cap.
       - Educational mathematical reference ONLY — ZERO unofficial GMP or listing guarantees.
     """
@@ -11726,22 +11739,86 @@ def compute_ipo_valuation_band(issue_price, eps_val, peer_median_pe=None, is_sme
         return {"applicable": False}
 
     ipo_pe = round(ip / ep, 2)
-    max_cap_pe = 30.0 if is_sme else 45.0
-    raw_peer = float(peer_median_pe) if (peer_median_pe and float(peer_median_pe) > 0) else None
-    bench_pe = min(raw_peer, max_cap_pe) if raw_peer else (25.0 if is_sme else 30.0)
-    peer_capped = bool(raw_peer and raw_peer > max_cap_pe)
+    raw_peer = float(peer_median_pe) if (peer_median_pe is not None and float(peer_median_pe) > 0) else None
+    roe = float(roe_pct) if roe_pct is not None else None
+    rev_g = float(rev_growth_pct) if rev_growth_pct is not None else None
+    pat_g = float(pat_growth_pct) if pat_growth_pct is not None else None
+    de = float(debt_to_equity) if debt_to_equity is not None else None
 
-    if is_sme and bench_pe >= 30.0:
-        multiples = [
-            ("Conservative", 20.0),
-            ("Moderate Demand", 25.0),
-            ("Strong Demand", 30.0),
-        ]
+    if raw_peer:
+        is_high_quality = bool((roe is not None and roe >= 25.0) or (rev_g is not None and rev_g >= 30.0))
+        max_cap_pe = 30.0 if is_sme else (60.0 if is_high_quality else 45.0)
+        bench_pe = min(raw_peer, max_cap_pe)
+        peer_capped = raw_peer > max_cap_pe
+        basis_mode = "peer_capped" if peer_capped else "peer_median"
+
+        if is_sme and peer_capped:
+            multiples = [
+                ("Conservative", 20.0),
+                ("Moderate Demand", 25.0),
+                ("Strong Demand", 30.0),
+            ]
+        elif peer_capped:
+            multiples = [
+                ("Conservative", round(bench_pe * 0.75, 1)),
+                ("Moderate Demand", round(bench_pe * 0.90, 1)),
+                ("Strong Demand", round(bench_pe, 1)),
+            ]
+        else:
+            strong_cap = 35.0 if is_sme else 65.0
+            multiples = [
+                ("Conservative", round(bench_pe * 0.85, 1)),
+                ("Moderate Demand", round(bench_pe, 1)),
+                ("Strong Demand", round(min(strong_cap, bench_pe * 1.15), 1)),
+            ]
     else:
+        peer_capped = False
+        basis_mode = "roe_growth_model"
+        base_pe = 20.0 if is_sme else 25.0
+
+        if roe is not None:
+            if roe >= 35.0:
+                base_pe += (8.0 if is_sme else 14.0)
+            elif roe >= 25.0:
+                base_pe += (6.0 if is_sme else 10.0)
+            elif roe >= 18.0:
+                base_pe += (4.0 if is_sme else 6.0)
+            elif roe >= 12.0:
+                base_pe += (2.0 if is_sme else 3.0)
+            elif roe < 8.0:
+                base_pe -= 4.0
+
+        if rev_g is not None:
+            if rev_g >= 40.0 or (rev_g >= 25.0 and pat_g is not None and pat_g >= 40.0):
+                base_pe += (6.0 if is_sme else 12.0)
+            elif rev_g >= 25.0:
+                base_pe += (4.0 if is_sme else 8.0)
+            elif rev_g >= 15.0:
+                base_pe += (2.0 if is_sme else 4.0)
+            elif rev_g < 0.0:
+                base_pe -= 5.0
+        elif pat_g is not None and pat_g >= 35.0:
+            base_pe += (3.0 if is_sme else 6.0)
+
+        if roe is None and rev_g is None and verdict_code == "strong":
+            base_pe += (5.0 if is_sme else 10.0)
+
+        if de is not None and de > 1.2:
+            base_pe -= 4.0
+        if cfo_status_code == "negative":
+            base_pe -= 4.0
+        if verdict_code == "high_risk":
+            base_pe -= 5.0
+
+        min_pe = 14.0 if is_sme else 16.0
+        max_bench = 32.0 if is_sme else 54.0
+        bench_pe = round(max(min_pe, min(max_bench, base_pe)), 1)
+        strong_cap = 36.0 if is_sme else 65.0
+
         multiples = [
-            ("Conservative", round(bench_pe * 0.70, 1)),
-            ("Moderate Demand", round(bench_pe * 0.85, 1)),
-            ("Strong Demand", round(bench_pe, 1)),
+            ("Conservative", round(bench_pe * 0.85, 1)),
+            ("Moderate Demand", round(bench_pe, 1)),
+            ("Strong Demand", round(min(strong_cap, bench_pe * 1.20), 1)),
         ]
 
     sme_cap_price = round(ip * 1.90, 2) if is_sme else None
@@ -11766,11 +11843,13 @@ def compute_ipo_valuation_band(issue_price, eps_val, peer_median_pe=None, is_sme
         })
 
     return {
+        "version": 2,
         "applicable": True,
         "issue_price": round(ip, 2),
         "eps": round(ep, 2),
         "ipo_pe": ipo_pe,
         "is_sme": bool(is_sme),
+        "basis_mode": basis_mode,
         "peer_capped": peer_capped,
         "raw_peer_pe": round(raw_peer, 2) if raw_peer else None,
         "benchmark_pe": round(bench_pe, 2),
@@ -12215,6 +12294,12 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         eps_val=eps_val,
         peer_median_pe=peer_median_pe,
         is_sme=is_sme_sc,
+        roe_pct=roe_pct,
+        rev_growth_pct=rev_growth_pct,
+        pat_growth_pct=pat_growth_pct,
+        debt_to_equity=debt_to_equity,
+        cfo_status_code=cfo_status_code,
+        verdict_code=verdict_code,
     )
 
     return {
@@ -12766,10 +12851,13 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
         vb_cards = []
         for idx_s, sc_item in enumerate(vb["scenarios"]):
             s_lbl = vb_sc_lbls[idx_s] if idx_s < len(vb_sc_lbls) else sc_item.get("label", "Band")
-            is_pos = float(sc_item.get("diff_rs", 0)) >= 0
-            s_bg = "#f0fdf4" if is_pos else "#fef2f2"
-            s_bd = "#bbf7d0" if is_pos else "#fecaca"
-            s_col = "#15803d" if is_pos else "#b91c1c"
+            _diff_r = float(sc_item.get("diff_rs", 0))
+            _diff_p = float(sc_item.get("diff_pct", 0))
+            is_pos = _diff_r >= 0
+            is_flat = (not is_pos) and (_diff_p >= -5.0)
+            s_bg = "#f0fdf4" if is_pos else ("#fffbeb" if is_flat else "#fef2f2")
+            s_bd = "#bbf7d0" if is_pos else ("#fde68a" if is_flat else "#fecaca")
+            s_col = "#15803d" if is_pos else ("#b45309" if is_flat else "#b91c1c")
             s_sign = "+" if is_pos else ""
             cap_note = " (90% SME Cap)" if sc_item.get("capped") else ""
             vb_cards.append(
@@ -12778,10 +12866,20 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
                 f"<div style='font-size:17px;font-weight:900;color:#0f172a;margin:3px 0;'>₹{sc_item['implied_price']:,.2f}</div>"
                 f"<div style='font-size:12px;font-weight:800;color:{s_col};'>{s_sign}₹{sc_item['diff_rs']:,.2f} ({s_sign}{sc_item['diff_pct']}%){cap_note}</div></div>"
             )
-        cap_sub = (
-            f" &bull; Peer Median {vb['raw_peer_pe']}x capped to realistic {'SME' if vb.get('is_sme') else 'Mainboard'} limit {vb['benchmark_pe']}x"
-            if vb.get("peer_capped") else ""
-        )
+        _bmode = vb.get("basis_mode") or ("peer_capped" if vb.get("peer_capped") else "roe_growth_model")
+        if _bmode == "peer_capped" and vb.get("raw_peer_pe"):
+            cap_sub = f" &bull; Peer Median {vb['raw_peer_pe']}x capped to realistic {'SME' if vb.get('is_sme') else 'Mainboard'} limit {vb['benchmark_pe']}x"
+        elif _bmode == "peer_median" and vb.get("raw_peer_pe"):
+            cap_sub = f" &bull; Listed Peer Median {vb['raw_peer_pe']}x P/E"
+        else:
+            cap_sub = (
+                f" &bull; લિસ્ટેડ હરીફ ઉપલબ્ધ નથી — ROE અને ગ્રોથ આધારિત બેન્ચમાર્ક {vb['benchmark_pe']}x P/E"
+                if lang_code == "gu" else (
+                    f" &bull; लिस्टेड पीयर उपलब्ध नहीं — ROE और ग्रोथ आधारित बेंचमार्क {vb['benchmark_pe']}x P/E"
+                    if lang_code == "hi" else
+                    f" &bull; No listed peers — ROE &amp; Growth-adjusted benchmark {vb['benchmark_pe']}x P/E"
+                )
+            )
         extra_notes.append(
             f"<div style='background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0f172a;border-radius:8px;padding:12px 13px;margin-top:12px;'>"
             f"<div style='font-size:13.5px;font-weight:800;color:#0f172a;'>{html.escape(vb_title)} (EPS ₹{vb['eps']:.2f} &bull; Issue P/E {vb['ipo_pe']:.2f}x)</div>"
