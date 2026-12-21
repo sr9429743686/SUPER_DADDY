@@ -372,7 +372,7 @@
     "pdf_urls": [
       "https://maharajapolyfab.in/investor-relations#annualReports"
     ],
-    "status": "published",
+    "status": "pending",
     "added_at": "2026-12-18T13:14:08.435Z",
     "price_band": "₹84",
     "lot_size": 1600,
@@ -389,12 +389,16 @@
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/maharaja-polyfab-ipo-review",
     "rhp_urls": [
-      "https://www.bsesme.com/download/315375/SME_IPO InPrinciple/DPMPL12092026_20260912185453.pdf"
+      "https://www.bsesme.com/download/315375/SME_IPO InPrinciple/DPMPL12092026_20260912185453.pdf",
+      "https://www.bsesme.com/download/315375/SME_IPO%20Open/1ProspectusMaharajaPolyfabLimited_20261217154934.pdf"
     ],
     "rhp_url": "https://www.bsesme.com/download/315375/SME_IPO InPrinciple/DPMPL12092026_20260912185453.pdf",
     "rhp_doc_type": "RHP",
-    "updated_at": "2026-12-20T16:15:52.924Z",
-    "last_score_max": 65
+    "updated_at": "2026-12-21T15:15:20.457Z",
+    "last_score_max": 65,
+    "targeted_update": true,
+    "update_action": "rhp_auto_full",
+    "update_scope": "tables_scorecard_only"
   },
   {
     "company": "Integris Medtech",
