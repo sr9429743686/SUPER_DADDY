@@ -11953,15 +11953,13 @@ def compute_ipo_valuation_band(
         ]
 
     sme_cap_price = round(ip * 1.90, 2) if is_sme else None
+    any_exceeds_sme_cap = False
     scenarios = []
     for lbl, pe_m in multiples:
-        raw_p = round(ep * pe_m, 2)
-        capped = False
-        if sme_cap_price and raw_p > sme_cap_price:
-            imp_p = sme_cap_price
-            capped = True
-        else:
-            imp_p = raw_p
+        imp_p = round(ep * pe_m, 2)
+        exceeds_cap = bool(sme_cap_price and imp_p > sme_cap_price)
+        if exceeds_cap:
+            any_exceeds_sme_cap = True
         diff_rs = round(imp_p - ip, 2)
         diff_pct = round((diff_rs / ip) * 100.0, 1)
         scenarios.append({
@@ -11970,11 +11968,12 @@ def compute_ipo_valuation_band(
             "implied_price": imp_p,
             "diff_rs": diff_rs,
             "diff_pct": diff_pct,
-            "capped": capped,
+            "capped": False,
+            "exceeds_sme_day1_cap": exceeds_cap,
         })
 
     return {
-        "version": 3,
+        "version": 4,
         "applicable": True,
         "issue_price": round(ip, 2),
         "eps": round(ep, 2),
@@ -11984,6 +11983,8 @@ def compute_ipo_valuation_band(
         "annualised_pe": round(float(annualised_pe), 2) if annualised_pe else None,
         "annualised_period": annualised_period,
         "is_sme": bool(is_sme),
+        "sme_day1_cap_price": sme_cap_price,
+        "any_exceeds_sme_cap": any_exceeds_sme_cap,
         "basis_mode": basis_mode,
         "peer_capped": peer_capped,
         "raw_peer_pe": round(raw_peer, 2) if raw_peer else None,
@@ -13042,12 +13043,11 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
             s_bd = "#bbf7d0" if is_pos else ("#fde68a" if is_flat else "#fecaca")
             s_col = "#15803d" if is_pos else ("#b45309" if is_flat else "#b91c1c")
             s_sign = "+" if is_pos else ""
-            cap_note = " (90% SME Cap)" if sc_item.get("capped") else ""
             vb_cards.append(
                 f"<div style='flex:1 1 165px;background:{s_bg};border:1px solid {s_bd};border-radius:8px;padding:9px 11px;'>"
                 f"<div style='font-size:11.5px;font-weight:700;color:#475569;'>{html.escape(s_lbl)} &bull; {sc_item['pe']}x P/E</div>"
                 f"<div style='font-size:17px;font-weight:900;color:#0f172a;margin:3px 0;'>₹{sc_item['implied_price']:,.2f}</div>"
-                f"<div style='font-size:12px;font-weight:800;color:{s_col};'>{s_sign}₹{sc_item['diff_rs']:,.2f} ({s_sign}{sc_item['diff_pct']}%){cap_note}</div></div>"
+                f"<div style='font-size:12px;font-weight:800;color:{s_col};'>{s_sign}₹{sc_item['diff_rs']:,.2f} ({s_sign}{sc_item['diff_pct']}%)</div></div>"
             )
         _bmode = vb.get("basis_mode") or ("peer_capped" if vb.get("peer_capped") else "roe_growth_model")
         if _bmode == "peer_capped" and vb.get("raw_peer_pe"):
@@ -13068,11 +13068,23 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
             _vb_pe_head = f"FY P/E {vb.get('fy_pe', vb['ipo_pe']):.2f}x | {html.escape(str(vb['annualised_period']))} Ann. P/E {vb['annualised_pe']:.2f}x"
         else:
             _vb_pe_head = f"Issue P/E {vb['ipo_pe']:.2f}x"
+        _sme_cap_banner = ""
+        if vb.get("is_sme") and vb.get("any_exceeds_sme_cap") and vb.get("sme_day1_cap_price"):
+            _cap_p_str = f"₹{float(vb['sme_day1_cap_price']):,.2f}"
+            _sme_cap_msg = {
+                "gu": f"SME લિસ્ટિંગ નિયમ: NSE/BSE SME IPO પહેલા દિવસે વધુમાં વધુ +90% ({_cap_p_str}) સુધી જ લિસ્ટ થઈ શકે છે — ઉપરના આંકડા શુદ્ધ ફંડામેન્ટલ ફેર વેલ્યુ છે.",
+                "hi": f"SME लिस्टिंग नियम: NSE/BSE SME IPO पहले दिन अधिकतम +90% ({_cap_p_str}) तक ही लिस्ट हो सकता है — ऊपर दिए गए आंकड़े शुद्ध फंडामेंटल फेयर वैल्यू हैं।",
+                "ta": f"SME விதி குறிப்பு: NSE/BSE SME IPO முதல் நாளில் அதிகபட்சம் +90% ({_cap_p_str}) வரை மட்டுமே பட்டியலிடப்படும் — மேலே உள்ளவை அடிப்படை நியாய மதிப்பு.",
+                "te": f"SME లిస్టింగ్ నియమం: NSE/BSE SME IPO మొదటి రోజు గరిష్టంగా +90% ({_cap_p_str}) వరకు మాత్రమే లిస్ట్ అవుతుంది — పైన ఉన్నవి అసలు ఫండమెంటల్ ఫెయిర్ వాల్యూ.",
+            }.get(lang_code, f"SME Listing Rule: NSE/BSE SME IPOs are capped at +90% ({_cap_p_str}) on listing day — figures above show pure mathematical fair value.")
+            _sme_cap_banner = f"<div style='margin-top:9px;padding:7px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:11.5px;color:#92400e;font-weight:600;'>{html.escape(_sme_cap_msg)}</div>"
+
         extra_notes.append(
             f"<div style='background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0f172a;border-radius:8px;padding:12px 13px;margin-top:12px;'>"
             f"<div style='font-size:13.5px;font-weight:800;color:#0f172a;'>{html.escape(vb_title)} ({_vb_eps_basis} ₹{vb['eps']:.2f} &bull; {_vb_pe_head})</div>"
             f"<div style='font-size:12px;color:#475569;margin:3px 0 10px 0;'>Issue Price ₹{vb['issue_price']:,.2f} vs realistic P/E multiples{cap_sub}</div>"
             f"<div style='display:flex;flex-wrap:wrap;gap:9px;'>{''.join(vb_cards)}</div>"
+            f"{_sme_cap_banner}"
             f"<div style='font-size:11px;color:#64748b;margin-top:8px;'>{html.escape(vb_foot)}</div></div>"
         )
     elif sc.get("implied_peer_fair_value_inr"):
