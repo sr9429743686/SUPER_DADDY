@@ -5239,6 +5239,9 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
         "post_ipo_eps": None,
         "fresh_issue_pct": None,
         "ofs_pct": None,
+        "fresh_issue_shares": 0,
+        "fresh_issue_cr": 0.0,
+        "post_issue_shares": 0,
         "promoter_holding_pre_pct": None,
         "promoter_holding_post_pct": None,
         "listed_peers": [],
@@ -5340,6 +5343,8 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
             return v
         fr_sh = _scale_sh(m_fr)
         ofs_sh = _scale_sh(m_ofs)
+        if fr_sh >= 1000:
+            out["fresh_issue_shares"] = int(round(fr_sh))
         if fr_sh > 0 and ofs_sh > 0:
             tot_sh = fr_sh + ofs_sh
             out["fresh_issue_pct"] = round((fr_sh / tot_sh) * 100.0, 1)
@@ -5370,6 +5375,8 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
             )
             fr_rs = _scale_rs(m_fr_rs)
             ofs_rs = _scale_rs(m_ofs_rs)
+            if fr_rs > 0:
+                out["fresh_issue_cr"] = round(fr_rs, 2)
             if fr_rs > 0 and ofs_rs > 0:
                 tot_rs = fr_rs + ofs_rs
                 out["fresh_issue_pct"] = round((fr_rs / tot_rs) * 100.0, 1)
@@ -5380,6 +5387,19 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
             elif (ofs_sh > 0 or ofs_rs > 0) and not re.search(r"\bfresh\s+issue\b", cov_txt, flags=re.I):
                 out["fresh_issue_pct"] = 0.0
                 out["ofs_pct"] = 100.0
+
+    # C2. Exact Post-Issue Paid-Up Equity Shares from Capital Structure / Cover (for Auto Post-IPO EPS!)
+    if issue_blob:
+        for _ps_pat in (
+            r"post[- ]issue\s+(?:paid[- ]up\s+)?equity\s+share\s+capital[^0-9]{0,80}?([0-9,]+(?:\.[0-9]+)?)\s*(lakh|lakhs|million|crore)?\s*equity\s+shares",
+            r"equity\s+shares\s+(?:outstanding\s+)?(?:immediately\s+)?after\s+the\s+(?:issue|offer)[^0-9]{0,60}?([0-9,]+(?:\.[0-9]+)?)\s*(lakh|lakhs|million|crore)?",
+        ):
+            _mps = re.search(_ps_pat, issue_blob, flags=re.I)
+            if _mps:
+                _ps_v = _scale_sh(_mps)
+                if _ps_v >= 10000:
+                    out["post_issue_shares"] = int(round(_ps_v))
+                    break
 
     # D. Promoter Holding Pre-IPO & Post-IPO %
     prom_blob = f"{cap_txt} {cov_txt}"
@@ -5648,6 +5668,9 @@ def _merge_ipo_dossiers(dossiers, combined_label=""):
             "post_ipo_eps": None,
             "fresh_issue_pct": None,
             "ofs_pct": None,
+            "fresh_issue_shares": 0,
+            "fresh_issue_cr": 0.0,
+            "post_issue_shares": 0,
             "promoter_holding_pre_pct": None,
             "promoter_holding_post_pct": None,
             "listed_peers": [],
@@ -5701,6 +5724,9 @@ def _merge_ipo_dossiers(dossiers, combined_label=""):
         for dk in ("open_date", "close_date"):
             if ex.get(dk) and not merged["extras"][dk]:
                 merged["extras"][dk] = ex[dk]
+        for sh_k in ("fresh_issue_shares", "fresh_issue_cr", "post_issue_shares"):
+            if ex.get(sh_k) and not merged["extras"].get(sh_k):
+                merged["extras"][sh_k] = ex[sh_k]
         for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
             if ex.get(ek) is not None and merged["extras"][ek] is None:
                 merged["extras"][ek] = ex[ek]
@@ -6535,6 +6561,9 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
                 final_sections["balance_sheet_and_debt"] = json.dumps(ocr_rows, ensure_ascii=False)[:4000]
             if ocr_d.get("operating_cash_flow"):
                 py_extras["operating_cash_flow"] = ocr_d["operating_cash_flow"]
+            for sh_k in ("fresh_issue_shares", "fresh_issue_cr", "post_issue_shares"):
+                if not py_extras_merged.get(sh_k) and ex.get(sh_k):
+                    py_extras_merged[sh_k] = ex[sh_k]
             for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
                 if ocr_d.get(ek) is not None and py_extras.get(ek) is None:
                     py_extras[ek] = ocr_d[ek]
@@ -8165,6 +8194,9 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "post_ipo_eps": None,
             "fresh_issue_pct": None,
             "ofs_pct": None,
+            "fresh_issue_shares": 0,
+            "fresh_issue_cr": 0.0,
+            "post_issue_shares": 0,
             "promoter_holding_pre_pct": None,
             "promoter_holding_post_pct": None,
             "listed_peers": [],
@@ -8402,6 +8434,10 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "review_slug": review_slug,
             "status": "Open / Upcoming",
             "post_ipo_eps": manual_eps if manual_eps is not None else (pdf_struct.get("post_ipo_eps") if pdf_struct.get("post_ipo_eps") is not None else py_extras_merged.get("post_ipo_eps")),
+            "manual_eps_locked": bool(manual_eps is not None),
+            "fresh_issue_shares": int(py_extras_merged.get("fresh_issue_shares") or 0),
+            "fresh_issue_cr": float(py_extras_merged.get("fresh_issue_cr") or 0.0),
+            "post_issue_shares": int(py_extras_merged.get("post_issue_shares") or 0),
             "fresh_issue_pct": manual_fresh if manual_fresh is not None else (pdf_struct.get("fresh_issue_pct") if pdf_struct.get("fresh_issue_pct") is not None else py_extras_merged.get("fresh_issue_pct")),
             "ofs_pct": manual_ofs if manual_ofs is not None else (pdf_struct.get("ofs_pct") if pdf_struct.get("ofs_pct") is not None else py_extras_merged.get("ofs_pct")),
             "promoter_holding_pre_pct": pdf_struct.get("promoter_holding_pre_pct") if pdf_struct.get("promoter_holding_pre_pct") is not None else py_extras_merged.get("promoter_holding_pre_pct"),
@@ -11536,6 +11572,144 @@ def _fiscal_year_sort_key(row):
     return (yr_num, sub_ord)
 
 
+def _extract_issue_size_cr_from_text(issue_size_str):
+    """Extracts upper ₹ Crore amount from strings like '₹21.07 Cr' or '26,01,600 Equity Shares (₹20.03 – ₹21.07 Cr)'."""
+    s = str(issue_size_str or "")
+    if not s:
+        return 0.0
+    m_rng = re.search(r"₹?\s*([0-9,]+(?:\.[0-9]+)?)\s*[–\-]\s*₹?\s*([0-9,]+(?:\.[0-9]+)?)\s*(?:cr|crores?)\b", s, flags=re.I)
+    if m_rng:
+        try:
+            return float(m_rng.group(2).replace(",", ""))
+        except Exception:
+            pass
+    m_one = re.search(r"₹?\s*([0-9,]+(?:\.[0-9]+)?)\s*(?:cr|crores?)\b", s, flags=re.I)
+    if m_one:
+        try:
+            return float(m_one.group(1).replace(",", ""))
+        except Exception:
+            pass
+    return 0.0
+
+
+def compute_auto_post_ipo_eps(
+    ipo_obj,
+    latest_pat_cr,
+    upper_price,
+    fresh_pct,
+    ofs_pct,
+    prom_pre,
+    prom_post,
+    raw_eps,
+):
+    """
+    100% DETERMINISTIC AUTO POST-IPO EPS DILUTION ENGINE (0 AI tokens!):
+    Automatically converts RHP Pre-IPO EPS into diluted Post-IPO EPS whenever Fresh Issue shares exist:
+      Priority 0: User manually entered `post_ipo_eps` in `ipo-upload.html` (`manual_eps_locked=True`) -> keep exact!
+      Priority 1: 100% OFS (`ofs_pct == 100` or `fresh_pct == 0`) -> Zero dilution (Post-IPO EPS == Pre-IPO EPS).
+      Priority 2: Exact `post_issue_shares` extracted from RHP Capital Structure -> `PAT / post_issue_shares`.
+      Priority 3: Exact Fresh Issue Dilution (`fresh_issue_shares` or `fresh_issue_cr / upper_price`):
+                  `pre_shares = PAT / Pre-IPO EPS`, `post_shares = pre_shares + fresh_shares`,
+                  `Post-IPO EPS = PAT / post_shares`.
+      Priority 4: 100% Fresh Issue Promoter Dilution Ratio (`ofs_pct == 0` & `prom_pre > prom_post > 0`):
+                  `Post-IPO EPS = Pre-IPO EPS * (prom_post / prom_pre)`.
+      Fallback:   Keep `raw_eps` transparently labeled as `Pre-IPO EPS`.
+    """
+    manual_locked = bool((ipo_obj or {}).get("manual_eps_locked"))
+    if manual_locked and raw_eps is not None:
+        return {
+            "effective_eps": round(float(raw_eps), 2),
+            "pre_ipo_eps": None,
+            "eps_basis": "Post-IPO EPS",
+            "post_ipo_shares": None,
+            "post_ipo_market_cap_cr": None,
+        }
+
+    # Priority 1: 100% OFS (Zero fresh equity dilution)
+    if raw_eps is not None and ((ofs_pct is not None and ofs_pct >= 99.5) or (fresh_pct is not None and fresh_pct <= 0.5)):
+        return {
+            "effective_eps": round(float(raw_eps), 2),
+            "pre_ipo_eps": round(float(raw_eps), 2),
+            "eps_basis": "Post-IPO EPS (100% OFS)",
+            "post_ipo_shares": None,
+            "post_ipo_market_cap_cr": None,
+        }
+
+    post_shares_exact = int(_parse_num_safe((ipo_obj or {}).get("post_issue_shares") or 0))
+    fresh_shares = float(_parse_num_safe((ipo_obj or {}).get("fresh_issue_shares") or 0))
+    fresh_cr = float(_parse_num_safe((ipo_obj or {}).get("fresh_issue_cr") or 0.0))
+
+    # Derive fresh_issue_cr from formatted issue_size * fresh_pct if not directly extracted
+    if fresh_shares <= 0 and fresh_cr <= 0 and fresh_pct is not None and fresh_pct > 0:
+        tot_issue_cr = _extract_issue_size_cr_from_text((ipo_obj or {}).get("issue_size"))
+        if tot_issue_cr > 0:
+            fresh_cr = round(tot_issue_cr * (float(fresh_pct) / 100.0), 2)
+
+    if fresh_shares <= 0 and fresh_cr > 0 and upper_price and upper_price > 0:
+        fresh_shares = (fresh_cr * 1e7) / float(upper_price)
+
+    # Priority 2: Exact Post-Issue Share Count from RHP
+    if post_shares_exact >= 10000 and latest_pat_cr is not None and latest_pat_cr != 0:
+        calc_eps = round((float(latest_pat_cr) * 1e7) / post_shares_exact, 2)
+        sane = (0.01 <= abs(calc_eps) <= 2000.0)
+        if raw_eps is not None and raw_eps > 0 and calc_eps > 0:
+            sane = sane and (raw_eps * 0.15 <= calc_eps <= raw_eps * 1.05)
+        if sane:
+            mcap_cr = round((post_shares_exact * float(upper_price)) / 1e7, 2) if (upper_price and upper_price > 0) else None
+            return {
+                "effective_eps": calc_eps,
+                "pre_ipo_eps": round(float(raw_eps), 2) if raw_eps is not None else None,
+                "eps_basis": "Post-IPO EPS (Auto)",
+                "post_ipo_shares": post_shares_exact,
+                "post_ipo_market_cap_cr": mcap_cr,
+            }
+
+    # Priority 3: Exact Equity Dilution Math using Pre-IPO EPS + Fresh Issue Shares
+    if raw_eps is not None and raw_eps > 0 and latest_pat_cr is not None and latest_pat_cr > 0 and fresh_shares >= 1000:
+        pre_shares = (float(latest_pat_cr) * 1e7) / float(raw_eps)
+        post_shares = pre_shares + fresh_shares
+        if post_shares > pre_shares:
+            calc_eps = round((float(latest_pat_cr) * 1e7) / post_shares, 2)
+            if raw_eps * 0.15 <= calc_eps < raw_eps:
+                mcap_cr = round((post_shares * float(upper_price)) / 1e7, 2) if (upper_price and upper_price > 0) else None
+                return {
+                    "effective_eps": calc_eps,
+                    "pre_ipo_eps": round(float(raw_eps), 2),
+                    "eps_basis": "Post-IPO EPS (Auto)",
+                    "post_ipo_shares": int(round(post_shares)),
+                    "post_ipo_market_cap_cr": mcap_cr,
+                }
+
+    # Priority 4: 100% Fresh Issue Promoter Holding Dilution Ratio (when exact share count wasn't parsed)
+    if (
+        raw_eps is not None
+        and raw_eps > 0
+        and ofs_pct is not None
+        and ofs_pct <= 0.5
+        and prom_pre is not None
+        and prom_post is not None
+        and prom_pre > prom_post > 0
+    ):
+        calc_eps = round(float(raw_eps) * (float(prom_post) / float(prom_pre)), 2)
+        if raw_eps * 0.15 <= calc_eps < raw_eps:
+            return {
+                "effective_eps": calc_eps,
+                "pre_ipo_eps": round(float(raw_eps), 2),
+                "eps_basis": "Post-IPO EPS (Auto)",
+                "post_ipo_shares": None,
+                "post_ipo_market_cap_cr": None,
+            }
+
+    # Fallback: Keep raw EPS transparently labeled as Pre-IPO EPS
+    return {
+        "effective_eps": round(float(raw_eps), 2) if raw_eps is not None else None,
+        "pre_ipo_eps": round(float(raw_eps), 2) if raw_eps is not None else None,
+        "eps_basis": "Pre-IPO EPS" if raw_eps is not None else "",
+        "post_ipo_shares": None,
+        "post_ipo_market_cap_cr": None,
+    }
+
+
 def compute_ipo_valuation_band(issue_price, eps_val, peer_median_pe=None, is_sme=False):
     """
     100% Deterministic Fundamental Valuation Band (Post-IPO EPS basis):
@@ -11734,6 +11908,29 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
     total_score = 0
     max_possible = 0
 
+    # --- AUTO POST-IPO EPS DILUTION (Fresh Issue Shares -> Diluted Post-IPO EPS!) ---
+    eps_info = compute_auto_post_ipo_eps(
+        ipo_obj=ipo_obj,
+        latest_pat_cr=latest_pat,
+        upper_price=upper_price,
+        fresh_pct=fresh_pct,
+        ofs_pct=ofs_pct,
+        prom_pre=prom_pre,
+        prom_post=prom_post,
+        raw_eps=eps_val,
+    )
+    pre_ipo_eps_val = eps_info.get("pre_ipo_eps")
+    eps_basis_lbl = eps_info.get("eps_basis") or "EPS"
+    post_ipo_mcap_cr = eps_info.get("post_ipo_market_cap_cr")
+    if eps_info.get("effective_eps") is not None:
+        if eps_val is not None and eps_info["effective_eps"] != eps_val:
+            log.info(
+                "🧮 Auto Post-IPO EPS computed for '%s': Pre-IPO ₹%.2f -> Post-IPO ₹%.2f (%s | Est. MCap ₹%s Cr)",
+                ipo_obj.get("company", "IPO"), eps_val, eps_info["effective_eps"],
+                eps_basis_lbl, post_ipo_mcap_cr if post_ipo_mcap_cr else "-",
+            )
+        eps_val = eps_info["effective_eps"]
+
     # --- 1. VALUATION (P/E vs Peers — Max 25 pts) ---
     ipo_pe = None
     valuation_code = "price_band_awaited"
@@ -11755,7 +11952,7 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
                 else:
                     val_sc, valuation_code = 6, "expensive"
                 diff_txt = f"{abs(pe_vs_peer_pct):.1f}% {'below' if pe_vs_peer_pct < 0 else 'above'} Peer Median ({peer_median_pe:.1f}x)"
-                metric_txt = f"P/E {ipo_pe:.2f}x (Upper Band ₹{upper_price:,.0f}, EPS ₹{eps_val:.2f})"
+                metric_txt = f"P/E {ipo_pe:.2f}x (Upper Band ₹{upper_price:,.0f}, {eps_basis_lbl} ₹{eps_val:.2f})"
                 reading_txt = diff_txt
             else:
                 if ipo_pe <= 20:
@@ -11766,7 +11963,7 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
                     val_sc, valuation_code = 10, "moderate_expensive"
                 else:
                     val_sc, valuation_code = 5, "expensive"
-                metric_txt = f"P/E {ipo_pe:.2f}x (Upper Band ₹{upper_price:,.0f}, EPS ₹{eps_val:.2f})"
+                metric_txt = f"P/E {ipo_pe:.2f}x (Upper Band ₹{upper_price:,.0f}, {eps_basis_lbl} ₹{eps_val:.2f})"
                 reading_txt = "Standalone P/E (Listed peers not disclosed in PDF)"
             total_score += val_sc
             rows.append({"key": "valuation", "metric": metric_txt, "reading": reading_txt, "score": val_sc, "max": 25})
@@ -12033,6 +12230,9 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         "valuation_code": valuation_code,
         "ipo_pe": ipo_pe,
         "post_ipo_eps": eps_val,
+        "pre_ipo_eps": pre_ipo_eps_val,
+        "eps_basis": eps_basis_lbl,
+        "post_ipo_market_cap_cr": post_ipo_mcap_cr,
         "peer_median_pe": peer_median_pe,
         "pe_vs_peer_pct": pe_vs_peer_pct,
         "implied_peer_fair_value_inr": implied_peer_fair_value,
@@ -13269,8 +13469,13 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                     kpi_pairs.append(("PAT Margin", f"{_sc_kpi['pat_margin_pct']:.2f}%"))
                 if _sc_kpi.get("debt_to_equity") is not None:
                     kpi_pairs.append(("Debt / Equity Ratio", f"{_sc_kpi['debt_to_equity']:.2f}"))
-                if _sc_kpi.get("post_ipo_eps") is not None:
-                    kpi_pairs.append(("Reported / Post-IPO EPS", f"₹{_sc_kpi['post_ipo_eps']:.2f}"))
+                if _sc_kpi.get("pre_ipo_eps") is not None and _sc_kpi.get("post_ipo_eps") is not None and _sc_kpi["pre_ipo_eps"] != _sc_kpi["post_ipo_eps"]:
+                    kpi_pairs.append(("Pre-IPO EPS (RHP)", f"₹{_sc_kpi['pre_ipo_eps']:.2f}"))
+                    kpi_pairs.append((_sc_kpi.get("eps_basis") or "Post-IPO EPS", f"₹{_sc_kpi['post_ipo_eps']:.2f}"))
+                elif _sc_kpi.get("post_ipo_eps") is not None:
+                    kpi_pairs.append((_sc_kpi.get("eps_basis") or "Post-IPO EPS", f"₹{_sc_kpi['post_ipo_eps']:.2f}"))
+                if _sc_kpi.get("post_ipo_market_cap_cr") is not None:
+                    kpi_pairs.append(("Est. Post-IPO Market Cap", f"₹{_sc_kpi['post_ipo_market_cap_cr']:,.2f} Cr"))
                 if _sc_kpi.get("ipo_pe") is not None:
                     kpi_pairs.append(("Issue P/E Multiple", f"{_sc_kpi['ipo_pe']:.2f}x"))
                 if _sc_kpi.get("fresh_issue_pct") is not None:
@@ -14019,6 +14224,9 @@ def _build_ipo_hub_entry(ipo_obj, custom_slug, all_urls, lang_payloads, thumb_ur
             "valuation_code": sc.get("valuation_code"),
             "ipo_pe": sc.get("ipo_pe"),
             "post_ipo_eps": sc.get("post_ipo_eps"),
+            "pre_ipo_eps": sc.get("pre_ipo_eps"),
+            "eps_basis": sc.get("eps_basis"),
+            "post_ipo_market_cap_cr": sc.get("post_ipo_market_cap_cr"),
             "peer_median_pe": sc.get("peer_median_pe"),
             "pe_vs_peer_pct": sc.get("pe_vs_peer_pct"),
             "implied_fair_value_inr": sc.get("implied_peer_fair_value_inr"),
