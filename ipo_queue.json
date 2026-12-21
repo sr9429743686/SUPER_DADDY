@@ -645,5 +645,25 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/svatantra-microfin-prospectus-ipo-review"
+  },
+  {
+    "company": "Transline Technologies",
+    "slug": "transline-technologies-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [
+      "https://www.bseindia.com/corporates/download/348035/IPO%20Prior/TTL_DRHP_20250807173504.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-21T10:41:40.106Z",
+    "rhp_doc_type": "DRHP",
+    "rhp_url": "https://www.bseindia.com/corporates/download/348035/IPO%20Prior/TTL_DRHP_20250807173504.pdf",
+    "price_band": "₹265",
+    "lot_size": 56,
+    "issue_size": "429.07",
+    "open_date": "28 Dec 2026",
+    "close_date": "30 Dec 2026"
   }
 ]
