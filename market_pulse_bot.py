@@ -7456,6 +7456,11 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                             allow_future_days=0):
         if not _is_latest_official_filing_date(filing_date_obj, today_d, max_age_days=age_cap, allow_future_days=allow_future_days):
             return
+        # STRICT CLOSED-IPO GUARD: Never auto-queue an IPO whose subscription window already closed!
+        _cl_dt_chk = _parse_nse_date_safe(close_date)
+        if _cl_dt_chk is not None and _cl_dt_chk < today_d:
+            log.info("⏭️ Auto-Discovery skipped CLOSED IPO '%s' (Closed on %s < today %s).", company_raw, close_date, today_d)
+            return
         comp_c = _clean_ipo_company_name(_extract_company_from_sebi_drhp_title(company_raw)) or _clean_ipo_company_name(company_raw)
         if len(comp_c) < 3:
             return
@@ -8326,6 +8331,29 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                 if reg_val == "Check Official RHP" and exch_live.get("registrar"):
                     reg_val = exch_live["registrar"]
                 log.info("💱 Auto-filled live NSE/BSE Price Band for '%s': %s (Lot: %s)", comp_clean, pb_val, lot_val or "-")
+
+        # STRICT CLOSED-IPO GUARD: Skip publishing a fresh "IPO Review" if close_date is already in the past
+        # (unless the user explicitly triggered a Box-3 Targeted Update for an existing live review).
+        close_dt_parsed = _parse_nse_date_safe(close_d)
+        if close_dt_parsed is not None and close_dt_parsed < ist_now.date() and not is_targeted_update:
+            log.info(
+                "⏭️ Skipping CLOSED IPO '%s' (Close Date %s < Today %s) — will NOT publish an expired IPO Review!",
+                comp_clean, close_d, ist_now.strftime("%d %b %Y"),
+            )
+            try:
+                _q_all = _load_ipo_queue_raw()
+                _q_changed = False
+                for _qi in _q_all:
+                    if isinstance(_qi, dict) and str(_qi.get("slug") or "").strip().lower() in (review_slug, c_slug_base):
+                        if str(_qi.get("status") or "").strip().lower() == "pending":
+                            _qi["status"] = "skipped"
+                            _qi["skip_reason"] = f"IPO closed on {close_d}"
+                            _q_changed = True
+                if _q_changed:
+                    _save_ipo_queue_raw(_q_all)
+            except Exception:
+                pass
+            continue
 
         if manual_pb:
             log.info("🏷️ Using User-Entered Price Band from ipo_queue.json for '%s': %s", comp_clean, pb_val)
@@ -11508,6 +11536,74 @@ def _fiscal_year_sort_key(row):
     return (yr_num, sub_ord)
 
 
+def compute_ipo_valuation_band(issue_price, eps_val, peer_median_pe=None, is_sme=False):
+    """
+    100% Deterministic Fundamental Valuation Band (Post-IPO EPS basis):
+      - Caps extreme Mainboard Peer Median P/E (e.g. 124x) to realistic SME (30x) / Mainboard (45x) limits.
+      - Respects NSE/BSE SME +90% listing-day price cap.
+      - Educational mathematical reference ONLY — ZERO unofficial GMP or listing guarantees.
+    """
+    try:
+        ip = float(issue_price or 0)
+        ep = float(eps_val or 0)
+    except Exception:
+        return {"applicable": False}
+    if ip <= 0 or ep <= 0:
+        return {"applicable": False}
+
+    ipo_pe = round(ip / ep, 2)
+    max_cap_pe = 30.0 if is_sme else 45.0
+    raw_peer = float(peer_median_pe) if (peer_median_pe and float(peer_median_pe) > 0) else None
+    bench_pe = min(raw_peer, max_cap_pe) if raw_peer else (25.0 if is_sme else 30.0)
+    peer_capped = bool(raw_peer and raw_peer > max_cap_pe)
+
+    if is_sme and bench_pe >= 30.0:
+        multiples = [
+            ("Conservative", 20.0),
+            ("Moderate Demand", 25.0),
+            ("Strong Demand", 30.0),
+        ]
+    else:
+        multiples = [
+            ("Conservative", round(bench_pe * 0.70, 1)),
+            ("Moderate Demand", round(bench_pe * 0.85, 1)),
+            ("Strong Demand", round(bench_pe, 1)),
+        ]
+
+    sme_cap_price = round(ip * 1.90, 2) if is_sme else None
+    scenarios = []
+    for lbl, pe_m in multiples:
+        raw_p = round(ep * pe_m, 2)
+        capped = False
+        if sme_cap_price and raw_p > sme_cap_price:
+            imp_p = sme_cap_price
+            capped = True
+        else:
+            imp_p = raw_p
+        diff_rs = round(imp_p - ip, 2)
+        diff_pct = round((diff_rs / ip) * 100.0, 1)
+        scenarios.append({
+            "label": lbl,
+            "pe": pe_m,
+            "implied_price": imp_p,
+            "diff_rs": diff_rs,
+            "diff_pct": diff_pct,
+            "capped": capped,
+        })
+
+    return {
+        "applicable": True,
+        "issue_price": round(ip, 2),
+        "eps": round(ep, 2),
+        "ipo_pe": ipo_pe,
+        "is_sme": bool(is_sme),
+        "peer_capped": peer_capped,
+        "raw_peer_pe": round(raw_peer, 2) if raw_peer else None,
+        "benchmark_pe": round(bench_pe, 2),
+        "scenarios": scenarios,
+    }
+
+
 def compute_ipo_fundamental_scorecard(ipo_obj):
     """
     100% DETERMINISTIC PYTHON IPO FUNDAMENTAL & VALUATION SCORECARD ENGINE (0% AI ARITHMETIC):
@@ -11916,6 +12012,13 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
             verdict_code = "high_risk"
 
     doc_source = str(ipo_obj.get("document_source_label") or ipo_obj.get("source_origin") or "Official Company Filing / Annual Report").strip()[:90]
+    is_sme_sc = "sme" in str(ipo_obj.get("segment") or "").lower()
+    valuation_band = compute_ipo_valuation_band(
+        issue_price=upper_price,
+        eps_val=eps_val,
+        peer_median_pe=peer_median_pe,
+        is_sme=is_sme_sc,
+    )
 
     return {
         "latest_period": latest_period,
@@ -11933,6 +12036,7 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
         "peer_median_pe": peer_median_pe,
         "pe_vs_peer_pct": pe_vs_peer_pct,
         "implied_peer_fair_value_inr": implied_peer_fair_value,
+        "valuation_band": valuation_band,
         "roe_pct": roe_pct,
         "pat_margin_pct": latest_pat_margin,
         "rev_growth_yoy_pct": rev_growth_pct,
@@ -12449,7 +12553,43 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
         )
 
     extra_notes = []
-    if sc.get("implied_peer_fair_value_inr"):
+    vb = sc.get("valuation_band") or {}
+    if isinstance(vb, dict) and vb.get("applicable") and vb.get("scenarios"):
+        vb_lbl_map = {
+            "en": ("Fundamental Valuation Band", ["Conservative", "Moderate Demand", "Strong Demand"], "Mathematical valuation reference based on reported EPS and capped P/E multiples — not unofficial GMP or listing guarantee."),
+            "gu": ("ફંડામેન્ટલ વેલ્યુએશન બેન્ડ (અંદાજિત ફેર વેલ્યુ રેન્જ)", ["સાધારણ ડિમાન્ડ", "સારી ડિમાન્ડ", "ઊંચી ડિમાન્ડ"], "નોંધ: આ Post-IPO EPS આધારિત ગાણિતિક વેલ્યુએશન રેન્જ છે, અનઓફિશિયલ GMP કે લિસ્ટિંગ ગેરંટી નથી."),
+            "hi": ("फंडामेंटल वैल्यूएशन बैंड (अनुमानित फेयर वैल्यू रेंज)", ["साधारण डिमांड", "अच्छी डिमांड", "मजबूत डिमांड"], "नोट: यह Post-IPO EPS आधारित गणितीय वैल्यूएशन रेंज है, अनऑफिशियल GMP या लिस्टिंग गारंटी नहीं।"),
+            "ta": ("அடிப்படை மதிப்பீட்டு வரம்பு (Valuation Band)", ["சாதாரண தேவை", "நல்ல தேவை", "அதிக தேவை"], "குறிப்பு: இது EPS அடிப்படையிலான கணித மதிப்பீடு மட்டுமே — அதிகாரப்பூர்வமற்ற GMP அல்ல."),
+            "te": ("ఫండమెంటల్ వాల్యుయేషన్ బ్యాండ్", ["సాధారణ డిమాండ్", "మంచి డిమాండ్", "అధిక డిమాండ్"], "గమనిక: ఇది EPS ఆధారిత గణిత వాల్యుయేషన్ మాత్రమే — అనధికారిక GMP కాదు."),
+        }
+        vb_title, vb_sc_lbls, vb_foot = vb_lbl_map.get(lang_code, vb_lbl_map["en"])
+        vb_cards = []
+        for idx_s, sc_item in enumerate(vb["scenarios"]):
+            s_lbl = vb_sc_lbls[idx_s] if idx_s < len(vb_sc_lbls) else sc_item.get("label", "Band")
+            is_pos = float(sc_item.get("diff_rs", 0)) >= 0
+            s_bg = "#f0fdf4" if is_pos else "#fef2f2"
+            s_bd = "#bbf7d0" if is_pos else "#fecaca"
+            s_col = "#15803d" if is_pos else "#b91c1c"
+            s_sign = "+" if is_pos else ""
+            cap_note = " (90% SME Cap)" if sc_item.get("capped") else ""
+            vb_cards.append(
+                f"<div style='flex:1 1 165px;background:{s_bg};border:1px solid {s_bd};border-radius:8px;padding:9px 11px;'>"
+                f"<div style='font-size:11.5px;font-weight:700;color:#475569;'>{html.escape(s_lbl)} &bull; {sc_item['pe']}x P/E</div>"
+                f"<div style='font-size:17px;font-weight:900;color:#0f172a;margin:3px 0;'>₹{sc_item['implied_price']:,.2f}</div>"
+                f"<div style='font-size:12px;font-weight:800;color:{s_col};'>{s_sign}₹{sc_item['diff_rs']:,.2f} ({s_sign}{sc_item['diff_pct']}%){cap_note}</div></div>"
+            )
+        cap_sub = (
+            f" &bull; Peer Median {vb['raw_peer_pe']}x capped to realistic {'SME' if vb.get('is_sme') else 'Mainboard'} limit {vb['benchmark_pe']}x"
+            if vb.get("peer_capped") else ""
+        )
+        extra_notes.append(
+            f"<div style='background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #0f172a;border-radius:8px;padding:12px 13px;margin-top:12px;'>"
+            f"<div style='font-size:13.5px;font-weight:800;color:#0f172a;'>{html.escape(vb_title)} (EPS ₹{vb['eps']:.2f} &bull; Issue P/E {vb['ipo_pe']:.2f}x)</div>"
+            f"<div style='font-size:12px;color:#475569;margin:3px 0 10px 0;'>Issue Price ₹{vb['issue_price']:,.2f} vs realistic P/E multiples{cap_sub}</div>"
+            f"<div style='display:flex;flex-wrap:wrap;gap:9px;'>{''.join(vb_cards)}</div>"
+            f"<div style='font-size:11px;color:#64748b;margin-top:8px;'>{html.escape(vb_foot)}</div></div>"
+        )
+    elif sc.get("implied_peer_fair_value_inr"):
         extra_notes.append(
             f"<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;margin-top:10px;font-size:13.5px;color:#1e293b;'>"
             f"<strong>{html.escape(u['peer_fair_lbl'])}:</strong> ₹{sc['implied_peer_fair_value_inr']:,.2f} "
@@ -13046,6 +13186,106 @@ def build_desk_tables_html(mode, ctx, lang_code="en"):
                     cell = html.escape(str(v_val))
                 ov_html += f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;width:36%;'>{html.escape(k_lbl)}</td><td style='padding:8px;'>{cell}</td></tr>"
             blocks.append(_table_wrap(f"{ipo['company']} — Key IPO Details ({ctx.get('date')})", ["Parameter", "Official Details"], ov_html))
+
+            # 1A-1. IPO Tentative Timeline (SEBI T+3 Schedule — computed ONLY when verified Open/Close dates exist)
+            _op_dt_t = _parse_nse_date_safe(ipo.get("open_date"))
+            _cl_dt_t = _parse_nse_date_safe(ipo.get("close_date"))
+            if _op_dt_t and _cl_dt_t:
+                def _add_biz_days(_start_d, _n):
+                    _cur = _start_d
+                    _added = 0
+                    while _added < _n:
+                        _cur = _cur + timedelta(days=1)
+                        if _cur.weekday() < 5:
+                            _added += 1
+                    return _cur
+                _allot_d = _add_biz_days(_cl_dt_t, 1)
+                _refund_d = _add_biz_days(_cl_dt_t, 2)
+                _list_d = _add_biz_days(_cl_dt_t, 3)
+                tl_rows = [
+                    ("IPO Open Date", ipo.get("open_date") or _op_dt_t.strftime("%d %b %Y")),
+                    ("IPO Close Date", ipo.get("close_date") or _cl_dt_t.strftime("%d %b %Y")),
+                    ("Basis of Allotment (Tentative T+1)", _allot_d.strftime("%d %b %Y")),
+                    ("Refunds & Credit to Demat (Tentative T+2)", _refund_d.strftime("%d %b %Y")),
+                    ("Expected Listing Date (Tentative T+3)", ipo.get("listing_date") or _list_d.strftime("%d %b %Y")),
+                ]
+                tl_html = "".join(
+                    f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;width:44%;'>{html.escape(k_t)}</td><td style='padding:8px;font-weight:600;color:#0f172a;'>{html.escape(str(v_t))}</td></tr>"
+                    for k_t, v_t in tl_rows
+                )
+                blocks.append(_table_wrap(f"{ipo['company']} — IPO Timeline (SEBI T+3 Schedule)", ["Event", "Date"], tl_html))
+
+            # 1A-2. IPO Lot Size Investment Breakdown Cards (Retail, sHNI, bHNI — 100% Python Math!)
+            _lot_i = int(_parse_num_safe(ipo.get("lot_size") or 0))
+            _up_p = _parse_upper_price(ipo.get("price_band"))
+            if _lot_i > 0 and _up_p > 0:
+                _one_lot_amt = _lot_i * _up_p
+                _is_sme_lot = str(ipo.get("segment") or "").upper() == "SME"
+                lot_cards_data = []
+                if _is_sme_lot:
+                    _r_lots = 2
+                    _shni_min = 3
+                    _shni_max = max(_shni_min, int(999999 // _one_lot_amt))
+                    _bhni_min = _shni_max + 1
+                    lot_cards_data = [
+                        ("Retail (Min / Max)", _r_lots, _r_lots * _lot_i, round(_r_lots * _one_lot_amt)),
+                        ("sHNI (Min)", _shni_min, _shni_min * _lot_i, round(_shni_min * _one_lot_amt)),
+                        ("sHNI (Max)", _shni_max, _shni_max * _lot_i, round(_shni_max * _one_lot_amt)),
+                        ("bHNI (Min)", _bhni_min, _bhni_min * _lot_i, round(_bhni_min * _one_lot_amt)),
+                    ]
+                else:
+                    _r_max = max(1, int(200000 // _one_lot_amt))
+                    _shni_min = _r_max + 1
+                    _shni_max = max(_shni_min, int(1000000 // _one_lot_amt))
+                    _bhni_min = _shni_max + 1
+                    lot_cards_data = [
+                        ("Retail (Min)", 1, _lot_i, round(_one_lot_amt)),
+                        ("Retail (Max)", _r_max, _r_max * _lot_i, round(_r_max * _one_lot_amt)),
+                        ("sHNI (Min)", _shni_min, _shni_min * _lot_i, round(_shni_min * _one_lot_amt)),
+                        ("sHNI (Max)", _shni_max, _shni_max * _lot_i, round(_shni_max * _one_lot_amt)),
+                        ("bHNI (Min)", _bhni_min, _bhni_min * _lot_i, round(_bhni_min * _one_lot_amt)),
+                    ]
+                lc_html = "".join(
+                    f"<div style='flex:1 1 155px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;'>"
+                    f"<div style='font-size:11.5px;font-weight:800;color:#475569;'>{html.escape(c_lbl)}</div>"
+                    f"<div style='font-size:16px;font-weight:900;color:#0f172a;margin:3px 0;'>₹{c_amt:,}</div>"
+                    f"<div style='font-size:12px;color:#334155;'>{c_lots} Lot{'s' if c_lots > 1 else ''} &bull; {c_sh:,} Shares</div></div>"
+                    for c_lbl, c_lots, c_sh, c_amt in lot_cards_data
+                )
+                blocks.append(
+                    f"<div style='margin:18px 0;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;'>"
+                    f"<h3 style='margin:0 0 8px 0;font-size:16px;font-weight:800;color:#0f172a;'>{html.escape(ipo['company'])} — IPO Lot Size &amp; Application Amount</h3>"
+                    f"<div style='font-size:12px;color:#475569;margin-bottom:10px;'>Calculated at Upper Price Band ₹{_up_p:,.2f} (1 Lot = {_lot_i:,} Shares)</div>"
+                    f"<div style='display:flex;flex-wrap:wrap;gap:9px;'>{lc_html}</div></div>"
+                )
+
+            # 1A-3. Key Performance Indicators (KPI) Table (strictly verified numbers from Scorecard)
+            _sc_kpi = ipo.get("fundamental_scorecard") or {}
+            if isinstance(_sc_kpi, dict) and _sc_kpi:
+                kpi_pairs = []
+                if _sc_kpi.get("roe_pct") is not None:
+                    kpi_pairs.append(("ROE (Return on Equity)", f"{_sc_kpi['roe_pct']:.2f}%"))
+                if _sc_kpi.get("pat_margin_pct") is not None:
+                    kpi_pairs.append(("PAT Margin", f"{_sc_kpi['pat_margin_pct']:.2f}%"))
+                if _sc_kpi.get("debt_to_equity") is not None:
+                    kpi_pairs.append(("Debt / Equity Ratio", f"{_sc_kpi['debt_to_equity']:.2f}"))
+                if _sc_kpi.get("post_ipo_eps") is not None:
+                    kpi_pairs.append(("Reported / Post-IPO EPS", f"₹{_sc_kpi['post_ipo_eps']:.2f}"))
+                if _sc_kpi.get("ipo_pe") is not None:
+                    kpi_pairs.append(("Issue P/E Multiple", f"{_sc_kpi['ipo_pe']:.2f}x"))
+                if _sc_kpi.get("fresh_issue_pct") is not None:
+                    kpi_pairs.append(("Fresh Issue vs OFS", f"Fresh {_sc_kpi['fresh_issue_pct']:.0f}% | OFS {_sc_kpi.get('ofs_pct', 0):.0f}%"))
+                if _sc_kpi.get("promoter_holding_pre_pct") is not None or _sc_kpi.get("promoter_holding_post_pct") is not None:
+                    kpi_pairs.append((
+                        "Promoter Holding (Pre / Post)",
+                        f"Pre: {_sc_kpi.get('promoter_holding_pre_pct', '-')}% | Post: {_sc_kpi.get('promoter_holding_post_pct', '-')}%",
+                    ))
+                if len(kpi_pairs) >= 3:
+                    kpi_html = "".join(
+                        f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:8px;font-weight:700;width:48%;'>{html.escape(k_lbl)}</td><td style='padding:8px;font-weight:800;color:#0f172a;'>{html.escape(str(v_lbl))}</td></tr>"
+                        for k_lbl, v_lbl in kpi_pairs
+                    )
+                    blocks.append(_table_wrap(f"{ipo['company']} — Key Performance Indicators (KPI)", ["KPI Metric", "Verified Value"], kpi_html))
 
             # 1B. Dedicated Last 3 Years Financial Results Table + Bar Chart (સ્તંભ આલેખ)
             # (For `upcoming_ipo_review`, this block is injected directly inside Section 5 so the reader sees the
@@ -13782,6 +14022,7 @@ def _build_ipo_hub_entry(ipo_obj, custom_slug, all_urls, lang_payloads, thumb_ur
             "peer_median_pe": sc.get("peer_median_pe"),
             "pe_vs_peer_pct": sc.get("pe_vs_peer_pct"),
             "implied_fair_value_inr": sc.get("implied_peer_fair_value_inr"),
+            "valuation_band": sc.get("valuation_band"),
             "roe_pct": sc.get("roe_pct"),
             "pat_margin_pct": sc.get("pat_margin_pct"),
             "rev_growth_yoy_pct": sc.get("rev_growth_yoy_pct"),
