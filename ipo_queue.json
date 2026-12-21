@@ -614,5 +614,36 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/navi-ipo-review"
+  },
+  {
+    "company": "Svatantra Microfin Limited - Prospectus",
+    "slug": "svatantra-microfin-prospectus",
+    "segment": "Mainboard",
+    "rhp_doc_type": "Prospectus",
+    "rhp_url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797832965375.pdf",
+    "rhp_urls": [
+      "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797832965375.pdf"
+    ],
+    "price_band": "",
+    "open_date": "",
+    "close_date": "",
+    "lot_size": 0,
+    "registrar": "",
+    "issue_size": "",
+    "filing_date": "21 Dec 2026",
+    "discovered_from": "SEBI Official Prospectus (21 Dec 2026)",
+    "status": "published",
+    "auto_discovered": true,
+    "queued_at": "2026-12-21T15:18:49+05:30",
+    "published_at": "2026-12-21T15:24:16+05:30",
+    "last_score_max": 75,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/svatantra-microfin-prospectus-ipo-review"
   }
 ]
