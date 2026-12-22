@@ -765,5 +765,26 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/oswal-cables-ipo-review"
+  },
+  {
+    "company": "Shriram Food Industry",
+    "slug": "shriram-food-industry-ipo-review",
+    "segment": "Mainboard",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [
+      "https://cmsapi.choiceindia.com/assets/e30ec02b-13e8-4a8c-bba7-d97fffbbe6e9",
+      "https://nsearchives.nseindia.com/corporate/Registration_11092025222348_SFIL_DRHP_11092025.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-22T08:39:14.514Z",
+    "rhp_doc_type": "RHP",
+    "rhp_url": "https://cmsapi.choiceindia.com/assets/e30ec02b-13e8-4a8c-bba7-d97fffbbe6e9",
+    "price_band": "₹57",
+    "lot_size": 260,
+    "issue_size": "150.43",
+    "open_date": "28 Dec 2026",
+    "close_date": "30 Dec 2026"
   }
 ]
