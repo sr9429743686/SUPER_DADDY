@@ -7193,8 +7193,32 @@ def _names_match_company_strict(company_name, candidate_title):
     return False
 
 
+def _is_final_post_ipo_prospectus(title_or_url):
+    """
+    STRICT FINAL-PROSPECTUS / POST-IPO FILTER:
+    Returns True if a SEBI/BSE/BSE-SME filing is a FINAL Prospectus (filed with RoC AFTER
+    the IPO bidding has already closed/finished) so finished IPOs are NEVER fetched or queued!
+    Allows ONLY pre-IPO documents: DRHP, UDRHP, Red Herring Prospectus (RHP).
+    """
+    s = " ".join(str(title_or_url or "").split()).strip().lower()
+    if not s:
+        return False
+    # Explicitly block final/post-issue offer documents
+    if re.search(r"\b(final\s+(?:offer\s+document|prospectus)|post[\s-]*issue|basis\s+of\s+allotment|allotment\s+status)\b", s):
+        return True
+    # Allow explicit pre-IPO filings (DRHP / UDRHP / Red Herring Prospectus / RHP / Draft Abridged)
+    has_pre_ipo = bool(re.search(r"\b(drhp|udrhp|rhp|red\s+herring|draft)\b", s))
+    if "prospectus" in s and not has_pre_ipo:
+        return True
+    return False
+
+
 def _scrape_sebi_offer_listing_rows(listing_url, doc_type_label="RHP"):
-    """Scrapes SEBI RHP (smid=11) or Final Prospectus (smid=12) listing table cleanly."""
+    """
+    Scrapes SEBI Official Draft Offer Documents (`smid=10`: DRHP/UDRHP/RHP) or
+    Pre-IPO Red Herring Prospectus (`smid=11`: RHP ONLY) listing table cleanly.
+    STRICTLY SKIPS Final Prospectuses (post-close/finished IPOs), Addenda & Corrigenda!
+    """
     rows_out = []
     resp = http_get(listing_url, timeout=18)
     if not resp or not getattr(resp, "text", None):
@@ -7214,6 +7238,12 @@ def _scrape_sebi_offer_listing_rows(listing_url, doc_type_label="RHP"):
             t_low = title.lower()
             if not title or "addendum" in t_low or "corrigendum" in t_low:
                 continue
+            # STRICT GUARD: Skip Final Prospectus (post-IPO closed filings!)
+            if _is_final_post_ipo_prospectus(f"{title} {href_raw}"):
+                continue
+            # On smid=11 (RoC filings), accept ONLY explicit Red Herring Prospectus (RHP) — NEVER Final Prospectus!
+            if doc_type_label == "RHP" and not re.search(r"\b(rhp|red\s+herring)\b", t_low):
+                continue
             full_u = urllib.parse.urljoin("https://www.sebi.gov.in/", html.unescape(href_raw).strip())
             if "abridged" in t_low:
                 if not abridged_url:
@@ -7222,10 +7252,11 @@ def _scrape_sebi_offer_listing_rows(listing_url, doc_type_label="RHP"):
                 main_url = full_u
                 main_title = title
         if main_title and (main_url or abridged_url):
+            eff_type = "RHP" if re.search(r"\b(rhp|red\s+herring)\b", main_title, flags=re.I) and not re.search(r"\b(drhp|udrhp|draft)\b", main_title, flags=re.I) else doc_type_label
             rows_out.append({
                 "title": main_title,
                 "date": filing_date,
-                "doc_type": doc_type_label,
+                "doc_type": eff_type,
                 "detail_url": main_url,
                 "abridged_detail_url": abridged_url,
             })
@@ -7354,8 +7385,9 @@ def _scrape_bsesme_offer_documents(include_drhp=False):
                 seen_u.add(full_u)
                 if is_drhp:
                     doc_t = "DRHP"
-                elif "prospectus" in low_blob and "rhp" not in low_blob and "red herring" not in low_blob:
-                    doc_t = "Prospectus"
+                elif _is_final_post_ipo_prospectus(low_blob):
+                    # Skip Final Prospectus (post-IPO closed filing!)
+                    continue
                 else:
                     doc_t = default_doc_t if default_doc_t == "DRHP" and include_drhp else "RHP"
                 rows_out.append({
@@ -7423,7 +7455,8 @@ def _scrape_bse_official_drhp_rhp_filings():
             elif "rhp" in blob_l or "red herring" in blob_l:
                 doc_t = "RHP"
             else:
-                doc_t = "Prospectus"
+                # Skip Final Prospectus (filed AFTER IPO closes)
+                continue
             rows_out.append({
                 "company": comp_guess or _clean_ipo_company_name(lbl) or plain_row[:65],
                 "title": plain_row[:160],
@@ -7478,17 +7511,68 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                 queued_brand_keys.add(bk)
 
     candidates_by_key = {}  # brand_key -> merged candidate dict
-    doc_rank = {"RHP": 3, "Prospectus": 2, "DRHP": 1}
+    doc_rank = {"RHP": 3, "DRHP": 1}
+
+    # Build a LIVE Closed/Finished IPO Blocklist from NSE `ipo-past-issues` so finished IPOs are NEVER auto-queued!
+    closed_ipo_brand_keys = set()
+    try:
+        _nse_s_blk, _nse_h_blk = create_nse_session()
+        _blk_hdrs = dict(_nse_h_blk)
+        _blk_hdrs["Referer"] = "https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
+        _r_past_blk = _nse_s_blk.get("https://www.nseindia.com/api/ipo-past-issues", headers=_blk_hdrs, timeout=12)
+        if _r_past_blk.status_code == 200:
+            _p_json = _r_past_blk.json()
+            _p_rows = _p_json if isinstance(_p_json, list) else (_p_json.get("data", []) if isinstance(_p_json, dict) else [])
+            for _prow in _p_rows[:80]:
+                if not isinstance(_prow, dict):
+                    continue
+                _pcomp = str(_prow.get("company") or _prow.get("companyName") or _prow.get("symbol") or "").strip()
+                _pend = _parse_nse_date_safe(_prow.get("ipoEndDate") or _prow.get("issueEndDate") or "")
+                if _pcomp and (_pend is None or _pend < today_d):
+                    _pbk, _ = _normalize_ipo_brand_key(_pcomp)
+                    if len(_pbk) >= 3:
+                        closed_ipo_brand_keys.add(_pbk)
+    except Exception:
+        pass
+
+    def _is_already_known_or_closed(raw_company_title):
+        comp_tmp = _clean_ipo_company_name(_extract_company_from_sebi_drhp_title(raw_company_title)) or _clean_ipo_company_name(raw_company_title)
+        if len(comp_tmp) < 3:
+            return True, "short_name"
+        bk_tmp, _ = _normalize_ipo_brand_key(comp_tmp)
+        if len(bk_tmp) < 3:
+            return True, "short_key"
+        if bk_tmp in closed_ipo_brand_keys:
+            return True, "already_closed_on_nse"
+        sl_tmp = re.sub(
+            r"[^a-z0-9]+", "-",
+            re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_tmp, flags=re.I).strip().lower()
+        ).strip("-")[:48]
+        rev_tmp = sl_tmp if sl_tmp.endswith("-ipo-review") else f"{sl_tmp}-ipo-review"
+        if sl_tmp in queued_slugs or rev_tmp in queued_slugs or bk_tmp in queued_brand_keys:
+            return True, "already_in_queue"
+        already_lv, _ = _is_ipo_already_published(comp_tmp, rev_tmp, published_registry)
+        if already_lv or is_desk_item_seen("upcoming_ipo_review", f"review|{comp_tmp}", ""):
+            return True, "already_published"
+        return False, ""
 
     def _register_candidate(company_raw, segment, doc_type, pdf_url, filing_date_obj, source_lbl,
                             price_band="", open_date="", close_date="", lot_size=0, registrar="", issue_size="",
                             allow_future_days=0):
         if not _is_latest_official_filing_date(filing_date_obj, today_d, max_age_days=age_cap, allow_future_days=allow_future_days):
             return
-        # STRICT CLOSED-IPO GUARD: Never auto-queue an IPO whose subscription window already closed!
+        # STRICT FINAL-PROSPECTUS & CLOSED-IPO GUARD: Never auto-queue finalized/post-IPO documents!
+        if str(doc_type or "").strip().lower() == "prospectus" or _is_final_post_ipo_prospectus(f"{company_raw} {pdf_url}"):
+            log.info("⏭️ Auto-Discovery skipped FINAL Prospectus / Post-IPO filing '%s'.", company_raw)
+            return
         _cl_dt_chk = _parse_nse_date_safe(close_date)
         if _cl_dt_chk is not None and _cl_dt_chk < today_d:
             log.info("⏭️ Auto-Discovery skipped CLOSED IPO '%s' (Closed on %s < today %s).", company_raw, close_date, today_d)
+            return
+        _skip_known, _skip_why = _is_already_known_or_closed(company_raw)
+        if _skip_known:
+            if _skip_why == "already_closed_on_nse":
+                log.info("⏭️ Auto-Discovery skipped FINISHED/CLOSED IPO '%s' (listed in NSE past issues).", company_raw)
             return
         comp_c = _clean_ipo_company_name(_extract_company_from_sebi_drhp_title(company_raw)) or _clean_ipo_company_name(company_raw)
         if len(comp_c) < 3:
@@ -7566,28 +7650,36 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
             if issue_size and not cur.get("issue_size"):
                 cur["issue_size"] = issue_size
 
-    # SOURCE 1: SEBI Official RHP (smid=11), Prospectus (smid=12), DRHP (smid=10)
+    # SOURCE 1: SEBI Official Draft Offer Documents (smid=10: DRHP/UDRHP/RHP) & Pre-IPO RHP (smid=11 ONLY)
+    # NOTE: SEBI Final Prospectus (smid=12) is STRICTLY EXCLUDED because it contains post-close/finished IPOs!
     for sebi_u, d_type in (
-        (SEBI_OFFICIAL_RHP_LISTING_URL, "RHP"),
-        (SEBI_OFFICIAL_PROSPECTUS_LISTING_URL, "Prospectus"),
         (SEBI_OFFICIAL_DRHP_LISTING_URL, "DRHP"),
+        (SEBI_OFFICIAL_RHP_LISTING_URL, "RHP"),
     ):
         try:
             for srow in _scrape_sebi_offer_listing_rows(sebi_u, d_type):
                 f_dt = _parse_official_filing_date(srow.get("date"))
                 if not _is_latest_official_filing_date(f_dt, today_d, max_age_days=age_cap, allow_future_days=0):
                     continue
-                # Prefer full DRHP/RHP over Abridged Prospectus (avoid AP_p.pdf when full filing is right there!)
+                raw_t = srow.get("title", "")
+                if _is_final_post_ipo_prospectus(raw_t):
+                    continue
+                # Check duplicate / closed IPO BEFORE hitting SEBI iframe URL!
+                _skip_now, _ = _is_already_known_or_closed(raw_t)
+                if _skip_now:
+                    continue
+                # Prefer full DRHP/UDRHP/RHP over Abridged Prospectus
                 target_u = srow.get("detail_url") or srow.get("abridged_detail_url") or ""
                 if not target_u:
                     continue
                 direct_pdf = _unwrap_sebi_pdf_url(target_u, timeout=20)
                 if not direct_pdf:
                     continue
-                seg_s = "SME" if re.search(r"\bsme\b", str(srow.get("title") or ""), flags=re.I) else "Mainboard"
+                eff_dtype = srow.get("doc_type") or d_type
+                seg_s = "SME" if re.search(r"\bsme\b", str(raw_t), flags=re.I) else "Mainboard"
                 _register_candidate(
-                    srow.get("title", ""), seg_s, d_type, direct_pdf, f_dt,
-                    f"SEBI Official {d_type} ({f_dt.strftime('%d %b %Y')})",
+                    raw_t, seg_s, eff_dtype, direct_pdf, f_dt,
+                    f"SEBI Official {eff_dtype} ({f_dt.strftime('%d %b %Y')})",
                 )
         except Exception as exc:
             log.warning("Auto-Discovery SEBI %s warning: %s", d_type, exc)
@@ -7736,9 +7828,12 @@ def _build_official_rhp_and_exchange_catalog():
         "bse_issues": [],
         "bsesme_docs": [],
     }
-    # 1. SEBI RHP (smid=11) + Final Prospectus (smid=12)
+    # 1. SEBI Pre-IPO RHP ONLY (smid=11 + smid=10 RHP entries; Final Prospectus smid=12 STRICTLY EXCLUDED!)
     catalog["sebi_rows"].extend(_scrape_sebi_offer_listing_rows(SEBI_OFFICIAL_RHP_LISTING_URL, "RHP"))
-    catalog["sebi_rows"].extend(_scrape_sebi_offer_listing_rows(SEBI_OFFICIAL_PROSPECTUS_LISTING_URL, "Prospectus"))
+    catalog["sebi_rows"].extend([
+        r for r in _scrape_sebi_offer_listing_rows(SEBI_OFFICIAL_DRHP_LISTING_URL, "DRHP")
+        if r.get("doc_type") == "RHP"
+    ])
 
     # 2. NSE Official IPOs (Mainboard + NSE Emerge SME)
     try:
@@ -7749,7 +7844,6 @@ def _build_official_rhp_and_exchange_catalog():
         for ep in (
             "https://www.nseindia.com/api/ipo-current-issue",
             "https://www.nseindia.com/api/all-upcoming-issues?category=ipo",
-            "https://www.nseindia.com/api/ipo-past-issues",
         ):
             r = nse_sess.get(ep, headers=ipo_hdrs, timeout=12)
             if r.status_code != 200:
