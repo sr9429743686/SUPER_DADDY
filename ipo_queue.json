@@ -746,7 +746,7 @@
       "https://oswalcables.com/wp-content/uploads/2026/12/RHP.pdf",
       "https://www.bseindia.com/corporates/download/301711/IPO%20Prior/DRHPREVISED_20250930234426.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-22T06:21:39.121Z",
     "rhp_doc_type": "RHP",
     "rhp_url": "https://oswalcables.com/wp-content/uploads/2026/12/RHP.pdf",
@@ -754,6 +754,16 @@
     "lot_size": 141,
     "issue_size": "435",
     "open_date": "28 Dec 2026",
-    "close_date": "30 Dec 2026"
+    "close_date": "30 Dec 2026",
+    "published_at": "2026-12-22T11:56:44+05:30",
+    "last_score_max": 100,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/oswal-cables-ipo-review"
   }
 ]
