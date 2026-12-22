@@ -21,6 +21,9 @@ RSS_FEED_PATH = "rss.xml"
 RSS_MAX_ITEMS = max(10, min(100, int(os.getenv("RSS_MAX_ITEMS", "30"))))
 ENABLE_WEBSUB_PING = os.getenv("ENABLE_WEBSUB_PING", "true").strip().lower() not in ("0", "false", "no")
 WEBSUB_HUB_URL = os.getenv("WEBSUB_HUB_URL", "https://pubsubhubbub.appspot.com/").strip('"\' ')
+ENABLE_INDEXNOW_PING = os.getenv("ENABLE_INDEXNOW_PING", "true").strip().lower() not in ("0", "false", "no")
+INDEXNOW_KEY = os.getenv("INDEXNOW_KEY", "e46d9c76d8b2f204780548f20a189e79").strip('"\' ')
+INDEXNOW_ENDPOINT = os.getenv("INDEXNOW_ENDPOINT", "https://api.indexnow.org/indexnow").strip('"\' ')
 INDEX_PAGE_SIZE = int(os.getenv("INDEX_PAGE_SIZE", "150"))
 MAX_ARCHIVE_PAGES = int(os.getenv("MAX_ARCHIVE_PAGES", "30"))
 AUTHOR_NAME = os.getenv("AUTHOR_NAME", "Sachin Patel").strip('"\' ')
@@ -1310,6 +1313,37 @@ class WebPublisher:
         except Exception:
             pass
 
+    def _ping_indexnow(self, urls: list[str] | None) -> bool:
+        """Non-blocking, failure-safe IndexNow ping for Bing, Yandex, Seznam & Naver."""
+        if not ENABLE_INDEXNOW_PING or not INDEXNOW_KEY:
+            return False
+        host = re.sub(r"^https?://", "", self.site_base_url, flags=re.IGNORECASE).split("/")[0].strip()
+        clean_urls = [
+            str(u).strip()
+            for u in dict.fromkeys(urls or [])
+            if str(u).strip().startswith(self.site_base_url)
+        ]
+        if not clean_urls:
+            return False
+        payload = {
+            "host": host,
+            "key": INDEXNOW_KEY,
+            "keyLocation": f"{self.site_base_url}/{INDEXNOW_KEY}.txt",
+            "urlList": clean_urls[:10000],
+        }
+        try:
+            r = requests.post(
+                INDEXNOW_ENDPOINT,
+                json=payload,
+                headers={"Content-Type": "application/json; charset=utf-8"},
+                timeout=12,
+            )
+            print(f"   ℹ️ IndexNow ping: HTTP {r.status_code} ({len(clean_urls)} URL(s))")
+            return r.status_code in (200, 202)
+        except Exception as exc:
+            print(f"   ⚠️ IndexNow ping warning (publish unaffected): {exc}")
+            return False
+
     def _build_paginated_index_files(
         self,
         post_entry: dict,
@@ -1722,6 +1756,7 @@ class WebPublisher:
 
         self._run_with_conflict_retry(_do_atomic_publish)
         self._ping_websub_hub()
+        self._ping_indexnow([post_url])
         return {
             "ok": True,
             "url": post_url,
@@ -1884,6 +1919,7 @@ class WebPublisher:
 
         self._run_with_conflict_retry(_do_atomic_multilingual_publish)
         self._ping_websub_hub()
+        self._ping_indexnow([public_urls[lc] for lc in ready_langs])
         return {
             "ok": True,
             "url": public_urls["en"],
