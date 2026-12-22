@@ -5262,36 +5262,43 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
     def _unit_div(txt):
         return _detect_sebi_unit_divisor(txt)
 
-    # A. Operating Cash Flow (CFO) from Cash Flow Statement
+    # A. Operating Cash Flow (CFO) from Cash Flow Statement (supports parentheses `(52.50)` & Unicode minus `–`/`−`)
     if len(cf_txt) >= 100:
-        cf_div = _unit_div(cf_txt)
-        cf_periods = []
-        for m in re.finditer(r"\b(?:(September|Sep|March|Mar|December|Dec|June|Jun)\s+3[01],?\s+(202[1-8])|3[01](?:st|th)?\s+(September|Sep|March|Mar|December|Dec|June|Jun)[,\s]+(202[1-8])|3[01][./\-](03|06|09|12)[./\-](202[1-8]))\b", cf_txt[:1500], flags=re.I):
-            mon_s = (m.group(1) or m.group(3) or {"03": "mar", "06": "jun", "09": "sep", "12": "dec"}.get(m.group(5) or "", "")).lower()[:3]
-            yr_s = m.group(2) or m.group(4) or m.group(6)
-            if mon_s and yr_s:
-                yr_i = int(yr_s)
-                lbl = f"FY{str(yr_i)[-2:]}" if mon_s == "mar" else (f"H1 FY{str(yr_i + 1)[-2:]}" if mon_s == "sep" else f"9M FY{str(yr_i + 1)[-2:]}")
-                if lbl not in cf_periods:
-                    cf_periods.append(lbl)
-        if not cf_periods:
-            for m in re.finditer(r"\b((?:H[12]\s*|9M\s*)?FY\s*(?:20)?2[1-8])\b", cf_txt[:1500], flags=re.I):
-                lbl = " ".join(m.group(1).upper().split())
-                if lbl not in cf_periods:
-                    cf_periods.append(lbl)
         for pat in (
             r"net\s+cash\s+(?:flow\s+)?(?:/\s*\(?used(?:\s+in)?\)?\s*)?(?:generated\s+from|from|used\s+in|\(used\s+in\))\s*(?:/\s*\(?used\s+in\)?)?\s*operating\s+activities(?:\s*\([a1]\))?",
             r"cash\s+(?:generated\s+from|used\s+in)\s+operating\s+activities(?:\s*\([a1]\))?",
         ):
             mc = re.search(pat, cf_txt, flags=re.I)
             if mc:
-                tail = cf_txt[mc.end(): mc.end() + 260]
-                nums = re.findall(r"\(\s*\d[\d,]*\.\d{2}\s*\)|-?\d[\d,]*\.\d{2}", tail)
+                cf_div = _detect_sebi_unit_divisor(cf_txt, anchor_pos=mc.start())
+                hdr_win = cf_txt[max(0, mc.start() - 2200): mc.start()]
+                cf_periods = []
+                for m in re.finditer(r"\b(?:(September|Sep|March|Mar|December|Dec|June|Jun)\s+3[01],?\s+(202[1-8])|3[01](?:st|th)?\s+(September|Sep|March|Mar|December|Dec|June|Jun)[,\s]+(202[1-8])|3[01][./\-](03|06|09|12)[./\-](202[1-8]))\b", hdr_win, flags=re.I):
+                    mon_s = (m.group(1) or m.group(3) or {"03": "mar", "06": "jun", "09": "sep", "12": "dec"}.get(m.group(5) or "", "")).lower()[:3]
+                    yr_s = m.group(2) or m.group(4) or m.group(6)
+                    if mon_s and yr_s:
+                        yr_i = int(yr_s)
+                        lbl = f"FY{str(yr_i)[-2:]}" if mon_s == "mar" else (f"H1 FY{str(yr_i + 1)[-2:]}" if mon_s == "sep" else f"9M FY{str(yr_i + 1)[-2:]}")
+                        if lbl not in cf_periods:
+                            cf_periods.append(lbl)
+                if not cf_periods:
+                    for m in re.finditer(r"\b((?:H[12]\s*|9M\s*)?FY\s*(?:20)?2[1-8])\b", hdr_win, flags=re.I):
+                        lbl = " ".join(m.group(1).upper().split())
+                        if lbl not in cf_periods:
+                            cf_periods.append(lbl)
+                matched_lbl_low = mc.group(0).lower()
+                is_strictly_used_in = ("used in" in matched_lbl_low) and ("generated" not in matched_lbl_low) and ("/" not in matched_lbl_low)
+                tail = cf_txt[mc.end(): mc.end() + 280]
+                # Strip optional leading Ind-AS Note number (e.g., "32  (52.50)  14.20")
+                tail = re.sub(r"^\s*(?:[1-9]\d?(?:\([a-z0-9]+\))?)\s+(?=[\(\-−–]?\d[\d,]*\.\d{1,2})", "", tail, flags=re.I)
+                nums = re.findall(r"\(\s*\d[\d,]*(?:\.\d{1,2})?\s*\)|[-−–]?\d[\d,]*\.\d{1,2}", tail)
                 if nums:
-                    for idx_c, raw_v in enumerate(nums[: min(4, max(len(cf_periods), 1))]):
-                        neg = raw_v.startswith("(") or raw_v.startswith("-")
+                    cap_n = min(4, len(cf_periods)) if cf_periods else min(3, len(nums))
+                    for idx_c, raw_v in enumerate(nums[:cap_n]):
+                        rv_s = raw_v.strip()
+                        neg = rv_s.startswith("(") or rv_s.startswith("-") or rv_s.startswith("\u2212") or rv_s.startswith("\u2013") or is_strictly_used_in
                         try:
-                            fv = float(re.sub(r"[^0-9.]", "", raw_v)) / cf_div
+                            fv = float(re.sub(r"[^0-9.]", "", rv_s)) / cf_div
                             c_str = f"-₹{fv:,.2f} Cr" if neg else f"₹{fv:,.2f} Cr"
                             per_lbl = cf_periods[idx_c] if idx_c < len(cf_periods) else f"Period {idx_c + 1}"
                             out["operating_cash_flow"].append({"period": per_lbl, "cfo": c_str})
@@ -5300,22 +5307,27 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
                     break
 
     # B. Basic / Diluted EPS from Basis for Issue/Offer Price OR Statement of Profit & Loss
-    for src_t in (basis_txt, pl_txt):
+    #    CRITICAL GUARD: Skip Ind-AS Note numbers (e.g. "Basic EPS (in ₹) | Note 33 | 1.53") so Note 33 is NEVER captured as ₹33.00!
+    for src_idx, src_t in enumerate((basis_txt, pl_txt)):
         if not src_t:
             continue
+        is_pl_src = (src_idx == 1)
         for pat in (
-            r"basic\s+eps\s*\(in\s*₹\)\s*diluted\s+eps\s*\(in\s*₹\)[^0-9]{0,45}fiscal\s+202[4-7]\s+(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
-            r"weighted\s+average\s+for\s+the\s+above\s+three\s+fiscals\s+(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
-            r"weighted\s+average\s+(?:basic\s+)?(?:eps|earnings\s+per\s+(?:equity\s+)?share)[^0-9\(\-]{0,65}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
-            r"(?:basic\s+and\s+diluted|basic)\s+(?:eps|earnings\s+per\s+(?:equity\s+)?share)[^0-9\(\-]{0,65}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
-            r"\bbasic\s*\((?:in\s*)?(?:₹|rs\.?)\)[^0-9\(\-]{0,40}?(\(?\s*-?\d+(?:\.\d{1,2})?\s*\)?)",
+            r"basic\s+eps\s*\(in\s*₹\)\s*diluted\s+eps\s*\(in\s*₹\)[^0-9]{0,45}fiscal\s+202[4-7]\s+(\(?\s*[-−–]?\d+\.\d{1,2}\s*\)?)",
+            r"weighted\s+average\s+for\s+the\s+above\s+three\s+fiscals\s+(\(?\s*[-−–]?\d+\.\d{1,2}\s*\)?)",
+            r"weighted\s+average\s+(?:basic\s+)?(?:eps|earnings\s+per\s+(?:equity\s+)?share)[^0-9\(\-−–]{0,65}?(?:\b[1-9]\d?(?:\([a-z0-9]+\))?\s+)?(\(?\s*[-−–]?\d+\.\d{1,2}\s*\)?)",
+            r"(?:basic\s+and\s+diluted|basic)\s+(?:eps|earnings\s+per\s+(?:equity\s+)?share)[^0-9\(\-−–]{0,65}?(?:\b[1-9]\d?(?:\([a-z0-9]+\))?\s+)?(\(?\s*[-−–]?\d+\.\d{1,2}\s*\)?)",
+            r"\bbasic\s*\((?:in\s*)?(?:₹|rs\.?)\)[^0-9\(\-−–]{0,45}?(?:\b[1-9]\d?(?:\([a-z0-9]+\))?\s+)?(\(?\s*[-−–]?\d+\.\d{1,2}\s*\)?)",
         ):
             me = re.search(pat, src_t, flags=re.I)
             if me:
                 raw_e = me.group(1).strip()
-                neg = raw_e.startswith("(") or raw_e.startswith("-")
+                neg = raw_e.startswith("(") or raw_e.startswith("-") or raw_e.startswith("\u2212") or raw_e.startswith("\u2013")
                 try:
                     ev = float(re.sub(r"[^0-9.]", "", raw_e))
+                    # Extra protection on P&L statements: reject un-decimaled note-like integers if decimals follow
+                    if is_pl_src and "." not in raw_e and 10 <= ev <= 60:
+                        continue
                     if 0.01 <= ev <= 2000.0:
                         out["post_ipo_eps"] = round(-ev if neg else ev, 2)
                         break
@@ -5325,10 +5337,9 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
             break
 
     # C. Fresh Issue % vs OFS % from Cover Page / Capital Structure / Objects of Issue
+    #    Check BOTH ₹ aggregating amounts (common when Fresh Issue is in ₹ Cr/Mn & OFS is in shares/₹) AND share counts >= 1,000!
     issue_blob = f"{cov_txt} {cap_txt[:2200]} {obj_txt[:1500]}"
     if issue_blob:
-        m_fr = re.search(r"fresh\s+issue\s+of\s+(?:up\s+to\s+)?([0-9,]+(?:\.[0-9]+)?)\s*(lakh|lakhs|million|crore)?\s*equity\s+shares", issue_blob, flags=re.I)
-        m_ofs = re.search(r"offer\s+for\s+sale\s+of\s+(?:up\s+to\s+)?([0-9,]+(?:\.[0-9]+)?)\s*(lakh|lakhs|million|crore)?\s*equity\s+shares", issue_blob, flags=re.I)
         def _scale_sh(m_obj):
             if not m_obj:
                 return 0.0
@@ -5341,52 +5352,61 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
             if "lakh" in u:
                 return v * 1e5
             return v
+
+        def _scale_rs(m_obj):
+            if not m_obj:
+                return 0.0
+            v = float(m_obj.group(1).replace(",", ""))
+            u = str(m_obj.group(2) or "").lower()
+            if "crore" in u or u == "cr":
+                return v
+            if "million" in u or u == "mn":
+                return v / 10.0
+            if "lakh" in u:
+                return v / 100.0
+            return v
+
+        m_fr = re.search(r"fresh\s+issue\s+of\s+(?:up\s+to\s+)?([0-9,]+(?:\.[0-9]+)?)\s*(lakh|lakhs|million|crore)?\s*equity\s+shares", issue_blob, flags=re.I)
+        m_ofs = re.search(r"offer\s+for\s+sale\s+of\s+(?:up\s+to\s+)?([0-9,]+(?:\.[0-9]+)?)\s*(lakh|lakhs|million|crore)?\s*equity\s+shares", issue_blob, flags=re.I)
         fr_sh = _scale_sh(m_fr)
         ofs_sh = _scale_sh(m_ofs)
+        # Never mistake Face Value ("10 equity shares") for issue share count!
+        if fr_sh < 1000:
+            fr_sh = 0.0
+        if ofs_sh < 1000:
+            ofs_sh = 0.0
         if fr_sh >= 1000:
             out["fresh_issue_shares"] = int(round(fr_sh))
-        if fr_sh > 0 and ofs_sh > 0:
+
+        m_fr_rs = re.search(
+            r"fresh\s+issue.{0,180}?aggregating\s+(?:up\s+to\s+)?(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]+)?)\s*(crores?|cr\b|millions?|mn\b|lakhs?)?",
+            issue_blob,
+            flags=re.I,
+        )
+        m_ofs_rs = re.search(
+            r"offer\s+for\s+sale.{0,180}?aggregating\s+(?:up\s+to\s+)?(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]+)?)\s*(crores?|cr\b|millions?|mn\b|lakhs?)?",
+            issue_blob,
+            flags=re.I,
+        )
+        fr_rs = _scale_rs(m_fr_rs)
+        ofs_rs = _scale_rs(m_ofs_rs)
+        if fr_rs > 0:
+            out["fresh_issue_cr"] = round(fr_rs, 2)
+
+        if fr_rs > 0 and ofs_rs > 0:
+            tot_rs = fr_rs + ofs_rs
+            out["fresh_issue_pct"] = round((fr_rs / tot_rs) * 100.0, 1)
+            out["ofs_pct"] = round((ofs_rs / tot_rs) * 100.0, 1)
+        elif fr_sh >= 1000 and ofs_sh >= 1000:
             tot_sh = fr_sh + ofs_sh
             out["fresh_issue_pct"] = round((fr_sh / tot_sh) * 100.0, 1)
             out["ofs_pct"] = round((ofs_sh / tot_sh) * 100.0, 1)
-        else:
-            # Fallback: Mainboard RHPs often print `[●] Equity Shares` with Rupee amounts (`aggregating up to ₹12,000 million`)
-            def _scale_rs(m_obj):
-                if not m_obj:
-                    return 0.0
-                v = float(m_obj.group(1).replace(",", ""))
-                u = str(m_obj.group(2) or "").lower()
-                if "crore" in u or u == "cr":
-                    return v
-                if "million" in u or u == "mn":
-                    return v / 10.0
-                if "lakh" in u:
-                    return v / 100.0
-                return v
-            m_fr_rs = re.search(
-                r"fresh\s+issue.{0,160}?aggregating\s+(?:up\s+to\s+)?(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]+)?)\s*(crores?|cr\b|millions?|mn\b|lakhs?)?",
-                issue_blob,
-                flags=re.I,
-            )
-            m_ofs_rs = re.search(
-                r"offer\s+for\s+sale.{0,160}?aggregating\s+(?:up\s+to\s+)?(?:₹|rs\.?|inr)\s*([0-9,]+(?:\.[0-9]+)?)\s*(crores?|cr\b|millions?|mn\b|lakhs?)?",
-                issue_blob,
-                flags=re.I,
-            )
-            fr_rs = _scale_rs(m_fr_rs)
-            ofs_rs = _scale_rs(m_ofs_rs)
-            if fr_rs > 0:
-                out["fresh_issue_cr"] = round(fr_rs, 2)
-            if fr_rs > 0 and ofs_rs > 0:
-                tot_rs = fr_rs + ofs_rs
-                out["fresh_issue_pct"] = round((fr_rs / tot_rs) * 100.0, 1)
-                out["ofs_pct"] = round((ofs_rs / tot_rs) * 100.0, 1)
-            elif (fr_sh > 0 or fr_rs > 0) and not re.search(r"\boffer\s+for\s+sale\b", cov_txt, flags=re.I):
-                out["fresh_issue_pct"] = 100.0
-                out["ofs_pct"] = 0.0
-            elif (ofs_sh > 0 or ofs_rs > 0) and not re.search(r"\bfresh\s+issue\b", cov_txt, flags=re.I):
-                out["fresh_issue_pct"] = 0.0
-                out["ofs_pct"] = 100.0
+        elif (fr_sh >= 1000 or fr_rs > 0) and not re.search(r"\boffer\s+for\s+sale\b", cov_txt, flags=re.I):
+            out["fresh_issue_pct"] = 100.0
+            out["ofs_pct"] = 0.0
+        elif (ofs_sh >= 1000 or ofs_rs > 0) and not re.search(r"\bfresh\s+issue\b", cov_txt, flags=re.I):
+            out["fresh_issue_pct"] = 0.0
+            out["ofs_pct"] = 100.0
 
     # C2. Exact Post-Issue Paid-Up Equity Shares from Capital Structure / Cover (for Auto Post-IPO EPS!)
     if issue_blob:
@@ -5416,16 +5436,19 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
                 out["promoter_holding_post_pct"] = round(v2, 2)
 
     # E. Listed Industry Peers from Basis for Offer Price (100% Pure Python — 0 AI calls!)
-    if basis_txt and re.search(r"industry\s+peers?", basis_txt, flags=re.I):
-        p_div = _unit_div(basis_txt)
-        m_psec = re.search(r"consolidated.{0,260}?industry\s+peers?\s*:(.{60,2600})", basis_txt, flags=re.I) or re.search(r"industry\s+peers?\s*:(.{60,2600})", basis_txt, flags=re.I)
+    if basis_txt and re.search(r"(?:listed\s+)?(?:industry\s+)?peers?|peer\s+group\s+comparison", basis_txt, flags=re.I):
+        m_psec = (
+            re.search(r"(?:comparison\s+with\s+)?(?:listed\s+)?industry\s+peers?\s*[:\-]?(.{60,3200})", basis_txt, flags=re.I)
+            or re.search(r"peer\s+group\s+comparison\s*[:\-]?(.{60,3200})", basis_txt, flags=re.I)
+        )
         if m_psec:
             p_chunk = m_psec.group(1)
+            p_div = _detect_sebi_unit_divisor(basis_txt, anchor_pos=m_psec.start())
             seen_p = set()
-            # Format: "<Peer Name> <FV> <Price> <Rev> <PAT> <EPS_b> <EPS_d> <NAV> <PE> <RONW>%"
-            peer_re = re.compile(
+            # Format 1 (9-col): "<Peer Name> <FV> <Price> <Rev> <PAT> <EPS_b> <EPS_d> <NAV> <PE> <RONW>%"
+            peer_re_9 = re.compile(
                 r"([A-Z][A-Za-z0-9&.,'\-\s]{4,58}?(?:Limited|Ltd\.?)\*{0,2})\s+"
-                r"(?:1|2|5|10)\s+"
+                r"(?:1|2|5|10)(?:\.00)?\s+"
                 r"([0-9,]+\.\d{1,2})\s+"
                 r"([0-9,]+\.\d{1,2})\s+"
                 r"(\(?-?[0-9,]+\.\d{1,2}\)?)\s+"
@@ -5435,7 +5458,7 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
                 r"([0-9,]+\.\d{1,2}|NA|N\.A\.)\s+"
                 r"(-?[0-9]+\.\d{1,2})\s*%",
             )
-            for pm in peer_re.finditer(p_chunk):
+            for pm in peer_re_9.finditer(p_chunk):
                 pname = re.sub(r"\*+$", "", pm.group(1)).strip()
                 pk = re.sub(r"[^a-z0-9]+", "", re.sub(r"\b(limited|ltd)\b", "", pname.lower()))[:24]
                 if pk in seen_p or len(pname) < 4:
@@ -5455,6 +5478,39 @@ def _extract_pdf_fundamental_extras_python(sections_dict, cover_text=""):
                 })
                 if len(out["listed_peers"]) >= 5:
                     break
+
+            # Format 2 (6-8 col SEBI RHP standard: Name | FV | Rev | EPS_b | EPS_d | P/E | RoNW% | NAV — or P/E & RoNW% in last columns)
+            if not out["listed_peers"]:
+                peer_re_alt = re.compile(
+                    r"([A-Z][A-Za-z0-9&.,'\-\s]{4,58}?(?:Limited|Ltd\.?)\*{0,2})\s+"
+                    r"(?:1|2|5|10)(?:\.00)?\s+"
+                    r"([0-9,]+(?:\.\d{1,2})?)\s+"
+                    r"(\(?-?[0-9,]+\.\d{1,2}\)?)\s+"
+                    r"(\(?-?[0-9,]+\.\d{1,2}\)?)\s+"
+                    r"([0-9,]+\.\d{1,2}|NA|N\.A\.)\s+"
+                    r"(-?[0-9]+\.\d{1,2})\s*%?",
+                )
+                for pm in peer_re_alt.finditer(p_chunk):
+                    pname = re.sub(r"\*+$", "", pm.group(1)).strip()
+                    pk = re.sub(r"[^a-z0-9]+", "", re.sub(r"\b(limited|ltd)\b", "", pname.lower()))[:24]
+                    if pk in seen_p or len(pname) < 4 or "our company" in pname.lower():
+                        continue
+                    rev_raw = float(pm.group(2).replace(",", ""))
+                    pe_raw = pm.group(5).replace(",", "")
+                    pe_v = round(float(pe_raw), 2) if re.match(r"^\d+(?:\.\d+)?$", pe_raw) else None
+                    roe_v = round(float(pm.group(6)), 2)
+                    if pe_v is None or not (2.0 <= pe_v <= 300.0) or not (-100.0 <= roe_v <= 150.0):
+                        continue
+                    seen_p.add(pk)
+                    rev_cr = rev_raw / p_div
+                    out["listed_peers"].append({
+                        "name": pname[:48],
+                        "pe": pe_v,
+                        "roe": roe_v,
+                        "revenue": f"₹{rev_cr:,.2f} Cr" if rev_cr > 0 else "-",
+                    })
+                    if len(out["listed_peers"]) >= 5:
+                        break
 
     # F. Bid/Offer Open & Close Dates from Cover Page (100% Pure Python!)
     if cov_txt:
@@ -6562,8 +6618,8 @@ def _extract_raw_pdf_dossier_from_bytes(pdf_bytes, max_scan_pages=220, source_la
             if ocr_d.get("operating_cash_flow"):
                 py_extras["operating_cash_flow"] = ocr_d["operating_cash_flow"]
             for sh_k in ("fresh_issue_shares", "fresh_issue_cr", "post_issue_shares"):
-                if not py_extras_merged.get(sh_k) and ex.get(sh_k):
-                    py_extras_merged[sh_k] = ex[sh_k]
+                if not py_extras.get(sh_k) and ocr_d.get(sh_k):
+                    py_extras[sh_k] = ocr_d[sh_k]
             for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
                 if ocr_d.get(ek) is not None and py_extras.get(ek) is None:
                     py_extras[ek] = ocr_d[ek]
@@ -6713,13 +6769,18 @@ def _python_sanity_check_ipo_numbers(ipo_obj):
 
     upper_p = _parse_upper_price(ipo_obj.get("price_band"))
     eps_v = ipo_obj.get("post_ipo_eps")
+    manual_eps_lock = bool(ipo_obj.get("manual_eps_locked"))
     if upper_p > 0 and eps_v is not None:
         try:
             ev = float(eps_v)
             if ev > 0:
                 pe_calc = upper_p / ev
-                if pe_calc > 600.0 or pe_calc < 0.5:
-                    issues.append(f"Suspicious P/E ({pe_calc:.1f}x from Price ₹{upper_p} & EPS ₹{ev}) — check EPS or Price Band")
+                min_pe_sane = 0.5 if manual_eps_lock else 4.5
+                if pe_calc > 600.0 or pe_calc < min_pe_sane:
+                    issues.append(
+                        f"Suspicious P/E ({pe_calc:.2f}x from Upper Band ₹{upper_p:g} & EPS ₹{ev:.2f}) — "
+                        f"likely RHP Note number or pre-bonus EPS captured; verify exact Post-IPO EPS!"
+                    )
         except Exception:
             issues.append("Invalid EPS value")
 
@@ -8306,6 +8367,9 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             for dk in ("open_date", "close_date"):
                 if not py_extras_merged[dk] and ex.get(dk):
                     py_extras_merged[dk] = ex[dk]
+            for sh_k in ("fresh_issue_shares", "fresh_issue_cr", "post_issue_shares"):
+                if not py_extras_merged.get(sh_k) and ex.get(sh_k):
+                    py_extras_merged[sh_k] = ex[sh_k]
             for ek in ("post_ipo_eps", "fresh_issue_pct", "ofs_pct", "promoter_holding_pre_pct", "promoter_holding_post_pct"):
                 if py_extras_merged[ek] is None and ex.get(ek) is not None:
                     py_extras_merged[ek] = ex[ek]
@@ -11610,7 +11674,7 @@ def _parse_financial_cell_value(cell_str):
     s = str(cell_str or "").strip()
     if not s or s in ("-", "--", "—", "N/A", "NA"):
         return None, ""
-    is_neg = ("-" in s) or (s.startswith("(") and s.endswith(")"))
+    is_neg = bool(re.search(r"[-\u2212\u2013]\s*₹?\s*\d|\(\s*₹?\s*\d", s))
     m = re.search(r"(\d+(?:,\d+)*(?:\.\d+)?)", s)
     if not m:
         return None, ""
@@ -11747,7 +11811,7 @@ def compute_interim_annualised_metrics(
     # Sanity guard against extreme one-off seasonal/accounting distortions
     if latest_fy_pat_cr is not None and latest_fy_pat_cr > 0:
         ratio = ann_pat / float(latest_fy_pat_cr)
-        if not (0.25 <= ratio <= 3.5):
+        if not (0.35 <= ratio <= 2.5):
             return res
     else:
         ratio = None
@@ -11762,6 +11826,8 @@ def compute_interim_annualised_metrics(
         return res
 
     ann_pe = round(float(upper_price) / ann_eps, 2) if (upper_price and upper_price > 0) else None
+    if ann_pe is not None and ann_pe < 5.0:
+        return res
     latest_fy_lbl = str(latest_fy_row.get("period") or "FY").strip()
 
     res.update({
@@ -11964,6 +12030,9 @@ def compute_ipo_valuation_band(
         return {"applicable": False}
 
     ipo_pe = round(ip / ep, 2)
+    # HARD REALITY GUARD: No genuine Indian IPO prices at < 4.5x P/E (classic Note-number or pre-bonus EPS bug)
+    if ipo_pe < 4.5 or ipo_pe > 500.0:
+        return {"version": 5, "applicable": False, "sanity_blocked": True, "reason": "valuation_pe_out_of_range", "ipo_pe": ipo_pe}
     raw_peer = float(peer_median_pe) if (peer_median_pe is not None and float(peer_median_pe) > 0) else None
     roe = float(roe_pct) if roe_pct is not None else None
     rev_g = float(rev_growth_pct) if rev_growth_pct is not None else None
@@ -12066,8 +12135,20 @@ def compute_ipo_valuation_band(
             "exceeds_sme_day1_cap": exceeds_cap,
         })
 
+    # HARD UPSIDE REALITY GUARD: Block absurd mathematical outputs (e.g. +1680% / +2413% from wrong EPS)
+    mid_pct = scenarios[1]["diff_pct"] if len(scenarios) >= 2 else (scenarios[0]["diff_pct"] if scenarios else 0.0)
+    max_pct = max((s["diff_pct"] for s in scenarios), default=0.0)
+    if mid_pct > 150.0 or max_pct > 250.0:
+        return {
+            "version": 5,
+            "applicable": False,
+            "sanity_blocked": True,
+            "reason": "implied_upside_out_of_range",
+            "ipo_pe": ipo_pe,
+        }
+
     return {
-        "version": 4,
+        "version": 5,
         "applicable": True,
         "issue_price": round(ip, 2),
         "eps": round(ep, 2),
@@ -12270,7 +12351,22 @@ def compute_ipo_fundamental_scorecard(ipo_obj):
     implied_peer_fair_value = None
     pe_vs_peer_pct = None
     if upper_price > 0 and eps_val is not None:
-        if eps_val > 0:
+        _manual_lock_sc = bool((ipo_obj or {}).get("manual_eps_locked"))
+        _raw_pe_chk = round(upper_price / eps_val, 2) if eps_val > 0 else None
+        if eps_val > 0 and (not _manual_lock_sc) and _raw_pe_chk is not None and _raw_pe_chk < 4.5:
+            # Reject clearly corrupt EPS (e.g. Note 33 grabbed as EPS ₹33 -> P/E 3.21x) instead of inflating score!
+            eps_val = None
+            val_eps_eff = None
+            ann_eps_val = None
+            ann_pe_val = None
+            rows.append({
+                "key": "valuation",
+                "metric": "TBA (EPS Verification Pending)",
+                "reading": "Extracted EPS implied implausibly low P/E (<4.5x); excluded from score until RHP Post-IPO EPS is verified",
+                "score": None,
+                "max": 25,
+            })
+        elif eps_val > 0:
             ipo_pe = round(upper_price / eps_val, 2)
             valuation_pe = round(upper_price / val_eps_eff, 2) if (val_eps_eff and val_eps_eff > 0) else ipo_pe
             pe_for_score = valuation_pe
@@ -13181,7 +13277,7 @@ def _build_ipo_fundamental_scorecard_html(company_name, sc, lang_code="en"):
             f"{_sme_cap_banner}"
             f"<div style='font-size:11px;color:#64748b;margin-top:8px;'>{html.escape(vb_foot)}</div></div>"
         )
-    elif sc.get("implied_peer_fair_value_inr"):
+    elif sc.get("implied_peer_fair_value_inr") and not vb.get("sanity_blocked"):
         extra_notes.append(
             f"<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;margin-top:10px;font-size:13.5px;color:#1e293b;'>"
             f"<strong>{html.escape(u['peer_fair_lbl'])}:</strong> ₹{sc['implied_peer_fair_value_inr']:,.2f} "
