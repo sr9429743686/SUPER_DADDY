@@ -741,15 +741,18 @@
     "segment": "Mainboard",
     "pdf_paths": [],
     "pdf_urls": [],
-    "rhp_pdf_paths": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/oswal-cables/rhp_1797933083646.PDF"
+    ],
     "rhp_urls": [
+      "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Oswal%20Cables%20IPO%20-%20Abridged%20Prospectus_p.pdf",
       "https://oswalcables.com/wp-content/uploads/2026/12/RHP.pdf",
       "https://www.bseindia.com/corporates/download/301711/IPO%20Prior/DRHPREVISED_20250930234426.pdf"
     ],
-    "status": "published",
+    "status": "pending",
     "added_at": "2026-12-22T06:21:39.121Z",
     "rhp_doc_type": "RHP",
-    "rhp_url": "https://oswalcables.com/wp-content/uploads/2026/12/RHP.pdf",
+    "rhp_url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Oswal%20Cables%20IPO%20-%20Abridged%20Prospectus_p.pdf",
     "price_band": "₹106",
     "lot_size": 141,
     "issue_size": "435",
@@ -764,7 +767,12 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/oswal-cables-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/oswal-cables-ipo-review",
+    "rhp_pdf_path": "ipo_pdfs/oswal-cables/rhp_1797933083646.PDF",
+    "targeted_update": true,
+    "update_action": "rhp_auto_full",
+    "update_scope": "tables_scorecard_only",
+    "updated_at": "2026-12-22T12:39:47.428Z"
   },
   {
     "company": "Shriram Food Industry",
