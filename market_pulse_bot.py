@@ -9404,7 +9404,8 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         if len(comp_raw) < 2:
             continue
         comp_clean = _clean_ipo_company_name(comp_raw) or comp_raw
-        raw_slug_in = str(item.get("slug") or "").strip().lower()
+        raw_slug_in = re.sub(r"[^a-z0-9-]+", "-", str(item.get("slug") or "").strip().lower()).strip("-")[:68]
+        is_custom_slug_locked = bool(item.get("custom_slug_locked")) and len(raw_slug_in) >= 3 and (not item.get("auto_discovered"))
         clean_root = _strip_ipo_slug_suffix(raw_slug_in) if raw_slug_in else ""
         if not clean_root:
             clean_root = re.sub(
@@ -9426,22 +9427,22 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         if init_doc_u in ("DRHP", "UDRHP") and not init_is_explicit_upgrade:
             init_is_drhp = True
 
+        explicit_old_sl = re.sub(r"[^a-z0-9-]+", "-", str(item.get("upgraded_from_slug") or "").strip().lower()).strip("-")
         if init_is_drhp:
-            if _is_drhp_stage_slug(raw_slug_in):
+            if is_custom_slug_locked or _is_drhp_stage_slug(raw_slug_in):
                 review_slug = raw_slug_in
             else:
                 review_slug = _build_varied_ipo_slug(
                     clean_root, "drhp_filing", init_doc_u or "DRHP", avoid_slugs=used_slugs_this_run
                 )
-            old_slug_to_retire = ""
+            old_slug_to_retire = explicit_old_sl if (explicit_old_sl and explicit_old_sl != review_slug) else ""
         else:
-            if raw_slug_in and _is_stage2_review_slug(raw_slug_in):
+            if is_custom_slug_locked or (raw_slug_in and _is_stage2_review_slug(raw_slug_in)):
                 review_slug = raw_slug_in
             else:
                 review_slug = _build_varied_ipo_slug(
                     clean_root, "ipo_review", init_doc_u or "RHP", avoid_slugs=used_slugs_this_run
                 )
-            explicit_old_sl = str(item.get("upgraded_from_slug") or "").strip().lower()
             old_slug_to_retire = (
                 explicit_old_sl
                 or (
@@ -9989,27 +9990,27 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         else:
             is_drhp_filing_stage = not (final_has_real_rhp_doc or final_is_explicit_upgrade or final_manual_priced_non_drhp)
 
+        explicit_old_sl2 = re.sub(r"[^a-z0-9-]+", "-", str(item.get("upgraded_from_slug") or "").strip().lower()).strip("-")
         if is_drhp_filing_stage:
             ipo_post_stage = "drhp_filing"
             filing_doc_label = "UDRHP" if final_doc_u == "UDRHP" else "DRHP"
-            if _is_drhp_stage_slug(raw_slug_in):
+            if is_custom_slug_locked or _is_drhp_stage_slug(raw_slug_in):
                 review_slug = raw_slug_in
             else:
                 review_slug = _build_varied_ipo_slug(
                     clean_root, "drhp_filing", filing_doc_label, avoid_slugs=used_slugs_this_run
                 )
-            old_slug_to_retire = ""
+            old_slug_to_retire = explicit_old_sl2 if (explicit_old_sl2 and explicit_old_sl2 != review_slug) else ""
         else:
             ipo_post_stage = "ipo_review"
             filing_doc_label = final_doc_u or "RHP"
-            if raw_slug_in and _is_stage2_review_slug(raw_slug_in) and not item.get("auto_discovered"):
+            if is_custom_slug_locked or (raw_slug_in and _is_stage2_review_slug(raw_slug_in) and not item.get("auto_discovered")):
                 review_slug = raw_slug_in
             else:
                 review_slug = _build_varied_ipo_slug(
                     clean_root, "ipo_review", filing_doc_label, avoid_slugs=used_slugs_this_run
                 )
             if not old_slug_to_retire:
-                explicit_old_sl2 = str(item.get("upgraded_from_slug") or "").strip().lower()
                 old_slug_to_retire = (
                     explicit_old_sl2
                     or (
