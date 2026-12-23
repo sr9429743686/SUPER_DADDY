@@ -8939,10 +8939,14 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                 review_slug = raw_slug_in
             else:
                 review_slug = f"{clean_root}-ipo-review"
+            explicit_old_sl = str(item.get("upgraded_from_slug") or "").strip().lower()
             old_slug_to_retire = (
-                raw_slug_in
-                if raw_slug_in.endswith(("-drhp-filing", "-udrhp-filing"))
-                else _find_existing_drhp_slug_in_registry(clean_root, published_registry)
+                explicit_old_sl
+                or (
+                    raw_slug_in
+                    if raw_slug_in.endswith(("-drhp-filing", "-udrhp-filing"))
+                    else _find_existing_drhp_slug_in_registry(clean_root, published_registry)
+                )
             )
             if old_slug_to_retire == review_slug:
                 old_slug_to_retire = ""
@@ -9450,10 +9454,14 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             else:
                 review_slug = f"{clean_root}-ipo-review"
             if not old_slug_to_retire:
+                explicit_old_sl2 = str(item.get("upgraded_from_slug") or "").strip().lower()
                 old_slug_to_retire = (
-                    raw_slug_in
-                    if raw_slug_in.endswith(("-drhp-filing", "-udrhp-filing"))
-                    else _find_existing_drhp_slug_in_registry(clean_root, published_registry)
+                    explicit_old_sl2
+                    or (
+                        raw_slug_in
+                        if raw_slug_in.endswith(("-drhp-filing", "-udrhp-filing"))
+                        else _find_existing_drhp_slug_in_registry(clean_root, published_registry)
+                    )
                 )
             if old_slug_to_retire == review_slug:
                 old_slug_to_retire = ""
