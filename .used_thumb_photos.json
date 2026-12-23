@@ -82,10 +82,10 @@
     "canvas:bank_pillars:242",
     "canvas:navy_candles:72",
     "canvas:slate_growth:60",
-    "canvas:indigo_towers:270"
+    "canvas:indigo_towers:270",
+    "canvas:emerald_skyline:253"
   ],
   "used_queries": [
-    "financial newspaper coffee laptop morning market",
     "bullish stock graph tablet finance desk",
     "container shipping port cargo cranes",
     "financial district skyscrapers business skyline",
@@ -124,7 +124,8 @@
     "financial district glass towers business",
     "stock trading graph analytics monitor",
     "modern expressway highway aerial road",
-    "corporate glass office tower sunset skyline"
+    "corporate glass office tower sunset skyline",
+    "modern retail shopping mall interior architecture"
   ],
-  "updated_at": "2026-12-23T15:29:02+05:30"
+  "updated_at": "2026-12-23T16:27:03+05:30"
 }
