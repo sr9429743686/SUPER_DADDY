@@ -71,8 +71,8 @@ jobs:
           AUTO_OFFICIAL_IPO_DISCOVERY: "true"
           AUTO_OFFICIAL_IPO_MAX_AGE_DAYS: "1"
           MAX_AUTO_IPO_POSTS_PER_RUN: "2"
-          BANKING_MAX_AGE_DAYS: "2"
-          PIB_MAX_AGE_DAYS: "2"
+          BANKING_MAX_AGE_DAYS: "0"
+          PIB_MAX_AGE_DAYS: "0"
           GEMINI_MAX_PER_DAY: "300"
           MAX_AUDIT_ROUNDS: "1"
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
