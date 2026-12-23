@@ -69,7 +69,7 @@ jobs:
           GEMINI_SAFETY_MODEL: gemini-3.5-flash-lite
           ENABLE_PAID_GOOGLE_SEARCH: "false"
           AUTO_OFFICIAL_IPO_DISCOVERY: "true"
-          AUTO_OFFICIAL_IPO_MAX_AGE_DAYS: "3"
+          AUTO_OFFICIAL_IPO_MAX_AGE_DAYS: "7"
           BANKING_MAX_AGE_DAYS: "2"
           PIB_MAX_AGE_DAYS: "2"
           GEMINI_MAX_PER_DAY: "300"
