@@ -1130,7 +1130,7 @@
     "issue_size": "",
     "filing_date": "17 Dec 2026",
     "discovered_from": "SEBI Official DRHP (17 Dec 2026)",
-    "status": "pending",
+    "status": "skipped_stale",
     "auto_discovered": true,
     "queued_at": "2026-12-23T16:44:07+05:30"
   },
@@ -1151,7 +1151,7 @@
     "issue_size": "",
     "filing_date": "18 Dec 2026",
     "discovered_from": "SEBI Official DRHP (18 Dec 2026)",
-    "status": "pending",
+    "status": "skipped_stale",
     "auto_discovered": true,
     "queued_at": "2026-12-23T16:44:07+05:30"
   }
