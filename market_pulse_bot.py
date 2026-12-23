@@ -117,7 +117,7 @@ STRICT_MANUAL_IPO_ONLY = os.getenv("STRICT_MANUAL_IPO_ONLY", "true").lower() != 
 #   (max age = AUTO_OFFICIAL_IPO_MAX_AGE_DAYS, default 3 days = today + last 3 days) and queues
 #   only brand-new unseen filings into the same 2-Pass Verified review pipeline (0 duplicates)!
 AUTO_OFFICIAL_IPO_DISCOVERY = os.getenv("AUTO_OFFICIAL_IPO_DISCOVERY", "true").lower() != "false"
-AUTO_OFFICIAL_IPO_MAX_AGE_DAYS = max(0, int(os.getenv("AUTO_OFFICIAL_IPO_MAX_AGE_DAYS", "3")))
+AUTO_OFFICIAL_IPO_MAX_AGE_DAYS = max(0, int(os.getenv("AUTO_OFFICIAL_IPO_MAX_AGE_DAYS", "7")))
 REQUIRE_BOT_DOUBLE_VERIFICATION = os.getenv("REQUIRE_BOT_DOUBLE_VERIFICATION", "true").lower() != "false"
 
 OPENROUTER_KEYS = [
@@ -7662,7 +7662,13 @@ def _parse_sebi_listing_html_rows(html_txt, doc_type_label="RHP"):
             is_filing_href = (
                 "/filings/" in h_low
                 or "sebi_data/" in h_low
+                or "/web/?" in h_low
+                or "file=" in h_low
                 or h_low.split("?")[0].endswith(".pdf")
+                or (
+                    "sebi.gov.in" in urllib.parse.urljoin("https://www.sebi.gov.in/", href_c).lower()
+                    and bool(re.search(r"\b(drhp|udrhp|rhp|red\s+herring|draft\s+abridged)\b", t_low))
+                )
             )
             if not is_filing_href:
                 continue
@@ -7891,9 +7897,25 @@ def _parse_official_filing_date(raw_text):
             return dt_rfc.date()
     except Exception:
         pass
+    # Handle ASP.NET / BSE JSON epoch dates like `/Date(1798000000000)/`
+    m_dotnet = re.search(r"/Date\((-?\d{10,14})(?:[+-]\d{4})?\)/", raw_s, flags=re.I)
+    if m_dotnet:
+        try:
+            ms_v = int(m_dotnet.group(1))
+            sec_v = ms_v / 1000.0 if abs(ms_v) > 1e11 else float(ms_v)
+            return datetime.fromtimestamp(sec_v, tz=IST_TZ).date()
+        except Exception:
+            pass
+    # Handle ISO 8601 dates like `2026-12-23T00:00:00` cleanly (where `T` breaks `\b`!)
+    m_iso = re.match(r"^\s*(20\d{2})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$", raw_s)
+    if m_iso:
+        try:
+            return datetime(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))).date()
+        except Exception:
+            pass
     s = " ".join(raw_s.replace(",", " ").split()).strip()
     s = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", r"\1", s, flags=re.I)
-    s_notime = re.sub(r"\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM|IST|GMT|UTC|[+-]\d{4}))?.*$", "", s, flags=re.I).strip()
+    s_notime = re.sub(r"(?:[T\s]+)\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:\s*(?:AM|PM|IST|GMT|UTC|Z|[+-]\d{2}:?\d{2}))?.*$", "", s, flags=re.I).strip()
     for cand in (s_notime, s):
         if not cand:
             continue
@@ -8578,7 +8600,7 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
         all_scraped_doc_pool.extend(bsesme_rows)
         for brow in bsesme_rows:
             f_dt = _parse_official_filing_date(brow.get("date"))
-            if not _is_latest_official_filing_date(f_dt, today_d, max_age_days=age_cap, allow_future_days=3):
+            if not _is_latest_official_filing_date(f_dt, today_d, max_age_days=age_cap, allow_future_days=14):
                 continue
             scan_stats["BSE-SME"]["recent"] += 1
             _register_candidate(
@@ -8592,7 +8614,7 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                 open_date=brow.get("open_date") or "",
                 close_date=brow.get("close_date") or "",
                 issue_size=brow.get("issue_size") or "",
-                allow_future_days=3,
+                allow_future_days=14,
                 stat_bucket="BSE-SME",
                 allow_no_pdf_if_confirmed=bool(brow.get("price_band") or brow.get("open_date")),
             )
@@ -8627,7 +8649,7 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
         for biss in bse_pub_issues:
             op_dt = _parse_official_filing_date(biss.get("open_date"))
             rhp_u = str(biss.get("rhp_url") or "").strip()
-            if op_dt and _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=3):
+            if op_dt and _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=14):
                 scan_stats["BSE"]["recent"] += 1
                 pb_v = "" if str(biss.get("price_band") or "").lower() in ("", "-", "tba", "to be announced") else biss.get("price_band")
                 _register_candidate(
@@ -8641,7 +8663,7 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                     open_date=biss.get("open_date") or "",
                     close_date=biss.get("close_date") or "",
                     issue_size=biss.get("issue_size") or "",
-                    allow_future_days=3,
+                    allow_future_days=14,
                     stat_bucket="BSE",
                     allow_no_pdf_if_confirmed=bool(pb_v),
                 )
@@ -8676,7 +8698,7 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                 op_s = str(row.get("issueStartDate") or "").strip()
                 cl_s = str(row.get("issueEndDate") or "").strip()
                 op_dt = _parse_official_filing_date(op_s)
-                if not _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=3):
+                if not _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=14):
                     continue
                 scan_stats["NSE"]["recent"] += 1
                 _skip_n, _skip_why_n = _is_already_known_or_closed(comp)
@@ -8701,7 +8723,7 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                     lot_size=int(det.get("lot_size") or 0),
                     registrar=det.get("registrar") or "",
                     issue_size=det.get("issue_size") or str(row.get("issueSize") or "").strip(),
-                    allow_future_days=3,
+                    allow_future_days=14,
                     stat_bucket="NSE",
                     allow_no_pdf_if_confirmed=True,
                 )
