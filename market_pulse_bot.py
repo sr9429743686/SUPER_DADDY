@@ -2919,18 +2919,71 @@ def _search_web_urls(query, max_results=8):
     return found
 
 
+def _canonical_financial_period_key(period_str):
+    """
+    Maps equivalent SEBI/Ind-AS period labels to ONE canonical key so rows like
+    'Period ended June 30, 2026' & 'Q1 FY27' or 'Fiscal 2026' & 'FY26' NEVER duplicate!
+    """
+    s = " ".join(str(period_str or "").split()).strip()
+    if not s:
+        return ""
+    low = s.lower()
+
+    # 1. Explicit interim labels: Q1/Q2/Q3/H1/6M/9M/3M FY2x
+    m_int = re.search(r"\b(q[1-4]|h[12]|9m|6m|3m)\s*(?:fy\s*(?:20)?(2[1-9])|(202[1-9]))\b", low)
+    if m_int:
+        tag = m_int.group(1).upper()
+        if tag == "3M":
+            tag = "Q1"
+        elif tag == "6M":
+            tag = "H1"
+        yr2 = (m_int.group(2) or m_int.group(3))[-2:]
+        return f"{tag} FY{yr2}"
+
+    # 2. Month-end date labels: "Period ended June 30, 2026" / "31 Mar 2026" / "30 Sep 2026"
+    m_dt = (
+        re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2},?\s+(202[1-9])\b", low)
+        or re.search(r"\b\d{1,2}(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[,\s]+(202[1-9])\b", low)
+    )
+    if m_dt:
+        mon = m_dt.group(1)[:3]
+        yr_i = int(m_dt.group(2))
+        if mon == "mar":
+            return f"FY{str(yr_i)[-2:]}"
+        if mon == "jun":
+            return f"Q1 FY{str(yr_i + 1)[-2:]}"
+        if mon == "sep":
+            return f"H1 FY{str(yr_i + 1)[-2:]}"
+        if mon == "dec":
+            return f"9M FY{str(yr_i + 1)[-2:]}"
+        return f"{mon.title()} {yr_i}"
+
+    # 3. Full-year labels: "Fiscal 2026", "FY26", "FY 2025-26", "2025-26", "FY2026"
+    m_rng = re.search(r"\b(?:fy\s*)?20(2[0-8])\s*[-–/]\s*(?:20)?(2[1-9])\b", low)
+    if m_rng:
+        return f"FY{m_rng.group(2)[-2:]}"
+    m_fy = re.search(r"\b(?:fiscal|fy)\s*(?:20)?(2[1-9])\b", low)
+    if m_fy:
+        return f"FY{m_fy.group(1)[-2:]}"
+    m_yr = re.search(r"\b(202[1-9])\b", low)
+    if m_yr:
+        return f"FY{m_yr.group(1)[-2:]}"
+
+    return re.sub(r"[^a-z0-9]", "", low)
+
+
 def _sanitize_verified_financial_table(raw_tbl):
     """
     STRICT UPCOMING-IPO NUMERIC SANITIZER:
     Cleans and verifies 3-year financial table rows before they ever reach the article or HTML table.
+      - Deduplicates canonically ('Period ended June 30, 2026' == 'Q1 FY27', 'Fiscal 2026' == 'FY26').
       - Rejects estimated / approximate / projected / garbage figures.
-      - Requires a real fiscal period label (FY22-FY27, 2022-2027, Mar/Sep/Dec/Jun, 6M/9M).
-      - Rejects rows with zero real numeric values.
+      - Drops single-row extreme <1.5% revenue scale outliers caused by misaligned secondary PDFs.
     """
     if not isinstance(raw_tbl, list):
         return []
     speculative_re = re.compile(r"\b(approx|est\.?|estimated|expected|projected|forecast|roughly|around|tba|n/?a|nil|unknown)\b|~", flags=re.I)
-    valid_period_re = re.compile(r"\b(fy\s*(?:20)?2[1-9]|202[1-9]|mar|sep|dec|jun|h[12]|9m|6m|q[1-4])\b", flags=re.I)
+    valid_period_re = re.compile(r"\b(fy\s*(?:20)?2[1-9]|202[1-9]|mar|sep|dec|jun|h[12]|9m|6m|3m|q[1-4])\b", flags=re.I)
     clean_rows = []
     seen_periods = set()
 
@@ -2944,17 +2997,18 @@ def _sanitize_verified_financial_table(raw_tbl):
             return "-"
         return s
 
-    for row in raw_tbl[:4]:
+    for row in raw_tbl[:10]:
         if not isinstance(row, dict):
             continue
-        per = " ".join(str(row.get("period") or "").split()).strip()[:28]
+        per = " ".join(str(row.get("period") or "").split()).strip()[:32]
         if not per or not valid_period_re.search(per):
             continue
-        pk = re.sub(r"[^a-z0-9]", "", per.lower())
-        if pk in seen_periods:
+        pk = _canonical_financial_period_key(per)
+        if not pk or pk in seen_periods:
             continue
+        disp_per = pk if re.match(r"^(?:Q[1-4]\s+|H[12]\s+|9M\s+)?FY\d{2}$", pk) else per[:28]
         rec = {
-            "period": per,
+            "period": disp_per,
             "total_income": _clean_cell(row.get("total_income")),
             "revenue": _clean_cell(row.get("revenue")),
             "profit_loss": _clean_cell(row.get("profit_loss")),
@@ -2965,7 +3019,30 @@ def _sanitize_verified_financial_table(raw_tbl):
         if any(rec[k] != "-" for k in ("total_income", "revenue", "profit_loss", "total_assets", "net_worth")):
             seen_periods.add(pk)
             clean_rows.append(rec)
-    return clean_rows
+        if len(clean_rows) >= 4:
+            break
+
+    # Drop any obvious garbage single-row revenue outlier (<1.5% of median) when >= 3 rows exist
+    if len(clean_rows) >= 3:
+        revs_cr = []
+        for idx_r, r_item in enumerate(clean_rows):
+            rv_raw = r_item.get("revenue") if r_item.get("revenue") != "-" else r_item.get("total_income")
+            m_n = re.search(r"-?\d[\d,]*(?:\.\d+)?", str(rv_raw or ""))
+            if m_n:
+                fv = abs(float(m_n.group(0).replace(",", "")))
+                if "lakh" in str(rv_raw or "").lower():
+                    fv *= 0.01
+                if fv > 0:
+                    revs_cr.append((idx_r, fv))
+        if len(revs_cr) >= 3:
+            sorted_vals = sorted(v for _, v in revs_cr)
+            med_v = sorted_vals[len(sorted_vals) // 2]
+            if med_v >= 10.0:
+                bad_idxs = {idx_r for idx_r, fv in revs_cr if fv < (med_v * 0.015)}
+                if bad_idxs and (len(clean_rows) - len(bad_idxs)) >= 2:
+                    clean_rows = [r for i_r, r in enumerate(clean_rows) if i_r not in bad_idxs]
+
+    return clean_rows[:4]
 
 
 def _google_search_company_financials(company_name, missing_fields=None):
@@ -4088,15 +4165,18 @@ def _fetch_bse_official_public_issues(today_date):
             for row in rows[:25]:
                 if not isinstance(row, dict):
                     continue
-                comp = row.get("SecurityName") or row.get("CompanyName") or row.get("IssueName") or row.get("SCRIP_NAME") or ""
-                itype = str(row.get("IssueType") or row.get("Category") or row.get("Segment") or "").upper()
+                comp = (
+                    row.get("Scrip_Name") or row.get("SecurityName") or row.get("CompanyName")
+                    or row.get("IssueName") or row.get("SCRIP_NAME") or ""
+                )
+                itype = str(row.get("IssueType") or row.get("Issue_Type") or row.get("Category") or row.get("Segment") or "").upper()
                 if any(b in itype for b in ("DEBT", "NCD", "BOND", "RIGHTS")):
                     continue
                 is_sme = ("SME" in itype or "SME" in str(comp).upper())
-                op_s = row.get("StartDate") or row.get("IssueStartDate") or row.get("OpenDate") or "TBA"
-                cl_s = row.get("EndDate") or row.get("IssueEndDate") or row.get("CloseDate") or "TBA"
-                pb_s = row.get("PriceBand") or row.get("OfferPrice") or row.get("IssuePrice") or "To Be Announced"
-                sz_s = row.get("IssueSize") or row.get("TotalShares") or "-"
+                op_s = row.get("Start_Dt") or row.get("StartDate") or row.get("IssueStartDate") or row.get("OpenDate") or "TBA"
+                cl_s = row.get("End_Dt") or row.get("EndDate") or row.get("IssueEndDate") or row.get("CloseDate") or "TBA"
+                pb_s = row.get("Price_Band") or row.get("PriceBand") or row.get("OfferPrice") or row.get("IssuePrice") or "To Be Announced"
+                sz_s = row.get("Issue_Size") or row.get("IssueSize") or row.get("TotalShares") or "-"
                 rhp_u = row.get("RHPUrl") or row.get("ProspectusUrl") or ""
                 _push_bse_row(comp, op_s, cl_s, pb_s, sz_s, is_sme, st_lbl, rhp_u)
         except Exception as exc:
@@ -6926,7 +7006,7 @@ def _python_sanity_check_ipo_numbers(ipo_obj):
         if not isinstance(row, dict):
             continue
         per = str(row.get("period") or "").strip()
-        pk = re.sub(r"[^a-z0-9]", "", per.lower())
+        pk = _canonical_financial_period_key(per)
         if pk in seen_p:
             issues.append(f"Duplicate financial period '{per}'")
         seen_p.add(pk)
@@ -7187,10 +7267,14 @@ def verify_ipo_sebi_data_two_stage(ipo_obj, raw_pdf_dossiers, manual_locked_fiel
     # ------------------------------------------------------------------
     pass1_fixes = []
     re_san = _sanitize_verified_financial_table(re_parsed_rows)
-    cur_tbl = ipo_obj.get("three_year_financial_table") or []
+    raw_cur_tbl = ipo_obj.get("three_year_financial_table") or []
+    cur_tbl = _sanitize_verified_financial_table(raw_cur_tbl)
+    if len(cur_tbl) != len(raw_cur_tbl):
+        ipo_obj["three_year_financial_table"] = cur_tbl
+        pass1_fixes.append(f"canonical-deduped/cleaned financial rows ({len(raw_cur_tbl)}->{len(cur_tbl)})")
 
     if re_san:
-        re_by_p = {re.sub(r"[^a-z0-9]", "", r["period"].lower()): r for r in re_san}
+        re_by_p = {_canonical_financial_period_key(r["period"]): r for r in re_san}
         if not cur_tbl:
             ipo_obj["three_year_financial_table"] = re_san
             pass1_fixes.append(f"restored {len(re_san)} SEBI financial rows")
@@ -7206,7 +7290,7 @@ def verify_ipo_sebi_data_two_stage(ipo_obj, raw_pdf_dossiers, manual_locked_fiel
                 pass1_fixes.append("upgraded financial table from cleaner SEBI re-parse")
             else:
                 for row in cur_tbl:
-                    pk = re.sub(r"[^a-z0-9]", "", str(row.get("period") or "").lower())
+                    pk = _canonical_financial_period_key(row.get("period"))
                     ref = re_by_p.get(pk)
                     if not ref:
                         continue
@@ -7950,15 +8034,24 @@ def _scrape_bsesme_offer_documents(include_drhp=False):
                     if not isinstance(jrow, dict):
                         continue
                     comp = str(
-                        jrow.get("SecurityName") or jrow.get("CompanyName") or jrow.get("IssueName")
-                        or jrow.get("Company_Name") or jrow.get("SCRIP_NAME") or jrow.get("IssuerName") or ""
+                        jrow.get("Scrip_Name") or jrow.get("SecurityName") or jrow.get("CompanyName")
+                        or jrow.get("IssueName") or jrow.get("Company_Name") or jrow.get("SCRIP_NAME")
+                        or jrow.get("IssuerName") or ""
                     ).strip()
-                    itype = str(jrow.get("IssueType") or jrow.get("Category") or jrow.get("Segment") or "").upper()
+                    itype = str(jrow.get("IssueType") or jrow.get("Issue_Type") or jrow.get("Category") or jrow.get("Segment") or "").upper()
                     if not comp or any(b in itype for b in ("DEBT", "NCD", "BOND", "RIGHTS")):
                         continue
-                    op_s = str(jrow.get("StartDate") or jrow.get("IssueStartDate") or jrow.get("OpenDate") or jrow.get("DateOfFiling") or jrow.get("FilingDate") or "").strip()
-                    cl_s = str(jrow.get("EndDate") or jrow.get("IssueEndDate") or jrow.get("CloseDate") or "").strip()
-                    pb_s = str(jrow.get("PriceBand") or jrow.get("OfferPrice") or jrow.get("IssuePrice") or "").strip()
+                    op_s = str(
+                        jrow.get("Start_Dt") or jrow.get("StartDate") or jrow.get("IssueStartDate")
+                        or jrow.get("OpenDate") or jrow.get("DateOfFiling") or jrow.get("FilingDate") or ""
+                    ).strip()
+                    cl_s = str(
+                        jrow.get("End_Dt") or jrow.get("EndDate") or jrow.get("IssueEndDate") or jrow.get("CloseDate") or ""
+                    ).strip()
+                    pb_s = str(
+                        jrow.get("Price_Band") or jrow.get("PriceBand") or jrow.get("OfferPrice")
+                        or jrow.get("IssuePrice") or jrow.get("Offer_Price") or ""
+                    ).strip()
                     if pb_s.lower() in ("", "-", "tba", "to be announced"):
                         pb_s = ""
                     raw_pdf = str(jrow.get("DRHPFile") or jrow.get("UDRHPFile") or jrow.get("RHPUrl") or jrow.get("ProspectusUrl") or jrow.get("FileName") or jrow.get("DocumentUrl") or "").strip()
@@ -9094,13 +9187,19 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                 except Exception as exc:
                     log.warning("Failed reading local file %s: %s", lp_norm, exc)
 
-        # 2. ANY URL (Dedicated RHP/DRHP/SEBI links first, then Annual Reports / Drive / Docs / Company Website)
+        # 2. ANY URL (Dedicated RHP/DRHP/SEBI links first, deduplicating identical unwrapped SEBI PDFs!)
+        seen_resolved_pdf_urls = set()
         for pu in pdf_urls[:8]:
             pu_c = str(pu or "").strip()
             if not pu_c.startswith("http"):
                 continue
+            resolved_key = (_unwrap_sebi_pdf_url(pu_c, timeout=16) if "sebi.gov.in" in pu_c.lower() else pu_c).strip().lower()
+            if resolved_key in seen_resolved_pdf_urls:
+                log.info("⏭️ Skipping duplicate PDF link (already loaded): %s", pu_c[:75])
+                continue
+            seen_resolved_pdf_urls.add(resolved_key)
             url_timeout = 60 if pu_c in rhp_urls else 45
-            d, dl_status = _fetch_any_url_dossier(pu_c, company_hint=comp_clean, timeout=url_timeout)
+            d, dl_status = _fetch_any_url_dossier(resolved_key if resolved_key.startswith("http") else pu_c, company_hint=comp_clean, timeout=url_timeout)
             if _absorb_dossier(d):
                 log.info(
                     "🌐 Loaded link for '%s': %s [%s | MGT7=%s | FinRows=%d]",
@@ -9222,23 +9321,41 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             pdf_struct = _extract_structured_ipo_dossier_from_pdf_text(comp_clean, combined_payload)
         fin_tbl = _sanitize_verified_financial_table(pdf_struct.get("three_year_financial_table") or [])
 
-        # Merge deterministic Python Ind-AS / MGT-7 rows if AI missed any year or returned fewer rows!
+        # Merge deterministic Python Ind-AS / MGT-7 rows canonically (NEVER append duplicate periods or outlier rows!)
         if python_extracted_rows:
             py_clean = _sanitize_verified_financial_table(python_extracted_rows)
-            if len(py_clean) > len(fin_tbl):
+            py_ok_m, _ = _python_sanity_check_ipo_numbers({"three_year_financial_table": py_clean}) if py_clean else (False, [])
+            if len(py_clean) > len(fin_tbl) and py_ok_m:
                 fin_tbl = py_clean
-            else:
-                py_by_p = {re.sub(r"[^a-z0-9]", "", pr["period"].lower()): pr for pr in py_clean}
+            elif py_clean:
+                py_by_p = {_canonical_financial_period_key(pr["period"]): pr for pr in py_clean}
                 for r in fin_tbl:
-                    pk = re.sub(r"[^a-z0-9]", "", r["period"].lower())
+                    pk = _canonical_financial_period_key(r["period"])
                     if pk in py_by_p:
                         for fk in ("total_income", "revenue", "profit_loss", "total_assets", "net_worth", "borrowings"):
                             if r.get(fk, "-") == "-" and py_by_p[pk].get(fk, "-") != "-":
                                 r[fk] = py_by_p[pk][fk]
-                have_p = {re.sub(r"[^a-z0-9]", "", r["period"].lower()) for r in fin_tbl}
+                have_p = {_canonical_financial_period_key(r["period"]) for r in fin_tbl}
+                existing_revs = []
+                for r in fin_tbl:
+                    rv_e, ru_e = _parse_financial_cell_value(r.get("revenue") or r.get("total_income"))
+                    if rv_e and rv_e > 0:
+                        existing_revs.append(rv_e * (0.01 if str(ru_e or "").lower() == "lakh" else 1.0))
+                med_rev_e = sorted(existing_revs)[len(existing_revs) // 2] if existing_revs else 0.0
                 for pr in py_clean:
-                    if re.sub(r"[^a-z0-9]", "", pr["period"].lower()) not in have_p:
-                        fin_tbl.append(pr)
+                    if len(fin_tbl) >= 4:
+                        break
+                    pr_k = _canonical_financial_period_key(pr["period"])
+                    if not pr_k or pr_k in have_p:
+                        continue
+                    pr_v, pr_u = _parse_financial_cell_value(pr.get("revenue") or pr.get("total_income"))
+                    if pr_v and pr_v > 0 and med_rev_e >= 10.0:
+                        pr_cr = pr_v * (0.01 if str(pr_u or "").lower() == "lakh" else 1.0)
+                        if pr_cr < (med_rev_e * 0.02) or pr_cr > (med_rev_e * 30.0):
+                            continue
+                    have_p.add(pr_k)
+                    fin_tbl.append(pr)
+                fin_tbl = _sanitize_verified_financial_table(fin_tbl)
 
         if len(fin_tbl) < 2 and site_profile.get("website_3yr_financial_table"):
             fin_tbl = _sanitize_verified_financial_table(site_profile["website_3yr_financial_table"])
