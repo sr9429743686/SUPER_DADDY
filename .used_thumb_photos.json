@@ -79,10 +79,10 @@
     "canvas:navy_candles:126",
     "canvas:slate_growth:320",
     "canvas:bank_pillars:417",
-    "canvas:bank_pillars:242"
+    "canvas:bank_pillars:242",
+    "canvas:navy_candles:72"
   ],
   "used_queries": [
-    "financial newspaper coffee laptop morning",
     "indian rupee banknotes currency finance",
     "investor smartphone stock market chart",
     "financial newspaper coffee laptop morning market",
@@ -121,7 +121,8 @@
     "warehouse logistics supply chain industrial facility",
     "modern luxury hotel building architecture",
     "economic policy report calculator pen desk",
-    "financial district glass towers business"
+    "financial district glass towers business",
+    "stock trading graph analytics monitor"
   ],
-  "updated_at": "2026-12-23T09:49:34+05:30"
+  "updated_at": "2026-12-23T12:02:11+05:30"
 }
