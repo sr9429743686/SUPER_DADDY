@@ -78,10 +78,10 @@
     "canvas:crimson_bars:65",
     "canvas:navy_candles:126",
     "canvas:slate_growth:320",
-    "canvas:bank_pillars:417"
+    "canvas:bank_pillars:417",
+    "canvas:bank_pillars:242"
   ],
   "used_queries": [
-    "city business center skyscrapers aerial view",
     "financial newspaper coffee laptop morning",
     "indian rupee banknotes currency finance",
     "investor smartphone stock market chart",
@@ -120,7 +120,8 @@
     "tablet financial growth chart desk office",
     "warehouse logistics supply chain industrial facility",
     "modern luxury hotel building architecture",
-    "economic policy report calculator pen desk"
+    "economic policy report calculator pen desk",
+    "financial district glass towers business"
   ],
-  "updated_at": "2026-12-22T14:49:54+05:30"
+  "updated_at": "2026-12-23T09:49:34+05:30"
 }
