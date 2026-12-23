@@ -117,7 +117,9 @@ STRICT_MANUAL_IPO_ONLY = os.getenv("STRICT_MANUAL_IPO_ONLY", "true").lower() != 
 #   (max age = AUTO_OFFICIAL_IPO_MAX_AGE_DAYS, default 3 days = today + last 3 days) and queues
 #   only brand-new unseen filings into the same 2-Pass Verified review pipeline (0 duplicates)!
 AUTO_OFFICIAL_IPO_DISCOVERY = os.getenv("AUTO_OFFICIAL_IPO_DISCOVERY", "true").lower() != "false"
-AUTO_OFFICIAL_IPO_MAX_AGE_DAYS = max(0, int(os.getenv("AUTO_OFFICIAL_IPO_MAX_AGE_DAYS", "7")))
+# STRICT TODAY + YESTERDAY ONLY (default 1 day -> e.g. on Dec 23, scan ONLY Dec 23 & Dec 22 filings!)
+AUTO_OFFICIAL_IPO_MAX_AGE_DAYS = max(0, int(os.getenv("AUTO_OFFICIAL_IPO_MAX_AGE_DAYS", "1")))
+MAX_AUTO_IPO_POSTS_PER_RUN = max(1, int(os.getenv("MAX_AUTO_IPO_POSTS_PER_RUN", "2")))
 REQUIRE_BOT_DOUBLE_VERIFICATION = os.getenv("REQUIRE_BOT_DOUBLE_VERIFICATION", "true").lower() != "false"
 
 OPENROUTER_KEYS = [
@@ -1117,6 +1119,27 @@ IPO_REVIEW_ARCHETYPES = {
             ("Short Editorial Verdict", "90-120 words across 2 crisp paragraphs: straight, honest bottom line referencing verified scorecard/star rating and noting that listing gains depend on institutional demand and market sentiment — ZERO apply/avoid advice."),
         ],
     },
+    "DRHP_FILING_STORY": {
+        "id": "DRHP_FILING_STORY",
+        "name": "Human Newsroom DRHP/UDRHP Filing Breakdown",
+        "min_sections": 5,
+        "max_sections": 5,
+        "min_en_words": 400,
+        "target_en_words": "540-720",
+        "min_indic_chars": 850,
+        "min_highlights": 4,
+        "min_faqs": 3,
+        "faq_target": "3-4",
+        "lead_hook": "WRITE LIKE A REAL HUMAN REPORTER BREAKING A FRESH SEBI FILING: In sentence 1, name the company, state plainly that it filed its DRHP/UDRHP with SEBI for IPO approval, and immediately drop the sharpest verified business or 3-year financial number (revenue, net profit, or issue structure). NEVER mention GMP, Price Band, or 'IPO Review' — Price Band and dates only come later in the Final RHP!",
+        "heading_style": "Write warm, natural, curiosity-driven newspaper headings (at least 2 ending with `?`) in everyday spoken language (e.g. EN: 'What Does the Company Actually Do?', 'How Strong Are Its 3-Year Numbers?', 'Where Will the IPO Money Go?'; GU: 'કંપની ખરેખર શું ધંધો કરે છે અને ક્યાંથી કમાય છે?', '3 વર્ષની કમાણી, નફો અને દેવાની અસલી સ્થિતિ શું છે?', 'IPO ના પૈસા કંપની ક્યાં વાપરશે?'; HI: 'कंपनी असल में क्या कारोबार करती है?', 'पिछले 3 साल में कमाई, मुनाफा और कर्ज की तस्वीर क्या है?', 'IPO से जुटाया पैसा कंपनी कहां लगाएगी?').",
+        "sections_blueprint": [
+            ("What the Company Actually Does & Who Runs It", "125-165 words across 2-3 short human paragraphs: explain the real business in plain everyday language — incorporation/origin, exact products or services, plants/network, customers, and promoter background strictly from the DRHP/UDRHP."),
+            ("3-Year Earnings, Profit & Debt Reality Check", "145-185 words across 3 crisp paragraphs: walk through Total Income, Revenue, Profit/Loss (PAT), Net Worth, Borrowings, ROE % and Operating Cash Flow like a real analyst talking to a friend — connect revenue growth to profit growth and debt load rather than reading a table mechanically."),
+            ("Why Is the Company Bringing an IPO? (Objects & Fresh vs OFS)", "110-145 words across 2 short paragraphs: explain clearly whether it is a Fresh Issue, OFS, or mix, and exactly how the company plans to deploy the IPO proceeds (debt repayment, capex, working capital, expansion) strictly from the DRHP/UDRHP."),
+            ("Genuine Strengths vs. Real Risks to Watch", "130-165 words across 2-3 short paragraphs: honestly weigh the company's verified business strengths against its real risks (debt, client/geography concentration, working capital, past losses, litigations, or competition)."),
+            ("What Happens Next Before the IPO Opens?", "80-110 words across 2 short paragraphs: explain plainly that the filing is currently at the DRHP/UDRHP approval stage with SEBI; Price Band, Lot Size, and exact IPO dates will be announced only in the Final RHP. ZERO GMP mention and ZERO Apply/Avoid advice!"),
+        ],
+    },
 }
 
 
@@ -1129,6 +1152,9 @@ def select_ipo_review_archetype(ipo_obj, recent_posts=None):
     """
     if not isinstance(ipo_obj, dict):
         return IPO_REVIEW_ARCHETYPES["BUSINESS_DEEP_DIVE"]
+
+    if str(ipo_obj.get("ipo_post_stage") or "").strip().lower() == "drhp_filing":
+        return IPO_REVIEW_ARCHETYPES["DRHP_FILING_STORY"]
 
     seg = str(ipo_obj.get("segment") or "Mainboard").strip().upper()
     sc = ipo_obj.get("fundamental_scorecard") or {}
@@ -4169,8 +4195,13 @@ def _fetch_bse_official_public_issues(today_date):
                     row.get("Scrip_Name") or row.get("SecurityName") or row.get("CompanyName")
                     or row.get("IssueName") or row.get("SCRIP_NAME") or ""
                 )
-                itype = str(row.get("IssueType") or row.get("Issue_Type") or row.get("Category") or row.get("Segment") or "").upper()
-                if any(b in itype for b in ("DEBT", "NCD", "BOND", "RIGHTS")):
+                itype = " ".join(
+                    str(row.get(k) or "")
+                    for k in ("IssueType", "Issue_Type", "Category", "Segment", "Type", "Security_Type", "Issue_Category", "Status")
+                ).upper()
+                if any(b in itype for b in ("DEBT", "NCD", "BOND", "RIGHTS", "FPO", "OFS", "BUYBACK", "INVIT", "REIT", "PREFERENTIAL")):
+                    continue
+                if re.search(r"\b(rights|ncd|debenture|bond|fpo|buyback|invit|reit|preferential)\b", str(comp), flags=re.I):
                     continue
                 is_sme = ("SME" in itype or "SME" in str(comp).upper())
                 op_s = row.get("Start_Dt") or row.get("StartDate") or row.get("IssueStartDate") or row.get("OpenDate") or "TBA"
@@ -4616,14 +4647,59 @@ def _build_published_ipo_registry(existing_posts=None):
     return reg
 
 
+STAGE1_DRHP_SLUG_SUFFIXES = (
+    "sebi-drhp-filing",
+    "drhp-ipo-details",
+    "files-drhp-for-ipo",
+    "drhp-financials-overview",
+    "ipo-drhp-filing",
+)
+
+STAGE1_UDRHP_SLUG_SUFFIXES = (
+    "sebi-udrhp-filing",
+    "udrhp-ipo-details",
+    "files-udrhp-for-ipo",
+    "udrhp-financials-overview",
+    "ipo-udrhp-filing",
+)
+
+STAGE2_REVIEW_SLUG_SUFFIXES = (
+    "ipo-review-analysis",
+    "ipo-price-band-review",
+    "ipo-review-gmp-details",
+    "ipo-dates-valuation-review",
+    "ipo-review",
+)
+
+ALL_STAGE1_SLUG_SUFFIXES = STAGE1_UDRHP_SLUG_SUFFIXES + STAGE1_DRHP_SLUG_SUFFIXES + ("udrhp-filing", "drhp-filing")
+ALL_STAGE2_SLUG_SUFFIXES = STAGE2_REVIEW_SLUG_SUFFIXES + ("ipo-review-gmp", "ipo-gmp-review", "ipo-gmp")
+
+
+def _is_drhp_stage_slug(slug_str):
+    s = re.sub(r"\.html?$", "", str(slug_str or "").strip().lower().rstrip("/").rsplit("/", 1)[-1])
+    return any(s.endswith(f"-{sfx}") for sfx in ALL_STAGE1_SLUG_SUFFIXES)
+
+
+def _is_stage2_review_slug(slug_str):
+    s = re.sub(r"\.html?$", "", str(slug_str or "").strip().lower().rstrip("/").rsplit("/", 1)[-1])
+    if _is_drhp_stage_slug(s):
+        return False
+    return any(s.endswith(f"-{sfx}") for sfx in ALL_STAGE2_SLUG_SUFFIXES)
+
+
 def _strip_ipo_slug_suffix(slug_str):
-    """Normalizes any IPO slug (DRHP/UDRHP filing OR IPO Review/GMP) down to its clean company root."""
+    """Normalizes ANY varied Stage-1 DRHP/UDRHP or Stage-2 IPO Review/GMP slug down to its clean company root."""
     s = str(slug_str or "").strip().lower().rstrip("/")
     if "/" in s:
         s = s.rsplit("/", 1)[-1]
     s = re.sub(r"\.html?$", "", s)
+    for sfx in sorted(ALL_STAGE1_SLUG_SUFFIXES + ALL_STAGE2_SLUG_SUFFIXES, key=len, reverse=True):
+        if s.endswith(f"-{sfx}"):
+            s = s[: -(len(sfx) + 1)]
+            break
     s = re.sub(
-        r"-(?:ipo-)?(?:udrhp-filing|drhp-filing|udrhp|drhp|review-gmp|gmp-review|review|gmp)$",
+        r"-(?:ipo-)?(?:sebi-udrhp-filing|sebi-drhp-filing|udrhp-filing|drhp-filing|udrhp|drhp|"
+        r"review-gmp-details|review-analysis|price-band-review|dates-valuation-review|review-gmp|gmp-review|review|gmp)$",
         "",
         s,
         flags=re.I,
@@ -4631,20 +4707,175 @@ def _strip_ipo_slug_suffix(slug_str):
     return s.strip("-")
 
 
+def _extract_ipo_slug_suffix(slug_str):
+    s = re.sub(r"\.html?$", "", str(slug_str or "").strip().lower().rstrip("/").rsplit("/", 1)[-1])
+    for sfx in sorted(ALL_STAGE1_SLUG_SUFFIXES + ALL_STAGE2_SLUG_SUFFIXES, key=len, reverse=True):
+        if s.endswith(f"-{sfx}"):
+            return sfx
+    return ""
+
+
+def _build_varied_ipo_slug(clean_root, ipo_post_stage="ipo_review", filing_doc_label="RHP", avoid_slugs=None):
+    """
+    Generates a UNIQUE, natural, non-repetitive SEO slug per company & stage so consecutive IPO
+    posts NEVER share the exact same URL pattern while remaining 100% stage-locked:
+      - Stage-1 (`drhp_filing`): ONLY DRHP / UDRHP suffixes (NEVER 'review' or 'gmp').
+      - Stage-2 (`ipo_review`): Varied Review / Valuation / GMP suffixes (ONLY after Final RHP).
+    """
+    root = _strip_ipo_slug_suffix(clean_root) or re.sub(r"[^a-z0-9]+", "-", str(clean_root or "company").lower()).strip("-")[:38]
+    stage_l = str(ipo_post_stage or "ipo_review").strip().lower()
+    doc_u = str(filing_doc_label or "RHP").strip().upper()
+    if stage_l == "drhp_filing":
+        pool = STAGE1_UDRHP_SLUG_SUFFIXES if "UDRHP" in doc_u else STAGE1_DRHP_SLUG_SUFFIXES
+    else:
+        pool = STAGE2_REVIEW_SLUG_SUFFIXES
+
+    recent_sfxs = []
+    for av in (avoid_slugs or [])[-4:]:
+        sfx_a = _extract_ipo_slug_suffix(av)
+        if sfx_a:
+            recent_sfxs.append(sfx_a)
+    recent_block = set(recent_sfxs[-2:])
+
+    seed_i = int(hashlib.md5(f"{root}|{stage_l}|{doc_u}".encode("utf-8")).hexdigest()[:6], 16)
+    chosen_sfx = pool[seed_i % len(pool)]
+    if chosen_sfx in recent_block:
+        for off in range(1, len(pool)):
+            cand = pool[(seed_i + off) % len(pool)]
+            if cand not in recent_block:
+                chosen_sfx = cand
+                break
+    return f"{root[:38].rstrip('-')}-{chosen_sfx}"
+
+
+def _build_varied_ipo_title(company_short, ipo_post_stage="ipo_review", filing_doc_label="RHP", lang_code="en", ipo_obj=None):
+    """
+    Generates 5 genuinely distinct human newspaper headline styles per stage & language so NO two
+    IPO articles on Market Munafa ever look like copy-paste templates!
+      - Stage-1 (`drhp_filing`): ZERO 'IPO Review', 'GMP', or 'Price Band' mentions!
+      - Stage-2 (`ipo_review`): High-CTR varied Final RHP headlines with real price band / date hooks!
+    """
+    comp = str(company_short or "Company").strip()[:36]
+    stage_l = str(ipo_post_stage or "ipo_review").strip().lower()
+    doc_u = "UDRHP" if "UDRHP" in str(filing_doc_label or "DRHP").upper() else "DRHP"
+    seed_i = int(hashlib.md5(f"{comp.lower()}|{stage_l}|{doc_u}".encode("utf-8")).hexdigest()[:6], 16) % 5
+
+    pb_s = ""
+    op_s = ""
+    rev_s = ""
+    if isinstance(ipo_obj, dict):
+        pb_raw = str(ipo_obj.get("price_band") or "").strip()
+        if pb_raw and pb_raw.lower() not in ("-", "tba", "to be announced", "n/a", "none"):
+            pb_s = pb_raw[:20]
+        op_raw = str(ipo_obj.get("open_date") or "").strip()
+        if op_raw and op_raw.lower() not in ("-", "tba", "to be announced", "n/a", "none"):
+            op_s = op_raw[:16]
+        fin_t = ipo_obj.get("three_year_financial_table") or []
+        if fin_t and isinstance(fin_t[0], dict):
+            rv_raw = str(fin_t[0].get("revenue") or fin_t[0].get("total_income") or "").strip()
+            if rv_raw and rv_raw != "-":
+                rev_s = rv_raw[:18]
+
+    if stage_l == "drhp_filing":
+        rev_tag_en = f" & {rev_s} Revenue" if rev_s else " & 3-Year Revenue"
+        rev_tag_gu = f" અને {rev_s} કમાણી" if rev_s else " અને 3 વર્ષની કમાણી"
+        rev_tag_hi = f" और {rev_s} कमाई" if rev_s else " और 3 साल की कमाई"
+        variants = {
+            "en": [
+                f"{comp} Files {doc_u} With SEBI: Inside Its Business{rev_tag_en}",
+                f"Is {comp} Ready for Its IPO? Key Numbers From the SEBI {doc_u}",
+                f"{comp} Submits {doc_u} for IPO Approval: Where Will the Funds Go?",
+                f"{comp} {doc_u} Breakdown: 3-Year Profit Track Record, Debt & Risks",
+                f"{comp} Approaches SEBI With {doc_u}: Business Model & Balance Sheet Check",
+            ],
+            "gu": [
+                f"{comp} નો IPO પ્લાન: SEBI માં {doc_u} ફાઈલ, જાણો ધંધો{rev_tag_gu}",
+                f"{comp} ના {doc_u} માં શું ખાસ છે? 3 વર્ષના નફા અને દેવાના અસલી આંકડા",
+                f"IPO મંજૂરી માટે {comp} એ {doc_u} મૂક્યું: કંપની પૈસા ક્યાં વાપરશે?",
+                f"{comp} નું {doc_u} વિશ્લેષણ: ધંધાની મજબૂતાઈ, બેલેન્સ શીટ અને મુખ્ય જોખમ",
+                f"SEBI માં {comp} નું {doc_u} સબમિટ: 3 વર્ષની કમાણી અને ફંડામેન્ટલ તપાસ",
+            ],
+            "hi": [
+                f"{comp} ने SEBI में {doc_u} फाइल किया: जानें कारोबार{rev_tag_hi}",
+                f"{comp} के {doc_u} में क्या खास है? 3 साल के मुनाफे और कर्ज की तस्वीर",
+                f"IPO मंजूरी के लिए {comp} का {doc_u}: जुटाया पैसा कंपनी कहां लगाएगी?",
+                f"{comp} {doc_u} का पूरा हिसाब: बिजनेस मॉडल, बैलेंस शीट और बड़े जोखिम",
+                f"SEBI के पास पहुंचा {comp} का {doc_u}: 3 साल के नतीजे और फंडामेंटल जांच",
+            ],
+            "ta": [
+                f"{comp} SEBI-யில் {doc_u} தாக்கல்: வணிகம் மற்றும் 3 ஆண்டு வருவாய் விவரம்",
+                f"{comp} {doc_u} அறிக்கையில் என்ன உள்ளது? லாபம், கடன் மற்றும் அபாயங்கள்",
+                f"IPO அனுமதிக்காக {comp} {doc_u} சமர்ப்பிப்பு: நிதி எங்கு பயன்படும்?",
+                f"{comp} {doc_u} அலசல்: 3 ஆண்டு நிதி முடிவுகள் மற்றும் அடிப்படை பலம்",
+                f"SEBI-யில் {comp} {doc_u}: நிறுவனத்தின் வணிக மாதிரி மற்றும் நிதி நிலை",
+            ],
+            "te": [
+                f"{comp} SEBI లో {doc_u} దాఖలు: వ్యాపారం మరియు 3 ఏళ్ల ఆదాయ వివరాలు",
+                f"{comp} {doc_u} లో ఏముంది? 3 ఏళ్ల లాభం, అప్పు మరియు ప్రధాన రిస్కులు",
+                f"IPO ఆమోదం కోసం {comp} {doc_u}: సేకరించే నిధులు ఎక్కడ వాడతారు?",
+                f"{comp} {doc_u} విశ్లేషణ: వ్యాపార బలాలు, బ్యాలెన్స్ షీట్ మరియు సవాళ్లు",
+                f"SEBI వద్ద {comp} {doc_u}: 3 ఏళ్ల ఆర్థిక ఫలితాలు మరియు ఫండమెంటల్ చెక్",
+            ],
+        }
+    else:
+        pb_en = f" at {pb_s}" if pb_s else ""
+        pb_gu = f" ({pb_s})" if pb_s else ""
+        op_en = f" Opens {op_s}" if op_s else " Review"
+        op_gu = f" {op_s} થી ખુલશે" if op_s else " રિવ્યુ"
+        variants = {
+            "en": [
+                f"{comp} IPO{pb_en}: Fairly Priced or Expensive? Review & GMP",
+                f"{comp} IPO{op_en}: 3-Year Profit, Lot Size, GMP & Key Risks",
+                f"{comp} IPO Review: Valuation Check, Business Strengths & GMP",
+                f"Inside {comp} IPO & GMP: Balance Sheet, Earnings & Peer P/E",
+                f"What Stands Out in {comp} IPO? Dates, Financials, Risks & GMP",
+            ],
+            "gu": [
+                f"{comp} IPO{pb_gu}: ભાવ વ્યાજબી છે કે મોંઘો? રિવ્યુ, GMP અને આંકડા",
+                f"{comp} IPO{op_gu}: 3 વર્ષનો નફો, લોટ સાઈઝ અને GMP ની વિગત",
+                f"{comp} IPO રિવ્યુ: વેલ્યુએશન, ધંધાની તાકાત, જોખમ અને GMP અપડેટ",
+                f"{comp} IPO વિશ્લેષણ અને GMP: બેલેન્સ શીટ અને નફાની અસલી હકીકત",
+                f"{comp} IPO માં શું જોવું? તારીખ, પ્રાઇસ બેન્ડ, ફંડામેન્ટલ્સ અને GMP",
+            ],
+            "hi": [
+                f"{comp} IPO{pb_gu}: भाव सही है या महंगा? पूरा रिव्यू, GMP और आंकड़े",
+                f"{comp} IPO: 3 साल का मुनाफा, लॉट साइज, तारीखें और GMP अपडेट",
+                f"{comp} IPO रिव्यू: वैल्यूएशन, कंपनी की ताकत, जोखिम और GMP",
+                f"{comp} IPO विश्लेषण और GMP: बैलेंस शीट और कमाई की असली तस्वीर",
+                f"{comp} IPO में क्या देखें? प्राइस बैंड, फंडामेंटल्स, जोखिम और GMP",
+            ],
+            "ta": [
+                f"{comp} IPO{pb_gu}: விலை நியாயமா? முழு விமர்சனம், GMP & நிதி நிலை",
+                f"{comp} IPO விமர்சனம் & GMP: 3 ஆண்டு லாபம், தேதிகள் & லாட் விவரம்",
+                f"{comp} IPO அலசல்: வணிக பலம், அபாயங்கள் மற்றும் GMP நிலவரம்",
+                f"{comp} IPO & GMP: நிறுவன வருவாய், கடன் மற்றும் மதிப்பீட்டு ஆய்வு",
+                f"{comp} IPO-வில் கவனிக்க வேண்டியவை என்ன? விலை, தேதிகள் & GMP",
+            ],
+            "te": [
+                f"{comp} IPO{pb_gu}: ధర సరైనదేనా? పూర్తి రివ్యూ, GMP & ఆర్థిక వివరాలు",
+                f"{comp} IPO రివ్యూ & GMP: 3 ఏళ్ల లాభం, తేదీలు మరియు లాట్ సైజ్",
+                f"{comp} IPO విశ్లేషణ: వ్యాపార బలాలు, రిస్కులు మరియు GMP అప్‌డేట్",
+                f"{comp} IPO & GMP: ఆదాయం, అప్పు మరియు వాల్యుయేషన్ పరిశీలన",
+                f"{comp} IPO లో ఏం చూడాలి? ధర, తేదీలు, ఫండమెంటల్స్ మరియు GMP",
+            ],
+        }
+    lang_list = variants.get(lang_code) or variants["en"]
+    return lang_list[seed_i % len(lang_list)]
+
+
 def _find_existing_drhp_slug_in_registry(clean_root, registry):
-    """Finds an already-published Stage-1 DRHP/UDRHP filing slug for this company on the live website."""
+    """Finds ANY already-published Stage-1 DRHP/UDRHP filing slug for this company on the live website."""
     root = _strip_ipo_slug_suffix(clean_root)
     if not root or not isinstance(registry, dict):
         return ""
     exact_set = registry.get("exact_slugs") or set()
-    for cand in (
-        f"{root}-ipo-udrhp-filing",
-        f"{root}-ipo-drhp-filing",
-        f"{root}-udrhp-filing",
-        f"{root}-drhp-filing",
-    ):
+    for sfx in ALL_STAGE1_SLUG_SUFFIXES:
+        cand = f"{root}-{sfx}"
         if cand in exact_set:
             return cand
+        cand38 = f"{root[:38].rstrip('-')}-{sfx}"
+        if cand38 in exact_set:
+            return cand38
     return ""
 
 
@@ -8060,8 +8291,13 @@ def _scrape_bsesme_offer_documents(include_drhp=False):
                         or jrow.get("IssueName") or jrow.get("Company_Name") or jrow.get("SCRIP_NAME")
                         or jrow.get("IssuerName") or ""
                     ).strip()
-                    itype = str(jrow.get("IssueType") or jrow.get("Issue_Type") or jrow.get("Category") or jrow.get("Segment") or "").upper()
-                    if not comp or any(b in itype for b in ("DEBT", "NCD", "BOND", "RIGHTS")):
+                    itype = " ".join(
+                        str(jrow.get(k) or "")
+                        for k in ("IssueType", "Issue_Type", "Category", "Segment", "Type", "Security_Type", "Issue_Category")
+                    ).upper()
+                    if not comp or any(b in itype for b in ("DEBT", "NCD", "BOND", "RIGHTS", "FPO", "OFS", "BUYBACK", "INVIT", "REIT", "PREFERENTIAL")):
+                        continue
+                    if re.search(r"\b(rights|ncd|debenture|bond|fpo|buyback|invit|reit|preferential)\b", comp, flags=re.I):
                         continue
                     op_s = str(
                         jrow.get("Start_Dt") or jrow.get("StartDate") or jrow.get("IssueStartDate")
@@ -8078,8 +8314,9 @@ def _scrape_bsesme_offer_documents(include_drhp=False):
                         pb_s = ""
                     raw_pdf = str(jrow.get("DRHPFile") or jrow.get("UDRHPFile") or jrow.get("RHPUrl") or jrow.get("ProspectusUrl") or jrow.get("FileName") or jrow.get("DocumentUrl") or "").strip()
                     full_u = (raw_pdf if raw_pdf.startswith("http") else urllib.parse.urljoin("https://www.bsesme.com/", raw_pdf.lstrip("/"))) if raw_pdf else ""
-                    doc_lbl = str(jrow.get("DocumentType") or jrow.get("DocType") or "RHP").strip()
-                    doc_t = _classify_pre_ipo_doc_type(f"{doc_lbl} {raw_pdf} {comp}", default_type="RHP")
+                    # NEVER falsely tag an empty-PDF BSE row as FINAL RHP!
+                    doc_lbl = str(jrow.get("DocumentType") or jrow.get("DocType") or ("RHP" if raw_pdf else "DRHP")).strip()
+                    doc_t = _classify_pre_ipo_doc_type(f"{doc_lbl} {raw_pdf} {comp}", default_type=("RHP" if raw_pdf else "DRHP"))
                     if not doc_t or (doc_t in ("DRHP", "UDRHP") and not include_drhp):
                         continue
                     c_clean = _clean_ipo_company_name(comp) or comp[:65]
@@ -8365,11 +8602,54 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
 
     queued_slugs = set()
     queued_brand_keys = set()
-    for q_it in existing_queue:
+    # STAGE-1 -> STAGE-2 AUTO-UPGRADE TRACKERS:
+    # Track EVERY IPO that ALREADY has a Stage-2 `-ipo-review` live vs ONLY a Stage-1 DRHP/UDRHP post!
+    stage2_live_brand_keys = set()
+    stage1_drhp_upgradeable = {}  # brand_key -> {"old_slug": str, "queue_idx": int|None, "company": str}
+
+    for ex_sl in (published_registry.get("exact_slugs") or set()):
+        ex_sl_l = str(ex_sl or "").strip().lower()
+        ex_root = _strip_ipo_slug_suffix(ex_sl_l)
+        ex_bk, _ = _normalize_ipo_brand_key(ex_root or ex_sl_l)
+        if len(ex_bk) < 3:
+            continue
+        if _is_drhp_stage_slug(ex_sl_l):
+            stage1_drhp_upgradeable.setdefault(ex_bk, {"old_slug": ex_sl_l, "queue_idx": None, "company": ex_root})
+        elif _is_stage2_review_slug(ex_sl_l):
+            stage2_live_brand_keys.add(ex_bk)
+
+    for q_idx, q_it in enumerate(existing_queue):
         if not isinstance(q_it, dict):
             continue
         qs = str(q_it.get("slug") or "").strip().lower()
         qc = str(q_it.get("company") or "").strip()
+        q_st = str(q_it.get("status") or "").strip().lower()
+        q_stage = str(q_it.get("ipo_post_stage") or "").strip().lower()
+        q_doc = str(q_it.get("rhp_doc_type") or "").strip().upper()
+        q_bk, _ = _normalize_ipo_brand_key(qc or qs)
+        is_q_stage1 = bool(
+            q_stage == "drhp_filing"
+            or _is_drhp_stage_slug(qs)
+            or (q_doc in ("DRHP", "UDRHP") and not _is_stage2_review_slug(qs))
+        )
+        is_q_stage2 = bool(
+            q_st in ("published", "done", "completed")
+            and (q_stage == "ipo_review" or _is_stage2_review_slug(qs))
+            and not is_q_stage1
+        )
+        if len(q_bk) >= 3:
+            if is_q_stage2:
+                stage2_live_brand_keys.add(q_bk)
+            elif is_q_stage1 and q_st in ("published", "done", "completed", "pending"):
+                old_sl_use = qs if _is_drhp_stage_slug(qs) else _build_varied_ipo_slug(
+                    _strip_ipo_slug_suffix(qs) or q_bk, "drhp_filing", q_doc or "DRHP"
+                )
+                prev_rec = stage1_drhp_upgradeable.get(q_bk)
+                stage1_drhp_upgradeable[q_bk] = {
+                    "old_slug": (prev_rec["old_slug"] if (prev_rec and prev_rec.get("old_slug")) else old_sl_use),
+                    "queue_idx": q_idx,
+                    "company": qc or q_bk,
+                }
         if qs:
             qs_root = _strip_ipo_slug_suffix(qs)
             queued_slugs.add(qs)
@@ -8382,6 +8662,10 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
             bk, _ = _normalize_ipo_brand_key(qc)
             if len(bk) >= 4:
                 queued_brand_keys.add(bk)
+
+    # Remove any IPO from upgradeable map if its Stage-2 IPO Review is ALREADY live!
+    for s2_bk in list(stage2_live_brand_keys):
+        stage1_drhp_upgradeable.pop(s2_bk, None)
 
     candidates_by_key = {}
     doc_rank = {"RHP": 3, "UDRHP": 2, "DRHP": 1}
@@ -8417,7 +8701,7 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
     except Exception:
         pass
 
-    def _is_already_known_or_closed(raw_company_title):
+    def _is_already_known_or_closed(raw_company_title, incoming_doc_type="DRHP"):
         comp_tmp = _clean_ipo_company_name(_extract_company_from_sebi_drhp_title(raw_company_title)) or _clean_ipo_company_name(raw_company_title)
         if len(comp_tmp) < 3:
             return True, "short_name"
@@ -8426,6 +8710,14 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
             return True, "short_key"
         if bk_tmp in closed_ipo_brand_keys:
             return True, "already_closed_on_nse"
+
+        # AUTOMATIC STAGE-1 (DRHP/UDRHP) -> STAGE-2 (FINAL RHP) UPGRADE CHECK!
+        # If FINAL RHP just arrived on SEBI/NSE/BSE for an IPO whose Stage-1 DRHP/UDRHP was posted earlier,
+        # NEVER skip it — allow it through so it automatically upgrades Title, Slug & Thumbnail!
+        in_dt_u = str(incoming_doc_type or "").strip().upper()
+        if in_dt_u == "RHP" and bk_tmp in stage1_drhp_upgradeable and bk_tmp not in stage2_live_brand_keys:
+            return False, "auto_upgrade_from_drhp"
+
         sl_tmp = re.sub(
             r"[^a-z0-9]+", "-",
             re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_tmp, flags=re.I).strip().lower()
@@ -8450,14 +8742,15 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
         if _cl_dt_chk is not None and _cl_dt_chk < today_d:
             skip_log_notes.append(f"{company_raw[:28]}(closed:{close_date})")
             return False
-        _skip_known, _skip_why = _is_already_known_or_closed(company_raw)
+        dt_norm = doc_type if doc_type in doc_rank else "DRHP"
+        _skip_known, _skip_why = _is_already_known_or_closed(company_raw, incoming_doc_type=dt_norm)
         if _skip_known:
             skip_log_notes.append(f"{company_raw[:28]}({_skip_why})")
             return False
         comp_c = _clean_ipo_company_name(_extract_company_from_sebi_drhp_title(company_raw)) or _clean_ipo_company_name(company_raw)
         if len(comp_c) < 3:
             return False
-        if re.search(r"\b(ncd|bond|debenture|invit|reit|rights\s+issue|buyback|mutual\s+fund|sovereign\s+gold)\b", comp_c, flags=re.I):
+        if re.search(r"\b(ncd|bond|debenture|invit|reit|rights\s+issue|rights|fpo|buyback|mutual\s+fund|sovereign\s+gold|preferential)\b", comp_c, flags=re.I):
             return False
         bk, _ = _normalize_ipo_brand_key(comp_c)
         if len(bk) < 3:
@@ -8468,30 +8761,43 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
         ).strip("-")[:48]
         if len(slug_base) < 3:
             return False
+
+        is_auto_stage2_upgrade = bool(dt_norm == "RHP" and bk in stage1_drhp_upgradeable and bk not in stage2_live_brand_keys)
+        stage1_upgrade_info = stage1_drhp_upgradeable.get(bk) if is_auto_stage2_upgrade else None
         review_slug = slug_base if slug_base.endswith("-ipo-review") else f"{slug_base}-ipo-review"
 
-        if slug_base in queued_slugs or review_slug in queued_slugs or bk in queued_brand_keys:
-            skip_log_notes.append(f"{comp_c[:28]}(already_in_queue)")
-            return False
-        already_live, _why = _is_ipo_already_published(comp_c, review_slug, published_registry)
-        if already_live or is_desk_item_seen("upcoming_ipo_review", f"review|{comp_c}", ""):
-            skip_log_notes.append(f"{comp_c[:28]}(already_published)")
-            return False
+        if not is_auto_stage2_upgrade:
+            if slug_base in queued_slugs or review_slug in queued_slugs or bk in queued_brand_keys:
+                skip_log_notes.append(f"{comp_c[:28]}(already_in_queue)")
+                return False
+            already_live, _why = _is_ipo_already_published(comp_c, review_slug, published_registry)
+            if already_live or is_desk_item_seen("upcoming_ipo_review", f"review|{comp_c}", ""):
+                skip_log_notes.append(f"{comp_c[:28]}(already_published)")
+                return False
 
         seg_norm = "SME" if "sme" in str(segment or "").lower() else "Mainboard"
-        dt_norm = doc_type if doc_type in doc_rank else "DRHP"
         pdf_u = str(pdf_url or "").strip()
+        matched_pool_dtype = ""
         if not pdf_u.startswith("http"):
             for doc_cand in all_scraped_doc_pool:
                 if _names_match_company_strict(comp_c, doc_cand.get("title") or doc_cand.get("company") or ""):
                     cand_pdf = str(doc_cand.get("pdf_url") or doc_cand.get("detail_url") or "").strip()
                     if cand_pdf.startswith("http"):
                         pdf_u = _unwrap_sebi_pdf_url(cand_pdf, timeout=18) if "sebi.gov.in" in cand_pdf.lower() else cand_pdf
+                        matched_pool_dtype = str(doc_cand.get("doc_type") or "").strip().upper()
                         break
+
+        # STRICT OFFICIAL PDF MANDATE:
+        # NEVER queue auto-discovered IPOs with ZERO official DRHP/UDRHP/RHP PDF URL!
+        # (Prevents empty BSE Rights Issues / NCDs / thin 0-data posts from EVER publishing!)
         if not pdf_u.startswith("http"):
-            if not (allow_no_pdf_if_confirmed and (price_band or open_date)):
-                skip_log_notes.append(f"{comp_c[:28]}(no_pdf_url)")
-                return False
+            skip_log_notes.append(f"{comp_c[:28]}(no_official_pdf)")
+            return False
+
+        # If we matched a SEBI DRHP/UDRHP PDF (not an RHP PDF!), keep dt_norm strictly as DRHP/UDRHP!
+        if matched_pool_dtype in ("DRHP", "UDRHP") and not re.search(r"\brhp\b|red[_-]?herring", pdf_u.lower()):
+            dt_norm = matched_pool_dtype
+            is_auto_stage2_upgrade = False
 
         all_u_list = []
         for u_cand in ([pdf_u] if pdf_u else []) + list(extra_pdf_urls or []):
@@ -8499,13 +8805,28 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
             if uc.startswith("http") and uc not in all_u_list:
                 all_u_list.append(uc)
 
+        # Assign a UNIQUE, stage-locked slug RIGHT HERE (varied per company — DRHP/UDRHP NEVER gets review/gmp!)
+        is_stage1_entry = (dt_norm in ("DRHP", "UDRHP")) and not is_auto_stage2_upgrade
+        entry_stage = "drhp_filing" if is_stage1_entry else "ipo_review"
+        recent_avoid_slugs = (
+            list(published_registry.get("ipo_slug_texts") or [])[-3:]
+            + [c.get("slug", "") for c in candidates_by_key.values()]
+        )
+        entry_slug = _build_varied_ipo_slug(
+            slug_base,
+            ipo_post_stage=entry_stage,
+            filing_doc_label=dt_norm,
+            avoid_slugs=recent_avoid_slugs,
+        )
+
         cur = candidates_by_key.get(bk)
         if cur is None:
-            candidates_by_key[bk] = {
+            cand_obj = {
                 "company": comp_c,
-                "slug": slug_base,
+                "slug": entry_slug,
                 "segment": seg_norm,
                 "rhp_doc_type": dt_norm,
+                "ipo_post_stage": entry_stage,
                 "rhp_url": all_u_list[0] if all_u_list else "",
                 "rhp_urls": all_u_list,
                 "price_band": price_band or "",
@@ -8520,6 +8841,19 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                 "auto_discovered": True,
                 "queued_at": get_ist_now().isoformat(timespec="seconds"),
             }
+            if is_auto_stage2_upgrade and stage1_upgrade_info:
+                cand_obj["upgraded_from_slug"] = stage1_upgrade_info["old_slug"]
+                cand_obj["targeted_update"] = True
+                cand_obj["update_action"] = "upgrade_to_review_gmp"
+                cand_obj["update_scope"] = "full_republish"
+                cand_obj["auto_stage2_upgrade"] = True
+                if stage1_upgrade_info.get("queue_idx") is not None:
+                    cand_obj["_upgrade_queue_idx"] = stage1_upgrade_info["queue_idx"]
+                log.info(
+                    "🚀 [AUTO STAGE-2 UPGRADE DETECTED] Final RHP found for '%s' (%s) — upgrading old DRHP/UDRHP '/%s' -> '/%s'!",
+                    comp_c, source_lbl, stage1_upgrade_info["old_slug"], entry_slug,
+                )
+            candidates_by_key[bk] = cand_obj
             if stat_bucket in scan_stats:
                 scan_stats[stat_bucket]["new"] += 1
             return True
@@ -8566,7 +8900,8 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                 raw_t = srow.get("title", "")
                 if _is_final_post_ipo_prospectus(raw_t):
                     continue
-                _skip_now, _skip_why_s = _is_already_known_or_closed(raw_t)
+                eff_dtype_pre = srow.get("doc_type") or d_type
+                _skip_now, _skip_why_s = _is_already_known_or_closed(raw_t, incoming_doc_type=eff_dtype_pre)
                 if _skip_now:
                     skip_log_notes.append(f"SEBI:{raw_t[:28]}({_skip_why_s})")
                     continue
@@ -8600,7 +8935,7 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
         all_scraped_doc_pool.extend(bsesme_rows)
         for brow in bsesme_rows:
             f_dt = _parse_official_filing_date(brow.get("date"))
-            if not _is_latest_official_filing_date(f_dt, today_d, max_age_days=age_cap, allow_future_days=14):
+            if not _is_latest_official_filing_date(f_dt, today_d, max_age_days=age_cap, allow_future_days=1):
                 continue
             scan_stats["BSE-SME"]["recent"] += 1
             _register_candidate(
@@ -8614,9 +8949,9 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                 open_date=brow.get("open_date") or "",
                 close_date=brow.get("close_date") or "",
                 issue_size=brow.get("issue_size") or "",
-                allow_future_days=14,
+                allow_future_days=1,
                 stat_bucket="BSE-SME",
-                allow_no_pdf_if_confirmed=bool(brow.get("price_band") or brow.get("open_date")),
+                allow_no_pdf_if_confirmed=False,
             )
     except Exception as exc:
         log.warning("Auto-Discovery BSE SME warning: %s", exc)
@@ -8649,13 +8984,13 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
         for biss in bse_pub_issues:
             op_dt = _parse_official_filing_date(biss.get("open_date"))
             rhp_u = str(biss.get("rhp_url") or "").strip()
-            if op_dt and _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=14):
+            if op_dt and _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=1):
                 scan_stats["BSE"]["recent"] += 1
                 pb_v = "" if str(biss.get("price_band") or "").lower() in ("", "-", "tba", "to be announced") else biss.get("price_band")
                 _register_candidate(
                     biss.get("company", ""),
                     biss.get("segment") or "Mainboard",
-                    "RHP",
+                    ("RHP" if rhp_u else "DRHP"),
                     rhp_u,
                     op_dt,
                     f"BSE Public Issues ({op_dt.strftime('%d %b %Y')})",
@@ -8663,9 +8998,9 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                     open_date=biss.get("open_date") or "",
                     close_date=biss.get("close_date") or "",
                     issue_size=biss.get("issue_size") or "",
-                    allow_future_days=14,
+                    allow_future_days=1,
                     stat_bucket="BSE",
-                    allow_no_pdf_if_confirmed=bool(pb_v),
+                    allow_no_pdf_if_confirmed=False,
                 )
     except Exception as exc:
         log.warning("Auto-Discovery BSE Public Issues warning: %s", exc)
@@ -8698,10 +9033,10 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                 op_s = str(row.get("issueStartDate") or "").strip()
                 cl_s = str(row.get("issueEndDate") or "").strip()
                 op_dt = _parse_official_filing_date(op_s)
-                if not _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=14):
+                if not _is_latest_official_filing_date(op_dt, today_d, max_age_days=age_cap, allow_future_days=1):
                     continue
                 scan_stats["NSE"]["recent"] += 1
-                _skip_n, _skip_why_n = _is_already_known_or_closed(comp)
+                _skip_n, _skip_why_n = _is_already_known_or_closed(comp, incoming_doc_type="RHP")
                 if _skip_n:
                     skip_log_notes.append(f"NSE:{comp[:26]}({_skip_why_n})")
                     continue
@@ -8723,9 +9058,9 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
                     lot_size=int(det.get("lot_size") or 0),
                     registrar=det.get("registrar") or "",
                     issue_size=det.get("issue_size") or str(row.get("issueSize") or "").strip(),
-                    allow_future_days=14,
+                    allow_future_days=1,
                     stat_bucket="NSE",
-                    allow_no_pdf_if_confirmed=True,
+                    allow_no_pdf_if_confirmed=False,
                 )
     except Exception as exc:
         log.warning("Auto-Discovery NSE IPO warning: %s", exc)
@@ -8746,7 +9081,19 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
 
     new_entries = list(candidates_by_key.values())
     new_entries.sort(key=lambda x: (-doc_rank.get(x.get("rhp_doc_type", "DRHP"), 0), x.get("company", "")))
-    existing_queue.extend(new_entries)
+    for ne in new_entries:
+        up_idx = ne.pop("_upgrade_queue_idx", None)
+        if up_idx is not None and 0 <= int(up_idx) < len(existing_queue) and isinstance(existing_queue[up_idx], dict):
+            prev_q = dict(existing_queue[up_idx])
+            merged_urls = list(ne.get("rhp_urls") or [])
+            for old_u in (prev_q.get("rhp_urls") or []):
+                if old_u and old_u not in merged_urls:
+                    merged_urls.append(old_u)
+            prev_q.update(ne)
+            prev_q["rhp_urls"] = merged_urls
+            existing_queue[up_idx] = prev_q
+        else:
+            existing_queue.append(ne)
     _save_ipo_queue_raw(existing_queue)
     log.info(
         "🆕 Auto-Queued %d brand-new Official DRHP/UDRHP/RHP IPO(s) (%s, last %dd) | %s -> %s",
@@ -9018,11 +9365,40 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         + [q for q in queue_items if isinstance(q, dict) and q.get("auto_discovered")]
     )
     contexts = []
+    auto_processed_cnt = 0
+    stale_auto_marked = 0
+    today_date_q = ist_now.date()
+    used_slugs_this_run = list(published_registry.get("ipo_slug_texts") or [])[-4:]
+    recent_ipo_titles = [
+        str(t).strip() for t in (published_registry.get("ipo_title_blobs") or [])[:6] if str(t).strip()
+    ]
+
     for item in ordered_queue_items:
         if not isinstance(item, dict):
             continue
         status = str(item.get("status") or "pending").strip().lower()
-        if status in ("published", "done", "completed", "skipped", "verification_failed"):
+        if status in ("published", "done", "completed", "skipped", "skipped_stale", "verification_failed"):
+            continue
+
+        # STRICT TODAY/YESTERDAY GUARD + ANTI-FLOOD CAP FOR AUTO-DISCOVERED IPOs:
+        # Manual uploads from ipo-upload.html ALWAYS run with Priority #1 and zero cap!
+        if item.get("auto_discovered") and not item.get("auto_stage2_upgrade"):
+            f_dt_chk = _parse_official_filing_date(item.get("filing_date"))
+            if f_dt_chk is not None and not _is_latest_official_filing_date(
+                f_dt_chk, today_date_q, max_age_days=AUTO_OFFICIAL_IPO_MAX_AGE_DAYS, allow_future_days=1
+            ):
+                item["status"] = "skipped_stale"
+                stale_auto_marked += 1
+                log.info(
+                    "⏭️ Skipping stale auto-discovered IPO '%s' (filing_date=%s > last %dd window).",
+                    item.get("company", ""), item.get("filing_date"), AUTO_OFFICIAL_IPO_MAX_AGE_DAYS,
+                )
+                continue
+        if item.get("auto_discovered") and auto_processed_cnt >= MAX_AUTO_IPO_POSTS_PER_RUN:
+            log.info(
+                "⏸️ Reached per-run auto-discovered IPO cap (%d/%d) — deferring '%s' so we don't flood multiple reviews at once!",
+                auto_processed_cnt, MAX_AUTO_IPO_POSTS_PER_RUN, item.get("company", ""),
+            )
             continue
         comp_raw = str(item.get("company") or "").strip()
         if len(comp_raw) < 2:
@@ -9043,23 +9419,34 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
 
         init_doc_u = str(item.get("rhp_doc_type") or "").strip().upper()
         init_has_pb = not _is_blank_or_tba(item.get("price_band"))
-        init_is_drhp = (init_doc_u in ("DRHP", "UDRHP")) and (not init_has_pb) and (not is_targeted_update)
+        init_is_explicit_upgrade = bool(is_targeted_update and update_action == "upgrade_to_review_gmp")
+        init_has_final_rhp = init_doc_u in ("RHP", "PROSPECTUS", "ABRIDGED PROSPECTUS")
+        init_manual_full = (not item.get("auto_discovered")) and init_has_pb and (init_doc_u not in ("DRHP", "UDRHP"))
+        init_is_drhp = not (init_has_final_rhp or init_is_explicit_upgrade or init_manual_full)
+        if init_doc_u in ("DRHP", "UDRHP") and not init_is_explicit_upgrade:
+            init_is_drhp = True
 
         if init_is_drhp:
-            init_tag = "udrhp-filing" if init_doc_u == "UDRHP" else "drhp-filing"
-            review_slug = f"{clean_root}-ipo-{init_tag}"
-            old_slug_to_retire = ""
-        else:
-            if raw_slug_in.endswith(("-ipo-review-gmp", "-ipo-gmp")):
+            if _is_drhp_stage_slug(raw_slug_in):
                 review_slug = raw_slug_in
             else:
-                review_slug = f"{clean_root}-ipo-review"
+                review_slug = _build_varied_ipo_slug(
+                    clean_root, "drhp_filing", init_doc_u or "DRHP", avoid_slugs=used_slugs_this_run
+                )
+            old_slug_to_retire = ""
+        else:
+            if raw_slug_in and _is_stage2_review_slug(raw_slug_in):
+                review_slug = raw_slug_in
+            else:
+                review_slug = _build_varied_ipo_slug(
+                    clean_root, "ipo_review", init_doc_u or "RHP", avoid_slugs=used_slugs_this_run
+                )
             explicit_old_sl = str(item.get("upgraded_from_slug") or "").strip().lower()
             old_slug_to_retire = (
                 explicit_old_sl
                 or (
                     raw_slug_in
-                    if raw_slug_in.endswith(("-drhp-filing", "-udrhp-filing"))
+                    if _is_drhp_stage_slug(raw_slug_in)
                     else _find_existing_drhp_slug_in_registry(clean_root, published_registry)
                 )
             )
@@ -9400,6 +9787,19 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     fin_tbl = recov_tbl
                     log.info("♻️ Recovered %d verified 3-year financial rows from live page for '%s' (0 AI tokens)!", len(fin_tbl), comp_clean)
 
+        # Strict Completeness Guard for Auto-Discovered Official Filings:
+        # NEVER publish an incomplete/empty auto-discovered IPO when 0 official PDFs loaded or 0 financial rows extracted!
+        if item.get("auto_discovered") and (pdf_sources_loaded == 0 or len(fin_tbl) == 0):
+            log.warning(
+                "🛑 [INCOMPLETE DATA GUARD] Skipping auto-discovered '%s' (PDFs loaded=%d, 3Y rows=%d) — will NOT publish half-baked post!",
+                comp_clean, pdf_sources_loaded, len(fin_tbl),
+            )
+            mark_ipo_queue_item_verification_failed(
+                review_slug,
+                [f"Auto-discovered filing had incomplete data (PDFs loaded={pdf_sources_loaded}, 3Y financial rows={len(fin_tbl)}) — skipped to avoid incomplete article."],
+            )
+            continue
+
         # Manual Upload Friendly Mode: NEVER hard-block a user-uploaded IPO just because 3-year table rows weren't extracted!
         if len(fin_tbl) == 0:
             log.warning(
@@ -9575,35 +9975,55 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         chosen_obj["sebi_data_verified"] = True
         chosen_obj["fundamental_scorecard"] = compute_ipo_fundamental_scorecard(chosen_obj)
 
-        # Final 2-Stage IPO Decision (after PDF read + live exchange price-band lookup!):
+        # STRICT FINAL-RHP GATE (ZERO "IPO Review" / "GMP" / "-ipo-review" SLUG UNTIL FINAL RHP ARRIVES!):
         final_doc_u = str(chosen_obj.get("rhp_doc_type") or rhp_doc_type or "").strip().upper()
         final_has_pb = not _is_blank_or_tba(chosen_obj.get("price_band"))
-        is_drhp_filing_stage = (final_doc_u in ("DRHP", "UDRHP")) and (not final_has_pb) and (not is_targeted_update)
+        final_is_explicit_upgrade = bool(is_targeted_update and update_action == "upgrade_to_review_gmp")
+        final_has_real_rhp_doc = (final_doc_u in ("RHP", "PROSPECTUS", "ABRIDGED PROSPECTUS")) and bool(
+            rhp_urls or rhp_pdf_paths or final_has_pb
+        )
+        final_manual_priced_non_drhp = (not item.get("auto_discovered")) and final_has_pb and (final_doc_u not in ("DRHP", "UDRHP"))
+        # HARD RULE: If document is DRHP or UDRHP (and no Final RHP replaced it), ALWAYS stay Stage-1 `drhp_filing`!
+        if final_doc_u in ("DRHP", "UDRHP") and not final_is_explicit_upgrade:
+            is_drhp_filing_stage = True
+        else:
+            is_drhp_filing_stage = not (final_has_real_rhp_doc or final_is_explicit_upgrade or final_manual_priced_non_drhp)
 
         if is_drhp_filing_stage:
             ipo_post_stage = "drhp_filing"
             filing_doc_label = "UDRHP" if final_doc_u == "UDRHP" else "DRHP"
-            review_slug = f"{clean_root}-ipo-{'udrhp-filing' if filing_doc_label == 'UDRHP' else 'drhp-filing'}"
+            if _is_drhp_stage_slug(raw_slug_in):
+                review_slug = raw_slug_in
+            else:
+                review_slug = _build_varied_ipo_slug(
+                    clean_root, "drhp_filing", filing_doc_label, avoid_slugs=used_slugs_this_run
+                )
             old_slug_to_retire = ""
         else:
             ipo_post_stage = "ipo_review"
             filing_doc_label = final_doc_u or "RHP"
-            if raw_slug_in.endswith(("-ipo-review-gmp", "-ipo-gmp")):
+            if raw_slug_in and _is_stage2_review_slug(raw_slug_in) and not item.get("auto_discovered"):
                 review_slug = raw_slug_in
             else:
-                review_slug = f"{clean_root}-ipo-review"
+                review_slug = _build_varied_ipo_slug(
+                    clean_root, "ipo_review", filing_doc_label, avoid_slugs=used_slugs_this_run
+                )
             if not old_slug_to_retire:
                 explicit_old_sl2 = str(item.get("upgraded_from_slug") or "").strip().lower()
                 old_slug_to_retire = (
                     explicit_old_sl2
                     or (
                         raw_slug_in
-                        if raw_slug_in.endswith(("-drhp-filing", "-udrhp-filing"))
+                        if _is_drhp_stage_slug(raw_slug_in)
                         else _find_existing_drhp_slug_in_registry(clean_root, published_registry)
                     )
                 )
             if old_slug_to_retire == review_slug:
                 old_slug_to_retire = ""
+
+        used_slugs_this_run.append(review_slug)
+        if item.get("auto_discovered"):
+            auto_processed_cnt += 1
 
         is_stage_upgrade = bool(old_slug_to_retire)
         chosen_obj["review_slug"] = review_slug
@@ -9616,10 +10036,13 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         )
 
         c_clean_title = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", comp_clean, flags=re.I).strip() or comp_clean
-        if ipo_post_stage == "drhp_filing":
-            desk_title = f"{c_clean_title} Files {filing_doc_label} for IPO Approval: 3-Year Results, Financials & Fundamentals"
-        else:
-            desk_title = f"{c_clean_title} IPO Review & GMP: Price Band, Dates, 3-Year Results, Strengths & Risks"
+        desk_title = _build_varied_ipo_title(
+            c_clean_title,
+            ipo_post_stage=ipo_post_stage,
+            filing_doc_label=filing_doc_label,
+            lang_code="en",
+            ipo_obj=chosen_obj,
+        )
 
         # If upgrading from Stage-1 DRHP/UDRHP -> Stage-2 IPO Review/GMP, force full 5-language republish
         # so Title, Slug, Thumbnail & Content ALL upgrade cleanly!
@@ -9652,11 +10075,16 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "force_republish": force_republish_flag,
             "resume_incomplete_live": bool(is_incomplete_live),
             "live_slug_langs": sorted(list(live_slug_langs)),
+            "recent_ipo_titles": list(recent_ipo_titles[:5]),
             "gmp_policy_note": "Focus on verified business model, 3-year annual financial results, balance sheet, strengths, risks, objects of issue and future plans directly from the official PDF. Never invent unverified ₹ GMP figures or buy/sell tips.",
         })
+        recent_ipo_titles.insert(0, desk_title)
         if limit_n is not None and len(contexts) >= limit_n:
             break
 
+    if stale_auto_marked > 0:
+        _save_ipo_queue_raw([q for q in queue_items if not q.get("_from_loose_dir")])
+        log.info("🧹 Marked %d stale auto-discovered IPO item(s) as `skipped_stale` in %s (Today + Yesterday ONLY).", stale_auto_marked, IPO_QUEUE_FILE)
     return contexts
 
 def collect_upcoming_ipo_review_batch(max_items=None):
@@ -12075,20 +12503,6 @@ def _auto_heal_pack_in_python(pack, lang_code, context_data):
             _heal_stage = str((context_data or {}).get("ipo_post_stage") or "ipo_review").strip().lower()
             _heal_doc = str((context_data or {}).get("filing_doc_label") or "DRHP").strip().upper()
             _heal_doc = "UDRHP" if "UDRHP" in _heal_doc else "DRHP"
-            if _heal_stage == "drhp_filing":
-                native_ipo_suffix = {
-                    "gu": f"દ્વારા IPO મંજૂરી માટે {_heal_doc} સબમિટ: જાણો 3 વર્ષના રિઝલ્ટ્સ અને ફંડામેન્ટલ્સ",
-                    "hi": f"ने IPO मंजूरी के लिए {_heal_doc} जमा किया: जानें 3 साल के नतीजे और फंडामेंटल्स",
-                    "ta": f"IPO அனுமதிக்காக {_heal_doc} தாக்கல்: 3 ஆண்டு நிதி முடிவுகள் மற்றும் அடிப்படைகள்",
-                    "te": f"IPO ఆమోదం కోసం {_heal_doc} దాఖలు: 3 ఏళ్ల ఫలితాలు మరియు ఫండమెంటల్స్",
-                }
-            else:
-                native_ipo_suffix = {
-                    "gu": "IPO રિવ્યુ અને GMP: પ્રાઇસ બેન્ડ, તારીખો, 3 વર્ષના રિઝલ્ટ્સ અને ફંડામેન્ટલ્સ",
-                    "hi": "IPO रिव्यू और GMP: प्राइस बैंड, तारीखें, 3 साल के नतीजे और फंडामेंटल्स",
-                    "ta": "IPO விமர்சனம் & GMP: விலை, தேதிகள், 3 ஆண்டு நிதி முடிவுகள் மற்றும் அலசல்",
-                    "te": "IPO రివ్యూ & GMP: ధర, తేదీలు, 3 ఏళ్ల ఆర్థిక ఫలితాలు మరియు విశ్లేషణ",
-                }
             native_gen_suffix = {
                 "gu": "આજના મુખ્ય અપડેટ્સ અને સંપૂર્ણ વિશ્લેષણ",
                 "hi": "आज के प्रमुख अपडेट्स और पूरा विश्लेषण",
@@ -12096,7 +12510,13 @@ def _auto_heal_pack_in_python(pack, lang_code, context_data):
                 "te": "నేటి ప్రధాన అప్‌డేట్స్ మరియు పూర్తి విశ్లేషణ",
             }
             if comp_short and bool(f_ipos):
-                new_t = f"{comp_short} {native_ipo_suffix[lang_code]}"
+                new_t = _build_varied_ipo_title(
+                    comp_short,
+                    ipo_post_stage=_heal_stage,
+                    filing_doc_label=_heal_doc,
+                    lang_code=lang_code,
+                    ipo_obj=f_ipos[0],
+                )
             else:
                 lead_first = re.split(r"(?<=[.!?।])\s+", str(pack.get("lead") or "").strip())[0].strip()
                 if len(lead_first) >= 24:
@@ -12266,6 +12686,35 @@ def _auto_heal_pack_in_python(pack, lang_code, context_data):
         if stripped_u:
             healed_actions.append("stripped_public_urls")
 
+    # 9. STRICT STAGE-1 DRHP/UDRHP TITLE & META GUARD (ZERO "IPO Review" / "GMP" / "Price Band" BEFORE FINAL RHP!)
+    _st_stage_chk = str((context_data or {}).get("ipo_post_stage") or "").strip().lower()
+    if _st_stage_chk == "drhp_filing":
+        _bad_s1_re = re.compile(
+            r"(?:\bipo\s+review\b|\bgmp\b|\bgrey\s+market\b|\bprice\s+band\b|"
+            r"રિવ્યુ|પ્રાઇસ\s*બેન્ડ|ગ્રે\s*માર્કેટ|रिव्यू|प्राइस\s*बैंड|ग्रे\s*मार्केट|விமர்சனம்|రివ్యూ)",
+            flags=re.I,
+        )
+        _cur_t_s1 = str(pack.get("seo_title") or "").strip()
+        if _bad_s1_re.search(_cur_t_s1):
+            _f_ip_s1 = ((context_data or {}).get("focused_ipos") or [{}])[0]
+            _cn_s1 = str(_f_ip_s1.get("company") or "").strip()
+            _cs_s1 = re.sub(r"\b(limited|ltd|india|private|pvt)\b", "", _cn_s1, flags=re.I).strip()[:36] or "Company"
+            _dl_s1 = "UDRHP" if "UDRHP" in str((context_data or {}).get("filing_doc_label") or "DRHP").upper() else "DRHP"
+            pack["seo_title"] = _build_varied_ipo_title(
+                _cs_s1,
+                ipo_post_stage="drhp_filing",
+                filing_doc_label=_dl_s1,
+                lang_code=lang_code,
+                ipo_obj=_f_ip_s1,
+            )
+            healed_actions.append("enforced_stage1_drhp_title")
+        _cur_m_s1 = str(pack.get("meta_description") or "").strip()
+        if _bad_s1_re.search(_cur_m_s1):
+            _clean_m_s1 = re.sub(r"(?:\s*&\s*|\s+and\s+)?\b(?:gmp|ipo\s+review|price\s+band)\b", "", _cur_m_s1, flags=re.I)
+            _clean_m_s1 = re.sub(r"(?:અને\s*)?(?:GMP|રિવ્યુ|પ્રાઇસ\s*બેન્ડ)|(?:और\s*)?(?:GMP|रिव्यू|प्राइस\s*बैंड)", "", _clean_m_s1, flags=re.I)
+            pack["meta_description"] = clean_meta_description(" ".join(_clean_m_s1.split()), max_len=152, lang_code=lang_code)
+            healed_actions.append("cleaned_stage1_drhp_meta")
+
     if healed_actions:
         log.info("🤖 [%s] Bot Pure-Python Auto-Heal fixed %d item(s) (0 Gemini calls): %s", lang_code.upper(), len(healed_actions), ", ".join(healed_actions))
     return pack
@@ -12390,6 +12839,18 @@ def run_python_gate(pack, lang_code, context_data):
                 "Cite at least 4-8 exact verified Revenue, Profit/Loss, Assets, Net Worth or Borrowings numbers from `three_year_financial_table` — NEVER write generic fluff!"
             )
 
+    if is_full_ipo_review and secs:
+        q_hdg_cnt = sum(1 for s_h in secs if "?" in str(s_h.get("heading") or ""))
+        if q_hdg_cnt < 2:
+            failures.append(
+                f"[{lang_code}] Only {q_hdg_cnt} section heading(s) are questions — write at least 2-3 natural, "
+                "paragraph-matched QUESTION headings ending with '?' so the article reads like a human Q&A explainer!"
+            )
+
+    if str((context_data or {}).get("ipo_post_stage") or "").strip().lower() == "drhp_filing":
+        if re.search(r"(\bipo\s+review\b|\bgmp\b|રિવ્યુ|रिव्यू)", seo_t, flags=re.I):
+            failures.append(f"[{lang_code}] Stage-1 DRHP/UDRHP seo_title MUST NOT contain 'IPO Review' or 'GMP' before Final RHP!")
+
     failures.extend(verify_numbers_against_context(pack, context_data, lang_code))
 
     score = 100 if not failures else max(0, 100 - len(failures) * 15)
@@ -12444,10 +12905,16 @@ def draft_and_verify_language(lang_code, mode, context_data, fmt_cfg, trends_bun
 
     if is_deep_review and ipo_arch:
         bp_lines = []
+        total_bp = len(ipo_arch["sections_blueprint"])
         for idx_bp, (bp_topic, bp_desc) in enumerate(ipo_arch["sections_blueprint"]):
-            comma = "," if idx_bp < len(ipo_arch["sections_blueprint"]) - 1 else ""
+            comma = "," if idx_bp < total_bp - 1 else ""
+            # Make at least the first 3 core sections natural paragraph-matched QUESTION headings ending with `?`!
+            if idx_bp < max(3, total_bp - 2):
+                hdg_prompt = f"Natural, reader-friendly QUESTION heading ending with ? in {lname} tailored directly to this paragraph's exact content ({bp_topic})"
+            else:
+                hdg_prompt = f"Original, company-specific unnumbered heading (question with ? OR sharp human sub-headline) in {lname} covering: {bp_topic}"
             bp_lines.append(
-                f'    {{"heading": "Original, company-specific unnumbered heading in {lname} covering: {bp_topic}", "body": "{bp_desc} (use \\n\\n between short 2-3 sentence paragraphs)"}}{comma}'
+                f'    {{"heading": "{hdg_prompt}", "body": "{bp_desc} (use \\n\\n between short 2-3 sentence paragraphs)"}}{comma}'
             )
         sections_json_spec = '  "sections": [\n' + "\n".join(bp_lines) + '\n  ],\n'
     else:
@@ -12489,14 +12956,16 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
       * FAQs AT THE END: Write {(ipo_arch or {}).get("faq_target", "3-4")} sharp, company-specific investor FAQs (placed at the bottom of the page) answering real questions about THIS IPO's dates, price/lot, financials, or risks — zero generic filler questions.
       * STAGE-SPECIFIC SEO TITLE & META RULE (CRITICAL!):
         - CURRENT IPO STAGE = `{str((context_data or {}).get("ipo_post_stage") or "ipo_review").upper()}` (Filing Document: `{str((context_data or {}).get("filing_doc_label") or "RHP").upper()}`).
-        - IF STAGE IS `DRHP_FILING`: The company has JUST submitted its DRHP / UDRHP to SEBI for IPO approval (Price Band & dates are NOT out yet).
-          Write `seo_title` clearly stating that the company submitted DRHP/UDRHP for IPO approval and inviting readers to check 3-year results & fundamentals!
-          Examples:
-            * EN: "<Company> Files UDRHP for IPO Approval: Check 3-Year Results & Fundamentals"
-            * GU: "<Company> દ્વારા IPO મંજૂરી માટે UDRHP સબમિટ: જાણો 3 વર્ષના રિઝલ્ટ્સ, ફંડામેન્ટલ્સ અને જોખમ"
-            * HI: "<Company> ने IPO मंजूरी के लिए UDRHP जमा किया: जानें 3 साल के नतीजे और फंडामेंटल्स"
-            * TA/TE: Natural native headline announcing DRHP/UDRHP submission for SEBI IPO approval + 3-year results & fundamentals.
-        - IF STAGE IS `IPO_REVIEW`: Write `seo_title` in high-CTR "<Company> IPO Review & GMP" style highlighting confirmed Price Band, Dates, or 3-Year Results (e.g. EN: "<Company> IPO Review & GMP: Price Band, Dates, 3-Year Results & Valuation"; GU: "<Company> IPO રિવ્યુ અને GMP: પ્રાઇસ બેન્ડ, તારીખ, 3 વર્ષના રિઝલ્ટ્સ અને ફંડામેન્ટલ્સ"; HI: "<Company> IPO रिव्यू और GMP: प्राइस बैंड, तारीखें, 3 साल के नतीजे और वैल्यूएशन"). Still NEVER invent a fake ₹ GMP number — explain plainly inside the article that GMP is unofficial and evaluate official fundamentals/demand instead!
+        - ZERO REPETITIVE / COPY-PASTE TITLES RULE (MANDATORY!):
+          Recent IPO headlines already on Market Munafa: {json.dumps((context_data or {}).get("recent_ipo_titles") or [], ensure_ascii=False)}.
+          NEVER repeat the same title template or word order as those recent posts! Craft a FRESH, human newspaper headline anchored in THIS company's sharpest real number or business angle (e.g., use the assigned editorial desk angle: `{context_data.get('desk')}`).
+        - PARAGRAPH-MATCHED QUESTION HEADINGS (`?`) MANDATORY:
+          At least 3 of your section headings MUST be natural, everyday human QUESTIONS ending with `?` that directly match what THAT specific paragraph explains (e.g., for business: "કંપની ખરેખર શું ધંધો કરે છે અને ક્યાંથી કમાય છે?" / "What Does <Company> Actually Make?"; for financials: "3 વર્ષમાં કંપનીની કમાણી, નફો અને દેવું કેટલું બદલાયું?" / "Did Profit Keep Up With Revenue Over 3 Years?"; for fund usage: "IPO ના પૈસા કંપની ક્યાં વાપરશે?"; for risks: "આ આંકડામાં કયા મોટા જોખમ છુપાયેલા છે?"). NEVER use boring textbook labels like "Company Overview", "Financial Performance", or "Risk Factors"!
+        - IF STAGE IS `DRHP_FILING`: The company has ONLY submitted its DRHP / UDRHP to SEBI (FINAL RHP, Price Band & IPO dates are NOT out yet!).
+          STRICTLY FORBIDDEN IN `seo_title`, `meta_description`, AND HEADINGS: NEVER write "IPO Review", "GMP", "Price Band", "Dates", "રિવ્યુ", "પ્રાઇસ બેન્ડ", "रिव्यू", or "प्राइस बैंड"!
+          Write a FRESH, unique natural headline in {lname} announcing the DRHP/UDRHP submission and spotlighting THIS company's specific business/financial angle (vary between a crisp statement, a natural question, or a numbers-first hook — NEVER copy one fixed phrasing!).
+          HUMAN VOICE CHECK: Write like a real person explaining this company's DRHP over morning tea — warm, sharp, plain everyday words, zero textbook/translated phrasing, zero repetitive "Price Band is TBA" nagging!
+        - IF STAGE IS `IPO_REVIEW`: Final RHP is out — write a FRESH, unique high-CTR headline in {lname} mentioning IPO Review/Analysis & GMP with THIS company's specific confirmed Price Band, open date, valuation question, or profit hook (vary the structure across posts — NEVER copy the same ": Price Band, Dates, 3-Year Results & Valuation" suffix every time!). Still NEVER invent a fake ₹ GMP number — explain plainly inside the article that GMP is unofficial and evaluate official fundamentals/demand instead!
    - For IPO Allotment Chances Calculation (`ipo_allotment_chances`): Copy EVERY percentage (`chance_str`), odds ratio (`odds_ratio`), and subscription figure (`retail_sub`, `snii_sub`, `bnii_sub`, `qib_sub`, `total_sub`) VERBATIM from `allotment_math` in the VERIFIED LIVE DATA. NEVER do your own math or round/alter any number! Clearly explain the SEBI lottery rule (Retail 1-lot lottery, sNII ₹2L–₹10L lottery, bNII >₹10L lottery, QIB proportionate) and clearly state whether the Retail percentage is exact application-wise or share-wise 1-lot baseline (where actual odds may be slightly higher after rejected/multi-lot bids). ZERO GMP or listing-gain guesses!
    - For Banking & RBI Desk (`banking_rbi`): Write directly for ordinary Indian bank customers, home-loan borrowers, FD depositors, credit-card users, and banking-stock readers in warm, crystal-clear human language. Focus ONLY on the top verified stories in `rbi_and_govt_updates`, `rates_loans_and_cards`, and `bank_announcements_and_governance`. Explain clearly what actually changes for a customer, borrower, cardholder, or employee (e.g., RBI notice/penalty, repo/MCLR/home-loan/FD rate move, credit card charge or benefit change, bank merger, MD/CEO change, NPA shift, staff wage update, or loan waiver). NEVER invent interest rates, card cashback percentages, or unverified offers not present in the VERIFIED LIVE DATA. Mention the exact bank name (e.g., RBI, SBI, HDFC Bank, ICICI Bank, Bank of Baroda, PNB, Union Bank, Indian Bank, Central Bank, IDFC FIRST Bank, Axis Bank, Kotak Bank, Gujarat Gramin Bank) and tell readers to verify final terms on the official bank/RBI website!
    - For PIB, Trade Deals & Cabinet Policy Desk (`pib_trade_policy`): Write like a crisp Indian business-newspaper editor explaining official Govt of India PIB & Ministry of Commerce releases to ordinary investors and readers. Put the #1 biggest official trade deal, FTA, tariff/customs change, Cabinet ₹ Crore approval, or GST/tax policy shift right in sentence 1! Use ONLY verified facts from `trade_deals_and_commerce`, `cabinet_and_infra_approvals`, `finance_gst_and_macro_policy` and their `official_release_excerpt`. Clearly explain which Indian sectors/industries (e.g., Textiles, Pharma, Auto, Railways, Defence, Solar, IT, Electronics, Exports) or citizens are impacted without giving stock buy/sell tips!
@@ -12531,7 +13000,7 @@ Return ONLY valid JSON:
     for draft_try in range(3):
         # Attempt 1 & 2: primary (gemini-3.5-flash-lite); Attempt 3 (emergency only): gemini-3.5-flash-lite
         pref_m = GEMINI_MODEL if draft_try < 2 else GEMINI_SAFETY_MODEL
-        parsed = parse_json_safely(call_ai_json(draft_prompt, temperature=0.45 if draft_try == 0 else 0.35, preferred_model=pref_m))
+        parsed = parse_json_safely(call_ai_json(draft_prompt, temperature=0.55 if draft_try == 0 else 0.40, preferred_model=pref_m))
         if isinstance(parsed, dict) and parsed.get("sections"):
             cur = clean_text_polish(enforce_english_digits(parsed), lang_hint=lang_code)
             cur = _auto_heal_pack_in_python(cur, lang_code, context_data)
