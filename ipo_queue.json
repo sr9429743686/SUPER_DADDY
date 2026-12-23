@@ -864,5 +864,26 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/chandan-steel-ipo-drhp-filing"
+  },
+  {
+    "company": "Utazzo Services",
+    "slug": "utazzo-services-ipo-review",
+    "segment": "SME",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [
+      "https://www.bsesme.com/download/388326/SME_IPO%20InPrinciple/Utazzo_DP_and_Abridged_20260612215018.zip",
+      "https://www.chittorgarh.net/reports/ipo_notes/utazzo_final_prospectus_.pdf"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-23T09:49:46.937Z",
+    "rhp_doc_type": "DRHP",
+    "rhp_url": "https://www.bsesme.com/download/388326/SME_IPO%20InPrinciple/Utazzo_DP_and_Abridged_20260612215018.zip",
+    "price_band": "₹63",
+    "lot_size": 2000,
+    "issue_size": "17.49",
+    "open_date": "28 Dec 2026",
+    "close_date": "30 Dec 2026"
   }
 ]
