@@ -779,13 +779,15 @@
     "pdf_urls": [],
     "rhp_pdf_paths": [],
     "rhp_urls": [
-      "https://cmsapi.choiceindia.com/assets/e30ec02b-13e8-4a8c-bba7-d97fffbbe6e9",
-      "https://nsearchives.nseindia.com/corporate/Registration_11092025222348_SFIL_DRHP_11092025.pdf"
+      "https://www.sebi.gov.in/filings/public-issues/dec-2026/shriram-food-industry-limited-red-herring-prospectus_106436.html",
+      "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Shriram%20Food%20Industry%20Limited%20%20-%20AP_p.pdf",
+      "https://nsearchives.nseindia.com/corporate/Registration_11092025222348_SFIL_DRHP_11092025.pdf",
+      "https://cmsapi.choiceindia.com/assets/e30ec02b-13e8-4a8c-bba7-d97fffbbe6e9"
     ],
-    "status": "published",
+    "status": "pending",
     "added_at": "2026-12-22T08:53:06.257Z",
     "rhp_doc_type": "RHP",
-    "rhp_url": "https://cmsapi.choiceindia.com/assets/e30ec02b-13e8-4a8c-bba7-d97fffbbe6e9",
+    "rhp_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/shriram-food-industry-limited-red-herring-prospectus_106436.html",
     "price_band": "₹57",
     "lot_size": 260,
     "issue_size": "150.43",
@@ -800,7 +802,11 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/shriram-food-industry-ipo-review"
+    "live_url": "https://marketmunafa.com/posts/2026/12/shriram-food-industry-ipo-review",
+    "targeted_update": true,
+    "update_action": "auto_fetch_rhp",
+    "update_scope": "full_republish",
+    "updated_at": "2026-12-23T10:25:08.969Z"
   },
   {
     "company": "Supreet Chemicals Limited",
