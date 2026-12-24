@@ -672,6 +672,8 @@ HUMAN_FORMATS = [
 ]
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
+logging.getLogger("pypdf").setLevel(logging.ERROR)
+logging.getLogger("PyPDF2").setLevel(logging.ERROR)
 log = logging.getLogger("market_pulse_bot")
 
 
@@ -9366,11 +9368,19 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
 
     new_ipo_official_catalog = None  # Lazy-loaded ONCE ONLY if a NEW pending IPO needs RHP/Price Band
 
-    # PRIORITY ORDER: User's MANUAL uploads ALWAYS process BEFORE auto-discovered official DRHP/RHP items!
-    ordered_queue_items = (
-        [q for q in queue_items if isinstance(q, dict) and not q.get("auto_discovered")]
-        + [q for q in queue_items if isinstance(q, dict) and q.get("auto_discovered")]
-    )
+    # STRICT MANUAL-UPLOAD-ONLY FOCUS:
+    # If ANY user-uploaded manual IPO / targeted update is pending from ipo-upload.html,
+    # process ONLY those manual item(s) and DO NOT touch auto-discovered queue items (0 wasted tokens)!
+    pending_manual_only = [
+        q for q in queue_items
+        if isinstance(q, dict)
+        and str(q.get("status") or "pending").strip().lower() == "pending"
+        and not q.get("auto_discovered")
+    ]
+    if pending_manual_only:
+        ordered_queue_items = pending_manual_only
+    else:
+        ordered_queue_items = [q for q in queue_items if isinstance(q, dict) and q.get("auto_discovered")]
     contexts = []
     auto_processed_cnt = 0
     stale_auto_marked = 0
@@ -9444,22 +9454,29 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                 )
             old_slug_to_retire = explicit_old_sl if (explicit_old_sl and explicit_old_sl != review_slug) else ""
         else:
-            if is_custom_slug_locked or (raw_slug_in and _is_stage2_review_slug(raw_slug_in)):
-                review_slug = raw_slug_in
-            else:
-                review_slug = _build_varied_ipo_slug(
-                    clean_root, "ipo_review", init_doc_u or "RHP", avoid_slugs=used_slugs_this_run
-                )
-            old_slug_to_retire = (
-                explicit_old_sl
-                or (
-                    raw_slug_in
-                    if _is_drhp_stage_slug(raw_slug_in)
-                    else _find_existing_drhp_slug_in_registry(clean_root, published_registry)
-                )
-            )
-            if old_slug_to_retire == review_slug:
+            # ANTI-DUPLICATE UPDATE GUARD:
+            # If the user is updating/upgrading an IPO that ALREADY has a live Stage-2 review slug
+            # (e.g. `oswal-cables-ipo-price-band-review`), update THAT exact slug in-place so 2 posts are NEVER created!
+            if is_targeted_update and explicit_old_sl and _is_stage2_review_slug(explicit_old_sl):
+                review_slug = explicit_old_sl
                 old_slug_to_retire = ""
+            else:
+                if is_custom_slug_locked or (raw_slug_in and _is_stage2_review_slug(raw_slug_in)):
+                    review_slug = raw_slug_in
+                else:
+                    review_slug = _build_varied_ipo_slug(
+                        clean_root, "ipo_review", init_doc_u or "RHP", avoid_slugs=used_slugs_this_run
+                    )
+                old_slug_to_retire = (
+                    explicit_old_sl
+                    or (
+                        raw_slug_in
+                        if _is_drhp_stage_slug(raw_slug_in)
+                        else _find_existing_drhp_slug_in_registry(clean_root, published_registry)
+                    )
+                )
+                if old_slug_to_retire == review_slug:
+                    old_slug_to_retire = ""
 
         # NEW & UPCOMING IPOs ONLY GUARD (with explicit single-IPO Targeted Update / Stage-2 Upgrade override):
         live_slug_langs = set((published_registry.get("slug_langs") or {}).get(review_slug) or set())
@@ -9586,7 +9603,11 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             return True
 
         # 1. Local uploaded files (Dedicated RHP/DRHP PDFs first, then Annual Reports / DOCX / TXT / CSV / HTML / Images)
+        fast_complete_from_primary = False
         for lp in pdf_paths[:8]:
+            if fast_complete_from_primary:
+                log.info("⚡ Skipping extra older PDF '%s' — primary uploaded PDF already extracted %d financial years!", lp, len(python_extracted_rows))
+                break
             lp_norm = str(lp or "").strip().lstrip("/")
             if lp_norm and os.path.exists(lp_norm):
                 try:
@@ -9595,18 +9616,23 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
                     lbl = os.path.basename(lp_norm)
                     d = _extract_any_file_dossier_from_bytes(b_data, source_label=lbl, company_hint=comp_clean)
                     if _absorb_dossier(d):
+                        fin_cnt_now = len(d.get("indas_rows") or [])
                         log.info(
                             "📄 Loaded uploaded file for '%s': %s (%d KB | MGT7=%s | FinRows=%d)",
-                            comp_clean, lp_norm, len(b_data) // 1024, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
+                            comp_clean, lp_norm, len(b_data) // 1024, bool(d.get("mgt7_row")), fin_cnt_now,
                         )
+                        if fin_cnt_now >= 3 and not d.get("mgt7_row"):
+                            fast_complete_from_primary = True
                     else:
                         log.warning("⚠️ Uploaded file '%s' (%d KB) yielded 0 readable text.", lbl, len(b_data) // 1024)
                 except Exception as exc:
                     log.warning("Failed reading local file %s: %s", lp_norm, exc)
 
-        # 2. ANY URL (Dedicated RHP/DRHP/SEBI links first, deduplicating identical unwrapped SEBI PDFs!)
+        # 2. ANY URL (Dedicated RHP/DRHP/SEBI links first — skipped immediately if primary uploaded PDF already gave full 3Y data!)
         seen_resolved_pdf_urls = set()
-        for pu in pdf_urls[:8]:
+        for pu in ([] if fast_complete_from_primary else pdf_urls[:8]):
+            if fast_complete_from_primary:
+                break
             pu_c = str(pu or "").strip()
             if not pu_c.startswith("http"):
                 continue
@@ -9618,10 +9644,13 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             url_timeout = 60 if pu_c in rhp_urls else 45
             d, dl_status = _fetch_any_url_dossier(resolved_key if resolved_key.startswith("http") else pu_c, company_hint=comp_clean, timeout=url_timeout)
             if _absorb_dossier(d):
+                fin_u_cnt = len(d.get("indas_rows") or [])
                 log.info(
                     "🌐 Loaded link for '%s': %s [%s | MGT7=%s | FinRows=%d]",
-                    comp_clean, pu_c[:75], dl_status, bool(d.get("mgt7_row")), len(d.get("indas_rows") or []),
+                    comp_clean, pu_c[:75], dl_status, bool(d.get("mgt7_row")), fin_u_cnt,
                 )
+                if fin_u_cnt >= 3 and not d.get("mgt7_row"):
+                    fast_complete_from_primary = True
             else:
                 log.warning("⚠️ Link fetch warning for '%s' [%s]: %s", comp_clean, dl_status, pu_c[:85])
 
@@ -17524,11 +17553,23 @@ def run_upcoming_ipo_batch(force_run=False, max_items_override=None):
     already_today = count_upcoming_reviews_published_today(today_key)
     run_target = int(max_items_override) if (max_items_override is not None and int(max_items_override) > 0) else None
 
-    # HYBRID LATEST-ONLY OFFICIAL + MANUAL IPO ENGINE:
-    # Step 1: Check official SEBI (DRHP/RHP/Prospectus), BSE, BSE SME & NSE for TODAY's / LATEST filings
-    #         (ONLY new filings within AUTO_OFFICIAL_IPO_MAX_AGE_DAYS; manual uploads stay Priority #1!).
+    # STRICT MANUAL-FIRST FAST PATH:
+    # If the user manually uploaded a PDF/link or targeted update via ipo-upload.html,
+    # SKIP all SEBI/BSE/NSE auto-discovery scans and process ONLY the user's uploaded IPO(s)!
+    _q_pre = _load_ipo_queue_raw()
+    user_manual_pending_cnt = sum(
+        1 for q in _q_pre
+        if isinstance(q, dict)
+        and str(q.get("status") or "pending").strip().lower() == "pending"
+        and not q.get("auto_discovered")
+    )
     newly_auto_queued = 0
-    if AUTO_OFFICIAL_IPO_DISCOVERY:
+    if user_manual_pending_cnt > 0:
+        log.info(
+            "⚡ Manual Upload Fast-Path: %d user-uploaded IPO(s) pending — skipping SEBI/BSE/NSE auto-scan & other queue items (0 wasted tokens)!",
+            user_manual_pending_cnt,
+        )
+    elif AUTO_OFFICIAL_IPO_DISCOVERY:
         try:
             newly_auto_queued = auto_discover_and_queue_latest_official_ipos()
         except Exception as disc_exc:
