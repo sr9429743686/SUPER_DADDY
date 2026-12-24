@@ -90,10 +90,10 @@
     "canvas:amber_terminal:529",
     "canvas:emerald_skyline:54",
     "canvas:amber_terminal:456",
-    "canvas:emerald_skyline:579"
+    "canvas:emerald_skyline:579",
+    "canvas:crimson_bars:683"
   ],
   "used_queries": [
-    "packaging production line modern factory",
     "industrial steel engineering manufacturing plant",
     "consumer goods supermarket aisle business",
     "financial district skyscrapers business skyline",
@@ -132,7 +132,8 @@
     "corporate glass office tower sunset skyline",
     "modern boardroom business meeting finance desk",
     "stock trading graph analytics monitor",
-    "precision metal engineering workshop machinery"
+    "precision metal engineering workshop machinery",
+    "warehouse logistics supply chain industrial facility"
   ],
-  "updated_at": "2026-12-24T09:44:39+05:30"
+  "updated_at": "2026-12-24T10:07:11+05:30"
 }

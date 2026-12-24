@@ -751,7 +751,7 @@
       "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Oswal%20Cables%20IPO%20-%20Abridged%20Prospectus_p.pdf",
       "https://www.bseindia.com/corporates/download/301711/IPO%20Prior/DRHPREVISED_20250930234426.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-22T06:21:39.121Z",
     "rhp_doc_type": "RHP",
     "rhp_url": "https://www.sebi.gov.in/filings/public-issues/dec-2026/oswal-cables-limited-rhp_106412.html",
@@ -760,8 +760,8 @@
     "issue_size": "435",
     "open_date": "28 Dec 2026",
     "close_date": "30 Dec 2026",
-    "published_at": "2026-12-24T09:44:52+05:30",
-    "last_score_max": 30,
+    "published_at": "2026-12-24T10:07:22+05:30",
+    "last_score_max": 75,
     "published_langs": [
       "en",
       "gu",
@@ -769,15 +769,12 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/oswal-cables-ipo-price-band-review",
+    "live_url": "https://marketmunafa.com/posts/2026/12/oswal-cables-ipo-gmp-review",
     "rhp_pdf_path": "ipo_pdfs/oswal-cables/rhp_Oswal_cable_final_RHP-compressed.pdf",
     "updated_at": "2026-12-24T04:30:55.086Z",
     "upgraded_from_slug": "oswal-cables-ipo-price-band-review",
     "ipo_post_stage": "ipo_review",
-    "custom_slug_locked": true,
-    "targeted_update": true,
-    "update_action": "upgrade_to_review_gmp",
-    "update_scope": "full_republish"
+    "custom_slug_locked": true
   },
   {
     "company": "Shriram Food Industry",
@@ -1098,9 +1095,13 @@
     "issue_size": "",
     "filing_date": "23 Dec 2026",
     "discovered_from": "BSE SME Official RHP (23 Dec 2026)",
-    "status": "pending",
+    "status": "verification_failed",
     "auto_discovered": true,
-    "queued_at": "2026-12-23T16:44:28+05:30"
+    "queued_at": "2026-12-23T16:44:28+05:30",
+    "verification_errors": [
+      "Auto-discovered filing had incomplete data (PDFs loaded=1, 3Y financial rows=0) — skipped to avoid incomplete article."
+    ],
+    "verification_checked_at": "2026-12-24T10:06:35+05:30"
   },
   {
     "company": "SHREE KRISHNA JUTE PRODUCTS LIMITED",
