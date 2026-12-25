@@ -521,6 +521,7 @@ LANG_UI = {
         "links": [
             ("/ipo-fundamental", "IPO Fundamental Hub (Mainboard & SME Scorecards — Live, Upcoming & Closed)"),
             ("/orders", "Live Corporate Order Wins Tracker (1M, 3M, 6M, 1Y & Debt-Free)"),
+            ("/live-buying", "Live Buying Tracker (NSE/BSE)"),
             ("/results", "Quarterly Financial Results Dashboard (YoY & QoQ)"),
             ("/tools", "Free Pivot Point, Stock Average, Scorecard & SIP Calculators"),
         ],
@@ -536,6 +537,7 @@ LANG_UI = {
         "links": [
             ("/ipo-fundamental", "IPO ફંડામેન્ટલ હબ (Mainboard અને SME સ્કોરકાર્ડ — Live, Upcoming અને Closed)"),
             ("/orders", "લાઈવ કોર્પોરેટ ઓર્ડર ટ્રેકર (1M, 3M, 6M, 1Y અને દેવામુક્ત કંપનીઓ)"),
+            ("/live-buying", "લાઈવ બાયિંગ ટ્રેકર (NSE/BSE)"),
             ("/results", "લાઈવ ક્વાર્ટરલી રિઝલ્ટ્સ ડેશબોર્ડ (YoY અને QoQ)"),
             ("/tools", "ફ્રી પિવોટ પોઈન્ટ, સ્ટોક એવરેજ, સ્કોરકાર્ડ અને SIP કેલ્ક્યુલેટર"),
         ],
@@ -551,6 +553,7 @@ LANG_UI = {
         "links": [
             ("/ipo-fundamental", "IPO फंडामेंटल हब (Mainboard व SME स्कोरकार्ड — Live, Upcoming व Closed)"),
             ("/orders", "लाइव कॉर्पोरेट ऑर्डर ट्रैकर (1M, 3M, 6M, 1Y और कर्ज-मुक्त कंपनियां)"),
+            ("/live-buying", "लाइव बाइंग ट्रैकर (NSE/BSE)"),
             ("/results", "लाइव तिमाही नतीजे डैशबोर्ड (YoY और QoQ)"),
             ("/tools", "फ्री पिवट पॉइंट, स्टॉक एवरेज, स्कोरकार्ड और SIP कैलकुलेटर"),
         ],
@@ -566,6 +569,7 @@ LANG_UI = {
         "links": [
             ("/ipo-fundamental", "IPO அடிப்படை மதிப்பீட்டு மையம் (Mainboard & SME)"),
             ("/orders", "நேரடி கார்ப்பரேட் ஆர்டர் டிராக்கர்"),
+            ("/live-buying", "நேரலை பங்கு வாங்கும் டிராக்கர் (NSE/BSE)"),
             ("/results", "காலாண்டு நிதி முடிவுகள் டாஷ்போர்டு"),
             ("/tools", "இலவச பங்கு சந்தை கால்குலேட்டர்கள்"),
         ],
@@ -581,6 +585,7 @@ LANG_UI = {
         "links": [
             ("/ipo-fundamental", "IPO ఫండమెంటల్ హబ్ (Mainboard & SME స్కోర్‌కార్డ్)"),
             ("/orders", "లైవ్ కార్పొరేట్ ఆర్డర్ ట్రాకర్"),
+            ("/live-buying", "లైవ్ బయింగ్ ట్రాకర్ (NSE/BSE)"),
             ("/results", "త్రైమాసిక ఫలితాల డాష్‌బోర్డ్"),
             ("/tools", "ఉచిత స్టాక్ మార్కెట్ కాలిక్యులేటర్లు"),
         ],
@@ -6359,7 +6364,7 @@ def _extract_any_file_dossier_from_bytes(file_bytes, source_label="", company_hi
             return _build_text_dossier(docx_txt, source_label=source_label, company_hint=company_hint)
 
     # 2B. ZIP Archive (BSE / BSE SME / Manual `.zip` DRHP/RHP bundles — unzipped safely in RAM!)
-    if low_name.endswith(".zip") or (file_bytes[:4] in (b"PK  ", b"PK  ") and b"word/document.xml" not in file_bytes[:4096] and b"xl/workbook.xml" not in file_bytes[:4096]):
+    if low_name.endswith(".zip") or (file_bytes[:4] in (b"PK\x03\x04", b"PK\x05\x06") and b"word/document.xml" not in file_bytes[:4096] and b"xl/workbook.xml" not in file_bytes[:4096]):
         if zipfile.is_zipfile(io.BytesIO(file_bytes)):
             return _extract_zip_archive_dossier_from_bytes(file_bytes, source_label=source_label, company_hint=company_hint)
 
@@ -16200,12 +16205,40 @@ def build_article_body_html(lang_code, pack, tables_html, related_posts, fmt_cfg
             "author": {"@type": "Person", "name": AUTHOR_NAME, "url": f"{SITE_BASE_URL}/about"},
             "publisher": {"@type": "Organization", "name": "Market Munafa", "url": SITE_BASE_URL, "logo": {"@type": "ImageObject", "url": SITE_LOGO_URL}},
         },
-        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq_schema_items},
-    ], ensure_ascii=False)
+    ] + ([{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq_schema_items}] if faq_schema_items else []), ensure_ascii=False)
 
     body_html = f"""
     <script type="application/ld+json">{schema_json}</script>
-    <article id="mm-pulse-{uid}" style="font-family:{ui['font_css']};line-height:1.82;">
+    <style>
+      body.dark-mode .mm-pulse-art {{ color:#e2e8f0 !important; }}
+      body.dark-mode .mm-pulse-art p, body.dark-mode .mm-pulse-art li {{ color:#cbd5e1 !important; }}
+      body.dark-mode .mm-pulse-art h2, body.dark-mode .mm-pulse-art h3, body.dark-mode .mm-pulse-art strong {{ color:#f8fafc !important; }}
+      body.dark-mode .mm-pulse-art .mm-langbar {{ background:#161d28 !important; border-color:#253041 !important; }}
+      body.dark-mode .mm-pulse-art .mm-langbar a, body.dark-mode .mm-pulse-art .mm-langbar button {{ background:#0f141c !important; color:#e2e8f0 !important; border-color:#334155 !important; }}
+      body.dark-mode .mm-pulse-art .mm-langbar span[aria-current="page"] {{ background:#ef4444 !important; border-color:#ef4444 !important; color:#ffffff !important; }}
+      body.dark-mode .mm-pulse-art section[style*="background:#fff"], body.dark-mode .mm-pulse-art div[style*="background:#fff"], body.dark-mode .mm-pulse-art div[style*="background:#f8fafc"] {{ background:#161d28 !important; border-color:#253041 !important; }}
+      body.dark-mode .mm-pulse-art .mm-ipo-scorecard-card div[style*="background:#f8fafc"], body.dark-mode .mm-pulse-art .mm-ipo-star-rating div[style*="background:#f8fafc"] {{ background:#0f141c !important; border-color:#253041 !important; }}
+      body.dark-mode .mm-pulse-art div[style*="background:#fffafa"] {{ background:#1b151a !important; border-color:#4c1d24 !important; border-left-color:#ef4444 !important; }}
+      body.dark-mode .mm-pulse-art div[style*="background:#fffbeb"] {{ background:#292011 !important; border-color:#92400e !important; color:#fde68a !important; }}
+      body.dark-mode .mm-pulse-art div[style*="background:#ecfdf5"], body.dark-mode .mm-pulse-art div[style*="background:#f0fdf4"] {{ background:#0f291e !important; border-color:#166534 !important; }}
+      body.dark-mode .mm-pulse-art div[style*="background:#fef2f2"] {{ background:#2a1215 !important; border-color:#7f1d1d !important; }}
+      body.dark-mode .mm-pulse-art div[style*="background:#eff6ff"] {{ background:#132238 !important; border-color:#1e40af !important; }}
+      body.dark-mode .mm-pulse-art div[style*="color:#0f172a"], body.dark-mode .mm-pulse-art div[style*="color:#111827"], body.dark-mode .mm-pulse-art div[style*="color:#1e293b"], body.dark-mode .mm-pulse-art span[style*="color:#1e293b"], body.dark-mode .mm-pulse-art span[style*="color:#0f172a"] {{ color:#f8fafc !important; }}
+      body.dark-mode .mm-pulse-art div[style*="color:#475569"], body.dark-mode .mm-pulse-art div[style*="color:#64748b"] {{ color:#94a3b8 !important; }}
+      body.dark-mode .mm-pulse-art div[style*="color:#78350f"], body.dark-mode .mm-pulse-art div[style*="color:#92400e"] {{ color:#fde68a !important; }}
+      body.dark-mode .mm-pulse-art table[style*="background:#ffffff"] {{ background:#0f141c !important; }}
+      body.dark-mode .mm-pulse-art td[style*="color:#0f172a"] {{ color:#f8fafc !important; }}
+      body.dark-mode .mm-pulse-art td[style*="color:#1d4ed8"] {{ color:#93c5fd !important; }}
+      body.dark-mode .mm-pulse-art td[style*="color:#047857"], body.dark-mode .mm-pulse-art td[style*="color:#15803d"] {{ color:#4ade80 !important; }}
+      body.dark-mode .mm-pulse-art td[style*="color:#b91c1c"] {{ color:#f87171 !important; }}
+      body.dark-mode .mm-pulse-art table a {{ color:#93c5fd !important; }}
+      body.dark-mode .mm-pulse-art svg text[fill="#0f172a"] {{ fill:#f1f5f9 !important; }}
+      body.dark-mode .mm-pulse-art svg text[fill="#64748b"] {{ fill:#94a3b8 !important; }}
+      body.dark-mode .mm-pulse-art svg line[stroke="#e2e8f0"] {{ stroke:#334155 !important; }}
+      body.dark-mode .mm-pulse-art hr {{ border-top-color:#253041 !important; }}
+      body.dark-mode .mm-pulse-art .mm-ipo-hub-banner a {{ background:#ffffff !important; color:#b91c1c !important; }}
+    </style>
+    <article id="mm-pulse-{uid}" class="mm-pulse-art" style="font-family:{ui['font_css']};line-height:1.82;">
       <figure style="margin:0 0 16px 0;text-align:center;">
         <img src="__MM_THUMB_URL__" alt="{esc_title}" width="1280" height="720" loading="eager" fetchpriority="high" style="width:100%;height:auto;border-radius:6px;" />
         <figcaption style="font-size:12.5px;color:#64748b;margin-top:6px;">{html.escape(title)} | Market Munafa</figcaption>
