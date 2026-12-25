@@ -92,10 +92,10 @@
     "canvas:amber_terminal:456",
     "canvas:emerald_skyline:579",
     "canvas:crimson_bars:683",
-    "canvas:bank_pillars:382"
+    "canvas:bank_pillars:382",
+    "canvas:amber_terminal:427"
   ],
   "used_queries": [
-    "consumer goods supermarket aisle business",
     "financial district skyscrapers business skyline",
     "accounting balance sheet pen calculator desk",
     "stock trading graph analytics monitor",
@@ -134,7 +134,8 @@
     "stock trading graph analytics monitor",
     "precision metal engineering workshop machinery",
     "warehouse logistics supply chain industrial facility",
-    "mobile banking app smartphone finance"
+    "mobile banking app smartphone finance",
+    "commercial truck highway logistics"
   ],
-  "updated_at": "2026-12-25T08:49:51+05:30"
+  "updated_at": "2026-12-25T21:37:56+05:30"
 }
