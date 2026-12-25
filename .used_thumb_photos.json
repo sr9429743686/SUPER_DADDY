@@ -91,10 +91,10 @@
     "canvas:emerald_skyline:54",
     "canvas:amber_terminal:456",
     "canvas:emerald_skyline:579",
-    "canvas:crimson_bars:683"
+    "canvas:crimson_bars:683",
+    "canvas:bank_pillars:382"
   ],
   "used_queries": [
-    "industrial steel engineering manufacturing plant",
     "consumer goods supermarket aisle business",
     "financial district skyscrapers business skyline",
     "accounting balance sheet pen calculator desk",
@@ -133,7 +133,8 @@
     "modern boardroom business meeting finance desk",
     "stock trading graph analytics monitor",
     "precision metal engineering workshop machinery",
-    "warehouse logistics supply chain industrial facility"
+    "warehouse logistics supply chain industrial facility",
+    "mobile banking app smartphone finance"
   ],
-  "updated_at": "2026-12-24T10:07:11+05:30"
+  "updated_at": "2026-12-25T08:49:51+05:30"
 }
