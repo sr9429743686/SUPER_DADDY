@@ -1248,10 +1248,10 @@
     "rhp_urls": [
       "https://www.bsesme.com/download/310111/SME_IPO InPrinciple/Zest_DP_20261224174002.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-26T11:38:48.780Z",
     "rhp_url": "https://www.bsesme.com/download/310111/SME_IPO InPrinciple/Zest_DP_20261224174002.pdf",
-    "published_at": "2026-12-26T17:16:54+05:30",
+    "published_at": "2026-12-26T17:33:35+05:30",
     "published_langs": [
       "en",
       "gu",
@@ -1259,12 +1259,10 @@
       "ta",
       "te"
     ],
-    "live_url": "https://marketmunafa.com/posts/2026/12/zest-lifestyle-ipo-drhp-filing",
+    "live_url": "https://marketmunafa.com/posts/2026/12/zest-lifestyle-ipo-price-band-review",
     "upgraded_from_slug": "zest-lifestyle-ipo-drhp-filing",
     "rhp_pdf_path": "ipo_pdfs/zest-lifestyle/rhp_Zest_DP_20261224174002.pdf",
-    "targeted_update": true,
-    "update_action": "upgrade_to_review_gmp",
-    "update_scope": "full_republish",
-    "updated_at": "2026-12-26T11:55:03.866Z"
+    "updated_at": "2026-12-26T11:55:03.866Z",
+    "last_score_max": 75
   }
 ]

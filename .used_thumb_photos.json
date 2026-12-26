@@ -96,10 +96,10 @@
     "canvas:amber_terminal:427",
     "cf_ai:flux-1-schnell:963bf26f",
     "cf_ai:flux-1-schnell:8cb940a0",
-    "cf_ai:flux-1-schnell:cb591151"
+    "cf_ai:flux-1-schnell:cb591151",
+    "cf_ai:flux-1-schnell:41e62249"
   ],
   "used_queries": [
-    "shipbuilding dry dock naval vessel",
     "steel manufacturing factory industrial",
     "highway overpass bridge construction crane",
     "chemical industrial manufacturing plant pipes",
@@ -138,12 +138,14 @@
     "commercial truck highway logistics",
     "ipo_drhp:positive:v1",
     "ipo_gmp:positive:v1",
-    "ipo_drhp:positive:v0"
+    "ipo_drhp:positive:v0",
+    "ipo_gmp:positive:v0"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
     "ipo_gmp:positive:v1",
-    "ipo_drhp:positive:v0"
+    "ipo_drhp:positive:v0",
+    "ipo_gmp:positive:v0"
   ],
-  "updated_at": "2026-12-26T17:16:42+05:30"
+  "updated_at": "2026-12-26T17:33:23+05:30"
 }
