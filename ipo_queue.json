@@ -1238,7 +1238,7 @@
     "segment": "SME",
     "exchange": "BSE SME",
     "filing_authority": "BSE SME",
-    "rhp_doc_type": "UDRHP",
+    "rhp_doc_type": "DRHP",
     "ipo_post_stage": "ipo_review",
     "pdf_paths": [],
     "pdf_urls": [],
@@ -1265,6 +1265,6 @@
     "targeted_update": true,
     "update_action": "upgrade_to_review_gmp",
     "update_scope": "full_republish",
-    "updated_at": "2026-12-26T11:53:56.342Z"
+    "updated_at": "2026-12-26T11:55:03.866Z"
   }
 ]
