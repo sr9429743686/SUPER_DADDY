@@ -9532,7 +9532,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         is_targeted_update = bool(item.get("targeted_update"))
         update_action = str(item.get("update_action") or "").strip().lower()
         update_scope = str(item.get("update_scope") or "tables_scorecard_only").strip().lower()
-        is_custom_slug_rename = bool(is_targeted_update and update_action == "change_custom_slug")
+        is_custom_slug_rename = bool(is_targeted_update and update_action in ("change_custom_slug", "change_segment"))
 
         init_seg_hint = str(item.get("segment") or "Mainboard").strip()
         init_auth_hint = _resolve_ipo_filing_authority(item, segment_hint=init_seg_hint)
