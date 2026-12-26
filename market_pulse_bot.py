@@ -1144,14 +1144,14 @@ IPO_REVIEW_ARCHETYPES = {
         "min_highlights": 4,
         "min_faqs": 3,
         "faq_target": "3-4",
-        "lead_hook": "WRITE LIKE A REAL HUMAN REPORTER BREAKING A FRESH SEBI FILING: In sentence 1, name the company, state plainly that it filed its DRHP/UDRHP with SEBI for IPO approval, and immediately drop the sharpest verified business or 3-year financial number (revenue, net profit, or issue structure). NEVER mention GMP, Price Band, or 'IPO Review' — Price Band and dates only come later in the Final RHP!",
+        "lead_hook": "WRITE LIKE A REAL HUMAN REPORTER BREAKING A FRESH IPO FILING: In sentence 1, name the company, state plainly that it filed its DRHP/UDRHP with the EXACT `filing_authority` in data (`SEBI` for Mainboard IPOs; `BSE SME` or `NSE Emerge` for SME IPOs — NEVER say SEBI for an SME IPO!), and immediately drop the sharpest verified business or 3-year financial number (revenue, net profit, or issue structure). NEVER mention GMP, Price Band, or 'IPO Review' — Price Band and dates only come later in the Final RHP!",
         "heading_style": "Write warm, natural, curiosity-driven newspaper headings (at least 2 ending with `?`) in everyday spoken language (e.g. EN: 'What Does the Company Actually Do?', 'How Strong Are Its 3-Year Numbers?', 'Where Will the IPO Money Go?'; GU: 'કંપની ખરેખર શું ધંધો કરે છે અને ક્યાંથી કમાય છે?', '3 વર્ષની કમાણી, નફો અને દેવાની અસલી સ્થિતિ શું છે?', 'IPO ના પૈસા કંપની ક્યાં વાપરશે?'; HI: 'कंपनी असल में क्या कारोबार करती है?', 'पिछले 3 साल में कमाई, मुनाफा और कर्ज की तस्वीर क्या है?', 'IPO से जुटाया पैसा कंपनी कहां लगाएगी?').",
         "sections_blueprint": [
             ("What the Company Actually Does & Who Runs It", "125-165 words across 2-3 short human paragraphs: explain the real business in plain everyday language — incorporation/origin, exact products or services, plants/network, customers, and promoter background strictly from the DRHP/UDRHP."),
             ("3-Year Earnings, Profit & Debt Reality Check", "145-185 words across 3 crisp paragraphs: walk through Total Income, Revenue, Profit/Loss (PAT), Net Worth, Borrowings, ROE % and Operating Cash Flow like a real analyst talking to a friend — connect revenue growth to profit growth and debt load rather than reading a table mechanically."),
             ("Why Is the Company Bringing an IPO? (Objects & Fresh vs OFS)", "110-145 words across 2 short paragraphs: explain clearly whether it is a Fresh Issue, OFS, or mix, and exactly how the company plans to deploy the IPO proceeds (debt repayment, capex, working capital, expansion) strictly from the DRHP/UDRHP."),
             ("Genuine Strengths vs. Real Risks to Watch", "130-165 words across 2-3 short paragraphs: honestly weigh the company's verified business strengths against its real risks (debt, client/geography concentration, working capital, past losses, litigations, or competition)."),
-            ("What Happens Next Before the IPO Opens?", "80-110 words across 2 short paragraphs: explain plainly that the filing is currently at the DRHP/UDRHP approval stage with SEBI; Price Band, Lot Size, and exact IPO dates will be announced only in the Final RHP. ZERO GMP mention and ZERO Apply/Avoid advice!"),
+            ("What Happens Next Before the IPO Opens?", "80-110 words across 2 short paragraphs: explain plainly that the filing is currently at the DRHP/UDRHP approval stage with `filing_authority` (`SEBI` for Mainboard, or `BSE SME` / `NSE Emerge` for SME — NEVER write SEBI for an SME IPO!); Price Band, Lot Size, and exact IPO dates will be announced only in the Final RHP. ZERO GMP mention and ZERO Apply/Avoid advice!"),
         ],
     },
 }
@@ -4669,10 +4669,26 @@ STAGE1_DRHP_SLUG_SUFFIXES = (
     "ipo-drhp-filing",
 )
 
+STAGE1_SME_DRHP_SLUG_SUFFIXES = (
+    "bse-sme-drhp-filing",
+    "sme-ipo-drhp-details",
+    "sme-drhp-filing",
+    "drhp-financials-overview",
+    "ipo-drhp-filing",
+)
+
 STAGE1_UDRHP_SLUG_SUFFIXES = (
     "sebi-udrhp-filing",
     "udrhp-ipo-details",
     "files-udrhp-for-ipo",
+    "udrhp-financials-overview",
+    "ipo-udrhp-filing",
+)
+
+STAGE1_SME_UDRHP_SLUG_SUFFIXES = (
+    "bse-sme-udrhp-filing",
+    "sme-ipo-udrhp-details",
+    "sme-udrhp-filing",
     "udrhp-financials-overview",
     "ipo-udrhp-filing",
 )
@@ -4685,8 +4701,60 @@ STAGE2_REVIEW_SLUG_SUFFIXES = (
     "ipo-review",
 )
 
-ALL_STAGE1_SLUG_SUFFIXES = STAGE1_UDRHP_SLUG_SUFFIXES + STAGE1_DRHP_SLUG_SUFFIXES + ("udrhp-filing", "drhp-filing")
+ALL_STAGE1_SLUG_SUFFIXES = (
+    STAGE1_UDRHP_SLUG_SUFFIXES
+    + STAGE1_DRHP_SLUG_SUFFIXES
+    + STAGE1_SME_UDRHP_SLUG_SUFFIXES
+    + STAGE1_SME_DRHP_SLUG_SUFFIXES
+    + ("nse-emerge-drhp-filing", "nse-emerge-udrhp-filing", "ipo-bse-sme-drhp", "ipo-nse-emerge-drhp", "udrhp-filing", "drhp-filing")
+)
 ALL_STAGE2_SLUG_SUFFIXES = STAGE2_REVIEW_SLUG_SUFFIXES + ("ipo-review-gmp", "ipo-gmp-review", "ipo-gmp")
+
+
+def _resolve_ipo_filing_authority(ipo_obj=None, rhp_urls=None, discovered_from="", segment_hint=""):
+    """
+    Returns the legally accurate IPO DRHP/UDRHP filing authority:
+      - Mainboard IPO -> 'SEBI' (DRHP is filed with SEBI and also uploaded on BSE/NSE)
+      - SME IPO       -> 'BSE SME' or 'NSE Emerge' (or 'BSE SME / NSE Emerge') — NEVER 'SEBI'!
+        (Under SEBI ICDR norms, SME IPO DRHPs are filed directly with BSE SME / NSE Emerge for exchange approval.)
+    """
+    obj = ipo_obj if isinstance(ipo_obj, dict) else {}
+    seg = str(segment_hint or obj.get("segment") or "Mainboard").strip().upper()
+    if seg != "SME":
+        return "SEBI"
+
+    explicit_auth = str(obj.get("filing_authority") or obj.get("exchange") or "").strip()
+    ex_u = explicit_auth.upper()
+    if "EMERGE" in ex_u or ("NSE" in ex_u and "BSE" not in ex_u):
+        return "NSE Emerge"
+    if "BSE" in ex_u and "NSE" not in ex_u:
+        return "BSE SME"
+    if "BSE" in ex_u and "NSE" in ex_u:
+        return "BSE SME / NSE Emerge"
+
+    hint_urls = list(rhp_urls or [])
+    if obj.get("rhp_url"):
+        hint_urls.append(str(obj.get("rhp_url")))
+    hint_urls.extend(str(u) for u in (obj.get("rhp_urls") or []))
+    hint_urls.extend(str(u) for u in (obj.get("pdf_urls") or []))
+    blob = " ".join(
+        hint_urls
+        + [
+            str(discovered_from or ""),
+            str(obj.get("discovered_from") or ""),
+            str(obj.get("source_origin") or ""),
+            str(obj.get("stage") or ""),
+            str(obj.get("slug") or ""),
+            str(obj.get("review_slug") or ""),
+        ]
+    ).lower()
+    has_bse = any(k in blob for k in ("bsesme", "bse sme", "bse-sme", "bseindia.com"))
+    has_nse = any(k in blob for k in ("nse emerge", "nse-emerge", "emerge", "nseindia.com"))
+    if has_bse and not has_nse:
+        return "BSE SME"
+    if has_nse and not has_bse:
+        return "NSE Emerge"
+    return "BSE SME / NSE Emerge"
 
 
 def _is_drhp_stage_slug(slug_str):
@@ -4729,18 +4797,34 @@ def _extract_ipo_slug_suffix(slug_str):
     return ""
 
 
-def _build_varied_ipo_slug(clean_root, ipo_post_stage="ipo_review", filing_doc_label="RHP", avoid_slugs=None):
+def _build_varied_ipo_slug(
+    clean_root,
+    ipo_post_stage="ipo_review",
+    filing_doc_label="RHP",
+    avoid_slugs=None,
+    segment="Mainboard",
+    filing_authority="",
+):
     """
     Generates a UNIQUE, natural, non-repetitive SEO slug per company & stage so consecutive IPO
     posts NEVER share the exact same URL pattern while remaining 100% stage-locked:
-      - Stage-1 (`drhp_filing`): ONLY DRHP / UDRHP suffixes (NEVER 'review' or 'gmp').
+      - Stage-1 Mainboard (`drhp_filing`): SEBI DRHP / UDRHP suffixes (NEVER 'review' or 'gmp').
+      - Stage-1 SME (`drhp_filing`): BSE SME / NSE Emerge / SME DRHP suffixes (NEVER 'sebi-drhp-filing'!).
       - Stage-2 (`ipo_review`): Varied Review / Valuation / GMP suffixes (ONLY after Final RHP).
     """
     root = _strip_ipo_slug_suffix(clean_root) or re.sub(r"[^a-z0-9]+", "-", str(clean_root or "company").lower()).strip("-")[:38]
     stage_l = str(ipo_post_stage or "ipo_review").strip().lower()
     doc_u = str(filing_doc_label or "RHP").strip().upper()
+    is_sme = str(segment or "Mainboard").strip().upper() == "SME"
+    auth_u = str(filing_authority or "").strip().upper()
     if stage_l == "drhp_filing":
-        pool = STAGE1_UDRHP_SLUG_SUFFIXES if "UDRHP" in doc_u else STAGE1_DRHP_SLUG_SUFFIXES
+        if is_sme:
+            sme_pool = list(STAGE1_SME_UDRHP_SLUG_SUFFIXES if "UDRHP" in doc_u else STAGE1_SME_DRHP_SLUG_SUFFIXES)
+            if "EMERGE" in auth_u or ("NSE" in auth_u and "BSE" not in auth_u):
+                sme_pool[0] = "nse-emerge-udrhp-filing" if "UDRHP" in doc_u else "nse-emerge-drhp-filing"
+            pool = tuple(sme_pool)
+        else:
+            pool = STAGE1_UDRHP_SLUG_SUFFIXES if "UDRHP" in doc_u else STAGE1_DRHP_SLUG_SUFFIXES
     else:
         pool = STAGE2_REVIEW_SLUG_SUFFIXES
 
@@ -4791,44 +4875,45 @@ def _build_varied_ipo_title(company_short, ipo_post_stage="ipo_review", filing_d
                 rev_s = rv_raw[:18]
 
     if stage_l == "drhp_filing":
+        filing_auth = _resolve_ipo_filing_authority(ipo_obj)
         rev_tag_en = f" & {rev_s} Revenue" if rev_s else " & 3-Year Revenue"
         rev_tag_gu = f" અને {rev_s} કમાણી" if rev_s else " અને 3 વર્ષની કમાણી"
         rev_tag_hi = f" और {rev_s} कमाई" if rev_s else " और 3 साल की कमाई"
         variants = {
             "en": [
-                f"{comp} Files {doc_u} With SEBI: Inside Its Business{rev_tag_en}",
-                f"Is {comp} Ready for Its IPO? Key Numbers From the SEBI {doc_u}",
-                f"{comp} Submits {doc_u} for IPO Approval: Where Will the Funds Go?",
+                f"{comp} Files {doc_u} With {filing_auth}: Inside Its Business{rev_tag_en}",
+                f"Is {comp} Ready for Its IPO? Key Numbers From the {filing_auth} {doc_u}",
+                f"{comp} Submits {doc_u} With {filing_auth}: Where Will the Funds Go?",
                 f"{comp} {doc_u} Breakdown: 3-Year Profit Track Record, Debt & Risks",
-                f"{comp} Approaches SEBI With {doc_u}: Business Model & Balance Sheet Check",
+                f"{comp} Approaches {filing_auth} With {doc_u}: Business & Balance Sheet Check",
             ],
             "gu": [
-                f"{comp} નો IPO પ્લાન: SEBI માં {doc_u} ફાઈલ, જાણો ધંધો{rev_tag_gu}",
+                f"{comp} નો IPO પ્લાન: {filing_auth} માં {doc_u} ફાઈલ, જાણો ધંધો{rev_tag_gu}",
                 f"{comp} ના {doc_u} માં શું ખાસ છે? 3 વર્ષના નફા અને દેવાના અસલી આંકડા",
-                f"IPO મંજૂરી માટે {comp} એ {doc_u} મૂક્યું: કંપની પૈસા ક્યાં વાપરશે?",
+                f"IPO મંજૂરી માટે {comp} એ {filing_auth} માં {doc_u} મૂક્યું: પૈસા ક્યાં વાપરશે?",
                 f"{comp} નું {doc_u} વિશ્લેષણ: ધંધાની મજબૂતાઈ, બેલેન્સ શીટ અને મુખ્ય જોખમ",
-                f"SEBI માં {comp} નું {doc_u} સબમિટ: 3 વર્ષની કમાણી અને ફંડામેન્ટલ તપાસ",
+                f"{filing_auth} માં {comp} નું {doc_u} સબમિટ: 3 વર્ષની કમાણી અને ફંડામેન્ટલ તપાસ",
             ],
             "hi": [
-                f"{comp} ने SEBI में {doc_u} फाइल किया: जानें कारोबार{rev_tag_hi}",
+                f"{comp} ने {filing_auth} में {doc_u} फाइल किया: जानें कारोबार{rev_tag_hi}",
                 f"{comp} के {doc_u} में क्या खास है? 3 साल के मुनाफे और कर्ज की तस्वीर",
-                f"IPO मंजूरी के लिए {comp} का {doc_u}: जुटाया पैसा कंपनी कहां लगाएगी?",
+                f"IPO मंजूरी के लिए {comp} का {filing_auth} में {doc_u}: पैसा कहां लगेगा?",
                 f"{comp} {doc_u} का पूरा हिसाब: बिजनेस मॉडल, बैलेंस शीट और बड़े जोखिम",
-                f"SEBI के पास पहुंचा {comp} का {doc_u}: 3 साल के नतीजे और फंडामेंटल जांच",
+                f"{filing_auth} के पास पहुंचा {comp} का {doc_u}: 3 साल के नतीजे और जांच",
             ],
             "ta": [
-                f"{comp} SEBI-யில் {doc_u} தாக்கல்: வணிகம் மற்றும் 3 ஆண்டு வருவாய் விவரம்",
+                f"{comp} {filing_auth}-இல் {doc_u} தாக்கல்: வணிகம் மற்றும் 3 ஆண்டு வருவாய் விவரம்",
                 f"{comp} {doc_u} அறிக்கையில் என்ன உள்ளது? லாபம், கடன் மற்றும் அபாயங்கள்",
                 f"IPO அனுமதிக்காக {comp} {doc_u} சமர்ப்பிப்பு: நிதி எங்கு பயன்படும்?",
                 f"{comp} {doc_u} அலசல்: 3 ஆண்டு நிதி முடிவுகள் மற்றும் அடிப்படை பலம்",
-                f"SEBI-யில் {comp} {doc_u}: நிறுவனத்தின் வணிக மாதிரி மற்றும் நிதி நிலை",
+                f"{filing_auth}-இல் {comp} {doc_u}: நிறுவனத்தின் வணிக மாதிரி மற்றும் நிதி நிலை",
             ],
             "te": [
-                f"{comp} SEBI లో {doc_u} దాఖలు: వ్యాపారం మరియు 3 ఏళ్ల ఆదాయ వివరాలు",
+                f"{comp} {filing_auth} లో {doc_u} దాఖలు: వ్యాపారం మరియు 3 ఏళ్ల ఆదాయ వివరాలు",
                 f"{comp} {doc_u} లో ఏముంది? 3 ఏళ్ల లాభం, అప్పు మరియు ప్రధాన రిస్కులు",
                 f"IPO ఆమోదం కోసం {comp} {doc_u}: సేకరించే నిధులు ఎక్కడ వాడతారు?",
                 f"{comp} {doc_u} విశ్లేషణ: వ్యాపార బలాలు, బ్యాలెన్స్ షీట్ మరియు సవాళ్లు",
-                f"SEBI వద్ద {comp} {doc_u}: 3 ఏళ్ల ఆర్థిక ఫలితాలు మరియు ఫండమెంటల్ చెక్",
+                f"{filing_auth} వద్ద {comp} {doc_u}: 3 ఏళ్ల ఆర్థిక ఫలితాలు మరియు ఫండమెంటల్ చెక్",
             ],
         }
     else:
@@ -8826,11 +8911,19 @@ def auto_discover_and_queue_latest_official_ipos(max_age_days=None, today_date_o
             list(published_registry.get("ipo_slug_texts") or [])[-3:]
             + [c.get("slug", "") for c in candidates_by_key.values()]
         )
+        entry_filing_auth = _resolve_ipo_filing_authority(
+            {"segment": seg_norm, "discovered_from": source_lbl},
+            rhp_urls=all_u_list,
+            discovered_from=source_lbl,
+            segment_hint=seg_norm,
+        )
         entry_slug = _build_varied_ipo_slug(
             slug_base,
             ipo_post_stage=entry_stage,
             filing_doc_label=dt_norm,
             avoid_slugs=recent_avoid_slugs,
+            segment=seg_norm,
+            filing_authority=entry_filing_auth,
         )
 
         cur = candidates_by_key.get(bk)
@@ -9439,7 +9532,10 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         is_targeted_update = bool(item.get("targeted_update"))
         update_action = str(item.get("update_action") or "").strip().lower()
         update_scope = str(item.get("update_scope") or "tables_scorecard_only").strip().lower()
+        is_custom_slug_rename = bool(is_targeted_update and update_action == "change_custom_slug")
 
+        init_seg_hint = str(item.get("segment") or "Mainboard").strip()
+        init_auth_hint = _resolve_ipo_filing_authority(item, segment_hint=init_seg_hint)
         init_doc_u = str(item.get("rhp_doc_type") or "").strip().upper()
         init_has_pb = not _is_blank_or_tba(item.get("price_band"))
         init_is_explicit_upgrade = bool(is_targeted_update and update_action == "upgrade_to_review_gmp")
@@ -9448,29 +9544,31 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         init_is_drhp = not (init_has_final_rhp or init_is_explicit_upgrade or init_manual_full)
         if init_doc_u in ("DRHP", "UDRHP") and not init_is_explicit_upgrade:
             init_is_drhp = True
+        if is_custom_slug_rename and str(item.get("ipo_post_stage") or "").strip().lower() in ("drhp_filing", "ipo_review"):
+            init_is_drhp = (str(item.get("ipo_post_stage")).strip().lower() == "drhp_filing")
 
         explicit_old_sl = re.sub(r"[^a-z0-9-]+", "-", str(item.get("upgraded_from_slug") or "").strip().lower()).strip("-")
         if init_is_drhp:
-            if is_custom_slug_locked or _is_drhp_stage_slug(raw_slug_in):
+            if is_custom_slug_locked or is_custom_slug_rename or _is_drhp_stage_slug(raw_slug_in):
                 review_slug = raw_slug_in
             else:
                 review_slug = _build_varied_ipo_slug(
-                    clean_root, "drhp_filing", init_doc_u or "DRHP", avoid_slugs=used_slugs_this_run
+                    clean_root, "drhp_filing", init_doc_u or "DRHP",
+                    avoid_slugs=used_slugs_this_run, segment=init_seg_hint, filing_authority=init_auth_hint,
                 )
             old_slug_to_retire = explicit_old_sl if (explicit_old_sl and explicit_old_sl != review_slug) else ""
         else:
-            # ANTI-DUPLICATE UPDATE GUARD:
-            # If the user is updating/upgrading an IPO that ALREADY has a live Stage-2 review slug
-            # (e.g. `oswal-cables-ipo-price-band-review`), update THAT exact slug in-place so 2 posts are NEVER created!
-            if is_targeted_update and explicit_old_sl and _is_stage2_review_slug(explicit_old_sl):
+            # ANTI-DUPLICATE UPDATE GUARD (respects explicit Custom Slug rename / lock!):
+            if is_targeted_update and explicit_old_sl and _is_stage2_review_slug(explicit_old_sl) and not is_custom_slug_locked and not is_custom_slug_rename:
                 review_slug = explicit_old_sl
                 old_slug_to_retire = ""
             else:
-                if is_custom_slug_locked or (raw_slug_in and _is_stage2_review_slug(raw_slug_in)):
+                if is_custom_slug_locked or is_custom_slug_rename or (raw_slug_in and _is_stage2_review_slug(raw_slug_in)):
                     review_slug = raw_slug_in
                 else:
                     review_slug = _build_varied_ipo_slug(
-                        clean_root, "ipo_review", init_doc_u or "RHP", avoid_slugs=used_slugs_this_run
+                        clean_root, "ipo_review", init_doc_u or "RHP",
+                        avoid_slugs=used_slugs_this_run, segment=init_seg_hint, filing_authority=init_auth_hint,
                     )
                 old_slug_to_retire = (
                     explicit_old_sl
@@ -10031,25 +10129,39 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         else:
             is_drhp_filing_stage = not (final_has_real_rhp_doc or final_is_explicit_upgrade or final_manual_priced_non_drhp)
 
+        if is_custom_slug_rename and str(item.get("ipo_post_stage") or "").strip().lower() in ("drhp_filing", "ipo_review"):
+            is_drhp_filing_stage = (str(item.get("ipo_post_stage")).strip().lower() == "drhp_filing")
+
+        chosen_obj["exchange"] = str(item.get("exchange") or chosen_obj.get("exchange") or "").strip()
+        chosen_obj["filing_authority"] = _resolve_ipo_filing_authority(
+            {**chosen_obj, "filing_authority": item.get("filing_authority") or chosen_obj.get("exchange") or ""},
+            rhp_urls=rhp_urls,
+            discovered_from=str(item.get("discovered_from") or ""),
+            segment_hint=seg_val,
+        )
+        filing_authority_val = chosen_obj["filing_authority"]
+
         explicit_old_sl2 = re.sub(r"[^a-z0-9-]+", "-", str(item.get("upgraded_from_slug") or "").strip().lower()).strip("-")
         if is_drhp_filing_stage:
             ipo_post_stage = "drhp_filing"
             filing_doc_label = "UDRHP" if final_doc_u == "UDRHP" else "DRHP"
-            if is_custom_slug_locked or _is_drhp_stage_slug(raw_slug_in):
+            if is_custom_slug_locked or is_custom_slug_rename or _is_drhp_stage_slug(raw_slug_in):
                 review_slug = raw_slug_in
             else:
                 review_slug = _build_varied_ipo_slug(
-                    clean_root, "drhp_filing", filing_doc_label, avoid_slugs=used_slugs_this_run
+                    clean_root, "drhp_filing", filing_doc_label,
+                    avoid_slugs=used_slugs_this_run, segment=seg_val, filing_authority=filing_authority_val,
                 )
             old_slug_to_retire = explicit_old_sl2 if (explicit_old_sl2 and explicit_old_sl2 != review_slug) else ""
         else:
             ipo_post_stage = "ipo_review"
             filing_doc_label = final_doc_u or "RHP"
-            if is_custom_slug_locked or (raw_slug_in and _is_stage2_review_slug(raw_slug_in) and not item.get("auto_discovered")):
+            if is_custom_slug_locked or is_custom_slug_rename or (raw_slug_in and _is_stage2_review_slug(raw_slug_in) and not item.get("auto_discovered")):
                 review_slug = raw_slug_in
             else:
                 review_slug = _build_varied_ipo_slug(
-                    clean_root, "ipo_review", filing_doc_label, avoid_slugs=used_slugs_this_run
+                    clean_root, "ipo_review", filing_doc_label,
+                    avoid_slugs=used_slugs_this_run, segment=seg_val, filing_authority=filing_authority_val,
                 )
             if not old_slug_to_retire:
                 old_slug_to_retire = (
@@ -10072,7 +10184,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
         chosen_obj["ipo_post_stage"] = ipo_post_stage
         chosen_obj["filing_doc_label"] = filing_doc_label
         chosen_obj["stage"] = (
-            f"{seg_val} IPO {filing_doc_label} Filing"
+            f"{seg_val} IPO {filing_doc_label} Filing ({filing_authority_val})"
             if ipo_post_stage == "drhp_filing"
             else f"{seg_val} IPO Review & GMP"
         )
@@ -10104,6 +10216,7 @@ def collect_manual_uploaded_ipo_contexts(max_items=None):
             "focus_mode": "FULL_7POINT_IPO_REVIEW",
             "ipo_post_stage": ipo_post_stage,
             "filing_doc_label": filing_doc_label,
+            "filing_authority": filing_authority_val,
             "old_slug_to_retire": old_slug_to_retire,
             "regenerate_thumb": regenerate_thumb_flag,
             "ipo_review_archetype": select_ipo_review_archetype(chosen_obj)["id"],
@@ -11897,10 +12010,11 @@ def build_dynamic_thumbnail_meta(mode, ctx, en_pack, today_key):
             doc_lbl_th = str(ctx.get("filing_doc_label") or first_obj.get("filing_doc_label") or first_obj.get("rhp_doc_type") or "DRHP").strip().upper()
             if ipo_stage == "drhp_filing":
                 tag_doc = "UDRHP" if "UDRHP" in doc_lbl_th else "DRHP"
-                comp_lbl = f"{first_clean[:22]} {tag_doc} Filed" if first_clean else f"SEBI {tag_doc} Filed"
-                ipo_badge = f"{tag_doc} FILED"
-                short_s = "IPO Approval | Results & Fundamentals"
-                drhp_pills = [f"{str(first_obj.get('segment') or 'MAINBOARD').upper()} {tag_doc}"]
+                th_auth = _resolve_ipo_filing_authority(first_obj)
+                comp_lbl = f"{first_clean[:22]} {tag_doc} Filed" if first_clean else f"{th_auth} {tag_doc} Filed"
+                ipo_badge = f"{th_auth.upper()} {tag_doc}" if th_auth != "SEBI" else f"{tag_doc} FILED"
+                short_s = f"{th_auth} Filing | Results & Fundamentals"
+                drhp_pills = [f"{th_auth.upper()} {tag_doc}"]
                 if rev_v and rev_v != "-":
                     drhp_pills.append(f"Rev: {rev_v}")
                 if pat_v and pat_v != "-":
@@ -11927,7 +12041,8 @@ def build_dynamic_thumbnail_meta(mode, ctx, en_pack, today_key):
             if first_obj.get("total_sub") and first_obj["total_sub"] != "-":
                 pills.append(f"Sub: {first_obj['total_sub']}")
 
-        return comp_lbl[:34], enriched_q, ipo_badge, short_s, "NSE/BSE IPO", tk, pills[:3]
+        th_exch_out = _resolve_ipo_filing_authority(first_obj).upper() if str(first_obj.get("segment") or "").upper() == "SME" else "NSE/BSE IPO"
+        return comp_lbl[:34], enriched_q, ipo_badge, short_s, th_exch_out, tk, pills[:3]
 
     if mode == "fii_bulk":
         fii_row = next((x for x in (ctx.get("fii_dii") or []) if "fii" in str(x.get("category", "")).lower() or "fpi" in str(x.get("category", "")).lower()), None)
@@ -12964,6 +13079,60 @@ def _auto_heal_pack_in_python(pack, lang_code, context_data):
             pack["meta_description"] = clean_meta_description(" ".join(_clean_m_s1.split()), max_len=152, lang_code=lang_code)
             healed_actions.append("cleaned_stage1_drhp_meta")
 
+    # 10. STRICT SME DRHP/UDRHP FILING AUTHORITY GUARD (SME IPOs file with BSE SME / NSE Emerge — NEVER SEBI!)
+    if _st_stage_chk == "drhp_filing":
+        _f_ip_sme = ((context_data or {}).get("focused_ipos") or [{}])[0]
+        if isinstance(_f_ip_sme, dict) and str(_f_ip_sme.get("segment") or "").strip().upper() == "SME":
+            _sme_auth = _resolve_ipo_filing_authority(_f_ip_sme)
+            _sme_sebi_pats = [
+                (r"બજાર\s+નિયમનકાર\s+સેબી\s+સમક્ષ", f"{_sme_auth} એક્સચેન્જ સમક્ષ"),
+                (r"બજાર\s+નિયમનકાર\s+SEBI\s+સમક્ષ", f"{_sme_auth} એક્સચેન્જ સમક્ષ"),
+                (r"(?:SEBI|સેબી)\s+સમક્ષ", f"{_sme_auth} સમક્ષ"),
+                (r"(?:SEBI|સેબી)\s+માં\s+(?=DRHP|UDRHP|ડ્રાફ્ટ)", f"{_sme_auth} માં "),
+                (r"बाजार\s+नियामक\s+(?:सेबी|SEBI)\s+के\s+पास", f"{_sme_auth} एक्सचेंज के पास"),
+                (r"(?:SEBI|सेबी)\s+के\s+(?:पास|समक्ष)", f"{_sme_auth} के पास"),
+                (r"(?:SEBI|सेबी)\s+में\s+(?=DRHP|UDRHP|ड्राफ्ट)", f"{_sme_auth} में "),
+                (r"\bmarket\s+regulator\s+SEBI\b", f"{_sme_auth} exchange"),
+                (r"\bwith\s+SEBI\b", f"with {_sme_auth}"),
+                (r"\bto\s+SEBI\b", f"to {_sme_auth}"),
+                (r"\bSEBI\s+(?=(?:DRHP|UDRHP))", f"{_sme_auth} "),
+                (r"\bSEBI-யில்\b", f"{_sme_auth}-இல்"),
+                (r"\bSEBI\s+లో\b", f"{_sme_auth} లో"),
+                (r"\bSEBI\s+వద్ద\b", f"{_sme_auth} వద్ద"),
+            ]
+            _sme_fixed = False
+            def _fix_sme_sebi_str(s_val):
+                nonlocal _sme_fixed
+                out_s = str(s_val or "")
+                for _p_re, _rep_s in _sme_sebi_pats:
+                    new_s = re.sub(_p_re, _rep_s, out_s, flags=re.I)
+                    if new_s != out_s:
+                        _sme_fixed = True
+                        out_s = new_s
+                return out_s
+
+            for _tk in ("seo_title", "meta_description", "lead"):
+                if pack.get(_tk):
+                    pack[_tk] = _fix_sme_sebi_str(pack[_tk])
+            if isinstance(pack.get("highlights"), list):
+                pack["highlights"] = [_fix_sme_sebi_str(x) for x in pack["highlights"]]
+            if isinstance(pack.get("sections"), list):
+                for _sec in pack["sections"]:
+                    if isinstance(_sec, dict):
+                        if _sec.get("heading"):
+                            _sec["heading"] = _fix_sme_sebi_str(_sec["heading"])
+                        if _sec.get("body"):
+                            _sec["body"] = _fix_sme_sebi_str(_sec["body"])
+            if isinstance(pack.get("faqs"), list):
+                for _fq in pack["faqs"]:
+                    if isinstance(_fq, dict):
+                        if _fq.get("q"):
+                            _fq["q"] = _fix_sme_sebi_str(_fq["q"])
+                        if _fq.get("a"):
+                            _fq["a"] = _fix_sme_sebi_str(_fq["a"])
+            if _sme_fixed:
+                healed_actions.append(f"fixed_sme_filing_authority_to_{_sme_auth.replace(' ', '_')}")
+
     if healed_actions:
         log.info("🤖 [%s] Bot Pure-Python Auto-Heal fixed %d item(s) (0 Gemini calls): %s", lang_code.upper(), len(healed_actions), ", ".join(healed_actions))
     return pack
@@ -13107,6 +13276,13 @@ def run_python_gate(pack, lang_code, context_data):
     if str((context_data or {}).get("ipo_post_stage") or "").strip().lower() == "drhp_filing":
         if re.search(r"(\bipo\s+review\b|\bgmp\b|રિવ્યુ|रिव्यू)", seo_t, flags=re.I):
             failures.append(f"[{lang_code}] Stage-1 DRHP/UDRHP seo_title MUST NOT contain 'IPO Review' or 'GMP' before Final RHP!")
+        _f_ip_g = ((context_data or {}).get("focused_ipos") or [{}])[0]
+        if isinstance(_f_ip_g, dict) and str(_f_ip_g.get("segment") or "").strip().upper() == "SME":
+            _auth_g = _resolve_ipo_filing_authority(_f_ip_g)
+            if re.search(r"(?:with\s+sebi|to\s+sebi|sebi\s+(?:drhp|udrhp)|(?:sebi|સેબી)\s+સમક્ષ|(?:sebi|सेबी)\s+के\s+(?:पास|समक्ष))", flat, flags=re.I):
+                failures.append(
+                    f"[{lang_code}] SME IPO DRHP/UDRHP is filed with {_auth_g} (NOT SEBI)! Remove 'SEBI' filing claim and state '{_auth_g}' accurately."
+                )
 
     failures.extend(verify_numbers_against_context(pack, context_data, lang_code))
 
@@ -13258,13 +13434,14 @@ DESK-SPECIFIC ACCURACY & SEO RULES:
       * ZERO BUY/APPLY/AVOID ADVICE: End the final section with a candid human balance of verified strengths vs. risks and note plainly that listing-day opening price also depends on institutional subscription demand and market mood.
       * FAQs AT THE END: Write {(ipo_arch or {}).get("faq_target", "3-4")} sharp, company-specific investor FAQs (placed at the bottom of the page) answering real questions about THIS IPO's dates, price/lot, financials, or risks — zero generic filler questions.
       * STAGE-SPECIFIC SEO TITLE & META RULE (CRITICAL!):
-        - CURRENT IPO STAGE = `{str((context_data or {}).get("ipo_post_stage") or "ipo_review").upper()}` (Filing Document: `{str((context_data or {}).get("filing_doc_label") or "RHP").upper()}`).
+        - CURRENT IPO STAGE = `{str((context_data or {}).get("ipo_post_stage") or "ipo_review").upper()}` (Filing Document: `{str((context_data or {}).get("filing_doc_label") or "RHP").upper()}` | Filing Authority: `{str((context_data or {}).get("filing_authority") or _resolve_ipo_filing_authority(((context_data or {}).get("focused_ipos") or [{}])[0]))}`).
         - ZERO REPETITIVE / COPY-PASTE TITLES RULE (MANDATORY!):
           Recent IPO headlines already on Market Munafa: {json.dumps((context_data or {}).get("recent_ipo_titles") or [], ensure_ascii=False)}.
           NEVER repeat the same title template or word order as those recent posts! Craft a FRESH, human newspaper headline anchored in THIS company's sharpest real number or business angle (e.g., use the assigned editorial desk angle: `{context_data.get('desk')}`).
         - PARAGRAPH-MATCHED QUESTION HEADINGS (`?`) MANDATORY:
           At least 3 of your section headings MUST be natural, everyday human QUESTIONS ending with `?` that directly match what THAT specific paragraph explains (e.g., for business: "કંપની ખરેખર શું ધંધો કરે છે અને ક્યાંથી કમાય છે?" / "What Does <Company> Actually Make?"; for financials: "3 વર્ષમાં કંપનીની કમાણી, નફો અને દેવું કેટલું બદલાયું?" / "Did Profit Keep Up With Revenue Over 3 Years?"; for fund usage: "IPO ના પૈસા કંપની ક્યાં વાપરશે?"; for risks: "આ આંકડામાં કયા મોટા જોખમ છુપાયેલા છે?"). NEVER use boring textbook labels like "Company Overview", "Financial Performance", or "Risk Factors"!
-        - IF STAGE IS `DRHP_FILING`: The company has ONLY submitted its DRHP / UDRHP to SEBI (FINAL RHP, Price Band & IPO dates are NOT out yet!).
+        - IF STAGE IS `DRHP_FILING`: The company has ONLY submitted its DRHP / UDRHP to `{str((context_data or {}).get("filing_authority") or _resolve_ipo_filing_authority(((context_data or {}).get("focused_ipos") or [{}])[0]))}` (FINAL RHP, Price Band & IPO dates are NOT out yet!).
+          CRITICAL LEGAL FACTUALITY RULE: Mainboard IPO DRHPs are filed with **SEBI** (and BSE/NSE), whereas **SME IPO DRHPs are NEVER filed with SEBI** — SME DRHPs are filed directly with **`BSE SME`** or **`NSE Emerge`** for exchange approval! Follow the exact Filing Authority shown above (`SEBI` for Mainboard; `BSE SME` / `NSE Emerge` for SME).
           STRICTLY FORBIDDEN IN `seo_title`, `meta_description`, AND HEADINGS: NEVER write "IPO Review", "GMP", "Price Band", "Dates", "રિવ્યુ", "પ્રાઇસ બેન્ડ", "रिव्यू", or "प्राइस बैंड"!
           Write a FRESH, unique natural headline in {lname} announcing the DRHP/UDRHP submission and spotlighting THIS company's specific business/financial angle (vary between a crisp statement, a natural question, or a numbers-first hook — NEVER copy one fixed phrasing!).
           HUMAN VOICE CHECK: Write like a real person explaining this company's DRHP over morning tea — warm, sharp, plain everyday words, zero textbook/translated phrasing, zero repetitive "Price Band is TBA" nagging!
