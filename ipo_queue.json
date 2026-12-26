@@ -1184,9 +1184,19 @@
     "rhp_urls": [
       "https://www.bseindia.com/corporates/download/398622/IPO Prior/DRHP_20261224175631.pdf"
     ],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-26T10:19:59.182Z",
     "rhp_url": "https://www.bseindia.com/corporates/download/398622/IPO Prior/DRHP_20261224175631.pdf",
-    "notes": "https://www.questglobal.com/wp-content/uploads/2026/11/quest-global-limited-standalone-financial-statements-fy-2023-24.pdf\nhttps://www.questglobal.com/wp-content/uploads/2026/11/quest-global-limited-standalone-financial-statements-fy-2024-25.pdf\nhttps://www.questglobal.com/wp-content/uploads/2026/11/QGL-Standalone-Signed-FS-FY-26.pdf"
+    "notes": "https://www.questglobal.com/wp-content/uploads/2026/11/quest-global-limited-standalone-financial-statements-fy-2023-24.pdf\nhttps://www.questglobal.com/wp-content/uploads/2026/11/quest-global-limited-standalone-financial-statements-fy-2024-25.pdf\nhttps://www.questglobal.com/wp-content/uploads/2026/11/QGL-Standalone-Signed-FS-FY-26.pdf",
+    "published_at": "2026-12-26T15:52:55+05:30",
+    "last_score_max": 75,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/quest-global-drhp-financials-overview"
   }
 ]

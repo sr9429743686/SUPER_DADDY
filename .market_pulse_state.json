@@ -1,313 +1,7 @@
 {
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "desks": {
-    "banking_rbi": {
-      "writing_style": "DATA_FIRST_DESK",
-      "trends_bundle": {
-        "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "rbi latest news today",
-            "rbi latest news today in hindi",
-            "rbi latest news today live",
-            "home loan interest rate indian bank",
-            "home loan interest rate indian overseas bank",
-            "home loan interest rate indian bank 2026",
-            "bank fd interest rates indian bank",
-            "bank fd interest rates india"
-          ],
-          "gu": [
-            "bank vyaj dar",
-            "હોમ લોન વ્યાજ દર",
-            "હોમ લોન વ્યાજ દર 2024",
-            "home loan vyaj dar",
-            "credit card news",
-            "credit card news today",
-            "credit card news india"
-          ],
-          "hi": [
-            "rbi के नए नियम",
-            "आरबीआई के नए नियम 2026",
-            "आरबीआई के नए नियम 1 अप्रैल 2026",
-            "बैंक ऑफ बड़ौदा एफडी ब्याज दर आज",
-            "केनरा बैंक एफडी ब्याज दर आज",
-            "एचडीएफसी बैंक एफडी ब्याज दर आज",
-            "होम लोन ब्याज दर सभी बैंक",
-            "होम लोन ब्याज दर"
-          ],
-          "ta": [
-            "ஆர்பிஐ புதிய விதிகள்",
-            "வங்கி வட்டி விகிதம்",
-            "வங்கி வட்டி விகிதம் என்றால் என்ன",
-            "இந்தியன் வங்கி வட்டி விகிதம்",
-            "pm கிசான் கிரெடிட் கார்டு செய்திகள்"
-          ],
-          "te": [
-            "ఆర్బీఐ కొత్త నిబంధనలు",
-            "బ్యాంక్ వడ్డీ రేట్లు",
-            "యూనియన్ బ్యాంక్ వడ్డీ రేట్లు",
-            "కెనరా బ్యాంక్ వడ్డీ రేట్లు",
-            "pm కిసాన్ క్రెడిట్ కార్డు వార్తలు"
-          ]
-        },
-        "top_seo_keywords": [
-          "rbi latest news today",
-          "rbi latest news today in hindi",
-          "rbi latest news today live",
-          "home loan interest rate indian bank",
-          "home loan interest rate indian overseas bank",
-          "home loan interest rate indian bank 2026"
-        ]
-      },
-      "slug": "sbi-nifty-benchmark-sec-etf-nav-2026-12-25",
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/sbi-nifty-benchmark-sec-etf-nav-2026-12-25.jpg",
-      "published_packs": {
-        "en": {
-          "seo_title": "SBI Nifty 10 yr Benchmark G-Sec ETF Declares ₹263.8988 NAV as Bank Nifty Drops 1.46%",
-          "meta_description": "SBI Funds Management declares SBI-ETF 10 Year Gilt NAV at ₹263.8988 as Bank Nifty settles at 62,977.10 amid broad banking sector correction.",
-          "lead": "Net asset value per unit for the SBI Mutual Fund SBI-ETF 10 Year Gilt stood at ₹263.8988 as of December 24, 2026, according to official exchange filings by SBI Funds Management Limited. This benchmark G-Sec tracking vehicle provides fixed-income investors a clear valuation marker while broader banking indices face downward pressure. Bank Nifty closed down 1.46 percent or 932.50 points at 62,977.10, reflecting a cautious trading session across major institutional lending portfolios.",
-          "highlights": [
-            "SBI-ETF 10 Year Gilt NAV declared at ₹263.8988 per unit as of December 24, 2026.",
-            "Bank Nifty closed down 1.46 percent at 62,977.10, losing 932.50 points in recent trade.",
-            "Nifty PSU Bank index witnessed a sharp correction, dropping 3.63 percent to 9,227.85.",
-            "Nifty Private Bank remained relatively stable, easing just 0.09 percent to 31,260.45."
-          ],
-          "sections": [
-            {
-              "heading": "What is the Latest NAV and Market Status for SBI 10 Year G-Sec ETF?",
-              "body": "SBI Funds Management Limited formally confirmed that the Net Asset Value per unit for the SBI-ETF 10 YEAR GILT reached ₹263.8988 for the period ending December 24, 2026. This exchange-traded fund tracks the performance of the 10-year benchmark government security, offering retail and institutional participants a direct instrument to gauge sovereign yield movements.\n\nGovernment securities remain a core portfolio allocation for conservative savers seeking fixed-income stability away from volatile equity swings. Tracking this NAV helps investors evaluate how prevailing interest rate cycles and central bank liquidity measures impact long-duration sovereign paper."
-            },
-            {
-              "heading": "How Did Bank Nifty and PSU Banking Indices Perform in Recent Trade?",
-              "body": "Broader banking benchmarks registered notable declines as selling pressure hit public sector lenders harder than private peers. Bank Nifty settled down 1.46 percent at 62,977.10 points, shedding 932.50 points from its previous close during the trading session.\n\nThe Nifty PSU Bank gauge experienced the steepest pullbacks among sectoral indices, tumbling 3.63 percent to close at 9,227.85 points. In contrast, the Nifty Private Bank index proved resilient, holding nearly flat at 31,260.45 points with a marginal dip of just 0.09 percent."
-            },
-            {
-              "heading": "What Should Debt and Equity Investors Watch in Current Market Conditions?",
-              "body": "Investors tracking sovereign debt instruments should monitor ongoing RBI liquidity operations, G-Sec auction cut-offs, and macroeconomic inflation prints that dictate long-term bond yields. While debt ETFs provide transparent exposure to government paper, secondary market trading prices can occasionally deviate slightly from the declared NAV based on intraday demand.\n\nEvaluating asset allocation between volatile banking equities and stable fixed-income ETFs remains essential during periods of sharp sectoral divergence. investors should review their portfolio duration risk alongside official fund disclosures before committing fresh capital."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "What is the declared NAV for SBI-ETF 10 Year Gilt as of December 24, 2026?",
-              "a": "The Net Asset Value per unit for the SBI-ETF 10 Year Gilt is ₹263.8988 according to official exchange filings."
-            },
-            {
-              "q": "How did Bank Nifty perform in the latest trading session?",
-              "a": "Bank Nifty closed down 1.46 percent or 932.50 points at 62,977.10."
-            },
-            {
-              "q": "Which banking index recorded the sharpest decline?",
-              "a": "The Nifty PSU Bank index registered the steepest drop, falling 3.63 percent to 9,227.85."
-            }
-          ],
-          "seo_keywords": [
-            "sbi nifty 10 yr benchmark g sec etf",
-            "sbi mutual fund nav today",
-            "bank nifty latest price",
-            "rbi liquidity news today",
-            "sbi etf 10 year gilt nav"
-          ],
-          "thumb_headline": "SBI 10-Yr G-Sec ETF NAV Declared at ₹263.89",
-          "thumb_badge": "RBI & BANKING"
-        },
-        "hi": {
-          "seo_title": "एसबीआई म्यूचुअल फंड: 10 साल के बेंचमार्क जी-सेक ईटीएफ का एनएवी ₹263.89 पर पहुंचा",
-          "meta_description": "एसबीआई म्यूचुअल फंड के 10 साल के बेंचमार्क जी-सेक ईटीएफ का नेट एसेट वैल्यू 24 दिसंबर 2026 तक ₹263.89 प्रति यूनिट दर्ज किया गया है।",
-          "lead": "भारतीय स्टेट बैंक समर्थित एसबीआई म्यूचुअल फंड के 10 साल के बेंचमार्क जी-सेक ईटीएफ यानी सरकारी प्रतिभूति एक्सचेंज ट्रेड फंड का शुद्ध मूल्य यानी एनएवी ₹263.89 प्रति यूनिट पर पहुंच गया है। एक्सचेंज को दी गई आधिकारिक फाइलिंग के मुताबिक, यह एनएवी 24 दिसंबर 2026 तक के आंकड़ों के आधार पर घोषित किया गया है। सरकारी बॉन्ड बाजार और ब्याज दरों के उतार-चढ़ाव के बीच डेट निवेशकों के लिए यह ईटीएफ निवेश का एक अहम जरिया माना जाता है।",
-          "highlights": [
-            "एसबीआई म्यूचुअल फंड - एसबीआई-ईटीएफ 10 ईयर गिल्ट का एनएवी ₹263.89 दर्ज किया गया",
-            "यह आंकड़ा 24 दिसंबर 2026 तक के मूल्यांकन के आधार पर अपडेट किया गया है",
-            "बैंक निफ्टी में पिछले सत्र में 1.46 प्रतिशत की गिरावट के साथ 62,977.10 पर कारोबार बंद हुआ",
-            "एनटीएफ पीएसयू बैंक सूचकांक भी 3.63 प्रतिशत फिसलकर 9,227.85 पर बंद हुआ"
-          ],
-          "sections": [
-            {
-              "heading": "एसबीआई के इस 10 साल के जी-सेक ईटीएफ का एनएवी कहां और कितना पहुंचा?",
-              "body": "एसबीआई फंड्स मैनेजमेंट लिमिटेड ने एक्सचेंज को दी गई आधिकारिक जानकारी में स्पष्ट किया है कि उनके 10 साल के सरकारी बॉन्ड ईटीएफ का प्रति यूनिट एनएवी ₹263.8988 रिकॉर्ड किया गया है। सरकारी प्रतिभूतियों में निवेश करने वाले निवेशकों के लिए यह सूचकांक बॉन्ड बाजार की चाल को समझने में मदद करता है।\n\nब्याज दरों और सरकारी कर्ज के समीकरणों के बीच इस ईटीएफ का यह मूल्य उन निवेशकों के लिए महत्वपूर्ण है जो सुरक्षित सरकारी प्रतिभूतियों में पैसा लगाना पसंद करते हैं। बाजार के जानकारों के अनुसार, इस तरह के फंड सीधे तौर पर लंबी अवधि के सरकारी बॉन्ड यील्ड से जुड़े होते हैं।"
-            },
-            {
-              "heading": "बैंक निफ्टी और पीएसयू बैंक सूचकांक में पिछले सत्र के दौरान क्या हलचल रही?",
-              "body": "बुधवार के कारोबारी सत्र में बैंकिंग शेयरों पर दबाव साफ देखा गया जहां बैंक निफ्टी सूचकांक 932.50 अंक यानी 1.46 प्रतिशत की गिरावट के साथ 62,977.10 के स्तर पर बंद हुआ। इस दौरान सरकारी बैंकों का प्रतिनिधित्व करने वाला निफ्टी पीएसयू बैंक इंडेक्स 3.63 प्रतिशत का बड़ा गोता लगाते हुए 9,227.85 पर सिमट गया।\n\nदूसरी ओर निजी बैंकों का सूचकांक 31,260.45 के स्तर पर लगभग सपाट रहा और इसमें मात्र 0.28.95 अंक यानी 0.09 प्रतिशत की मामूली सुस्ती दर्ज की गई। बाजार में इन व्यापक बैंकिंग आंकड़ों के बीच सरकारी बॉन्ड आधारित ईटीएफ की कीमतें स्थिर रुख दिखा रही हैं।"
-            },
-            {
-              "heading": "डेट निवेशकों और आम ग्राहकों को इस सरकारी बॉन्ड ईटीएफ से क्या समझना चाहिए?",
-              "body": "सरकारी प्रतिभूतियों से जुड़े इस फंड में निवेश करने वाले ग्राहकों को यह ध्यान रखना चाहिए कि इसका एनएवी सीधे तौर पर 10 साल की सरकारी प्रतिभूतियों के बाजार मूल्य पर निर्भर करता है। बॉन्ड बाजार में यील्ड बढ़ने या घटने से ऐसे ईटीएफ के दैनिकNAV में बदलाव आता है।\n\nबैंकों और वित्तीय संस्थानों से जुड़े इन अपडेट्स के बीच निवेशकों को अपने पोर्टफोलियो की समीक्षा करते समय ब्याज दरों के रुख पर नजर रखनी चाहिए। किसी भी निवेश से पहले आधिकारिक आंकड़ों और फंड के फैक्टशीट की जांच करना हमेशा समझदारी भरा कदम होता है।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "एसबीआई म्यूचुअल फंड के 10 साल के जी-सेक ईटीएफ का एनएवी कितना दर्ज हुआ है?",
-              "a": "24 दिसंबर 2026 तक इस ईटीएफ का एनएवी ₹263.8988 प्रति यूनिट घोषित किया गया है।"
-            },
-            {
-              "q": "बैंक निफ्टी सूचकांक पिछले कारोबारी सत्र में किस स्तर पर बंद हुआ?",
-              "a": "बैंक निफ्टी 1.46 प्रतिशत की गिरावट के साथ 62,977.10 के स्तर पर बंद हुआ।"
-            },
-            {
-              "q": "निफ्टी पीएसयू बैंक सूचकांक में कितनी गिरावट दर्ज की गई?",
-              "a": "निफ्टी पीएसयू बैंक इंडेक्स 3.63 प्रतिशत लुढ़ककर 9,227.85 के स्तर पर बंद हुआ।"
-            }
-          ],
-          "seo_keywords": [
-            "आरबीआई के नए नियम 2026",
-            "एसबीआई म्यूचुअल फंड एनएवी",
-            "बैंक निफ्टी आज",
-            "जी-सेक ईटीएफ एसबीआई",
-            "होम लोन ब्याज दर सभी बैंक",
-            "आरबीआई के नए नियम"
-          ]
-        },
-        "ta": {
-          "seo_title": "SBI Nifty 10 yr Benchmark G-Sec ETF: டிசம்பர் 24 நிலவரப்படி NAV மதிப்பு ₹263.89",
-          "meta_description": "SBI Nifty 10 yr Benchmark G-Sec ETF-ன் ஒரு யூனிட் NAV மதிப்பு டிசம்பர் 24 நிலவரப்படி ₹263.89 ஆக உள்ளது.",
-          "lead": "டிசம்பர் 24, 2026 நிலவரப்படி SBI Nifty 10 yr Benchmark G-Sec ETF-ன் ஒரு யூனிட்டின் நெட் அசெட் வேல்யூ ₹263.8988 ஆக உள்ளது என்று எக்ஸ்சேஞ்ச் தரவுகள் தெரிவிக்கின்றன. கடந்த வர்த்தக அமர்வில் பேங்க் நிஃப்டி குறியீடு 932.50 புள்ளிகள் அதாவது 1.46 சதவீதம் சரிந்து 62,977.10 என்ற நிலையில் நிறைவடைந்தது. வங்கிப் பங்குகள் சரிவை சந்தித்த இந்தச் சூழலில், அரசுப் பத்திரங்களை அடிப்படையாகக் கொண்ட இந்த ஈடிஎஃப் முதலீட்டாளர்களின் கவனத்தை ஈர்த்துள்ளது.",
-          "highlights": [
-            "SBI Nifty 10 yr Benchmark G-Sec ETF-ன் NAV மதிப்பு டிசம்பர் 24, 2026 நிலவரப்படி ₹263.89 ஆக உள்ளது.",
-            "பேங்க் நிஃப்டி கடந்த வர்த்தக அமர்வில் 932.50 புள்ளிகள் அல்லது 1.46 சதவீதம் சரிந்து 62,977.10 என்ற விலையில் முடிவடைந்தது.",
-            "நிஃப்டி பிஎஸ்பி வங்கி குறியீடு 3.63 சதவீதம் சரிந்து 9,227.85 புள்ளிகளில் வர்த்தகத்தை நிறைவு செய்தது.",
-            "அரசுப் பத்திர முதலீடுகள் மற்றும் ஆர்பிஐ பணப்புழக்க வழிகாட்டுதல்களின் அடிப்படையில் இந்தத் திட்டங்கள் நிர்வகிக்கப்படுகின்றன."
-          ],
-          "sections": [
-            {
-              "heading": "SBI Nifty 10 yr Benchmark G-Sec ETF NAV நிலவரம்",
-              "body": "SBI மியூச்சுவல் ஃபண்ட் பிரிவின் கீழ் இயங்கும் இந்த G-Sec ETF-ன் தற்போதைய NAV நிலவரம் அதிகாரப்பூர்வமாக வெளியாகி உள்ளது. டிசம்பர் 24, 2026 தேதியிட்ட எக்ஸ்சேஞ்ச் ஃபங்கின்படி, இதன் ஒரு யூனிட் மதிப்பு ₹263.8988 ஆக கணக்கிடப்பட்டுள்ளது.\n\nஅரசுப் பத்திரங்களில் முதலீடு செய்ய விரும்பும் நீண்டகால முதலீட்டாளர்களுக்கு இந்த ஈடிஎஃப் ஒரு முக்கிய கருவியாக செயல்படுகிறது. வட்டி விகித மாற்றங்கள் மற்றும் சந்தை நிலவரங்களுக்கு ஏற்ப இதன் மதிப்பீடு அமைகிறது."
-            },
-            {
-              "heading": "வங்கித் துறை குறியீடுகளின் சரிவு",
-              "body": "கடந்த வர்த்தக அமர்வில் வங்கித் துறை பங்குகள் கடுமையான அழுத்தத்தை எதிர்கொண்டன. பேங்க் நிஃப்டி 62,977.10 என்ற புள்ளியிலும், நிஃப்டி பிஎஸ்பி வங்கி குறியீடு 3.63 சதவீதம் சரிந்து 9,227.85 புள்ளிகளிலும் வர்த்தகத்தை நிறைவு செய்தன.\n\nதனியார் வங்கி குறியீடு 31,260.45 என்ற அளவில் சிறிய மாற்றத்துடன் முடிவடைந்தது. ஒட்டுமொத்த வங்கித் துறையிலும் நிலவும் பணப்புழக்கம் மற்றும் ஆர்பிஐ கடன் வழங்கும் வழிகாட்டுதல்களின் தாக்கம் இந்த ஏற்றத்தாழ்வுகளுக்கு முக்கிய காரணமாகும்."
-            },
-            {
-              "heading": "முதலீட்டாளர்கள் கவனிக்க வேண்டியவை",
-              "body": "அரசுப் பத்திரங்களை அடிப்படையாகக் கொண்ட மியூச்சுவல் ஃபண்ட் மற்றும் ஈடிஎஃப் திட்டங்களில் முதலீடு செய்யும் போது தினசரி NAV மாற்றங்களை உன்னிப்பாகக் கவனிக்க வேண்டும். வட்டி விகித சுழற்சிக்கு ஏற்ப நிலையான வருமானம் தரும் திட்டங்களைத் தேர்ந்தெடுப்பது அவசியமாகும்.\n\nவங்கிக் கடன் கட்டமைப்பு மற்றும் ஆர்பிஐ பணப்புழக்க அறிவிப்புகளைத் தொடர்ந்து கண்காணிப்பதன் மூலம் முதலீட்டாளர்கள் சிறந்த நிதி முடிவுகளை எடுக்க முடியும்."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "SBI Nifty 10 yr Benchmark G-Sec ETF-ன் NAV மதிப்பு எவ்வளவு?",
-              "a": "டிசம்பர் 24, 2026 நிலவரப்படி, இதன் ஒரு யூனிட்டின் NAV மதிப்பு ₹263.8988 ஆகும்."
-            },
-            {
-              "q": "பேங்க் நிஃப்டி குறியீடு எந்த நிலையில் வர்த்தகத்தை நிறைவு செய்தது?",
-              "a": "பேங்க் நிஃப்டி கடந்த வர்த்தக அமர்வில் 932.50 புள்ளிகள் சரிந்து 62,977.10 என்ற விலையில் முடிவடைந்தது."
-            },
-            {
-              "q": "நிஃப்டி பிஎஸ்பி வங்கி குறியீட்டின் நிலவரம் என்ன?",
-              "a": "நிஃப்டி பிஎஸ்பி வங்கி குறியீடு 3.63 சதவீதம் சரிந்து 9,227.85 புள்ளிகளில் வர்த்தகத்தை நிறைவு செய்தது."
-            }
-          ],
-          "seo_keywords": [
-            "SBI G-Sec ETF NAV",
-            "Bank Nifty today",
-            "SBI Mutual Fund",
-            "RBI liquidity guidelines",
-            "Nifty PSU Bank"
-          ]
-        },
-        "te": {
-          "seo_title": "SBI నిఫ్టీ 10 సంవత్సరాల G-Sec ETF నెట్ అసెట్ వాల్యూ ₹263.8988కి చేరిక",
-          "meta_description": "SBI మ్యూచువల్ ఫండ్ SBI-ETF 10 ఇయర్ గిల్ట్ కి సంబంధించిన డిసెంబర్ 24, 2026 నాటి అధికారిక NAV వివరాలు మరియు నిధుల నిర్వహణ అప్‌డేట్లు.",
-          "lead": "డిసెంబర్ 24, 2026 నాటికి SBI మ్యూచువల్ ఫండ్ - SBI-ETF 10 ఇయర్ గిల్ట్ యూనిట్ నెట్ అసెట్ వాల్యూ (NAV) రూ. 263.8988 వద్ద ప్రకటించబడింది. ఎస్బీఐ ఫండ్స్ మేనేజ్‌మెంట్ లిమిటెడ్ ఈ అధికారిక సమాచారాన్ని స్టాక్ ఎక్స్చేంజీలకు అందించింది. ఈ తాజా పరిణామం బాండ్ మార్కెట్ కదలికలు మరియు పెట్టుబడిదారుల రాబడులపై ఆసక్తి ఉన్నవారికి ముఖ్యం.",
-          "highlights": [
-            "SBI-ETF 10 ఇయర్ గిల్ట్ NAV డిసెంబర్ 24, 2026 నాటికి రూ. 263.8988గా నమోదు",
-            "ఎస్బీఐ ఫండ్స్ మేనేజ్‌మెంట్ లిమిటెడ్ ద్వారా ఎక్స్చేంజీకి అధికారిక ప్రకటన",
-            "బ్యాంక్ నిఫ్టీ డిసెంబర్ 24న 62,977.10 వద్ద ముగింపు నమోదు",
-            "నిఫ్టీ పీఎస్‌యూ బ్యాంక్ ఇండెక్స్ 3.63 శాతం క్షీణతతో ట్రేడింగ్ ముగింపు"
-          ],
-          "sections": [
-            {
-              "heading": "SBI-ETF 10 ఇయర్ గిల్ట్ NAV రూ. 263.8988కి చేరడం వెనుక అసలు వివరాలు ఏమిటి?",
-              "body": "ఎస్బీఐ మ్యూచువల్ ఫండ్ కింద నిర్వహించబడుతున్న SBI-ETF 10 ఇయర్ గిల్ట్ పథకానికి సంబంధించి డిసెంబర్ 24, 2026 నాటి నికర ఆస్తి విలువ రూ. 263.8988గా ఎక్స్చేంజ్ ఫైలింగ్‌లో వెల్లడైంది. బాండ్ ఈడీఎఫ్ పథకాల్లో పెట్టుబడి పెట్టే వారికి రోజువారీ NAV విలువలు చాలా కీలకంగా ఉంటాయి.\n\nఈ అధికారిక ప్రకటన ద్వారా పెట్టుబడిదారులు తమ హోల్డింగ్స్ మరియు పోర్ట్ఫోలియో పనితీరును సులభంగా అంచనా వేసుకోవడానికి అవకాశం లభిస్తుంది. మార్కెట్ పరిస్థితులకు అనుగుణంగా ప్రభుత్వ సెక్యూరిటీల ఈడీఎఫ్ ధరలలో మార్పులు జరుగుతుంటాయి."
-            },
-            {
-              "heading": "బ్యాంకింగ్ రంగ సూచీలు మరియు మార్కెట్ ట్రేడింగ్ తీరు ఎలా ఉంది?",
-              "body": "గత ట్రేడింగ్ సెషన్‌లో బ్యాంకింగ్ రంగ సూచీలు ఒత్తిడిని ఎదుర్కొన్నాయి. బ్యాంక్ నిఫ్టీ సూచీ 932.50 పాయింట్లు లేదా 1.46 శాతం క్షీణించి 62,977.10 వద్ద ముగిసింది. అలాగే నిఫ్టీ పీఎస్‌యూ బ్యాంక్ ఇండెక్స్ 347.25 పాయింట్లు పడిపోయి 9,227.85 వద్ద ట్రేడింగ్ ముగించింది.\n\nఇదే సమయంలో నిఫ్టీ ప్రైవేట్ బ్యాంక్ సూచీ స్వల్ప నష్టంతో 31,260.45 వద్ద స్థిరపడింది. ఈ గణాంకాలు మొత్తం బ్యాంకింగ్ మరియు ప్రభుత్వ రంగ బ్యాంకు షేర్లలో ఉన్న ప్రస్తుత సెంటిమెంట్‌ను స్పష్టంగా సూచిస్తున్నాయి."
-            },
-            {
-              "heading": "పెట్టుబడిదారులు ఈ G-Sec ETF వివరాలను ఎలా గమనించాలి?",
-              "body": "ప్రభుత్వ సెక్యూరిటీలను అనుసరించే ఈడీఎఫ్ పథకాలలో పెట్టుబడి పెట్టే వారు వడ్డీ రేట్ల హెచ్చుతగ్గులను క్రమం తప్పకుండా గమనించాలి. ఎస్బీఐ ఫండ్స్ మేనేజ్‌మెంట్ అందించిన ఈ తాజా NAV వివరాలు దీర్ఘకాలిక రుణ సాధనాల పనితీరును అర్థం చేసుకోవడానికి ఉపయోగపడతాయి.\n\nఎక్స్చేంజ్ డేటా ఆధారంగా ఈ నిధుల కదలికలు మారతాయని గమనించడం ముఖ్యం. ఏ నిర్ణయం తీసుకునే ముందైనా పోర్ట్ఫోలియో లక్ష్యాలను బేరీజు వేసుకోవడం ఎల్లప్పుడూ మంచిది."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "SBI-ETF 10 ఇయర్ గిల్ట్ తాజా NAV ఎంతగా ప్రకటించబడింది?",
-              "a": "డిసెంబర్ 24, 2026 నాటికి SBI-ETF 10 ఇయర్ గిల్ట్ యూనిట్ నెట్ అసెట్ వాల్యూ రూ. 263.8988గా ప్రకటించబడింది."
-            },
-            {
-              "q": "ఈ అధికారిక సమాచారాన్ని ఎవరు జారీ చేశారు?",
-              "a": "ఎస్బీఐ ఫండ్స్ మేనేజ్‌మెంట్ లిమిటెడ్ ఈ సమాచారాన్ని అధికారికంగా ఎక్స్చేంజీకి సమర్పించింది."
-            },
-            {
-              "q": "డిసెంబర్ 24 నాటికి బ్యాంక్ నిఫ్టీ ఏ స్థాయిలో ముగిసింది?",
-              "a": "బ్యాంక్ నిఫ్టీ 932.50 పాయింట్లు తగ్గి 62,977.10 వద్ద ముగింపు నమోదు చేసింది."
-            }
-          ],
-          "seo_keywords": [
-            "SBI G-Sec ETF NAV",
-            "SBI Mutual Fund NAV",
-            "ఆర్బీఐ కొత్త నిబంధనలు",
-            "బ్యాంక్ వడ్డీ రేట్లు",
-            "SBI ETF 10 Year Gilt"
-          ]
-        },
-        "gu": {
-          "seo_title": "SBI Nifty 10 yr Benchmark G-Sec ETF Declares ₹263.8988 NAV as Bank Nifty Drops 1.46%",
-          "meta_description": "SBI Funds Management declares SBI-ETF 10 Year Gilt NAV at ₹263.8988 as Bank Nifty settles at 62,977.10 amid broad banking sector correction.",
-          "lead": "ડિસેમ્બર 24, 2026 ના રોજ SBI મ્યુચ્યુઅલ ફંડના SBI-ETF 10 યર ગિલ્ટનો પ્રતિ યુનિટ નેટ એસેટ વેલ્યુ એટલે કે NAV ₹263.8988 જાહેર થયો છે. SBI ફંડ્સ મેનેજમેન્ટ લિમિટેડ દ્વારા આ સત્તાવાર આંકડા એક્સચેન્જ ફાઇલિંગમાં આપવામાં આવ્યા છે. સરકારી સિક્યોરિટીઝના આ ટ્રેકિંગ વ્હીકલ દ્વારા ફિક્સ-ઇન્કમ રોકાણકારોને મૂલ્યાંકનની સ્પષ્ટ દિશા મળે છે, જ્યારે બીજી બાજુ બેંકિંગ સૂચકાંકો પર વેચાણનું દબાણ જોવા મળ્યું છે. બેંક નિફ્ટી 1.46 ટકા અથવા 932.50 પોઈન્ટ ઘટીને 62,977.10 ના સ્તરે બંધ થયો છે, જે બજારના સાવચેતીભર્યા વલણને દર્શાવે છે.",
-          "highlights": [
-            "ડિસેમ્બર 24, 2026 ના રોજ SBI-ETF 10 યર ગિલ્ટનો NAV ₹263.8988 પ્રતિ યુનિટ જાહેર થયો.",
-            "બેંક નિફ્ટી 1.46 ટકા ઘટીને 62,977.10 પર બંધ થયો, તાજેતરના કારોબારમાં સૂચકાંકે 932.50 પોઈન્ટ ગુમાવ્યા.",
-            "નિફ્ટી PSU બેંક ઇન્ડેક્સમાં મોટો ઘટાડો નોંધાયો, જે 3.63 ટકા ઘટીને 9,227.85 પર પહોંચ્યો.",
-            "નિફ્ટી પ્રાઇવેટ બેંક ઇન્ડેક્સ પ્રમાણમાં સ્થિર રહ્યો, જેમાં માત્ર 0.09 ટકાનો નજીવો ઘટાડો થઈને તે 31,260.45 પર રહ્યો."
-          ],
-          "sections": [
-            {
-              "heading": "SBI 10 યર G-Sec ETF નો લેટેસ્ટ NAV અને બજારની સ્થિતિ શું છે?",
-              "body": "SBI ફંડ્સ મેનેજમેન્ટ લિમિટેડે સત્તાવાર રીતે પુષ્ટિ કરી છે કે ડિસેમ્બર 24, 2026 ના રોજ પૂરા થયેલા સમયગાળા માટે SBI-ETF 10 યર ગિલ્ટનો પ્રતિ યુનિટ NAV ₹263.8988 પર પહોંચ્યો છે. આ એક્સચેન્જ-ટ્રેડેડ ફંડ 10 વર્ષની બેન્ચમાર્ક સરકારી સિક્યોરિટીઝના દેખાવને ટ્રેક કરે છે. આનાથી રિટેલ અને સંસ્થાકીય રોકાણકારો સીધી રીતે સોવરિન યીલ્ડની હિલચાલ પર નજર રાખી શકે છે.\n\nઅસ્થિર ઇક્વિટી બજારથી દૂર રહીને ફિક્સ-ઇન્કમ સ્થિરતા ઇચ્છતા રોકાણકારો માટે સરકારી સિક્યોરિટીઝ મુખ્ય પસંદગી રહે છે. આ NAV ને ટ્રેક કરવાથી વ્યાજ દરના ચક્ર અને સેન્ટ્રલ બેંકની લિક્વિડિટી નીતિઓની લાંબા ગાળાના સરકારી બોન્ડ પર કેવી અસર પડે છે તેનો અંદાજ આવે છે."
-            },
-            {
-              "heading": "તાજેતરના કારોબારમાં બેંક નિફ્ટી અને PSU બેંકિંગ ઇન્ડેક્સનું પ્રદર્શન કેવું રહ્યું?",
-              "body": "બેન્ચમાર્ક બેંકિંગ શેરોમાં નોંધપાત્ર ઘટાડો જોવા મળ્યો કારણ કે પ્રાઇવેટ પિયર્સની સરખામણીમાં પબ્લિક સેક્ટરના ધિરાણકર્તા પર વેચાણનું દબાણ વધુ રહ્યું હતું. ટ્રેડિંગ સેશન દરમિયાન બેંક નિફ્ટી 1.46 ટકા ઘટીને 62,977.10 પોઈન્ટ પર બંધ થયો, જે અગાઉના બંધ સ્તરથી 932.50 પોઈન્ટ નીચે હતો.\n\nક્ષેત્રીય સૂચકાંકોમાં નિફ્ટી PSU બેંકમાં સૌથી વધુ ઘટાડો થયો, જે 3.63 ટકા તૂટીને 9,227.85 પોઈન્ટ પર બંધ થયો. તેનાથી વિપરીત, નિફ્ટી પ્રાઇવેટ બેંક ઇન્ડેક્સ મજબૂત રહ્યો અને માત્ર 0.09 ટકાના મામૂલી ઘટાડા સાથે 31,260.45 પોઈન્ટની આસપાસ જળવાઈ રહ્યો."
-            },
-            {
-              "heading": "વર્તમાન બજાર સ્થિતિમાં દેવું અને ઇક્વિટી રોકાણકારોએ શું ધ્યાનમાં રાખવું જોઈએ?",
-              "body": "સરકારી ડેટ ઇન્સ્ટ્રુમેન્ટ્સ પર નજર રાખતા રોકાણકારોએ RBI ની લિક્વિડિટી કામગીરી, G-Sec ઓક્શન કટ-ઓફ અને મેક્રોઇકોનોમિક ફુગાવાના આંકડાઓ તપાસતા રહેવું જોઈએ. ડેટ ETFs સરકારી પેપરમાં પારદર્શક એક્સપોઝર પૂરું પાડે છે, છતાં ઇન્ટ્રા-ડે માંગના આધારે સેકેન્ડરી માર્કેટના ભાવો જાહેર થયેલા NAV થી થોડા અલગ હોઈ શકે છે.\n\nક્ષેત્રીય અસ્થિરતાના સમયમાં અસ્થિર બેંકિંગ ઇક્વિટી અને સ્થિર ફિક્સ-ઇન્કમ ETFs વચ્ચે એસેટ એલોકેશન યોગ્ય રીતે જાળવવું જરૂરી બને છે. રોકાણકારોએ નવું ભંડોળ રોકતા પહેલા ફંડના સત્તાવાર ખુલાસાઓ સાથે પોર્ટફોલ્યોના ડ્યુરેશન રિસ્કની સમીક્ષા કરવી જોઈએ."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "ડિસેમ્બર 24, 2026 ના રોજ SBI-ETF 10 યર ગિલ્ટનો જાહેર થયેલો NAV કેટલો છે?",
-              "a": "સત્તાવાર એક્સચેન્જ ફાઇલિંગ મુજબ SBI-ETF 10 યર ગિલ્ટનો પ્રતિ યુનિટ નેટ એસેટ વેલ્યુ ₹263.8988 છે."
-            },
-            {
-              "q": "છેલ્લા ટ્રેડિંગ સેશનમાં બેંક નિફ્ટીનું પ્રદર્શન કેવું રહ્યું?",
-              "a": "બેંક નિફ્ટી 1.46 ટકા અથવા 932.50 પોઈન્ટ ઘટીને 62,977.10 પર બંધ થયો."
-            },
-            {
-              "q": "કયા બેંકિંગ ઇન્ડેક્સમાં સૌથી તીવ્ર ઘટાડો નોંધાયો?",
-              "a": "નિફ્ટી PSU બેંક ઇન્ડેક્સમાં સૌથી મોટો ઘટાડો નોંધાયો, જે 3.63 ટકા ઘટીને 9,227.85 પર પહોંચ્યો."
-            }
-          ],
-          "seo_keywords": [
-            "sbi nifty 10 yr benchmark g sec etf",
-            "sbi mutual fund nav today",
-            "bank nifty latest price",
-            "rbi liquidity news today",
-            "sbi etf 10 year gilt nav"
-          ],
-          "thumb_headline": "SBI 10-Yr G-Sec ETF NAV Declared at ₹263.89",
-          "thumb_badge": "RBI & BANKING"
-        }
-      },
-      "published_times": {
-        "en": "2026-12-25T08:49:17+05:30",
-        "hi": "2026-12-25T08:49:30+05:30",
-        "ta": "2026-12-25T08:49:39+05:30",
-        "te": "2026-12-25T08:49:43+05:30",
-        "gu": "2026-12-25T08:49:50+05:30"
-      },
-      "telegram_sent": true
-    },
-    "upcoming_ipo_review|acko-technology-ipo-drhp-filing": {
+    "upcoming_ipo_review|quest-global-drhp-financials-overview": {
       "writing_style": "WIRE_DISPATCH",
       "trends_bundle": {
         "google_trends_india": [],
@@ -347,320 +41,290 @@
           "next mainboard ipo date"
         ]
       },
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/acko-technology-ipo-drhp-filing.jpg",
-      "slug": "acko-technology-ipo-drhp-filing",
+      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/quest-global-drhp-financials-overview.jpg",
+      "slug": "quest-global-drhp-financials-overview",
       "published_packs": {
         "en": {
-          "seo_title": "Acko Technology IPO Review 2026: Revenue of ₹2,953 Cr, Losses & Peer P/E",
-          "meta_description": "Read the complete Acko Technology IPO review for 25 Dec 2026. Unpacking revenue growth, persistent net losses, 50% OFS, and peer valuation metrics.",
-          "lead": "Total income touched ₹2,953.50 crore in FY26 alongside a net loss of ₹225.93 crore as Acko Technology steps forward with its draft public offer. The proposed mainboard issue brings a ₹1,250 crore fresh issue alongside a 1.90 crore equity share Offer for Sale. Investors scanning the insurtech player filings must weigh consistent top-line growth against historical bottom-line red ink and zero identifiable promoters. investors tracking upcoming mainboard listings need a clear view of balance sheet strength before the issue dates arrive.",
+          "seo_title": "Quest Global Submits DRHP for IPO Approval: Where Will the Funds Go?",
+          "meta_description": "Quest Global files DRHP for an IPO aiming to raise up to ₹10,766 crore. Review 3-year revenue growth, ₹897.80 cr PAT, borrowings and business.",
+          "lead": "Engineering solutions provider Quest Global has officially submitted its draft red herring prospectus with SEBI to launch an initial public offering scaling up to ₹10,766 crore. The upcoming share sale combines a fresh issue of up to ₹4,800 crore and an offer for sale reaching ₹59,660 million by existing selling shareholders. Operating revenue climbed to ₹10,146.80 crore in FY26 compared to ₹7,253.20 crore two years prior, reflecting steady top-line momentum across complex global markets.",
           "highlights": [
-            "Total income reached ₹2,953.50 crore in FY26, matching H1 FY27 figures while net losses narrowed to ₹225.93 crore.",
-            "The IPO structure divides equally with a ₹1,250 crore fresh issue and an Offer for Sale of up to 19,000,000 shares.",
-            "Total assets expanded to ₹5,034.09 crore in FY26 and further reached ₹5,570.00 crore by September 2026.",
-            "The company maintains zero borrowings across reported fiscal periods, backed by substantial financial investments."
+            "DRHP filed with SEBI for an IPO size up to ₹10,766 crore.",
+            "Operating revenue reached ₹10,146.80 crore for FY26.",
+            "Net profit stood at ₹897.80 crore at the end of FY26.",
+            "Fresh issue component capped at up to ₹4,800 crore."
           ],
           "sections": [
             {
-              "heading": "Why Does This Issue Rely on a 50% Offer for Sale Despite Ongoing Losses?",
-              "body": "A heavy 50% Offer for Sale component means a significant portion of the IPO proceeds goes directly to existing selling shareholders rather than funding core business operations. While the company is raising ₹1,250 crore in fresh capital, the parallel exit route for early backers demands close attention from retail and institutional participants alike.\n\nAdding to governance considerations, the draft red herring prospectus notes that the company does not have an identifiable promoter. This lack of a single controlling promoter group introduces distinct ownership dynamics compared to traditional peers in the general insurance sector. Investors must evaluate how strategic decisions will be steered post-listing without a conventional promoter anchor.\n\nRegulatory oversight under insurance frameworks also adds a layer of operational complexity. General insurance players operate in a heavily regulated environment where capital adequacy norms and compliance costs directly influence margins. These structural factors require careful scrutiny alongside the headline revenue numbers.",
-              "heading_type": "question"
+              "heading": "What Does Quest Global Actually Do and Who Are the Promoters?",
+              "body": "Incorporated as Quest Global Limited under the Companies Act, the firm operates as an engineering partner tackling intricate technical problems for clients worldwide. Its corporate office is located at Embassy Tech Village in Bangalore, Karnataka, managing large-scale technical operations across multiple high-tech industrial verticals.\n\nPromoters steering the company include Ajit Aravind Prabhu, Aravind Shivaputrappa Melligeri, Ajay Aravind Prabhu, AND3 Holdings Pte. Ltd., the Twin and Bull Family Trust, and AMKA Services Pte. Ltd. The business relies on long-standing client relationships, with its very first client continuing to work alongside the firm after more than twenty-five years of technical collaboration."
             },
             {
-              "heading": "How Did Revenue, Net Losses and Balance Sheet Metrics Evolve Over Three Years?",
-              "body": "Acko Technology recorded total income of ₹1,683.05 crore in FY24, expanding to ₹2,212.51 crore in FY25, and reaching ₹2,953.50 crore in FY26. The H1 FY27 period maintained this run rate with total income of ₹2,953.50 crore reported on an annualized comparison. Top-line expansion has remained steady across successive fiscal cycles.\n\nBottom-line performance reflects continuous net losses, though deficit figures have gradually trimmed over time. Restated net losses stood at ₹424.70 crore in FY24, ₹321.79 crore in FY25, and ₹225.93 crore in FY26, before posting a loss of ₹114.15 crore in H1 FY27. PAT margin improved from -16.12 percent in FY25 to -8.55 percent in FY26, marking a sequential reduction in burn rate.\n\nThe balance sheet displays total assets of ₹4,394.90 crore in FY24, ₹4,603.72 crore in FY25, and ₹5,034.09 crore in FY26, closing at ₹5,570.00 crore by September 2026. Net worth stood at ₹2,044.40 crore in H1 FY27. Impressively, the company maintains zero debt across all reported periods, resulting in a debt-to-equity ratio of 0.00.",
-              "heading_type": "question"
+              "heading": "Did Profit and Net Worth Keep Up With Revenue Growth Over 3 Years?",
+              "body": "Total income moved upward from ₹7,274.20 crore in FY24 to ₹8,532.60 crore in FY25, eventually touching ₹10,220.00 crore for FY26. Operating revenue followed a matching trajectory, rising from ₹7,253.20 crore to ₹10,146.80 crore over the same three-year reporting window.\n\nProfitability expanded substantially as net profit grew from ₹214.70 crore in FY24 to ₹715.20 crore in FY25, closing FY26 at ₹897.80 crore with an interim net profit of ₹195.70 crore recorded for H1 FY27. Net worth improved from ₹745.50 crore to ₹1,494.60 crore by March 2026, while combined borrowings stood at ₹4,213.90 crore at the end of FY26 before adjusting to ₹4,049.60 crore as of June 30, 2026."
             },
             {
-              "heading": "What Core Insurance and Digital Verticals Drive This Insurtech Platform?",
-              "body": "Incorporated in September 2016 in Mumbai, Acko Technology operates as a digital insurtech platform providing online insurance products. The product suite covers car, bike, health, term, and travel insurance designed for retail digital consumers. The platform leverages technology to eliminate intermediary commissions and streamline digital service interfaces.\n\nBeyond basic policy issuance, the enterprise operates core verticals including insurance contract services, ACKO Clinic diagnostics, and ACKO Drive multi-brand vehicle service centres. These complementary segments aim to capture customer touchpoints across vehicle ownership and primary healthcare journeys.\n\nLeadership is steered by Varun Dua serving as Managing Director, alongside K. S. Gopalakrishnan as Director and Nitin Sood as Chief Financial Officer. The management team combines digital platform scaling experience with traditional financial services background to expand market reach across India.",
-              "heading_type": "question"
+              "heading": "Where Will the IPO Money Be Deployed by the Company?",
+              "body": "The proposed IPO structure is divided into a fresh issue of up to ₹4,800 crore alongside an offer for sale of up to ₹59,660 million by selling shareholders. This places the fresh issue at roughly 44.59 percent of the total issue size while the offer for sale accounts for 55.41 percent.\n\nProceeds channeled through the fresh capital deployment will be utilized primarily for company expansion initiatives and general corporate purposes. Selling shareholders participating in the offer for sale will cash out portions of their holding without bringing direct capital inflows into the corporate treasury."
             },
             {
-              "heading": "What Strengths and Financial Reserves Support the Business Model?",
-              "body": "The primary operational strength lies in consistent top-line revenue growth paired with sequential trimming of bottom-line net losses. Total investments and financial reserves provide a substantial asset buffer, with non-current investments standing at ₹30,609.04 crore in FY26 and ₹31,443.63 crore by September 2026.\n\nA zero-debt balance sheet shields the company from interest rate volatility and debt-servicing pressure. This clean leverage profile allows management to deploy internal resources directly toward technology infrastructure and customer acquisition.\n\nThe platform benefits from high digital adoption trends and expanding service touchpoints across healthcare and vehicle maintenance. These integrated verticals create a sticky ecosystem for digital insurance buyers seeking cashless claims and policy renewals.",
-              "heading_type": "question"
+              "heading": "What Are the Core Business Strengths and Underlying Balance Sheet Risks?",
+              "body": "The fundamental scorecard highlights a strong return on equity of 60.07 percent paired with a PAT margin of 8.85 percent and steady year-on-year revenue expansion of 19.4 percent. Operating cash flows remained positive across three reported fiscal periods before recording negative ₹61.00 crore in H1 FY27.\n\nFinancial leverage remains a key risk factor as total borrowings combined with lease liabilities sit high, yielding a debt-to-equity ratio of 2.82 for FY26. Balance sheet intangibles and goodwill exceeding ₹32,178 million as of June 2026 also demand close monitoring alongside foreign currency fluctuations and employee benefit expenses."
             },
             {
-              "heading": "Where Will the Fresh IPO Capital Be Deployed and What Are Future Plans?",
-              "body": "The fresh issue proceeds aggregating up to ₹1,250 crore will be utilized for augmenting the capital base and expanding business operations. Key focus areas include technology infrastructure development, data analytics enhancement, and general corporate purposes specified in the offer documents.\n\nFuture growth plans centre on scaling primary healthcare capabilities through ACKO Clinic and expanding multi-brand vehicle service touchpoints via ACKO Drive. Management intends to deepen insurance penetration across tier-1 and tier-2 markets through continuous product innovation.\n\nCapital allocation will also support reinsurance arrangements and insurance contract liabilities, which stood at ₹29,393.02 crore in FY26 and ₹32,625.66 crore in H1 FY27. Sustaining this expansion without compromising loss-reduction trends remains the core execution challenge.",
-              "heading_type": "statement"
-            },
-            {
-              "heading": "How Do Fundamentals and Peer Comparisons Shape the Final Outlook?",
-              "body": "The fundamental scorecard assigns the company a score of 37 out of 75, translating to a 2.5 out of 5 star rating with a cautious verdict. Listed industry peers trade at varying valuation multiples, including Go Digit General Insurance at a P/E of 42.64, ICICI Lombard at 30.14, and Star Health at 64.88. Acko price band remains to be announced as the filing advances through the DRHP stage.\n\nWhile zero borrowings and 32.4 percent YoY revenue growth provide positive operational momentum, historical net losses and negative ROE of -12.48 percent highlight underlying profitability risks. The absence of an identifiable promoter requires careful governance evaluation by prospective investors.\n\nListing-day performance will ultimately depend on institutional subscription demand, broader market sentiment, and official price band announcements when the issue opens. Investors must weigh these verified fundamentals against personal risk appetite.",
-              "heading_type": "statement"
+              "heading": "What Happens Next Before the Public Issue Opens for Bidding?",
+              "body": "The filing is currently at the draft red herring prospectus stage with SEBI, meaning regulatory reviews and observations are still pending. Essential details such as the official price band, lot size, and exact opening or closing dates will be disclosed only when the final red herring prospectus is published.\n\nInvestors tracking the filing must watch for further SEBI disclosures and official registrar updates rather than relying on unofficial estimates. Listing-day performance will ultimately depend on institutional demand, broader market sentiment, and verified financial execution."
             }
           ],
           "faqs": [
             {
-              "q": "What is the total issue size and structure of the Acko Technology IPO?",
-              "a": "The IPO comprises a fresh issue aggregating up to ₹1,250 crore and an Offer for Sale of up to 19,000,000 equity shares by selling shareholders."
+              "q": "What is the total proposed issue size of the Quest Global IPO?",
+              "a": "The public issue is structured for up to ₹10,766 crore, consisting of a fresh issue of up to ₹4,800 crore and an offer for sale up to ₹59,660 million."
             },
             {
-              "q": "What were Acko Technology revenue and net loss figures in FY26?",
-              "a": "In FY26, the company reported total income of ₹2,953.50 crore and a restated net loss of ₹225.93 crore."
+              "q": "What was the net profit of Quest Global in FY26?",
+              "a": "The company reported a net profit of ₹897.80 crore for the financial year ended March 31, 2026, up from ₹715.20 crore in FY25."
             },
             {
-              "q": "Does Acko Technology carry any debt on its balance sheet?",
-              "a": "No, the company maintains zero borrowings across reported financial periods, resulting in a debt-to-equity ratio of 0.00 as of FY26."
-            },
-            {
-              "q": "What is the fundamental scorecard rating for this IPO?",
-              "a": "The company holds a fundamental scorecard score of 37 out of 75, earning a 2.5 out of 5 star rating with a cautious verdict."
+              "q": "Are the IPO price band and dates available right now?",
+              "a": "No, because the company has only filed its DRHP with SEBI, the price band, lot size, and bidding dates are currently to be announced."
             }
           ],
           "seo_keywords": [
-            "acko technology ipo",
-            "acko ipo drhp",
-            "upcoming mainboard ipo dates",
-            "acko technology financials",
-            "acko insurance revenue",
-            "upcoming ipo india 2026"
+            "Quest Global IPO",
+            "Quest Global DRHP filing",
+            "upcoming mainboard ipo dates 2026",
+            "upcoming ipo india 2026",
+            "Quest Global financial results",
+            "Quest Global revenue profit"
           ],
-          "thumb_headline": "FY26 Revenue ₹2,953 Cr & Losses",
-          "thumb_badge": "IPO REVIEW"
+          "thumb_headline": "Quest Global Files DRHP For IPO",
+          "thumb_badge": "DRHP FILING"
         },
         "gu": {
-          "seo_title": "એકો ટેક્નોલોજી IPO રિવ્યૂ 2026: બેલેન્સ શીટ, નુકસાન અને નાણાકીય આંકડા",
-          "meta_description": "એકો ટેક્નોલોજી IPO નો ડ્રફ્ટ DRHP રિપોર્ટ જાહેર. ₹1,250 કરોડના ફ્રેશ ઇશ્યૂ અને OFS સાથે કંપનીના 3 વર્ષના નાણાકીય પરિણામો અને જોખમો જાણો.",
-          "lead": "FY25 માં ₹2,837 કરોડની આવક અને સતત નુકસાન વચ્ચે એકો ટેક્નોલોજી એન્ડ સર્વિસેઝ લિમિટેડનો ₹1,250 કરોડનો ફ્રેશ ઇશ્યૂ અને OFS નો IPO માર્કેટમાં ચર્ચાનો વિષય બન્યો છે. આ ડિજિટલ ઇન્સ્યોરટેક પ્લેટફોર્મે તાજેતરના નાણાકીય વર્ષમાં નુકસાન ઘટાડવામાં સફળતા મેળવી છે, પરંતુ રોકાણકારો માટે બેલેન્સ શીટના જોખમો અને નફાકારકતાના આંકડા તપાસવા અત્યંત જરૂરી છે. સેબી સમક્ષ રજૂ થયેલા ડ્રાફ્ટ પેપર્સ મુજબ કંપની પાસે કોઈ ઓળખી શકાય તેવા પ્રમોટર નથી અને તે લાંબા સમયથી ચોખ્ખા નફાના સ્તરે ખોટ કરી રહી છે.",
+          "seo_title": "ક્વેસ્ટ ગ્લોબલે IPO માટે DRHP સબમિટ કર્યું: ₹10,146 કરોડની આવક અને ફંડ પ્લાનની વિગતો",
+          "meta_description": "ક્વેસ્ટ ગ્લોબલે સેબી સમક્ષ IPO માટે DRHP ફાઇલ કર્યું છે. FY26 માં કંપનીની આવક ₹10,146 કરોડ અને ચોખ્ખો નફો ₹897.80 કરોડ નોંધાયો છે.",
+          "lead": "FY26 માં ₹10,146.80 કરોડની ઓપરેશનલ આવક અને ₹897.80 કરોડનો ચોખ્ખો નફો — ક્વેસ્ટ ગ્લોબલે બજાર નિયમનકાર સેબી સમક્ષ IPO માટે પોતાનું ડ્રાફ્ટ રેડ હેરિંગ પ્રોસ્પેક્ટસ સબમિટ કર્યું છે. એન્જિનિયરિંગ સર્વિસ ક્ષેત્રે સક્રિય આ કંપની ₹4,800 કરોડ સુધીનો ફ્રેશ ઇશ્યૂ અને ₹5,966 કરોડ સુધીનો ઓફર ફોર સેલ લાવવાની તૈયારી કરી રહી છે.",
           "highlights": [
-            "ફ્રેશ ઇશ્યૂ ₹1,250 કરોડ અને 1.9 કરોડ ઇક્વિટી શેર સુધીનો ઓફર ફોર સેલ (OFS).",
-            "FY26 માં કુલ આવક ₹2,953.50 કરોડ અને ચોખ્ખી ખોટ -₹225.93 કરોડ રહી.",
-            "કંપની પર કોઈ દેવું નથી, બેલેન્સ શીટમાં દેવા-મુક્ત (Zero Debt) સ્થિતિ છે.",
-            "ફંડામેન્ટલ સ્કોરકાર્ડમાં સ્ટાર રેટિંગ 2.5/5 છે અને ROE -12.48% નોંધાયું છે."
+            "FY26 માં ઓપરેશનલ આવક વધીને ₹10,146.80 કરોડ પહોંચી છે.",
+            "કંપનીનો ચોખ્ખો નફો FY26 માં વધીને ₹897.80 કરોડ થયો છે.",
+            "IPO નો કુલ આકાર ₹10,766 કરોડ સુધીનો રહેવાની શક્યતા છે.",
+            "કંપનીના કુલ દેવા માર્ચ 2026 ના અંતે ₹4,213.90 કરોડ હતા."
           ],
           "sections": [
             {
-              "heading": "આ IPO માં રોકાણ કરતા પહેલા કયા મોટા જોખમો અને પ્રમોટર માળખાને સમજવું જરૂરી છે?",
-              "body": "એકો ટેક્નોલોજીના ડ્રાફ્ટ પેપર્સ મુજબ કંપની પાસે કોઈ ઓળખી શકાય તેવો ચોક્કસ પ્રમોટર નથી, જે લાંબા ગાળાના કોર્પોરેટ ગવર્નન્સ અને નિયંત્રણ પર સવાલો ઊભા કરી શકે છે. કંપનીએ તેના ઇતિહાસમાં સતત ચોખ્ખી ખોટ નોંધાવી છે, જેમાં FY24 માં -₹424.70 કરોડ, FY25 માં -₹321.79 કરોડ અને FY26 માં -₹225.93 કરોડની ખોટ સામેલ છે.\n\nચાલુ નાણાકીય વર્ષના પ્રથમાર્ધ H1 FY27 માં પણ કંપનીએ -₹114.15 કરોડનું શુદ્ધ નુકસાન દર્શાવ્યું છે. વીમા ક્ષેત્રની આકરી સ્પર્ધા અને એકો ક્લિનિક તેમજ એકો ડ્રાઈવ જેવા નવા વર્ટિકલ્સને સ્થાપિત કરવાના અમલીકરણ જોખમો પણ રોકાણકારોએ ધ્યાનમાં રાખવા જોઈએ."
+              "heading": "ક્વેસ્ટ ગ્લોબલ કંપની શું કામ કરે છે અને તેના પ્રમોટર્સ કોણ છે",
+              "body": "ક્વેસ્ટ ગ્લોબલ લિમિટેડ એન્જિનિયરિંગ સર્વિસ અને સોલ્યુશન્સ પૂરી પાડતી વૈશ્વિક કંપની છે. આ કંપની વિવિધ હાઇ-ટેક સેક્ટર્સમાં ગ્રાહકોની જટિલ એન્જિનિયરિંગ સમસ્યાઓ ઉકેલવાનું કામ કરે છે.\n\nકંપનીનું રજિસ્ટર્ડ અને કોર્પોરેટ કાર્યાલય બેંગલુરુ, કર્નાટક ખાતે આવેલું છે. આ કંપનીના પ્રમોટર્સમાં અજિત અરવિંદ પ્રભુ, અરવિંદ શિવપુત્રપ્પા મેલિગેરી, અજય અરવિંદ પ્રભુ અને અન્ય હોલ્ડિંગ સંસ્થાઓ તથા ફેમિલી ટ્રસ્ટ સામેલ છે."
             },
             {
-              "heading": "છેલ્લા 3 વર્ષમાં કંપનીની આવક, ખોટ અને કેશ ફ્લોના આંકડા શું કહે છે?",
-              "body": "કંપનીના નાણાકીય રેકોર્ડ મુજબ H1 FY27 માં કુલ આવક ₹2,953.50 કરોડ રહી છે અને નેટ વર્થ ₹2,044.40 કરોડ છે. FY26 માં કુલ આવક ₹2,953.50 કરોડ નોંધાઈ હતી જ્યારે કુલ એસેટ્સ વધીને ₹5,034.09 કરોડ સુધી પહોંચી છે.\n\nFY25 માં કુલ આવક ₹2,212.51 કરોડ અને FY24 માં ₹1,683.05 કરોડ હતી, જે દર્શાવે છે કે ટોપ-લાઇન ગ્રોથ મજબૂત રહ્યો છે. ફંડામેન્ટ્લ સ્કોરકાર્ડ મુજબ કંપનીનું ડેટ-ટુ-ઇક્વિટી રેશિયો શૂન્ય છે એટલે કે બેલેન્સ શીટ પર કોઈ બેંક લોન કે દેવું નથી, જે એક સકારાત્મક પાસું છે."
+              "heading": "છેલ્લાં 3 વર્ષમાં કંપનીની કમાણી, નફો અને દેવું કેટલું બદલાયું",
+              "body": "કંપનીની નાણાકીય સ્થિતિ પર નજર કરીએ તો FY24 માં ઓપરેશનલ આવક ₹7,253.20 કરોડ હતી, જે વધીને FY25 માં ₹8,499.00 કરોડ અને FY26 માં ₹10,146.80 કરોડ થઈ ગઈ છે. આ જ સમયગાળામાં ચોખ્ખો નફો પણ ₹214.70 કરોડથી વધીને FY26 માં ₹897.80 કરોડ સુધી પહોંચ્યો છે.\n\nજૂન 2026 ના અંતે પૂરા થયેલા ત્રિમાસિક ગાળામાં કંપનીએ ₹2,850.70 કરોડની ઓપરેશનલ આવક અને ₹195.70 કરોડનો નફો નોંધાવ્યો છે. જોકે નાણાકીય આંકડાઓમાં કુલ દેવું પણ વધીને માર્ચ 2026 ના અંતે ₹4,213.90 કરોડ નોંધાયું છે."
             },
             {
-              "heading": "એકો ટેક્નોલોજી ખરેખર કયો ધંધો કરે છે અને તેનું ડિજિટલ મોડેલ કેવું છે?",
-              "body": "સપ્ટેમ્બર 2016 માં મુંબઈમાં સ્થપાયેલી આ કંપની ડિજિટલ ઇન્સ્યોરટેક પ્લેટફોર્મ તરીકે કામ કરે છે. તે કાર, બાઈક, હેલ્થ, ટર્મ અને ટ્રાવેલ વીમા ઉત્પાદનો ઓનલાઇન પૂરા પાડે છે.\n\nકંપની શૂન્ય-કમિશન માળખા, કેશલેસ ક્લેમ્સ અને ડિજિટલ ઇન્ટરફેસનો ઉપયોગ કરીને ગ્રાહકો સુધી પહોંચે છે. ACKO ક્લિનિક ડાયગ્નોસ્ટિક્સ અને ACKO ડ્રાઈવ મલ્ટી-બ્રાંડ વાહન સર્વિસ સેન્ટર્સ જેવા મુખ્ય વર્ટિકલ્સમાં પણ તેનો વ્યાપ ફેલાઈ રહ્યો છે."
+              "heading": "IPO ના ફંડનો ઉપયોગ કંપની ક્યાં અને કેવી રીતે કરશે",
+              "body": "આ IPO માં ₹4,800 કરોડનો ફ્રેશ ઇશ્યૂ અને ₹5,966 કરોડનો ઓફર ફોર સેલ સામેલ છે. OFS હેઠળ વર્તમાન શેરધારકો પોતાના શેર વેચશે.\n\nફ્રેશ ઇશ્યૂથી મળનારી મૂડીનો ઉપયોગ કંપની પોતાના વિસ્તરણ પ્રોજેક્ટ્સ અને સામાન્ય કોર્પોરેટ જરૂરિયાતો પાછળ કરશે. આ ફંડિંગ દ્વારા કંપની વૈશ્વિક સ્તરે પોતાની ટેક્નોલોજી ક્ષમતાઓને વધુ મજબૂત કરવા માગે છે."
             },
             {
-              "heading": "કંપનીના ધંધામાં કઈ મુખ્ય મજબૂતાઈ અને સકારાત્મક બાબતો છે?",
-              "body": "કંપનીએ વાર્ષિક ધોરણે સતત આવકમાં વધારો કર્યો છે અને સાથે જ તેના નેટ નુકસાનને ક્રમશઃ ઘટાડવામાં સફળતા મેળવી છે. સપ્ટેમ્બર 30, 2026 ના રોજ કંપનીની કુલ એસેટ્સ ₹5,570.00 કરોડ હતી જે મજબૂત રોકાણ અને નાણાકીય રિઝર્વ દ્વારા સમર્થિત છે.\n\nવધુમાં ઊંચા ડિજિટલ અપનાવવાની ક્ષમતા અને વીમા ક્ષેત્રમાં વધતી માર્કેટ પકડ તેને અન્ય પરંપરાગત ખેલાડીઓથી અલગ બનાવે છે. શૂન્ય દેવાવાળી બેલેન્સ શીટ કંપનીને કટોકટીના સમયે નાણાકીય સ્થિરતા પ્રદાન કરે છે."
+              "heading": "આ નાણાકીય આંકડાઓમાં કયા મુખ્ય જોખમો છુપાયેલા છે",
+              "body": "કંપનીના રેવન્યુ અને નફામાં સારો વધારો જોવા મળ્યો છે, પરંતુ બેલેન્સ શીટમાં દેવાનું પ્રમાણ પણ મોટું છે. માર્ચ 2026 ના અંતે કુલ દેવું ₹4,213.90 કરોડ રહેવું રોકાણકારો માટે ધ્યાનમાં રાખવા જેવું પરિબળ છે.\n\nકર્મચારીઓના ખર્ચ અને નાણાકીય ખર્ચની અસર પણ ઓપરેશનલ માર્જિન પર પડી શકે છે. ગ્લોબલ માર્કેટ પર નિર્ભરતા અને સ્પર્ધા પણ કંપનીના જોખમોમાં સામેલ છે."
             },
             {
-              "heading": "IPO ના ભંડોળનો ઉપયોગ ક્યાં થશે અને કંપનીની ભવિષ્યની યોજનાઓ શું છે?",
-              "body": "આ IPO માં ₹1,250 કરોડનો ફ્રેશ ઇશ્યૂ અને 1.9 કરોડ ઇક્વિટી શેર સુધીનો ઓફર ફોર સેલ (OFS) સામેલ છે. ફ્રેશ ઇશ્યૂથી મળેલા નાણાંનો ઉપયોગ મૂડી આધાર વધારવા, બિઝનેસના વિસ્તરણ, ટેકનોલોજી ઇન્ફ્રાસ્ટ્રક્ચરના વિકાસ અને સામાન્ય કોર્પોરેટ હેતુઓ માટે કરવામાં આવશે.\n\nભવિષ્યની યોજનાઓમાં ડિજિટલ વીમા ઇકોસિસ્ટમને વધુ ઊંડી બનાવવી, ACKO ક્લિનિક દ્વારા હેલ્થકેર ક્ષેત્રે પકડ મજબૂત કરવી અને વાહન સર્વિસ સેન્ટર નેટવર્કનો વિસ્તાર કરવાનો સમાવેશ થાય છે."
-            },
-            {
-              "heading": "આ નાણાકીય આંકડાઓ અને સ્કોરકાર્ડના આધારે એકંદરે ચિત્ર શું ઉપસે છે?",
-              "body": "એકો ટેક્નોલોજીના ફંડામેન્ટલ સ્કોરકાર્ડમાં તેને 75 માંથી 37 પોઇન્ટ મળ્યા છે અને સ્ટાર રેટિંગ 2.5/5 છે. નેગેટિવ ROE (-12.48%) અને નુકસાનનો ઇતિહાસ રોકાણકારો માટે સાવચેતી રાખવાનો સંકેત આપે છે.\n\nબીજી બાજુ શૂન્ય દેવું અને ઝડપી રેવન્યુ ગ્રોથ તેના મજબૂત પાયા દર્શાવે છે. લિસ્ટિંગ સમયની સફળતા સંસ્થાગત માંગ અને બજારના પ્રવાહ પર નિર્ભર રહેશે, તેથી રોકાણકારોએ RHP ની અંતિમ વિગતો ધ્યાનથી ચકાસવી જોઈએ."
+              "heading": "હવે પછીની પ્રક્રિયા શું રહેશે અને પ્રાઇસ બેન્ડ ક્યારે આવશે",
+              "body": "હાલમાં કંપનીએ માત્ર સેબી સમક્ષ DRHP ફાઇલ કર્યું છે, જેનો અર્થ એ છે કે આ પ્રારંભિક તબક્કો છે. પ્રાઇસ બેન્ડ, લોટ સાઈઝ અને IPO ઓપન થવાની ચોક્કસ તારીખો ફાઇનલ પ્રોસ્પેક્ટસ આવ્યા બાદ જ જાહેર થશે.\n\nરોકાણકારોએ આગામી નિયમનકારી અપડેટ્સ અને કંપનીના દસ્તાવેજો પર નજર રાખવી જોઈએ."
             }
           ],
           "faqs": [
             {
-              "q": "એકો ટેક્નોલોજી IPO નું કદ કેટલું છે અને તેમાં શું સામેલ છે?",
-              "a": "આ IPO માં ₹1,250 કરોડ સુધીનો ફ્રેશ ઇશ્યૂ અને 1.9 કરોડ ઇક્વિટી શેર સુધીનો ઓફર ફોર સેલ (OFS) સામેલ છે."
+              "q": "ક્વેસ્ટ ગ્લોબલના IPO નું કદ કેટલું છે?",
+              "a": "આ IPO નું કુલ કદ ₹10,766 કરોડ સુધીનું છે, જેમાં ₹4,800 કરોડનો ફ્રેશ ઇશ્યૂ અને ₹5,966 કરોડ સુધીનો ઓફર ફોર સેલ સામેલ છે."
             },
             {
-              "q": "શું એકો ટેક્નોલોજી કંપની નફાકારક છે કે ખોટમાં ચાલે છે?",
-              "a": "કંપનીએ FY26 માં -₹225.93 કરોડ અને H1 FY27 માં -₹114.15 કરોડનું ચોખ્ખું નુકસાન નોંધાવ્યું છે, જોકે તેણે તાજેતરના વર્ષોમાં નુકસાન ઘટાડ્યું છે."
+              "q": "FY26 માં કંપનીનો ચોખ્ખો નફો કેટલો હતો?",
+              "a": "નાણાકીય વર્ષ 2026 માં કંપનીએ ₹897.80 કરોડનો ચોખ્ખો નફો નોંધાવ્યો હતો."
             },
             {
-              "q": "શું કંપની પર કોઈ બેંક દેવું અથવા લોન છે?",
-              "a": "ના, ફંડામેન્ટલ સ્કોરકાર્ડ મુજબ કંપનીનું ડેટ-ટુ-ઇક્વિટી રેશિયો શૂન્ય છે અને તેની બેલેન્સ શીટ દેવા-મુક્ત છે."
+              "q": "શું આ IPO ની પ્રાઇસ બેન્ડ જાહેર થઈ ગઈ છે?",
+              "a": "ના, હાલમાં કંપનીએ માત્ર DRHP સબમિટ કર્યું છે અને પ્રાઇસ બેન્ડ તથા તારીખો હજુ જાહેર થવાની બાકી છે."
             }
           ],
           "seo_keywords": [
-            "આવનારા IPO 2026",
+            "ક્વેસ્ટ ગ્લોબલ IPO",
+            "Quest Global DRHP",
+            "અપકમિંગ IPO",
             "નવો IPO રિવ્યૂ",
-            "અપકમિંગ IPO ડેટ અને ફાઇનાન્શિયલ",
-            "એકો ટેક્નોલોજી IPO",
-            "Acko Technology IPO GMP"
+            "ક્વેસ્ટ ગ્લોબલ ફાઇનાન્શિયલ"
           ],
-          "telegram_note": "એકો ટેક્નોલોજીનો ₹1,250 કરોડનો IPO અને OFS ડ્રાફ્ટ જાહેર થયો છે. કંપની પર કોઈ દેવું નથી પરંતુ નુકસાનનો ઇતિહાસ છે, વિગતવાર રિવ્યૂ વાંચો."
+          "telegram_note": "ક્વેસ્ટ ગ્લોબલે IPO માટે DRHP ફાઇલ કર્યું છે. FY26 માં કંપનીએ ₹10,146 કરોડની આવક અને ₹897 કરોડનો નફો નોંધાવ્યો છે."
         },
         "hi": {
-          "seo_title": "एको टेक्नोलॉजी आईपीओ और जीएमपी रिव्यू: वित्तीय आंकड़े, बिजनेस मॉडल और जोखिम",
-          "meta_description": "एको टेक्नोलॉजी आईपीओ के ड्राफ्ट रेड हेरिंग prospectus की पूरी जानकारी। जानिए वित्त वर्ष 2026 के नतीजे, राजस्व, घाटा, और महत्वपूर्ण कारोबारी जोखिम।",
-          "lead": "वित्त वर्ष 2026 में ₹2,953.50 करोड़ की कुल आय और ₹225.93 करोड़ का शुद्ध घाटा — एको टेक्नोलॉजी एंड सर्विसेज के इस मेनबोर्ड आईपीओ को समझने की शुरुआत यहीं से होती है। कंपनी ने सेबी के पास डीआरएचपी दाखिल कर दिया है, जिसमें ₹1,250 करोड़ का फ्रेश इश्यू और 19,000,000 इक्विटी शेयरों की बिक्री ऑफर फॉर सेल के तहत लाई जा रही है। डिजिटल इंश्योरटेक प्लेटफॉर्म के रूप में काम करने वाली इस कंपनी का कुल मूल्यांकन प्राइज बैंड आने के बाद स्पष्ट होगा।",
+          "seo_title": "क्वेस्ट ग्लोबल ने एसएमई आईपीओ के लिए सेबी के पास डीआरएचपी कराया दाखिल, जानिए वित्तीय आंकड़े और कारोबार",
+          "meta_description": "क्वेस्ट ग्लोबल ने आईपीओ मंजूरी के लिए सेबी के पास डीआरएचपी दस्तावेज सौंप दिए हैं। वित्त वर्ष 2026 में कंपनी का राजस्व ₹10,146.80 करोड़ और शुद्ध मुनाफा।",
+          "lead": "इंजीनियरिंग सेक्टर की कंपनी क्वेस्ट ग्लोबल लिमिटेड ने आरंभिक सार्वजनिक निर्गम के लिए भारतीय प्रतिभूति और विनिमय बोर्ड के पास अपना ड्राफ्ट रेड हिंगिंग प्रोस्पेक्टस दाखिल कर दिया है। वित्त वर्ष 2026 में कंपनी का परिचालन से कुल राजस्व बढ़कर ₹10,146.80 करोड़ पर पहुंच गया, जबकि इसी अवधि में शुद्ध मुनाफा ₹897.80 करोड़ दर्ज किया गया। इस आईपीओ में ₹4,800 करोड़ तक का फ्रेश इश्यू और मौजूदा शेयरधारकों द्वारा ₹5,966 करोड़ तक की बिक्री पेशकश शामिल है.",
           "highlights": [
-            "आईपीओ संरचना: ₹1,250 करोड़ का फ्रेश इश्यू और 19,000,000 शेयर ओएफएस के तहत शामिल हैं।",
-            "राजस्व में उछाल: वित्त वर्ष 2026 में कुल आय बढ़कर ₹2,953.50 करोड़ पर पहुंच गई।",
-            "घाटे की स्थिति: कंपनी ने वित्त वर्ष 2026 में -₹225.93 करोड़ का शुद्ध घाटा दर्ज किया है।",
-            "बैलेंस शीट और कर्ज: कंपनी पर कोई लंबा कर्ज नहीं है और कुल एसेट्स ₹5,034.09 करोड़ हैं।"
+            "वित्त वर्ष 2026 में परिचालन से राजस्व बढ़कर ₹10,146.80 करोड़ हुआ",
+            "वित्त वर्ष 2026 के दौरान कंपनी का शुद्ध मुनाफा ₹897.80 करोड़ दर्ज",
+            "आईपीओ संरचना में ₹4,800 करोड़ का फ्रेश इश्यू और ₹5,966 करोड़ का ओएफएस शामिल",
+            "31 मार्च 2026 तक कंपनी पर कुल कर्ज और उधारी ₹4,213.90 करोड़ रही"
           ],
           "sections": [
             {
-              "heading": "इस आईपीओ में कौन से बड़े जोखिम और वित्तीय चुनौतियां छिपी हैं?",
-              "body": "किसी भी कंपनी के पब्लिक इश्यू में उतरने से पहले उसके वित्तीय ट्रैक रिकॉर्ड और बैलेंस शीट के मोर्चों को गहराई से परखना बेहद जरूरी होता है। एको टेक्नोलॉजी ने अपने शुरुआती वर्षों से लेकर अब तक लगातार शुद्ध घाटा दर्ज किया है, जो निवेशकों के सामने एक बड़ा सवाल खड़ा करता है। कंपनी ने वित्त वर्ष 2024 में -₹424.70 करोड़, वित्त वर्ष 2025 में -₹321.79 करोड़ और वित्त वर्ष 2026 में -₹225.93 करोड़ का शुद्ध घाटा दिखाया है।\n\nमौजूदा डीआरएचपी के अनुसार कंपनी का कोई स्पष्ट प्रमोटर नहीं है, जो कॉर्पोरेट गवर्नेंस और नियंत्रण के मामले में एक अलग स्थिति पैदा करता है। बीमा क्षेत्र के भीतर तीव्र प्रतिस्पर्धा और नए वर्टिकल जैसे एको क्लिनिक और एको ड्राइव को बढ़ाने में आने वाली परिचालन संबंधी चुनौतियां भी अहम हैं।\n\nनियामक अनुपालन और बीमा क्षेत्र के कड़े नियमों के तहत काम करना कंपनी के लिए निरंतर दबाव का क्षेत्र बना हुआ है। निवेशकों को इन सभी पहलुओं को ध्यान में रखते हुए अपने फैसले पर विचार करना चाहिए ताकि वे किसी भी संभावित अनिश्चितता से बच सकें।"
+              "heading": "कंपनी असल में क्या कारोबार करती है और इसके प्रमोटर कौन हैं",
+              "body": "क्वेस्ट ग्लोबल लिमिटेड की शुरुआत इंजीनियरिंग समस्याओं के लिए एक साझीदार बनने के उद्देश्य से हुई थी। यह कंपनी विभिन्न हाई-टेक ग्लोबल वर्टिकल के लिए इंजीनियरिंग सेवाएं और समाधान प्रदान करती है।\n\nकंपनी का रजिस्टर्ड और कॉरपोरेट ऑफिस बेंगलुरु में स्थित है। इसके मुख्य प्रमोटरों में अजीत अरविंद प्रभु, अरविंद शिवपुत्रप्पा मेल्लिगेरी, अजय अरविंद प्रभु, एएनडी3 होल्डिंग्स पीटीई लिमिटेड, ट्विन एंड बुल फैमिली ट्रस्ट और एएमकेए सर्विसेज पीटीई लिमिटेड शामिल हैं।"
             },
             {
-              "heading": "पिछले 3 वर्षों में कंपनी की कमाई, घाटा और वित्तीय सेहत कैसी रही है?",
-              "body": "वित्तीय मोर्चे पर नजर डालें तो कंपनी के आंकड़े मिलाजुला रुख दिखाते हैं, जहां राजस्व में मजबूत वृद्धि के साथ घाटे में कुछ कमी दर्ज की गई है। वित्त वर्ष 2024 में कुल आय ₹1,683.05 करोड़ थी, जो बढ़कर वित्त वर्ष 2025 में ₹2,212.51 करोड़ और वित्त वर्ष 2026 में ₹2,953.50 करोड़ पर पहुंच गई।\n\nचालू वित्त वर्ष की बात करें तो एच1 एफवाई27 में कुल आय ₹2,953.50 करोड़ रही और इस दौरान -₹114.15 करोड़ का शुद्ध घाटा दर्ज किया गया। कंपनी की कुल संपत्ति वित्त वर्ष 2026 के अंत तक ₹5,034.09 करोड़ थी, जबकि कुल नेट वर्थ ₹1,809.84 करोड़ दर्ज की गई।\n\nकंपनी की बैलेंस शीट पर शून्य कर्ज होने के कारण इसे कर्ज-मुक्त स्थिति का लाभ मिलता है, जो एसेट्स के लिहाज से एक सकारात्मक बात है। हालांकि, नकारात्मक रिटर्न ऑन इक्विटी (-12.48%) और नेगेटिव पीएटी मार्जिन (-8.55%) यह बताते हैं कि अभी लाभार्जन की दिशा में लंबा सफर तय करना बाकी है।"
+              "heading": "पिछले 3 साल में कमाई, मुनाफा और कर्ज की तस्वीर क्या है",
+              "body": "कंपनी के वित्तीय आंकड़ों पर नजर डालें तो वित्त वर्ष 2024 में परिचालन से राजस्व ₹7,253.20 करोड़ था, जो वित्त वर्ष 2025 में बढ़कर ₹8,499.00 करोड़ और वित्त वर्ष 2026 में उछलकर ₹10,146.80 करोड़ हो गया।\n\nशुद्ध मुनाफे के मोर्चे पर भी कंपनी ने सुधार दिखाया है, जो वित्त वर्ष 2024 के ₹214.70 करोड़ से बढ़कर वित्त वर्ष 2026 में ₹897.80 करोड़ पर पहुंच गया। चालू वित्त वर्ष की पहली तिमाही यानी 30 जून 2026 को समाप्त अवधि में कंपनी ने ₹2,850.70 करोड़ का राजस्व और ₹195.70 करोड़ का शुद्ध मुनाफा दर्ज किया।\n\nबढ़ते कारोबार के साथ कंपनी की उधारी भी बढ़ी है, जहां 31 मार्च 2026 तक कुल कर्ज ₹4,213.90 करोड़ था जो 30 जून 2026 तक मामूली घटकर ₹4,049.60 करोड़ पर आ गया। इस दौरान कंपनी का वित्त वर्ष 2026 में आरओई 60.07 प्रतिशत और पैट मार्जिन 8.85 प्रतिशत दर्ज किया गया।"
             },
             {
-              "heading": "कंपनी असल में क्या कारोबार करती है और इसका बिजनेस मॉडल क्या है?",
-              "body": "एको टेक्नोलॉजी एंड सर्विसेज लिमिटेड की शुरुआत सितंबर 2016 में मुंबई में हुई थी और यह एक डिजिटल इंश्योरटेक प्लेटफॉर्म के रूप में काम करती है। कंपनी मुख्य रूप से ऑनलाइन बीमा उत्पाद प्रदान करती है, जिसमें कार, बाइक, हेल्थ, टर्म और ट्रैवल इंश्योरेंस शामिल हैं।\n\nयह प्लेटफॉर्म तकनीकी क्षमताओं का उपयोग करके शून्य-कमीशन संरचना, कैशलेस क्लेम और आसान डिजिटल यूजर इंटरफेस देने का दावा करता है। कंपनी अपने मुख्य वर्टिकल जैसे बीमा अनुबंध सेवाएं, एको क्लिनिक डायग्नोस्टिक्स और मल्टी-ब्रांड वाहन सेवा केंद्र चलाती है।\n\nइसके बोर्ड और प्रबंधन में वरुण दुआ प्रबंध निदेशक के रूप में कार्य कर रहे हैं, जबकि अन्य प्रमुख अधिकारियों में के.एस. गोपालकृष्णन, नितिन सुमित और करिश्मा रोहन देसाई शामिल हैं। कंपनी ने डिजिटल माध्यमों से लाखों ग्राहकों तक अपनी पहुंच बनाकर अपने बिजनेस मॉडल को लगातार विस्तार दिया है।"
+              "heading": "आईपीओ से जुटाया जाने वाला पैसा कंपनी कहां और कैसे लगाएगी",
+              "body": "इस आईपीओ के तहत कंपनी कुल पूंजी जुटाने की योजना बना रही है जिसमें नए शेयर जारी किए जाएंगे जबकि प्रमोटर और मौजूदा निवेशक ऑफर फॉर सेल के जरिए शेयर बेचेंगे।\n\nनए इश्यू से मिलने वाली शुद्ध राशि का उपयोग कंपनी अपने बिजनेस के विस्तार, तकनीकी क्षमताओं को मजबूत करने और कॉरपोरेट उद्देश्यों के लिए करेगी। इससे कंपनी को अपनी वैश्विक बाजार हिस्सेदारी बढ़ाने में मदद मिलेगी।"
             },
             {
-              "heading": "इस कंपनी के कारोबार में कौन सी सकारात्मक बातें और ताकतें मौजूद हैं?",
-              "body": "सभी जोखिमों के बीच कंपनी के पास कुछ मजबूत बुनियादी बिंदु भी हैं जो इसे बाजार में टिके रहने में मदद करते हैं। कंपनी ने पिछले कुछ वर्षों में अपनी टॉप-लाइन यानी राजस्व में लगातार और तेज बढ़ोतरी दर्ज की है, जो इसके बढ़ते ग्राहक आधार को दर्शाती है।\n\nडिजिटल डिस्ट्रीब्यूशन मॉडल और मजबूत परिसंपत्ति आधार के साथ कंपनी ने बीमा क्षेत्र में अपनी डिजिटल पहचान को काफी मजबूत किया है। वित्त वर्ष 2026 के अंत तक कंपनी के पास पर्याप्त निवेश और वित्तीय रिजर्व उपलब्ध थे, जिससे इसके कुल एसेट्स का आकार मजबूत बना हुआ है।\n\nशून्य कर्ज वाली बैलेंस शीट कंपनी को बिना किसी ब्याज के बोझ के अपने संचालन को आगे बढ़ाने की अनुमति देती है। स्वास्थ्य सेवा और वाहन सेवाओं जैसे नए क्षेत्रों में विस्तार करने की क्षमता भी कंपनी के भविष्य के विकास के लिए एक सकारात्मक संकेत है।"
+              "heading": "इस निवेश में क्या मुख्य ताकत और कौन से जोखिम छिपे हैं",
+              "body": "कंपनी की बड़ी ताकत इसका बढ़ता हुआ टॉप-लाइन राजस्व और पिछले तीन वर्षों से लगातार दर्ज किया जा रहा शुद्ध मुनाफा है। वैश्विक स्तर पर बड़े और पुराने ग्राहकों के साथ इसके व्यावसायिक संबंध इसकी साख को मजबूती देते हैं।\n\nदूसरी ओर, बैलेंस शीट पर मौजूद करीब ₹4,000 करोड़ से अधिक का भारी कर्ज और उधारी एक वित्तीय जोखिम है जिस पर निवेशकों को नजर रखनी चाहिए। विदेशी मुद्रा में उतार-चढ़ाव, कर्मचारी लागत और नियामकीय अनुपालन भी इसके रोजमर्रा के कामकाज को प्रभावित कर सकते हैं।"
             },
             {
-              "heading": "आईपीओ के पैसों का उपयोग कहां किया जाएगा और भविष्य की योजना क्या है?",
-              "body": "कंपनी द्वारा जुटाए जाने वाले फ्रेश इश्यू के जरिए मिलने वाले फंड का उपयोग पूंजी आधार को मजबूत करने और व्यवसाय के विस्तार में किया जाएगा। प्रौद्योगिकी बुनियादी ढांचे के विकास और सामान्य कॉर्पोरेट उद्देश्यों के लिए भी इन फंड्स का उपयोग तय किया गया है।\n\nभविष्य की रणनीतियों के तहत कंपनी अपने डिजिटल बीमा इकोसिस्टम को और गहरा करने पर काम कर रही है। एको क्लिनिक के जरिए प्राथमिक स्वास्थ्य सेवाओं और एको ड्राइव के जरिए वाहन सेवा नेटवर्क को बढ़ाने की योजना पर जोर दिया जा रहा है।\n\nकंपनी तकनीकी नवाचार, डेटा एनालिटिक्स और उत्पाद विकास में लगातार निवेश कर रही है ताकि ग्राहकों को बेहतर अनुभव मिल सके। यह दीर्घकालिक दृष्टिकोण कंपनी को बाजार में अपनी स्थिति बनाए रखने में मदद कर सकता है।"
-            },
-            {
-              "heading": "फंडामेंटल स्कोरकार्ड और संतुलित निष्कर्ष क्या कहता है?",
-              "body": "फंडामेंटल स्कोरकार्ड के आधार पर कंपनी को 75 में से 37 अंक मिले हैं, जिससे इसे 2.5 आउट ऑफ 5 की स्टार रेटिंग दी गई है। यह स्कोर मध्यम प्रदर्शन और कुछ प्रमुख वित्तीय सुधारों की गुंजाइश की ओर इशारा करता है।\n\nएक तरफ जहां मजबूत राजस्व वृद्धि और शून्य कर्ज की स्थिति कंपनी के पक्ष में जाती है, वहीं दूसरी तरफ लगातार घाटा और नकारात्मक आरओई निवेशकों के लिए सावधानी बरतने का संकेत है। प्रमोटर की अनुपस्थिति और विनियामक चुनौतियां भी इस निवेश प्रस्ताव के अहम जोखिम कारक हैं।\n\nप्राइज बैंड और आधिकारिक तारीखें घोषित होने के बाद ही वैल्युएशन का वास्तविक चित्र साफ हो पाएगा। निवेशकों को किसी भी निष्कर्ष पर पहुंचने से पहले कंपनी के वित्तीय दस्तावेजों और बाजार की स्थिति का पूरा अध्ययन करना चाहिए।"
+              "heading": "सेबी के पास डीआरएचपी दाखिल होने के बाद अब आगे क्या प्रक्रिया होगी",
+              "body": "क्वेस्ट ग्लोबल ने अभी केवल सेबी के पास अपना शुरुआती ड्राफ्ट जमा कराया है, जिसका मतलब है कि अभी फाइनल आरएचपी, प्राइस बैंड, लॉट साइज और आईपीओ खुलने की तारीखों की घोषणा होना बाकी है।\n\nसेबी की समीक्षा और मंजूरी मिलने के बाद ही कंपनी अंतिम दस्तावेजों को सार्वजनिक करेगी, जिसके बाद ही निवेशकों को आगे की समय सारणी और मूल्यांकन की सटीक जानकारी मिल सकेगी।"
             }
           ],
           "faqs": [
             {
-              "q": "एको टेक्नोलॉजी आईपीओ में फ्रेश इश्यू और ओएफएस का आकार कितना है?",
-              "a": "इस आईपीओ में ₹1,250 करोड़ तक का फ्रेश इश्यू और 19,000,000 इक्विटी शेयरों की बिक्री ऑफर फॉर सेल के तहत शामिल है।"
+              "q": "क्वेस्ट ग्लोबल आईपीओ का कुल आकार कितना तय किया गया है?",
+              "a": "इस आईपीओ का कुल आकार ₹10,766 करोड़ तक का है, जिसमें ₹4,800 करोड़ का फ्रेश इश्यू और ₹5,966 करोड़ का ऑफर फॉर सेल शामिल है।"
             },
             {
-              "q": "वित्त वर्ष 2026 में कंपनी का राजस्व और शुद्ध घाटा कितना दर्ज किया गया?",
-              "a": "वित्त वर्ष 2026 के दौरान कंपनी ने ₹2,953.50 करोड़ की कुल आय और -₹225.93 करोड़ का शुद्ध घाटा दर्ज किया।"
+              "q": "वित्त वर्ष 2026 में कंपनी का शुद्ध मुनाफा और राजस्व कितना रहा था?",
+              "a": "वित्त वर्ष 2026 के दौरान कंपनी ने ₹10,146.80 करोड़ का परिचालन राजस्व और ₹897.80 करोड़ का शुद्ध मुनाफा दर्ज किया था।"
             },
             {
-              "q": "क्या एको टेक्नोलॉजी की बैलेंस शीट पर कोई कर्ज है?",
-              "a": "नहीं, आधिकारिक आंकड़ों के अनुसार कंपनी की बैलेंस शीट पूरी तरह से कर्ज-मुक्त है और इसका डेट-टू-इक्विटी अनुपात शून्य है।"
+              "q": "क्या इस आईपीओ की तारीखें और प्राइस बैंड घोषित हो चुके हैं?",
+              "a": "नहीं, कंपनी ने अभी केवल सेबी के पास डीआरएचपी दाखिल किया है और प्राइस बैंड तथा आईपीओ खुलने की तारीखों की घोषणा फाइनल आरएचपी आने के बाद की जाएगी।"
             }
           ],
           "seo_keywords": [
             "upcoming ipo india 2026",
-            "acko technology ipo",
-            "acko ipo drhp filing",
+            "quest global ipo drhp",
+            "quest global financials",
             "upcoming ipo list in india 2026",
-            "acko insurtech financials"
+            "sme ipo india"
           ]
         },
         "ta": {
-          "seo_title": "அக்கோ டெக்னாலஜி ஐபிஓ டிஆர்எச்பி தாக்கல்: நிதி நிலை, வருவாய் மற்றும் peer P/E ஒப்பீடு",
-          "meta_description": "அக்கோ டெக்னாலஜி ஐபிஓ டிஆர்எச்பி ஆவணங்களின்படி ரூ. 1,250 கோடி பிரெஷ் இஷ்யூ மற்றும் பங்கு விற்பனை விவரங்கள், வருவாய் மற்றும் இழப்பு நிலவரம்.",
-          "lead": "FY26 இல் ரூ. 2,953.50 கோடி மொத்த வருவாய் ஈட்டிய போதிலும் ரூ. 225.93 கோடி நிகர நஷ்டத்தை பதிவு செய்துள்ள அக்கோ டெக்னாலஜி அண்ட் சர்வீசஸ் நிறுவனத்தின் ஐபிஓ டிஆர்எச்பி விவரங்கள் தற்போது வெளியாகியுள்ளன. ரூ. 1,250 கோடி வரை புதிய பங்குகளை வெளியிடவும், 19 மில்லியன் பங்குகளை ஆஃபர் ஃபார் சேல் முறையில் விற்பனை செய்யவும் நிறுவனம் திட்டமிட்டுள்ளது. டிசம்பர் 25, 2026 நிலவரப்படி, இதன் விலை பேண்ட் மற்றும் தேதிகள் இன்னும் அதிகாரப்பூர்வமாக அறிவிக்கப்படவில்லை.",
+          "seo_title": "குவெஸ்ட் குளோபல் ஐபிஓ டிஆர்எச்பி தாக்கல்: வணிகம், 3 ஆண்டு நிதி நிலை மற்றும் விவரங்கள்",
+          "meta_description": "குவெஸ்ட் குளோபல் நிறுவனம் செபியிடம் ஐபிஓவுக்கான டிஆர்எச்பி ஆவணத்தைத் தாக்கல் செய்துள்ளது.",
+          "lead": "FY26 இல் ₹10,146.80 கோடி இயக்க வருவாயும், ₹897.80 கோடி லாபமும் ஈட்டிய குவெஸ்ட் குளோபல் நிறுவனம், தனது பப்ளிக் இஸ்யூவுக்காக செபியிடம் அதிகாரப்பூர்வமாக டிஆர்எச்பி ஆவணத்தைத் தாக்கல் செய்துள்ளது. பெங்களூரை மையமாகக் கொண்டு செயல்படும் இந்த எஞ்சினியரிங் சேவைகளை வழங்கும் நிறுவனம், இந்த ஐபிஓ மூலம் புதிய வெளியீடு மற்றும் விற்பனை பங்குதாரர்களின் பங்குகளை விற்கும் திட்டத்துடன் சந்தைக்கு வரவுள்ளது. இந்த ஐபிஓ மூலமாகத் திரட்டப்படும் நிதியை நிறுவனத்தின் வளர்ச்சி மற்றும் பொதுவான கார்ப்பரேட் தேவைகளுக்குப் பயன்படுத்த நிறுவனம் திட்டமிட்டுள்ளது.",
           "highlights": [
-            "ரூ. 1,250 பிரெஷ் இஷ்யூ மற்றும் 19 மில்லியன் பங்குகள் ஆஃபர் ஃபார் சேல் முறையில் விற்பனை செய்யப்படுகிறது.",
-            "FY26 இல் மொத்த வருவாய் ரூ. 2,953.50 கோடியாக பதிவாகியுள்ளது, மேலும் நிறுவனத்தின் மீது நேரடி கடன் எதுவும் இல்லை.",
-            "ICICI Lombard மற்றும் Go Digit போன்ற பிற இன்சூரன்ஸ் நிறுவனங்களின் P/E விகிதங்களுடன் ஒப்பிடும்போது மதிப்பீடு முக்கியமானது.",
-            "வரவிருக்கும் நாட்களில் RHP மற்றும் இறுதி விலை பேண்ட் குறித்த அறிவிப்புகள் வெளியாகும் என எதிர்பார்க்கப்படுகிறது."
+            "FY26 இல் இயக்க வருவாய் ₹10,146.80 கோடியாக உயர்ந்துள்ளது",
+            "FY26 இல் நிகர லாபம் (PAT) ₹897.80 கோடியை எட்டியுள்ளது",
+            "ஐபிஓ வெளியீட்டில் புதிய பங்கு வெளியீடு மற்றும் ஓஎப்எஸ் இரண்டும் அடங்கும்",
+            "நிறுவனத்தின் மொத்த சொத்து மதிப்பு ₹8,756.80 கோடியாக உள்ளது"
           ],
           "sections": [
             {
-              "heading": "அக்கோ டெக்னாலஜி ஐபிஓ-வில் முதலீட்டாளர்கள் கவனிக்க வேண்டிய முக்கிய அபாயங்கள் என்ன",
-              "body": "நிறுவனம் தொடர்ச்சியாக கடந்த காலங்களில் நிகர நஷ்டங்களை பதிவு செய்து வருவது முதலீட்டாளர்களுக்கு ஒரு குறிப்பிடத்தக்க எச்சரிக்கையாக உள்ளது. FY24 இல் ரூ. -424.70 கோடியாக இருந்த நிகர நஷ்டம், FY25 இல் ரூ. -321.79 கோடியாகவும், FY26 இல் ரூ. -225.93 கோடியாகவும் குறைந்துள்ளது.\n\nஇருப்பினும், தொடர் இழப்பு நிலை மற்றும் அடையாளம் காணப்பட்ட விளம்பரதாரர்கள் யாரும் இல்லாமை போன்ற காரியங்கள் நிறுவனத்தின் நிர்வாகத்தில் கூடுதல் கவனத்தை கோருகின்றன. இன்சூரன்ஸ் மற்றும் செபி வழிகாட்டுதல்களின் கீழ் கடுமையான ஒழுங்குமுறை மேற்பார்வைக்கும் நிறுவனம் உட்பட்டுள்ளது.\n\nபுதிய வணிகப் பிரிவுகளான அக்கோ கிளினிக் மற்றும் அக்கோ டிரைவ் போன்றவற்றை விரிவுபடுத்துவதில் உள்ள சவால்களையும், சந்தை போட்டி சூழலையும் முதலீட்டாளர்கள் தீவிரமாக ஆராய வேண்டும்."
+              "heading": "குவெஸ்ட் குளோபல் நிறுவனம் உண்மையில் என்ன செய்கிறது யாருடைய கட்டுப்பாட்டில் உள்ளது?",
+              "body": "குவெஸ்ட் குளோபல் நிறுவனம் பல ஆண்டுகளாக உயர் தொழில்நுட்ப துறைகளில் உலகளாவிய வாடிக்கையாளர்களுக்கு சிக்கலான எஞ்சினியரிங் பிரச்சினைகளுக்கு நம்பகமான தீர்வுகளை வழங்கி வருகிறது. பெங்களூருவை தலைமையிடமாகக் கொண்டு இயங்கும் இந்த நிறுவனம், உலகளாவிய சந்தைகளில் தனது பெரிய அளவிலான தொழில்நுட்ப செயல்பாடுகளை விரிவுபடுத்தியுள்ளது.\n\nஇந்த நிறுவனத்தின் விளம்பரதாரர்களில் அ அரவிந்த் பிரபு, அரவிந்த் சிவபுத்திரப்பா மெல்லிகேரி மற்றும் பல முக்கிய குடும்ப அறக்கட்டளைகள் அடங்கும். நீண்டகாலமாக தங்களது முதல் வாடிக்கையாளருடன் கூட வணிகத் தொடர்பைத் தொடரும் திறமை இந்த நிறுவனத்தின் முக்கிய பலமாகக் கருதப்படுகிறது.\n\nநிறுவனம் உலகளாவிய சந்தைகளில் தனது எஞ்சினியரிங் நிபுணத்துவத்தை பயன்படுத்தி புதிய சேவைகளை விரிவுபடுத்தவும், டிஜிட்டல் உள்கட்டமைப்பில் தொடர்ந்து முதலீடு செய்யவும் திட்டமிட்டுள்ளது."
             },
             {
-              "heading": "கடந்த 3 ஆண்டுகளில் நிறுவனத்தின் வருவாய், நஷ்டம் மற்றும் சொத்து மதிப்பு எப்படி மாறியுள்ளது",
-              "body": "நிறுவனத்தின் நிதி நிலை அறிக்கைகளின்படி, FY24 இல் ரூ. 1,683.05 கோடியாக இருந்த மொத்த வருமானம் FY26 இல் ரூ. 2,953.50 கோடியாக உயர்ந்துள்ளது. இதே காலகட்டத்தில் நிறுவனத்தின் மொத்த சொத்து மதிப்பு ரூ. 4,394.90 கோடியில் இருந்து ரூ. 5,034.09 கோடியாக அதிகரித்துள்ளது.\n\nநிறுவனத்தின் நிகர மதிப்பு FY26 இல் ரூ. 1,809.84 கோடியாக பதிவாகியுள்ளது. H1 FY27 நிலவரப்படி, மொத்த வருமானம் ரூ. 2,953.50 கோடியும், நிகர நஷ்டம் ரூ. -114.15 கோடியும் ஆகும்.\n\nகுறிப்பிடத்தக்க விஷயமாக, நிறுவனத்தின் இருப்புநிலைக் குறிப்பில் கடன் எதுவும் இல்லை என்பது இதன் பலமாகும். எனினும், எதிர்மறை ROE மற்றும் எதிர்மறை PAT மார்ஜின் போன்ற காரணிகள் கவனிக்கப்பட வேண்டும்."
+              "heading": "கடந்த 3 ஆண்டுகளில் நிறுவனத்தின் வருவாய், லாபம் மற்றும் கடன் நிலை என்ன?",
+              "body": "நிறுவனத்தின் நிதி நிலைமை கடந்த மூன்று நிதியாண்டுகளில் நிலையான வளர்ச்சியைக் காட்டியுள்ளது. FY24 இல் ₹7,253.20 கோடியாக இருந்த இயக்க வருவாய், FY25 இல் ₹8,499.00 கோடியாகவும், FY26 இல் ₹10,146.80 கோடியாகவும் கணிசமாக உயர்ந்துள்ளது.\n\nநிகர லாபத்தைப் பொறுத்தவரை, FY24 இல் ₹214.70 கோடியாக இருந்தது, FY25 இல் ₹715.20 கோடியாகவும் மற்றும் FY26 இல் ₹897.80 கோடியாகவும் வேகமாக வளர்ந்துள்ளது. ஜூன் 30, 2026 இல் முடிவடைந்த காலாண்டில் நிகர லாபம் ₹195.70 கோடியாக பதிவாகியுள்ளது.\n\nமறுபுறம், நிறுவனத்தின் மொத்தக் கடன்கள் மார்ச் 2026 நிலவரப்படி ₹4,213.90 கோடியாக உள்ளன. வாடிக்கையாளர் கடன்கள் மற்றும் பணியாளர் நலச் செலவுகள் போன்ற காரணிகளையும் முதலீட்டாளர்கள் கவனத்தில் கொள்ள வேண்டும்."
             },
             {
-              "heading": "அக்கோ டெக்னாலஜி நிறுவனம் செய்யும் உண்மையான வணிகம் மற்றும் சேவைகள் என்ன",
-              "body": "செப்டம்பர் 2016 இல் மும்பையில் தொடங்கப்பட்ட அக்கோ டெக்னாலஜி அண்ட் சர்வீசஸ் நிறுவனம், ஒரு முக்கிய டிஜிட்டல் இன்சூர்டெக் தளமாக செயல்படுகிறது. கார், பைக், உடல்நலம், டெர்ம் மற்றும் டிராவல் இன்சூரன்ஸ் தயாரிப்புகளை ஆன்லைனில் வழங்கும் சேவைகளை இது வழங்குகிறது.\n\nபூஜ்ஜிய கமிஷன் அமைப்பு மற்றும் காப்பீட்டு கோரிக்கைகளுக்கான டிஜிட்டல் தளங்களை இந்நிறுவனம் பயன்படுத்தி வருகிறது. காப்பீட்டு ஒப்பந்த சேவைகள் மற்றும் அக்கோ கிளினிக் போன்ற பல முக்கிய பிரிவுகளில் இந்நிறுவனம் தனது சேவைகளை விரிவுபடுத்தியுள்ளது.\n\nஇந்தியாவில் லட்சக்கணக்கான வாடிக்கையாளர்களை கொண்டுள்ள இந்நிறுவனம், தொழில்நுட்பம் மற்றும் தரவு பகுப்பாய்வு மூலம் தனது வணிகத்தை வளர்த்து வருகிறது."
+              "heading": "ஐபிஓ மூலம் திரட்டப்படும் பணத்தை நிறுவனம் எங்கு பயன்படுத்தப் போகிறது?",
+              "body": "இந்த ஐபிஓ வெளியீடு புதிய பங்கு வெளியீடு மற்றும் ஓஎப்எஸ் என இரண்டு முக்கிய பகுதிகளைக் கொண்டுள்ளது. இதில் ₹4,800 கோடி வரை புதிய பங்கு வெளியீடும், விற்பனை பங்குதாரர்களின் பங்குகளும் அடங்கியுள்ளன.\n\nபுதிய வெளியீட்டின் மூலம் கிடைக்கும் நிதியை நிறுவனம் தனது வணிக விரிவாக்கம் மற்றும் பொதுவான கார்ப்பரேட் தேவைகளுக்காகப் பயன்படுத்தும் என்று ஆவணங்கள் தெரிவிக்கின்றன. இதன் மூலம் நிறுவனத்தின் மூலதன தேவைகள் பூர்த்தி செய்யப்படும்.\n\nநிறுவனம் தனது எதிர்கால வளர்ச்சித் திட்டங்களை நிறைவேற்றவும், சர்வதேச அளவில் செயல்பாடுகளை வலுப்படுத்தவும் இந்த நிதிப் பயன்பாடு பெரிதும் உதவும்."
             },
             {
-              "heading": "தற்போதைய சந்தை சூழலில் அக்கோ டெக்னாலஜி நிறுவனத்தின் பலங்கள் என்ன",
-              "body": "டிஜிட்டல் இன்சூரன்ஸ் துறையில் வாடிக்கையாளர் ஏற்புத்திறன் அதிகமாக இருப்பது நிறுவனத்திற்கு சாதகமான அம்சமாகும். இடைத்தரகர்கள் இல்லாத பூஜ்ஜிய கமிஷன் விநியோக முறை வாடிக்கையாளர்களை ஈர்க்க உதவுகிறது.\n\nபலத்த முதலீடுகள் மற்றும் நிதி இருப்புகளுடன் செப்டம்பர் 30, 2026 நிலவரப்படி ரூ. 5,570.00 கோடி மொத்த சொத்து மதிப்பை நிறுவனம் கொண்டுள்ளது. வருவாய் வளர்ச்சி தொடர்ச்சியாக அதிகரித்து வருவதும், நஷ்டம் படிப்படியாக குறைந்து வருவதும் இதன் செயல்பாட்டு திறனை காட்டுகிறது.\n\nICICI Lombard, Go Digit, Star Health மற்றும் Niva Bupa போன்ற பட்டியலிடப்பட்ட நிறுவனங்கள் இதன் துறையில் ஒப்பிடுவதற்குரிய பியர்ஸ் ஆக உள்ளன."
+              "heading": "இந்த ஐபிஓவில் உள்ள பலங்கள் மற்றும் கவனிக்க வேண்டிய முக்கிய அபாயங்கள் என்ன?",
+              "body": "நிறுவனத்தின் மிகப்பெரிய பலம் அதன் நிலையான வருவாய் வளர்ச்சி மற்றும் வலுவான லாப உயர்வு ஆகும். ROE விகிதம் ஆரோக்கியமான மட்டத்தில் இருப்பதோடு, கடந்த மூன்று ஆண்டுகளாக நிறுவனம் தொடர்ந்து லாபம் ஈட்டி வருவது முதலீட்டாளர்களின் நம்பிக்கையை அதிகரிக்கிறது.\n\nமறுபுறம், நிறுவனத்தின் மீது அதிக கடன் சுமை இருப்பது ஒரு முக்கிய அபாயமாகும். மேலும், வெளிநாட்டு நாணய மாற்று விகித மாற்றங்கள் மற்றும் பணியாளர் செலவுகள் நிறுவனத்தின் லாப வரம்பில் தாக்கத்தை ஏற்படுத்தக்கூடும்.\n\nமுதலீட்டாளர்கள் நிறுவனத்தின் காப்பீட்டுத் தொகைகள், கடந்த கால கடன்கள் மற்றும் ஒட்டுமொத்த நிதிச் சுமையை கவனமாகப் பரிசீலிப்பது அவசியமாகும்."
             },
             {
-              "heading": "ஐபிஓ மூலம் திரட்டப்படும் நிதி எங்கு பயன்படுத்தப்பட உள்ளது",
-              "body": "இந்த ஐபிஓ மூலம் திரட்டப்படும் புதிய வெளியீட்டு நிதி மூலதன தளத்தை வலுப்படுத்தவும், வணிக விரிவாக்கத்திற்கும் பயன்படுத்தப்படும். தொழில்நுட்ப உள்கட்டமைப்பு மேம்பாடு மற்றும் பொதுவான கார்ப்பரேட் தேவைகளுக்காகவும் இந்த நிதி ஒதுக்கப்படும்.\n\nநிறுவனம் தனது டிஜிட்டல் இன்சூரன்ஸ் சுற்றுச்சூழல் அமைப்பை ஆழப்படுத்தவும், அக்கோ கிளினிக் மற்றும் அக்கோ டிரைவ் சேவைகளை வளர்க்கவும் திட்டமிட்டுள்ளது. எதிர்கால திட்டங்களுக்காக தொழில்நுட்பம் மற்றும் தயாரிப்பு புதுமைகளில் தொடர்ந்து முதலீடு செய்து வருகிறது."
-            },
-            {
-              "heading": "இந்த ஐபிஓ குறித்த இறுதி மற்றும் சமநிலையான பார்வை என்ன",
-              "body": "அக்கோ டெக்னாலஜி ஐபிஓ என்பது வளர்ந்து வரும் டிஜிட்டல் இன்சூர்டெக் துறையில் முதலீடு செய்ய விரும்பும் நபர்களுக்கு ஒரு முக்கிய வாய்ப்பாகும். எனினும், தொடர் நஷ்டங்கள் மற்றும் அடையாளம் காணப்பட்ட விளம்பரதாரர் இல்லாதது போன்ற காரணங்கள் கவனத்தில் கொள்ளப்பட வேண்டும்.\n\nஅடிப்படைத் தரவுகளின்படி 37/75 மதிப்பெண்களுடன் 2.5/5 ஸ்டார் மதிப்பீடு பெற்றுள்ள இந்த நிறுவனம், சமச்சீரான பலங்களையும் அபாயங்களையும் கொண்டுள்ளது. இறுதி விலை பேண்ட் மற்றும் தேதிகள் அறிவிக்கப்பட்ட பின்னரே நிறுவனத்தின் விரிவான மதிப்பீட்டு நிலை தெளிவாகும்."
+              "heading": "செபி ஒப்புதலுக்குப் பிறகு ஐபிஓ திறக்கப்படுவதற்கு முன்பு அடுத்து என்ன நடக்கும்?",
+              "body": "தற்போது நிறுவனம் தனது ஆரம்பப் பங்கு ஆவணமான டிஆர்எச்பியை செபியிடம் சமர்ப்பித்துள்ளது. செபியின் பரிசீலனை மற்றும் ஒப்புதலுக்குப் பிறகுதான் இறுதி ஆர்எச்பி ஆவணம் தாக்கல் செய்யப்படும்.\n\nவிலை பேண்ட், லாட் அளவு மற்றும் ஐபிஓ தொடங்கும் தேதிகள் போன்ற விவரங்கள் இறுதி ஆர்எச்பி வெளியிடப்படும் போதே அறிவிக்கப்படும். அதுவரை முதலீட்டாளர்கள் அதிகாரப்பூர்வ அறிவிப்புகளுக்காகக் காத்திருக்க வேண்டும்."
             }
           ],
           "faqs": [
             {
-              "q": "அக்கோ டெக்னாலஜி ஐபிஓ-வின் விலை பேண்ட் மற்றும் தேதிகள் அறிவிக்கப்பட்டுள்ளதா",
-              "a": "இல்லை, டிசம்பர் 25, 2026 நிலவரப்படி விலை பேண்ட் மற்றும் தேதிகள் இன்னும் அறிவிக்கப்படவில்லை."
+              "q": "குவெஸ்ட் குளோபல் ஐபிஓவின் தற்போதைய நிலை என்ன?",
+              "a": "நிறுவனம் செபியிடம் தனது டிஆர்எச்பி ஆவணத்தை தாக்கல் செய்துள்ளது, மேலும் இறுதி விலை மற்றும் தேதிகள் இன்னும் அறிவிக்கப்படவில்லை."
             },
             {
-              "q": "ஐபிஓ மூலம் எவ்வளவு நிதி திரட்டப்படுகிறது",
-              "a": "ரூ. 1,250.00 கோடி வரை புதிய பங்கு வெளியீடு மற்றும் 19 மில்லியன் பங்குகள் ஆஃபர் ஃபார் சேல் முறையில் விற்கப்படுகின்றன."
+              "q": "FY26 இல் நிறுவனத்தின் இயக்க வருவாய் எவ்வளவு?",
+              "a": "FY26 நிதியாண்டில் நிறுவனத்தின் இயக்க வருவாய் ₹10,146.80 கோடியாக பதிவு செய்யப்பட்டுள்ளது."
             },
             {
-              "q": "நிறுவனத்தின் மீது கடன் எதாவது உள்ளதா",
-              "a": "இல்லை, தாக்கல் செய்யப்பட்ட நிதி அறிக்கைகளின்படி நிறுவனத்தின் மீது நேரடி கடன் எதுவும் இல்லை."
+              "q": "ஐபிஓ வெளியீட்டின் மொத்த அளவு என்ன?",
+              "a": "இந்த ஐபிஓ வெளியீடு புதிய பங்கு வெளியீடு மற்றும் ஓஎப்எஸ் சேர்த்து திட்டமிடப்பட்டுள்ளது."
             }
           ],
           "seo_keywords": [
             "வரவிருக்கும் IPO 2026",
             "புதிய IPO விவரங்கள்",
-            "அக்கோ டெக்னாலஜி ஐபிஓ",
-            "Acko Technology IPO GMP",
-            "IPO Review Tamil"
+            "Quest Global IPO",
+            "குவெஸ்ட் குளோபல் ஐபிஓ",
+            "DRHP filing India"
           ]
         },
         "te": {
-          "seo_title": "అకో టెక్నాలజీ ఐపిఓ రివ్యూ 2026: బ్యాలెన్స్ షీట్, కమా & పీర్ P/E విశ్లేషణ",
-          "meta_description": "అకో టెక్నాలజీ ఐపిఓ వివరాలు, ఫైనాన్షియల్స్ మరియు బ్యాలెన్స్ షీట్ విశ్లేషణ. FY26 లో ఆదాయం మరియు నికర నష్టాల పూర్తి వివరాలు తెలుసుకోండి.",
-          "lead": "FY25 లో ₹2,837 కోట్ల ఆదాయం మరియు నికర నష్టాలు నమోదైనప్పటికీ, అకో టెక్నాలజీ ఐపిఓ సమీక్షలో బ్యాలెన్స్ షీట్ మరియు వ్యాపార వృద్ధి తీరుతెన్నులు ఎలా ఉన్నాయో గమనించడం ముఖ్యం. డిజిటల్ ఇన్సూర్‌టెక్ ప్లాట్‌ఫారమ్‌గా విస్తరిస్తున్న ఈ కంపెనీ ₹1,250 కోట్ల ఫ్రెష్ ఇష్యూ మరియు 19,000,000 ఈక్విటీ షేర్ల ఆఫర్ ఫర్ సేల్ (OFS) తో మార్కెట్లోకి వస్తోంది. ప్రస్తుత నివేదికల ప్రకారం కంపెనీకి ఎలాంటి రుణాలు లేనప్పటికీ, గత కొన్ని సంవత్సరాలుగా నష్టాలు కొనసాగుతుండటం గమనించదగ్గ ప్రధాన విషయం.",
+          "seo_title": "క్వెస్ట్ గ్లోబల్ ఐపీఓ డీఆర్హెచ్పీ దాఖలు: ఆదాయం, నికర లాభం పూర్తి వివరాలు",
+          "meta_description": "క్వెస్ట్ గ్లోబల్ ఐపీఓ కోసం సెబీ వద్ద డీఆర్హెచ్పీ దాఖలు చేసింది. FY26 లో కంపెనీ రూ. 10,146 కోట్ల ఆపరేటింగ్ ఆదాయం మరియు రూ. 897 కోట్ల లాభం సాధించింది.",
+          "lead": "FY26 లో రూ. 10,146.80 కోట్ల ఆపరేటింగ్ ఆదాయం మరియు రూ. 897.80 కోట్ల నికర లాభం — క్వెస్ట్ గ్లోబల్ లిమిటెడ్ ఐపీఓ కోసం సెబీ వద్ద డీఆర్హెచ్పీ (DRHP) పత్రాలను సమర్పించింది. ఈ పబ్లిక్ ఇష్యూ ద్వారా కంపెనీ రూ. 4,800 కోట్ల తాజా షేర్లు (Fresh Issue) మరియు రూ. 5,966 కోట్ల ఆఫర్ ఫర్ సేల్ (OFS) కింద విక్రయించనుంది. గ్లోబల్ ఇంజనీరింగ్ సేవలు అందించే ఈ సంస్థ బ్యాలెన్స్ షీట్ మరియు వ్యాపార విస్తరణ ప్రణాళికలు ఇప్పుడు మార్కెట్ వర్గాల దృష్టిని ఆకర్షిస్తున్నాయి.",
           "highlights": [
-            "అకో టెక్నాలజీ ఐపిఓ ₹1,250 కోట్ల ఫ్రెష్ ఇష్యూ మరియు 19 మిలియన్ల షేర్ల OFS ను కలిగి ఉంది.",
-            "FY26 లో కంపెనీ టోటల్ ఇన్‌కమ్ ₹2,953.50 కోట్లుగా నమోదైంది.",
-            "కంపెనీ బ్యాలెన్స్ షీట్ ప్రకారం ఎలాంటి అప్పులు (Debt-to-Equity 0.0) లేవు.",
-            "నికర నష్టాలు కొనసాగుతున్నప్పటికీ, డిజిటల్ ఇన్సూరెన్స్ రంగంలో కార్యకలాపాలు వేగంగా విస్తరిస్తున్నాయి."
+            "FY26 లో రూ. 10,146.80 కోట్ల ఆపరేటింగ్ ఆదాయం నమోదు",
+            "మూడేళ్లలో నికర లాభం రూ. 214.70 కోట్ల నుండి రూ. 897.80 కోట్లకు వృద్ధి",
+            "ఐపీఓలో భాగంగా రూ. 4,800 కోట్ల తాజా షేర్లు మరియు రూ. 5,966 కోట్ల ఆఫర్ ఫర్ సేల్",
+            "మార్చి 31, 2026 నాటికి కంపెనీ మొత్తం రుణం రూ. 4,213.90 కోట్లుగా నమోదు"
           ],
           "sections": [
             {
-              "heading": "ఈ ఐపిఓలో పెట్టుబడిదారులు ముందుగా గమనించవలసిన కీలకమైన రిస్కులు ఏమిటి?",
-              "body": "కంపెనీ గత కొన్ని ఆర్థిక సంవత్సరాలుగా నిరంతరం నికర నష్టాలను నమోదు చేస్తూ వస్తోంది. FY24 లో -₹424.70 కోట్లు, FY25 లో -₹321.79 కోట్లు మరియు FY26 లో -₹225.93 కోట్ల నష్టాలను కంపెనీ చవిచూసింది. ఈ చారిత్రక నష్టాల ధోరణి పెట్టుబడిదారులకు ఒక ప్రధాన ఆందోళనకర అంశంగా మిగిలిపోయింది.\n\nభీమా మరియు సెబీ నిబంధనల ప్రకారం కఠినమైన నియంత్రణల పరిధిలో ఈ వ్యాపారం నడుస్తుంది. మార్కెట్లో ఇప్పటికే ఉన్న ఇతర దిగ్గజ జనరల్ ఇన్సూరెన్స్ కంపెనీల నుంచి తీవ్రమైన పోటీని ఎదుర్కొవాల్సి ఉంటుంది."
+              "heading": "క్వెస్ట్ గ్లోబల్ అసలు ఏం వ్యాపారం చేస్తుంది ప్రమోటర్లు ఎవరు?",
+              "body": "క్వెస్ట్ గ్లోబల్ లిమిటెడ్ (గతంలో క్వెస్ట్ గ్లోబల్ ఇంజనీరింగ్ సర్వీసెస్ లిమిటెడ్) కంపెనీల చట్టం కింద ప్రైవేట్ లిమిటెడ్ సంస్థగా ప్రారంభమైంది. బెంగళూరులోని ఎంబస్సీ టెక్ విలేజ్‌లో రిజిస్టర్డ్ కార్యాలయం కలిగి ఉన్న ఈ సంస్థ, ప్రపంచవ్యాప్తంగా ఉన్న క్లయింట్ల కోసం అత్యంత క్లిష్టమైన ఇంజనీరింగ్ సమస్యలకు పరిష్కారాలను అందిస్తుంది. గత 25 సంవత్సరాలకు పైగా వివిధ హై-టెక్ రంగాలలో ఇంజనీరింగ్ సేవలను విస్తరిస్తూ నమ్మకమైన భాగస్వామిగా పేరు సంపాదించుకుంది.\n\nఈ కంపెనీకి అజిత్ అరవింద్ ప్రభు, అరవింద్ శివపుత్రప్ప మల్లిగేరి, అజయ్ అరవింద్ ప్రభు, మరియు ఏఎన్‌డీ3 హోల్డింగ్స్ ప్రైవేట్ లిమిటెడ్ వంటి ప్రముఖులు ప్రమోటర్లుగా వ్యవహరిస్తున్నారు. గ్లోబల్ మార్కెట్లలో భారీ స్థాయి టెక్నికల్ ఆపరేషన్స్ నిర్వహిస్తూ కంపెనీ స్థిరమైన వృద్ధిని సాధిస్తోంది. విభిన్న దేశాలలోని క్లయింట్లకు అత్యాధునిక ఇంజనీరింగ్ సేవలు అందించడం ద్వారా తన వ్యాపార సామర్థ్యాన్ని నిరంతరం పెంచుకుంటూ వస్తోంది."
             },
             {
-              "heading": "గత 3 సంవత్సరాలలో కంపెనీ ఆదాయం, నికర నష్టం మరియు ఆస్తుల పరిస్థితి ఎలా ఉంది?",
-              "body": "FY26 నాటికి కంపెనీ టోటల్ ఇన్‌కమ్ ₹2,953.50 కోట్లకు చేరుకుంది. H1 FY27 నాటికి కూడా ఇదే స్థాయి ఆదాయం నమోదైంది. FY24 లోని ₹1,683.05 కోట్ల ఆదాయంతో పోలిస్తే వృద్ధి రేటు స్పష్టంగా కనిపిస్తోంది.\n\nకంపెనీ టోటల్ అసెట్స్ FY26 లో ₹5,034.09 కోట్లుగా ఉండగా, H1 FY27 నాటికి అవి ₹5,570.00 కోట్లకు పెరిగాయి. నికర విలువ (Net Worth) FY26 లో ₹1,809.84 కోట్లుగా నమోదైంది.\n\nబ్యాలెన్స్ షీట్ ప్రకారం కంపెనీపై దీర్ఘకాలిక రుణాలు లేవు. తద్వారా డెట్-టు-ఈక్విటీ నిష్పత్తి సున్నాగా కొనసాగుతూ ఆర్థికంగా పటిష్టమైన ఆస్తి బేస్‌ను చూపుతోంది."
+              "heading": "గత 3 సంవత్సరాలలో కంపెనీ ఆదాయం, నికర లాభం మరియు అప్పుల పరిస్థితి ఎలా ఉంది?",
+              "body": "కంపెనీ ఆర్థిక ఫలితాలను పరిశీలిస్తే, ఆపరేటింగ్ ఆదాయం FY24 లో రూ. 7,253.20 కోట్ల నుండి FY25 నాటికి రూ. 8,499.00 కోట్లకు మరియు FY26 నాటికి రూ. 10,146.80 కోట్లకు పెరిగింది. అలాగే జూన్ 30, 2026తో ముగిసిన త్రైమాసికంలో (H1 FY27) రూ. 2,850.70 కోట్ల ఆపరేటింగ్ ఆదాయాన్ని ఆర్జించింది. వ్యాపార వృద్ధితో పాటు లాభాల్లో కూడా బలమైన జోరు కనిపిస్తోంది.\n\nనికర లాభం (PAT) FY24 లో రూ. 214.70 కోట్ల నుండి FY25 లో రూ. 715.20 కోట్లకు మరియు FY26 నాటికి రూ. 897.80 కోట్లకు ఎగబాకింది. జూన్ 30, 2026 నాటికి నికర లాభం రూ. 195.70 కోట్లుగా నమోదైంది. ఇదే సమయంలో కంపెనీ నికర విలువ (Net Worth) FY24 లో రూ. 745.50 కోట్ల నుండి FY26 నాటికి రూ. 1,494.60 కోట్లకు మెరుగైంది.\n\nఅయితే రుణభారాన్ని గమనిస్తే, మార్చి 31, 2026 నాటికి కంపెనీ మొత్తం రుణాలు రూ. 4,213.90 కోట్లుగా ఉన్నాయి. ఆపరేటింగ్ క్యాష్ ఫ్లో విషయానికి వస్తే FY24 లో రూ. 733.80 కోట్లు, FY25 లో రూ. 1,488.20 కోట్లు మరియు FY26 లో రూ. 1,501.70 కోట్ల ధనాత్మక నగదు ప్రవాహం నమోదైంది. అయితే H1 FY27 లో -రూ. 61.00 కోట్ల ప్రతికూల నగదు ప్రవాహం కనిపించింది."
             },
             {
-              "heading": "అకో టెక్నాలజీ అసలు ఎలాంటి వ్యాపారాన్ని నిర్వహిస్తుంది మరియు దీని ప్రమోటర్లు ఎవరు?",
-              "body": "అకో టెక్నాలజీ అండ్ సర్వీసెస్ డిజిటల్ ఇన్సూర్‌టెక్ ప్లాట్‌ఫారమ్‌గా కార్, బైక్, హెల్త్, టర్మ్ మరియు ట్రావెల్ ఇన్సూరెన్స్ ఉత్పత్తులను ఆన్‌లైన్‌లో అందిస్తోంది. జీరో-కమిషన్ మోడల్ మరియు క్యాష్‌లెస్ క్లెయిమ్ సర్వీసుల ద్వారా డిజిటల్ విధానంలో తన సేవలను విస్తరిస్తోంది.\n\nఈ కంపెనీ ఇన్సూరెన్స్ కాంట్రాక్ట్ సర్వీసెస్, అకో క్లినిక్ డయాగ్నోస్టిక్స్ మరియు అకో డ్రైవ్ మల్టీ-బ్రాండ్ వెహికల్ సర్వీస్ సెంటర్ల వంటి కోర్ వర్టికల్స్ నిర్వహిస్తోంది. ముంబై ప్రధాన కేంద్రంగా ఏర్పాటైన ఈ సంస్థకు ఎలాంటి గుర్తింపు పొందిన సింగిల్ ప్రమోటర్ లేరు.\n\nనిర్వహణ బాధ్యతలలో వరుణ్ దువా మేనేజింగ్ డైరెక్టర్ మరియు సీఈఓగా వ్యవహరిస్తున్నారు. కే.ఎస్. గోపాలకృష్ణన్ డైరెక్టర్‌గా, నితిన్ సూద్ చీఫ్ ఫైనాన్షియల్ ఆఫీసర్‌గా సేవలందిస్తున్నారు."
+              "heading": "ఐపీఓ ద్వారా సేకరించే నిధులను కంపెనీ ఎక్కడ ఖర్చు చేస్తుంది?",
+              "body": "ఈ ఐపీఓ ద్వారా మొత్తం రూ. 10,766 కోట్ల వరకు సమీకరించాలని కంపెనీ ప్రణాళిక సిద్ధం చేసింది. ఇందులో రూ. 4,800 కోట్ల వరకు తాజా షేర్ల జారీ (Fresh Issue) ద్వారా నిధులు సేకరిస్తారు. అలాగే ప్రస్తుత వాటాదారులు రూ. 5,966 కోట్ల విలువైన షేర్లను ఆఫర్ ఫర్ సేల్ (OFS) కింద విక్రయించనున్నారు.\n\nతాజా ఇష్యూ ద్వారా వచ్చే నిధులను కంపెనీ వ్యాపార విస్తరణ కార్యకలాపాలకు మరియు సాధారణ కార్పొరేట్ అవసరాలకు ఉపయోగించనుంది. గ్లోబల్ మార్కెట్లలో మరింత బలపడటానికి మరియు డిజిటల్ మౌలిక సదుపాయాలలో పెట్టుబడులు పెట్టడానికి ఈ నిధులు తోడ్పడతాయని డీఆర్హెచ్పీ పత్రాల ద్వారా తెలుస్తోంది. వాటాదారుల పెట్టుబడుల ఉపసంహరణతో పాటు కంపెనీ భవిష్యత్తు వృద్ధికి ఇది కీలక అడుగు."
             },
             {
-              "heading": "ఈ వ్యాపారంలో ఇప్పటికీ కొనసాగుతున్న అసలైన సానుకూల అంశాలు ఏమిటి?",
-              "body": "కంపెనీ తన ఆదాయాన్ని స్థిరంగా పెంచుకుంటూ వస్తోంది. డిజిటల్ అడాప్షన్ పెరుగుతుండటంతో వినియోగదారుల సంఖ్య కూడా క్రమంగా వృద్ధి చెందుతోంది.\n\nభారీ పెట్టుబడులు మరియు ఆర్థిక నిల్వల మద్దతుతో కంపెనీ ఆస్తుల పరిమాణం బలపడింది. జీరో-కమిషన్ పంపిణీ నమూనా దీర్ఘకాలంలో కొత్త కస్టమర్లను ఆకర్షించడానికి దోహదపడుతోంది."
+              "heading": "కంపెనీ బలమైన అంశాలు మరియు గమనించాల్సిన ప్రధాన రిస్కులు ఏమిటి?",
+              "body": "కంపెనీ ప్రధాన బలాలను పరిశీలిస్తే, రాబడి మరియు నికర లాభంలో స్థిరమైన వృద్ధి కనిపిస్తోంది. FY26 నాటికి ROE సుమారు 60.07% గా ఉండటం మరియు బలమైన ఆపరేటింగ్ క్యాష్ ఫ్లో రికార్డు సానుకూల అంశాలుగా ఉన్నాయి. గ్లోబల్ ఇంజనీరింగ్ రంగంలో బలమైన క్లయింట్ బేస్ కలిగి ఉండటం కంపెనీకి పెద్ద ప్లస్ పాయింట్.\n\nమరోవైపు, బ్యాలెన్స్ షీట్‌లో రుణాల భారం అధికంగా ఉండటం ప్రధాన రిస్క్‌గా చెప్పవచ్చు. మార్చి 31, 2026 నాటికి రుణాలు రూ. 4,213.90 కోట్లుగా ఉండటంతో డెట్-టు-ఈక్విటీ నిష్పత్తి ఎక్కువగా ఉంది. అలాగే ఉద్యోగుల ఖర్చులు, ఫైనాన్స్ వ్యయాలు మరియు విదేశీ మారకద్రవ్య హెచ్చుతగ్గులు వ్యాపార ఫలితాలపై ప్రభావం చూపే అవకాశం ఉంది."
             },
             {
-              "heading": "ఐపిఓ ద్వారా వచ్చే నిధులను కంపెనీ ఎక్కడ ఖర్చు చేయనుంది?",
-              "body": "ఈ పబ్లిక్ ఇష్యూలో భాగంగా వచ్చే ₹1,250 కోట్ల ఫ్రెష్ ఇష్యూ నిధులను మూలధన ఆధారం పెంచుకోవడానికి, వ్యాపార విస్తరణకు మరియు టెక్నాలజీ ఇన్‌ఫ్రాస్ట్రక్చర్ అభివృద్ధికి ఉపయోగించనున్నారు.\n\nభవిష్యత్తులో అకో క్లినిక్ మరియు అకో డ్రైవ్ సేవలను మరింత విస్తరించాలని కంపెనీ యోచిస్తోంది. డిజిటల్ ప్లాట్‌ఫారమ్‌ను మరింత బలోపేతం చేసేందుకు ఈ నిధులు ఉపయోగపడతాయి."
-            },
-            {
-              "heading": "ఈ ఐపిఓ సమీక్ష చివరిలో గమనించవలసిన ముఖ్యాంశాలు ఏమిటి?",
-              "body": "రుణాలు లేని బలమైన బ్యాలెన్స్ షీట్ మరియు స్థిరమైన ఆదాయ వృద్ధి ఈ కంపెనీకి సానుకూల అంశాలు. అదే సమయంలో నిరంతర నష్టాలు మరియు కఠినమైన పోటీని కూడా పరిగణనలోకి తీసుకోవాలి.\n\nమార్కెట్ సెంటిమెంట్ మరియు సంస్థాగత డిమాండ్‌ను బట్టి లిస్టింగ్ నాటి పరిస్థితులు ఆధారపడి ఉంటాయి. పెట్టుబడిదారులు తమ స్వంత రిస్క్ సామర్థ్యాన్ని బట్టి నిర్ణయం తీసుకోవడం ఉత్తమం."
+              "heading": "సెబీ డీఆర్హెచ్పీ దాఖలు తర్వాత ఐపీఓకు తదుపరి దశలు ఏమిటి?",
+              "body": "ప్రస్తుతం క్వెస్ట్ గ్లోబల్ కంపెనీ తన డీఆర్హెచ్పీ పత్రాలను సెబీ పరిశీలన కోసం సమర్పించింది. సెబీ నుంచి అధికారిక ఆమోదం లభించిన తర్వాతే కంపెనీ ఫైనల్ ఆర్హెచ్పీ (RHP) దాఖలు చేస్తుంది.\n\nఫైనల్ ఆర్హెచ్పీ వెలువడిన తర్వాతే ప్రైస్ బ్యాండ్, లాట్ సైజు మరియు ఐపీఓ ప్రారంభం ముగింపు తేదీల పూర్తి వివరాలు అధికారికంగా వెల్లడవుతాయి. అప్పటి వరకు పెట్టుబడిదారులు కంపెనీ అధికారిక ఆర్థిక ఫలితాలు మరియు రెగ్యులేటరీ అప్డేట్లపై కన్నేసి ఉంచడం మంచిది."
             }
           ],
           "faqs": [
             {
-              "q": "అకో టెక్నాలజీ ఐపిఓ పరిమాణం ఎంత?",
-              "a": "ఈ ఐపిఓ కింద ₹1,250 కోట్ల వరకు తాజా ఈక్విటీ షేర్లు (ఫ్రెష్ ఇష్యూ) మరియు 19,000,000 షేర్ల వరకు ఆఫర్ ఫర్ సేల్ (OFS) అందించబడుతున్నాయి."
+              "q": "క్వెస్ట్ గ్లోబల్ ఐపీఓ పరిమాణం ఎంత?",
+              "a": "క్వెస్ట్ గ్లోబల్ ఐపీఓ మొత్తం పరిమాణం రూ. 10,766 కోట్ల వరకు ఉంది. ఇందులో రూ. 4,800 కోట్ల తాజా షేర్లు మరియు రూ. 5,966 కోట్ల ఆఫర్ ఫర్ సేల్ (OFS) ఉన్నాయి."
             },
             {
-              "q": "కంపెనీ ప్రస్తుత అప్పుల పరిస్థితి ఎలా ఉంది?",
-              "a": "అధికారిక బ్యాలెన్స్ షీట్ డేటా ప్రకారం కంపెనీకి ఎలాంటి రుణాలు లేవు మరియు డెట్-టు-ఈక్విటీ నిష్పత్తి సున్నాగా ఉంది."
+              "q": "FY26 లో కంపెనీ ఆర్జించిన నికర లాభం ఎంత?",
+              "a": "FY26 ఆర్థిక సంవత్సరంలో క్వెస్ట్ గ్లోబల్ రూ. 897.80 కోట్ల నికర లాభాన్ని (PAT) నమోదు చేసింది."
             },
             {
-              "q": "అకో టెక్నాలజీ ఏ రంగంలో సేవలు అందిస్తుంది?",
-              "a": "ఇది కార్, బైక్, హెల్త్ మరియు ట్రావెల్ ఇన్సూరెన్స్ సేవలను అందించే డిజిటల్ ఇన్సూర్‌టెక్ ప్లాట్‌ఫారమ్‌గా పనిచేస్తోంది."
+              "q": "ప్రస్తుతం ఐపీఓ తేదీలు మరియు ప్రైస్ బ్యాండ్ ప్రకటించబడ్డాయా?",
+              "a": "లేదు, కంపెనీ ప్రస్తుతం సెబీ వద్ద డీఆర్హెచ్పీ మాత్రమే దాఖలు చేసింది. ప్రైస్ బ్యాండ్ మరియు తేదీల వివరాలు ఫైనల్ ఆర్హెచ్పీ విడుదలైన తర్వాత ప్రకటిస్తారు."
             }
           ],
           "seo_keywords": [
             "రాబోయే ipo 2026",
-            "అకో టెక్నాలజీ ఐపిఓ",
-            "acko technology ipo gmp",
-            "acko tech drhp filing",
-            "ipo review telugu"
+            "క్వెస్ట్ గ్లోబల్ ఐపీఓ",
+            "Quest Global DRHP filing",
+            "Quest Global IPO financials",
+            "IPO news Telugu"
           ]
         }
       },
       "published_times": {
-        "en": "2026-12-25T21:37:11+05:30",
-        "gu": "2026-12-25T21:37:19+05:30",
-        "hi": "2026-12-25T21:37:31+05:30",
-        "ta": "2026-12-25T21:37:44+05:30",
-        "te": "2026-12-25T21:37:55+05:30"
+        "en": "2026-12-26T15:51:59+05:30",
+        "gu": "2026-12-26T15:52:09+05:30",
+        "hi": "2026-12-26T15:52:19+05:30",
+        "ta": "2026-12-26T15:52:29+05:30",
+        "te": "2026-12-26T15:52:36+05:30"
       },
       "telegram_sent": true
     }

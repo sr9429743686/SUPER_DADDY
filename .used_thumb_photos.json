@@ -93,10 +93,10 @@
     "canvas:emerald_skyline:579",
     "canvas:crimson_bars:683",
     "canvas:bank_pillars:382",
-    "canvas:amber_terminal:427"
+    "canvas:amber_terminal:427",
+    "cf_ai:flux-1-schnell:963bf26f"
   ],
   "used_queries": [
-    "financial district skyscrapers business skyline",
     "accounting balance sheet pen calculator desk",
     "stock trading graph analytics monitor",
     "shipbuilding dry dock naval vessel",
@@ -135,7 +135,11 @@
     "precision metal engineering workshop machinery",
     "warehouse logistics supply chain industrial facility",
     "mobile banking app smartphone finance",
-    "commercial truck highway logistics"
+    "commercial truck highway logistics",
+    "ipo_drhp:positive:v1"
   ],
-  "updated_at": "2026-12-25T21:37:56+05:30"
+  "used_scenes": [
+    "ipo_drhp:positive:v1"
+  ],
+  "updated_at": "2026-12-26T15:52:40+05:30"
 }
