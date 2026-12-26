@@ -1198,5 +1198,27 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/quest-global-drhp-financials-overview"
+  },
+  {
+    "company": "Straive Limited",
+    "slug": "straive-ipo-drhp-filing",
+    "custom_slug_locked": true,
+    "segment": "SME",
+    "exchange": "BSE SME",
+    "filing_authority": "BSE SME",
+    "rhp_doc_type": "DRHP",
+    "ipo_post_stage": "drhp_filing",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/straive/rhp_2DRHP-compressed.pdf"
+    ],
+    "rhp_urls": [
+      "https://www.bseindia.com/corporates/download/331198/IPO%20Prior/2DRHP_20261225095134.zip"
+    ],
+    "status": "pending",
+    "added_at": "2026-12-26T10:59:52.451Z",
+    "rhp_url": "https://www.bseindia.com/corporates/download/331198/IPO%20Prior/2DRHP_20261225095134.zip",
+    "rhp_pdf_path": "ipo_pdfs/straive/rhp_2DRHP-compressed.pdf"
   }
 ]
