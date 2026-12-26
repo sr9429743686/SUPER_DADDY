@@ -95,10 +95,10 @@
     "canvas:bank_pillars:382",
     "canvas:amber_terminal:427",
     "cf_ai:flux-1-schnell:963bf26f",
-    "cf_ai:flux-1-schnell:8cb940a0"
+    "cf_ai:flux-1-schnell:8cb940a0",
+    "cf_ai:flux-1-schnell:cb591151"
   ],
   "used_queries": [
-    "stock trading graph analytics monitor",
     "shipbuilding dry dock naval vessel",
     "steel manufacturing factory industrial",
     "highway overpass bridge construction crane",
@@ -137,11 +137,13 @@
     "mobile banking app smartphone finance",
     "commercial truck highway logistics",
     "ipo_drhp:positive:v1",
-    "ipo_gmp:positive:v1"
+    "ipo_gmp:positive:v1",
+    "ipo_drhp:positive:v0"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
-    "ipo_gmp:positive:v1"
+    "ipo_gmp:positive:v1",
+    "ipo_drhp:positive:v0"
   ],
-  "updated_at": "2026-12-26T16:32:00+05:30"
+  "updated_at": "2026-12-26T17:16:42+05:30"
 }
