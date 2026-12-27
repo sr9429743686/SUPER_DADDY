@@ -145,11 +145,18 @@ SEND_TO_TELEGRAM = os.getenv("SEND_TO_TELEGRAM", "true").lower() == "true"
 REQUIRED_TOTAL_SCORE = 200
 MAX_AUDIT_ROUNDS = max(1, min(4, int(os.getenv("MAX_AUDIT_ROUNDS", "1"))))
 MIN_ENGLISH_WORDS = 300
-# STRICT TODAY & YESTERDAY ONLY DATE POLICY (IST: 1 = Today & Yesterday; 0 = Today Only)
+# STRICT DATE & EDITORIAL IMPORTANCE POLICY (IST):
+# - Today's date FIRST; ONLY if 0 important items exist for today, allow Yesterday Evening (>= 4:00 PM IST) onwards!
+# - NO daily post limit: every manual run publishes newly arrived unseen high-impact official news (0 duplicates!).
+NO_DAILY_POST_LIMIT = os.getenv("NO_DAILY_POST_LIMIT", "true").lower() != "false"
+YESTERDAY_EVENING_START_HOUR_IST = max(0, min(23, int(os.getenv("YESTERDAY_EVENING_START_HOUR_IST", "16"))))
 NEWS_MAX_AGE_DAYS = max(0, int(os.getenv("NEWS_MAX_AGE_DAYS", "1")))
 BANKING_MAX_AGE_DAYS = max(0, int(os.getenv("BANKING_MAX_AGE_DAYS", str(NEWS_MAX_AGE_DAYS))))
 PIB_MAX_AGE_DAYS = max(0, int(os.getenv("PIB_MAX_AGE_DAYS", str(NEWS_MAX_AGE_DAYS))))
 US_MARKET_MAX_AGE_DAYS = max(0, int(os.getenv("US_MARKET_MAX_AGE_DAYS", str(NEWS_MAX_AGE_DAYS))))
+BANKING_MIN_IMPORTANCE_SCORE = int(os.getenv("BANKING_MIN_IMPORTANCE_SCORE", "55"))
+PIB_MIN_IMPORTANCE_SCORE = int(os.getenv("PIB_MIN_IMPORTANCE_SCORE", "48"))
+US_MIN_IMPORTANCE_SCORE = int(os.getenv("US_MIN_IMPORTANCE_SCORE", "48"))
 
 ALL_SUPPORTED_LANGS = ("en", "gu", "hi", "ta", "te")
 _env_langs = [x.strip().lower() for x in os.getenv("PUBLISH_LANGS", "en,gu,hi,ta,te").split(",") if x.strip()]
@@ -10233,23 +10240,25 @@ def _is_rbi_only_url(url):
     return bool(host) and (host == "rbi.org.in" or host.endswith(".rbi.org.in"))
 
 
-def _parse_pub_date_to_ist_date(pub_str):
+def _parse_pub_date_to_ist_dt(pub_str):
     """
-    Parses RFC-2822, ISO-8601, PIB ('27 DEC 2026'), Indian ('27/12/2026'), or US ('Dec 27, 2026')
-    date strings into a `datetime.date` in IST (`+05:30`). Returns `None` if unparseable.
+    Parses RFC-2822, ISO-8601, PIB ('26 DEC 2026 6:15PM'), Indian ('27/12/2026'), or US ('Dec 27, 2026')
+    date/time strings into `(ist_date, ist_hour_or_None)`.
+    `ist_hour_or_None` is an integer `0..23` in IST when a timestamp is present, or `None` for date-only strings.
     """
     s = " ".join(str(pub_str or "").split()).strip()
     if not s:
-        return None
+        return None, None
 
-    # 1. RFC-2822 (RSS pubDate)
+    # 1. RFC-2822 (RSS pubDate — includes exact time & timezone)
     try:
         from email.utils import parsedate_to_datetime as _p2dt
         d_rfc = _p2dt(re.sub(r"\bIST\b", "+0530", s, flags=re.I))
         if d_rfc is not None:
             if d_rfc.tzinfo is None:
                 d_rfc = d_rfc.replace(tzinfo=IST_TZ)
-            return d_rfc.astimezone(IST_TZ).date()
+            d_ist = d_rfc.astimezone(IST_TZ)
+            return d_ist.date(), d_ist.hour
     except Exception:
         pass
 
@@ -10260,34 +10269,54 @@ def _parse_pub_date_to_ist_date(pub_str):
             d_iso = datetime.fromisoformat(iso_norm)
             if d_iso.tzinfo is None:
                 d_iso = d_iso.replace(tzinfo=IST_TZ)
-            return d_iso.astimezone(IST_TZ).date()
+            d_ist = d_iso.astimezone(IST_TZ)
+            return d_ist.date(), d_ist.hour
         except Exception:
             pass
 
+    # Helper: extract explicit time (e.g., "6:15PM", "6:15 PM", "18:30") if present alongside a date
+    def _extract_hour_hint(txt_s):
+        m_ampm = re.search(r"\b(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)\b", txt_s, flags=re.I)
+        if m_ampm:
+            h = int(m_ampm.group(1))
+            ap = m_ampm.group(3).upper()
+            if ap == "PM" and h < 12:
+                h += 12
+            elif ap == "AM" and h == 12:
+                h = 0
+            return h if 0 <= h <= 23 else None
+        m_24 = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b", txt_s)
+        if m_24:
+            return int(m_24.group(1))
+        return None
+
+    hr_hint = _extract_hour_hint(s)
+
     # 3. Standard strptime formats
     s_clean = re.sub(r"\s+(?:IST|GMT|UTC|EST|EDT|[+-]\d{4})$", "", s, flags=re.I).strip()
-    for fmt in (
-        "%a, %d %b %Y %H:%M:%S",
-        "%d %b %Y %H:%M:%S",
-        "%d-%b-%Y %H:%M:%S",
-        "%d-%b-%Y",
-        "%d %b %Y",
-        "%d %B %Y",
-        "%b %d, %Y",
-        "%B %d, %Y",
-        "%Y-%m-%dT%H:%M:%S",
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d",
-        "%d/%m/%Y",
-        "%d-%m-%Y",
-        "%d.%m.%Y",
+    for fmt, has_t in (
+        ("%a, %d %b %Y %H:%M:%S", True),
+        ("%d %b %Y %H:%M:%S", True),
+        ("%d-%b-%Y %H:%M:%S", True),
+        ("%Y-%m-%dT%H:%M:%S", True),
+        ("%Y-%m-%d %H:%M:%S", True),
+        ("%d-%b-%Y", False),
+        ("%d %b %Y", False),
+        ("%d %B %Y", False),
+        ("%b %d, %Y", False),
+        ("%B %d, %Y", False),
+        ("%Y-%m-%d", False),
+        ("%d/%m/%Y", False),
+        ("%d-%m-%Y", False),
+        ("%d.%m.%Y", False),
     ):
         try:
-            return datetime.strptime(s_clean[:28].strip(), fmt).date()
+            parsed_dt = datetime.strptime(s_clean[:28].strip(), fmt)
+            return parsed_dt.date(), (parsed_dt.hour if has_t else hr_hint)
         except Exception:
             continue
 
-    # 4. Regex fallbacks ("27 DEC 2026", "27th December, 2026", "December 27, 2026", "27/12/2026")
+    # 4. Regex fallbacks ("27 DEC 2026 6:15PM", "27th December, 2026", "December 27, 2026", "27/12/2026")
     m = re.search(
         r"\b(\d{1,2})(?:st|nd|rd|th)?[\s\-/]+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/,]+(20\d{2})\b",
         s,
@@ -10295,7 +10324,7 @@ def _parse_pub_date_to_ist_date(pub_str):
     )
     if m:
         try:
-            return datetime.strptime(f"{m.group(1)} {m.group(2)[:3]} {m.group(3)}", "%d %b %Y").date()
+            return datetime.strptime(f"{m.group(1)} {m.group(2)[:3]} {m.group(3)}", "%d %b %Y").date(), hr_hint
         except Exception:
             pass
     m2 = re.search(
@@ -10305,16 +10334,21 @@ def _parse_pub_date_to_ist_date(pub_str):
     )
     if m2:
         try:
-            return datetime.strptime(f"{m2.group(2)} {m2.group(1)[:3]} {m2.group(3)}", "%d %b %Y").date()
+            return datetime.strptime(f"{m2.group(2)} {m2.group(1)[:3]} {m2.group(3)}", "%d %b %Y").date(), hr_hint
         except Exception:
             pass
     m3 = re.search(r"\b(\d{1,2})[/\-.](\d{1,2})[/\-.](20\d{2})\b", s)
     if m3:
         try:
-            return datetime.strptime(f"{int(m3.group(1)):02d}-{int(m3.group(2)):02d}-{m3.group(3)}", "%d-%m-%Y").date()
+            return datetime.strptime(f"{int(m3.group(1)):02d}-{int(m3.group(2)):02d}-{m3.group(3)}", "%d-%m-%Y").date(), hr_hint
         except Exception:
             pass
-    return None
+    return None, None
+
+
+def _parse_pub_date_to_ist_date(pub_str):
+    d, _ = _parse_pub_date_to_ist_dt(pub_str)
+    return d
 
 
 def _format_verified_ist_date(pub_str, fallback_date=None):
@@ -10326,24 +10360,66 @@ def _format_verified_ist_date(pub_str, fallback_date=None):
     return ""
 
 
-def _is_recent_pub_date(pub_str, max_age_days=1, require_date=True):
+def _classify_freshness_tier(pub_str, max_age_days=1, evening_start_hour=None):
     """
-    STRICT FRESHNESS GATE (Today & Yesterday ONLY by default: `max_age_days=1`):
-      - Converts RFC-2822 / ISO-8601 / PIB / Indian timestamps accurately to IST (`+05:30`).
-      - When `require_date=True`, REJECTS missing or unparseable dates so stale items NEVER leak in.
-      - When `max_age_days == 0`, allows ONLY exact today (`age == 0`).
-      - When `max_age_days == 1`, allows ONLY today & yesterday (`0 <= age <= 1`, with `-1` tolerance for TZ edge).
+    Classifies an official item's timestamp into strict IST freshness tiers:
+      - `"today"`             : Exact today's IST date (`age == 0`, or `-1` minor TZ edge)
+      - `"yesterday_evening"` : Yesterday's IST date (`age == 1`) AND (`hour >= 16:00 IST` or date-only listing)
+      - `"stale"`             : Missing/unparseable date, yesterday before 4:00 PM IST, or >= 2 days old!
     """
-    dt_date = _parse_pub_date_to_ist_date(pub_str)
+    dt_date, ist_hour = _parse_pub_date_to_ist_dt(pub_str)
     if dt_date is None:
-        return not require_date
+        return "stale"
 
     today_d = get_ist_now().date()
     age = (today_d - dt_date).days
     cap = max(0, int(max_age_days))
-    if cap == 0:
-        return age == 0
-    return -1 <= age <= cap
+    eve_hr = YESTERDAY_EVENING_START_HOUR_IST if evening_start_hour is None else int(evening_start_hour)
+
+    if age == 0 or age == -1:
+        return "today"
+    if cap >= 1 and age == 1:
+        if ist_hour is not None and ist_hour < eve_hr:
+            return "stale"
+        return "yesterday_evening"
+    return "stale"
+
+
+def _select_today_else_yesterday_evening(items_list, tier_key="_fresh_tier", desk_label=""):
+    """
+    STRICT EDITORIAL RULE ("આજની તારીખના જ, જો ના હોય તો ગઈ કાલ સાંજ સુધીના જ"):
+      - If >= 1 verified important item exists for TODAY -> returns ONLY TODAY's items!
+      - ONLY if 0 items exist for TODAY -> falls back to YESTERDAY EVENING (>= 4:00 PM IST) items!
+    """
+    today_items = [x for x in (items_list or []) if x.get(tier_key) == "today"]
+    if today_items:
+        log.info("📅 [%s] Freshness Lock: Using %d TODAY-ONLY important item(s).", desk_label or "DESK", len(today_items))
+        return today_items, "today"
+    yest_eve_items = [x for x in (items_list or []) if x.get(tier_key) == "yesterday_evening"]
+    if yest_eve_items:
+        log.info(
+            "🌆 [%s] Freshness Fallback: 0 items for today — using %d YESTERDAY EVENING (>=%02d:00 IST) important item(s).",
+            desk_label or "DESK", len(yest_eve_items), YESTERDAY_EVENING_START_HOUR_IST,
+        )
+        return yest_eve_items, "yesterday_evening"
+    return [], "none"
+
+
+def _is_recent_pub_date(pub_str, max_age_days=1, require_date=True):
+    """
+    STRICT FRESHNESS GATE:
+      - Accepts `"today"` always; accepts `"yesterday_evening"` (>= 4:00 PM IST) when `max_age_days >= 1`.
+      - Rejects yesterday morning/afternoon before 4:00 PM IST (when timestamp is known), >= 2 days old, and undated items!
+    """
+    if not str(pub_str or "").strip():
+        return not require_date
+    tier = _classify_freshness_tier(pub_str, max_age_days=max_age_days)
+    if tier == "stale":
+        dt_only = _parse_pub_date_to_ist_date(pub_str)
+        if dt_only is None:
+            return not require_date
+        return False
+    return True
 
 
 def _extract_clean_paragraphs_from_html(raw_h, max_chars=1100):
@@ -10403,12 +10479,12 @@ def _fetch_official_page_date_and_excerpt(url, max_chars=1100):
     head_plain = " ".join(html.unescape(strip_html(raw_h[:10000])).split())
     real_date = ""
 
-    # 1. PIB explicit "Posted On: 27 DEC 2026 ..." or "Release Date:"
+    # 1. PIB explicit "Posted On: 26 DEC 2026 6:15PM ..." or "Release Date:" (captures exact time too!)
     m_pib = re.search(
         r"(?:Posted\s+On|Release\s+Date|Date\s+of\s+Release|Published\s+On)\s*[:\-]?\s*"
-        r"(\d{1,2}(?:st|nd|rd|th)?[\s\-/]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/,]+20\d{2}|"
+        r"((?:\d{1,2}(?:st|nd|rd|th)?[\s\-/]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-/,]+20\d{2}|"
         r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+20\d{2}|"
-        r"\d{1,2}[/\-.]\d{1,2}[/\-.]20\d{2})",
+        r"\d{1,2}[/\-.]\d{1,2}[/\-.]20\d{2})(?:\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|IST)?)?)",
         head_plain,
         flags=re.I,
     )
@@ -10581,7 +10657,11 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
     elif best_tier == 2:
         score += 8
 
-    if score < 35:
+    if score < BANKING_MIN_IMPORTANCE_SCORE:
+        return None
+
+    fresh_tier = _classify_freshness_tier(pub_date_str, max_age_days=BANKING_MAX_AGE_DAYS)
+    if fresh_tier == "stale":
         return None
 
     primary_bank = banks[0]
@@ -10603,6 +10683,7 @@ def _score_and_classify_banking_item(title, summary, source_tag, link, pub_date_
         "date": disp_date,
         "link": link or "",
         "score": int(score),
+        "_fresh_tier": fresh_tier,
     }
     if pdf_excerpt:
         item_out["official_pdf_excerpt"] = pdf_excerpt[:900]
@@ -10868,10 +10949,12 @@ def collect_banking_rbi_data():
             and len(urllib.parse.urlparse(lnk_b).path.strip("/")) >= 3
         ):
             real_dt_b, ex_b = _fetch_official_page_date_and_excerpt(lnk_b, max_chars=850)
-            if real_dt_b and not _is_recent_pub_date(real_dt_b, max_age_days=BANKING_MAX_AGE_DAYS, require_date=True):
-                log.info("🛑 Banking Real-Date Guard rejected stale release (%s): %s", real_dt_b, item_b["title"][:75])
-                continue
             if real_dt_b:
+                real_tier_b = _classify_freshness_tier(real_dt_b, max_age_days=BANKING_MAX_AGE_DAYS)
+                if real_tier_b == "stale":
+                    log.info("🛑 Banking Real-Date Guard rejected stale release (%s): %s", real_dt_b, item_b["title"][:75])
+                    continue
+                item_b["_fresh_tier"] = real_tier_b
                 item_b["date"] = _format_verified_ist_date(real_dt_b) or item_b["date"]
             if ex_b and len(ex_b) >= 60:
                 item_b["official_page_excerpt"] = ex_b
@@ -10879,7 +10962,8 @@ def collect_banking_rbi_data():
                     item_b["summary"] = ex_b[:220] + ("..." if len(ex_b) > 220 else "")
                 direct_reads_b += 1
         verified_selected.append(item_b)
-    selected = verified_selected
+    # STRICT TODAY-FIRST -> YESTERDAY-EVENING FALLBACK LOCK
+    selected, _bank_tier_used = _select_today_else_yesterday_evening(verified_selected, desk_label="BANKING_RBI")
 
     rbi_and_govt = [x for x in selected if x["bucket"] == "rbi_and_govt"][:5]
     rates_loans_cards = [x for x in selected if x["bucket"] == "rates_loans_cards"][:5]
@@ -11246,6 +11330,11 @@ def collect_pib_trade_policy_data():
         seen_norm.add(nk)
 
         score = best_w + (10 if hits >= 2 else 0) + (8 if re.search(r"₹|rs\.?|crore|billion|million|%|lakh", blob, flags=re.I) else 0)
+        if score < PIB_MIN_IMPORTANCE_SCORE:
+            continue
+        fresh_tier_p = _classify_freshness_tier(pdate, max_age_days=PIB_MAX_AGE_DAYS)
+        if fresh_tier_p == "stale":
+            continue
         real_disp_date = _format_verified_ist_date(pdate)
         if not real_disp_date:
             continue
@@ -11258,26 +11347,29 @@ def collect_pib_trade_policy_data():
             "source": it.get("source") or "PIB Govt of India",
             "date": real_disp_date,
             "score": score,
+            "_fresh_tier": fresh_tier_p,
             "_needs_page_date_verify": bool(it.get("needs_page_date_verify")),
         })
 
-    candidates.sort(key=lambda x: x["score"], reverse=True)
+    # Prioritize Today items first, then highest importance score!
+    candidates.sort(key=lambda x: (1 if x.get("_fresh_tier") == "today" else 0, x["score"]), reverse=True)
     selected = []
     for cand in candidates:
         norm_new = " ".join(re.findall(r"[a-z0-9]+", cand["title"].lower()))
         if any(difflib.SequenceMatcher(None, norm_new, " ".join(re.findall(r"[a-z0-9]+", k["title"].lower()))).ratio() >= 0.56 for k in selected):
             continue
-        # STRICT REAL-PAGE DATE VERIFICATION (permanently kills stale PIB pages like 08 OCT 2026!)
+        # STRICT REAL-PAGE DATE & TIME VERIFICATION (permanently kills stale PIB pages like 08 OCT 2026 & yesterday morning!)
         lnk_p = cand.get("link") or ""
         if lnk_p.startswith("http") and len(urllib.parse.urlparse(lnk_p).path.strip("/")) >= 3 and (len(selected) < 6 or cand.get("_needs_page_date_verify")):
             real_pg_dt, ex_p = _fetch_official_page_date_and_excerpt(lnk_p, max_chars=1100)
             if real_pg_dt:
-                if not _is_recent_pub_date(real_pg_dt, max_age_days=PIB_MAX_AGE_DAYS, require_date=True):
+                real_tier_p = _classify_freshness_tier(real_pg_dt, max_age_days=PIB_MAX_AGE_DAYS)
+                if real_tier_p == "stale":
                     log.info("🛑 PIB Real-Date Guard rejected stale release (%s): %s", real_pg_dt, cand["title"][:80])
                     continue
+                cand["_fresh_tier"] = real_tier_p
                 cand["date"] = _format_verified_ist_date(real_pg_dt) or cand["date"]
             elif cand.get("_needs_page_date_verify"):
-                # Direct PIB Allrel link whose PressReleasePage had no verifiable recent `Posted On:` date -> skip safely!
                 log.info("🛑 PIB Real-Date Guard skipped unverifiable Allrel link: %s", cand["title"][:80])
                 continue
             if ex_p and len(ex_p) >= 60:
@@ -11288,6 +11380,9 @@ def collect_pib_trade_policy_data():
         selected.append(cand)
         if len(selected) >= 10:
             break
+
+    # STRICT TODAY-FIRST -> YESTERDAY-EVENING FALLBACK LOCK
+    selected, _pib_tier_used = _select_today_else_yesterday_evening(selected, desk_label="PIB_TRADE_POLICY")
 
     trade_deals = [x for x in selected if x["bucket"] == "trade_deals"][:4]
     defence_deals = [x for x in selected if x["bucket"] == "defence_deals"][:4]
@@ -11497,7 +11592,11 @@ def collect_us_market_pulse_data():
             if re.search(pat, blob, flags=re.I) and weight > best_w:
                 best_w = weight
                 best_cat = cat_lbl
-        if best_w == 0:
+        if best_w < US_MIN_IMPORTANCE_SCORE:
+            continue
+
+        fresh_tier_u = _classify_freshness_tier(pdate, max_age_days=US_MARKET_MAX_AGE_DAYS)
+        if fresh_tier_u == "stale":
             continue
 
         nk = re.sub(r"[^a-z0-9]+", "", t_clean.lower())[:46]
@@ -11516,9 +11615,10 @@ def collect_us_market_pulse_data():
             "source": it.get("source") or "US Official Agency",
             "date": real_disp_dt,
             "score": best_w,
+            "_fresh_tier": fresh_tier_u,
         })
 
-    us_updates.sort(key=lambda x: x["score"], reverse=True)
+    us_updates.sort(key=lambda x: (1 if x.get("_fresh_tier") == "today" else 0, x["score"]), reverse=True)
     selected_us = []
     for cand in us_updates:
         norm_new = " ".join(re.findall(r"[a-z0-9]+", cand["title"].lower()))
@@ -11527,10 +11627,12 @@ def collect_us_market_pulse_data():
         lnk_u = cand.get("link") or ""
         if lnk_u.startswith("http") and len(urllib.parse.urlparse(lnk_u).path.strip("/")) >= 3 and len(selected_us) < 3:
             real_dt_u, ex_u = _fetch_official_page_date_and_excerpt(lnk_u, max_chars=900)
-            if real_dt_u and not _is_recent_pub_date(real_dt_u, max_age_days=US_MARKET_MAX_AGE_DAYS, require_date=True):
-                log.info("🛑 US Official Real-Date Guard rejected stale release (%s): %s", real_dt_u, cand["title"][:75])
-                continue
             if real_dt_u:
+                real_tier_u = _classify_freshness_tier(real_dt_u, max_age_days=US_MARKET_MAX_AGE_DAYS)
+                if real_tier_u == "stale":
+                    log.info("🛑 US Official Real-Date Guard rejected stale release (%s): %s", real_dt_u, cand["title"][:75])
+                    continue
+                cand["_fresh_tier"] = real_tier_u
                 cand["date"] = _format_verified_ist_date(real_dt_u) or cand["date"]
             if ex_u and len(ex_u) >= 60:
                 cand["official_release_excerpt"] = ex_u
@@ -11540,9 +11642,17 @@ def collect_us_market_pulse_data():
         if len(selected_us) >= 6:
             break
 
-    # Skip cleanly if Wall Street was CLOSED/Holiday AND there are ZERO fresh official US releases!
-    has_us_session = bool(us_indices)
-    if not has_us_session and not selected_us:
+    # STRICT TODAY-FIRST -> YESTERDAY-EVENING FALLBACK LOCK
+    selected_us, _us_tier_used = _select_today_else_yesterday_evening(selected_us, desk_label="US_MARKET_PULSE")
+
+    # Track whether this exact Wall Street session close was already published (prevents duplicate index-only runs!)
+    sp_ref = next((x for x in us_indices if x.get("symbol") == "^GSPC"), None) or (us_indices[0] if us_indices else None)
+    us_session_date = str((sp_ref or {}).get("last_trade_date") or "").strip()
+    us_session_already_seen = bool(us_session_date and is_desk_item_seen("us_market_pulse", f"us_session|{us_session_date}", ""))
+    has_fresh_unseen_session = bool(us_indices) and (not us_session_already_seen)
+
+    # Skip cleanly if Wall Street session is closed OR already covered AND there are ZERO new unseen official US releases!
+    if not has_fresh_unseen_session and not selected_us:
         log.info("🛑 US Market Pulse Guard: Wall Street closed/stale & 0 fresh official US releases today — skipping (0 API calls).")
         return {
             "desk": "US Stock Market & Federal Reserve Official Update",
@@ -11584,6 +11694,7 @@ def collect_us_market_pulse_data():
         "us_macro_quotes": us_macro_quotes,
         "official_us_releases": selected_us,
         "closed_us_markets": closed_us_markets,
+        "us_session_date": us_session_date,
         "total_verified_updates": len(us_indices) + len(selected_us),
     }
 
@@ -17522,18 +17633,75 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
         return run_upcoming_ipo_batch(force_run=force_run)
 
     today_key = ist_now.strftime("%Y-%m-%d")
-    desk_key = override_desk_key or f"{today_key}|{mode}"
-    state_slot = override_state_key or mode
-
     is_force_republish = bool(force_run or (preloaded_ctx and preloaded_ctx.get("force_republish")))
     is_resume_incomplete = bool((resume_record is not None) or (preloaded_ctx and preloaded_ctx.get("resume_incomplete_live")))
 
-    if is_desk_complete_in_db(desk_key) and not is_force_republish and not is_resume_incomplete:
-        log.info("✅ Desk '%s' (%s) is already published in all languages — skipping.", mode, desk_key)
-        return False
-
     if not GEMINI_LIMITER.can_call(2):
         log.warning("🛑 Daily Gemini quota too low (%d left).", GEMINI_LIMITER.remaining_today())
+        return False
+
+    # NO DAILY POST LIMIT FOR OFFICIAL NEWS DESKS:
+    # Collect fresh unseen important updates FIRST; deduplicate strictly per-item in SQLite so multiple runs
+    # on the same day publish whenever brand-new important official news arrives (and skip with 0 API calls if none!).
+    unlimited_news_desk = (
+        NO_DAILY_POST_LIMIT
+        and mode in ("banking_rbi", "pib_trade_policy", "us_market_pulse")
+        and resume_record is None
+        and preloaded_ctx is None
+        and override_desk_key is None
+    )
+    prefetched_news_ctx = None
+    if unlimited_news_desk:
+        if mode == "banking_rbi":
+            prefetched_news_ctx = collect_banking_rbi_data()
+            if not prefetched_news_ctx.get("total_verified_updates"):
+                log.info("ℹ️ No new unseen high-impact RBI/Bank announcements (Today / Yesterday Evening) — skipping with 0 API calls.")
+                return False
+            fp_src = "|".join(
+                sorted(
+                    str(x.get("title") or "")[:60]
+                    for x in (
+                        (prefetched_news_ctx.get("rbi_and_govt_updates") or [])
+                        + (prefetched_news_ctx.get("rates_loans_and_cards") or [])
+                        + (prefetched_news_ctx.get("bank_announcements_and_governance") or [])
+                    )
+                )
+            )
+        elif mode == "pib_trade_policy":
+            prefetched_news_ctx = collect_pib_trade_policy_data()
+            if not prefetched_news_ctx.get("total_verified_updates"):
+                log.info("ℹ️ No new unseen high-impact PIB/Trade/Defence/Railways/Parliament/Budget releases (Today / Yesterday Evening) — skipping with 0 API calls.")
+                return False
+            fp_src = "|".join(
+                sorted(
+                    str(x.get("title") or "")[:60]
+                    for x in (
+                        (prefetched_news_ctx.get("trade_deals_and_commerce") or [])
+                        + (prefetched_news_ctx.get("defence_deals_and_security") or [])
+                        + (prefetched_news_ctx.get("railway_sector_updates") or [])
+                        + (prefetched_news_ctx.get("parliament_decisions") or [])
+                        + (prefetched_news_ctx.get("budget_and_finance_policy") or [])
+                        + (prefetched_news_ctx.get("cabinet_and_infra_approvals") or [])
+                    )
+                )
+            )
+        else:  # us_market_pulse
+            prefetched_news_ctx = collect_us_market_pulse_data()
+            if not prefetched_news_ctx.get("us_market_active", False):
+                log.info("ℹ️ US Markets closed/already covered & 0 new unseen official US releases — skipping with 0 API calls.")
+                return False
+            fp_src = str(prefetched_news_ctx.get("us_session_date") or "") + "|" + "|".join(
+                sorted(str(x.get("title") or "")[:60] for x in (prefetched_news_ctx.get("official_us_releases") or []))
+            )
+        batch_hash = hashlib.md5(f"{mode}|{fp_src}".encode("utf-8")).hexdigest()[:8]
+        desk_key = f"{today_key}|{mode}|{batch_hash}"
+        state_slot = f"{mode}_{batch_hash}"
+    else:
+        desk_key = override_desk_key or f"{today_key}|{mode}"
+        state_slot = override_state_key or mode
+
+    if is_desk_complete_in_db(desk_key) and not is_force_republish and not is_resume_incomplete:
+        log.info("✅ Desk '%s' (%s) is already published in all languages — skipping.", mode, desk_key)
         return False
 
     use_day_cache = True
@@ -17573,8 +17741,10 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
     log.info("🚀 Running [%s] | Done: %s | Pending: %s", mode.upper(), already_done or "None", pending)
     recent_posts = fetch_existing_posts(limit=250)
 
-    # Collect fresh live data for the chosen desk (or reuse saved verified context when resuming missing languages!)
-    if resume_record is not None and preloaded_ctx is not None:
+    # Collect fresh live data for the chosen desk (or reuse prefetched/saved verified context!)
+    if prefetched_news_ctx is not None:
+        ctx = prefetched_news_ctx
+    elif resume_record is not None and preloaded_ctx is not None:
         ctx = preloaded_ctx
     elif mode == "upcoming_ipo_review":
         ctx = preloaded_ctx if preloaded_ctx is not None else collect_upcoming_ipo_review_data()
@@ -17889,7 +18059,10 @@ def run_desk(mode, force_run=False, preloaded_ctx=None, override_desk_key=None, 
                 )
                 mark_desk_items_seen("pib_trade_policy", [(x.get("title", ""), x.get("link", "")) for x in pib_all_seen])
             elif mode == "us_market_pulse":
-                mark_desk_items_seen("us_market_pulse", [(x.get("title", ""), x.get("link", "")) for x in (ctx.get("official_us_releases") or [])])
+                us_seen_pairs = [(x.get("title", ""), x.get("link", "")) for x in (ctx.get("official_us_releases") or [])]
+                if ctx.get("us_session_date"):
+                    us_seen_pairs.append((f"us_session|{ctx['us_session_date']}", ""))
+                mark_desk_items_seen("us_market_pulse", us_seen_pairs)
             elif mode in ("ipo_desk", "upcoming_ipo_review"):
                 f_mode = ctx.get("focus_mode", "")
                 if mode == "upcoming_ipo_review" or "REVIEW" in f_mode:
