@@ -1,4 +1,4 @@
-name: Market Munafa Editorial Desk (IPO + Banking + PIB)
+name: Market Munafa Editorial Desk (IPO + Banking + PIB + US Market)
 
 on:
   push:
@@ -7,15 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Select Desk Mode (No Time Limit)"
+        description: "Select Desk Mode (Manual Run — No Schedule, No Daily Limit)"
         required: true
-        default: "ipo_banking_pib"
+        default: "all_desks"
         type: choice
         options:
-          - ipo_banking_pib
+          - all_desks
           - upcoming_ipo_review
           - banking_rbi
           - pib_trade_policy
+          - us_market_pulse
           - clean_sitemap
           - resume_incomplete
 
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   run-editorial-desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -51,7 +52,7 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then
             echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT"
           else
-            echo "mode=${{ github.event.inputs.mode || 'ipo_banking_pib' }}" >> "$GITHUB_OUTPUT"
+            echo "mode=${{ github.event.inputs.mode || 'all_desks' }}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run Editorial Publishing Desk
@@ -70,10 +71,17 @@ jobs:
           ENABLE_PAID_GOOGLE_SEARCH: "false"
           AUTO_OFFICIAL_IPO_DISCOVERY: "true"
           AUTO_OFFICIAL_IPO_MAX_AGE_DAYS: "1"
-          MAX_AUTO_IPO_POSTS_PER_RUN: "2"
-          BANKING_MAX_AGE_DAYS: "0"
-          PIB_MAX_AGE_DAYS: "0"
-          GEMINI_MAX_PER_DAY: "300"
+          MAX_AUTO_IPO_POSTS_PER_RUN: "10"
+          NO_DAILY_POST_LIMIT: "true"
+          NEWS_MAX_AGE_DAYS: "1"
+          YESTERDAY_EVENING_START_HOUR_IST: "16"
+          BANKING_MAX_AGE_DAYS: "1"
+          PIB_MAX_AGE_DAYS: "1"
+          US_MARKET_MAX_AGE_DAYS: "1"
+          BANKING_MIN_IMPORTANCE_SCORE: "55"
+          PIB_MIN_IMPORTANCE_SCORE: "48"
+          US_MIN_IMPORTANCE_SCORE: "48"
+          GEMINI_MAX_PER_DAY: "400"
           MAX_AUDIT_ROUNDS: "1"
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -85,13 +93,15 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PUBLISH_LANGS: en,gu,hi,ta,te
         run: |
-          if [ "$PULSE_MODE" = "ipo_banking_pib" ]; then
-            echo "=== 1/3 Checking Upcoming IPO Review ==="
+          if [ "$PULSE_MODE" = "all_desks" ]; then
+            echo "=== 1/4 Checking Upcoming IPO Review ==="
             python -u market_pulse_bot.py --mode "upcoming_ipo_review" || true
-            echo "=== 2/3 Checking Banking / RBI ==="
+            echo "=== 2/4 Checking Banking / RBI (Today -> Yesterday Evening) ==="
             python -u market_pulse_bot.py --mode "banking_rbi" || true
-            echo "=== 3/3 Checking PIB / Trade Policy ==="
+            echo "=== 3/4 Checking PIB / Trade / Defence / Railways / Parliament / Budget ==="
             python -u market_pulse_bot.py --mode "pib_trade_policy" || true
+            echo "=== 4/4 Checking US Market & Fed Official Pulse ==="
+            python -u market_pulse_bot.py --mode "us_market_pulse" || true
           elif [ "$PULSE_MODE" = "clean_sitemap" ]; then
             python -u web_publisher.py --clean-sitemap
           else
