@@ -98,11 +98,11 @@
     "cf_ai:flux-1-schnell:8cb940a0",
     "cf_ai:flux-1-schnell:cb591151",
     "cf_ai:flux-1-schnell:41e62249",
-    "cf_ai:flux-1-schnell:6f7f3d48"
+    "cf_ai:flux-1-schnell:6f7f3d48",
+    "cf_ai:flux-1-schnell:8235a45e",
+    "cf_ai:flux-1-schnell:1865a60b"
   ],
   "used_queries": [
-    "highway overpass bridge construction crane",
-    "chemical industrial manufacturing plant pipes",
     "modern industrial factory automation robotics manufacturing",
     "pharmaceutical laboratory microscope research",
     "stock market chart laptop screen finance",
@@ -140,14 +140,18 @@
     "ipo_gmp:positive:v1",
     "ipo_drhp:positive:v0",
     "ipo_gmp:positive:v0",
-    "pib_trade:positive:v1"
+    "pib_trade:positive:v1",
+    "rbi_policy:negative:v0",
+    "share_news:positive:v1"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
     "ipo_gmp:positive:v1",
     "ipo_drhp:positive:v0",
     "ipo_gmp:positive:v0",
-    "pib_trade:positive:v1"
+    "pib_trade:positive:v1",
+    "rbi_policy:negative:v0",
+    "share_news:positive:v1"
   ],
-  "updated_at": "2026-12-27T08:28:35+05:30"
+  "updated_at": "2026-12-27T20:55:34+05:30"
 }
