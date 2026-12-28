@@ -1483,8 +1483,12 @@
       "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "verification_failed",
     "added_at": "2026-12-28T18:48:09.062Z",
-    "rhp_pdf_path": "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf"
+    "rhp_pdf_path": "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf",
+    "verification_errors": [
+      "Q1 FY27: Borrowings cannot be negative (-₹3.58 Cr)"
+    ],
+    "verification_checked_at": "2026-12-29T00:19:54+05:30"
   }
 ]
