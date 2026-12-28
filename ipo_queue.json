@@ -1483,12 +1483,18 @@
       "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-28T18:48:09.062Z",
     "rhp_pdf_path": "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf",
-    "verification_errors": [
-      "Q1 FY27: Borrowings cannot be negative (-₹3.58 Cr)"
+    "published_at": "2026-12-29T00:29:21+05:30",
+    "last_score_max": 65,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
     ],
-    "verification_checked_at": "2026-12-29T00:19:54+05:30"
+    "live_url": "https://marketmunafa.com/posts/2026/12/fareye-technologies-ipo-review"
   }
 ]
