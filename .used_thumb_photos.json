@@ -109,7 +109,6 @@
     "cf_ai:flux-1-schnell:10352eab"
   ],
   "used_queries": [
-    "modern corporate bank skyscraper skyline",
     "stock market profit graph monitor office",
     "city business center skyscrapers aerial view",
     "stock exchange building architecture finance",
@@ -148,6 +147,7 @@
     "ipo_drhp:positive:v0",
     "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v1",
+    "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v1"
   ],
   "used_scenes": [
@@ -166,7 +166,8 @@
     "ipo_drhp:positive:v0",
     "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v1",
+    "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v1"
   ],
-  "updated_at": "2026-12-29T00:48:19+05:30"
+  "updated_at": "2026-12-29T01:01:55+05:30"
 }

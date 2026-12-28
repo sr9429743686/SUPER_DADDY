@@ -1498,10 +1498,10 @@
       "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-28T18:48:09.062Z",
     "rhp_pdf_path": "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf",
-    "published_at": "2026-12-29T00:29:21+05:30",
+    "published_at": "2026-12-29T01:02:07+05:30",
     "last_score_max": 65,
     "published_langs": [
       "en",
@@ -1511,9 +1511,6 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/fareye-technologies-ipo-review",
-    "targeted_update": true,
-    "update_action": "upgrade_to_review_gmp",
-    "update_scope": "full_republish",
     "updated_at": "2026-12-28T19:29:17.328Z"
   }
 ]
