@@ -1438,5 +1438,24 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/universal-prophylactic-ipo-drhp-filing-bse"
+  },
+  {
+    "company": "ABC Infratech",
+    "slug": "abc-infratech-ipo-details",
+    "custom_slug_locked": true,
+    "segment": "SME",
+    "exchange": "BSE SME",
+    "filing_authority": "BSE SME",
+    "rhp_doc_type": "DRHP",
+    "ipo_post_stage": "drhp_filing",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/abc-infratech-ipo-details/rhp_Draft_Prospectus_ABC_infratech_25122026_20261225221817-compressed.pdf"
+    ],
+    "rhp_urls": [],
+    "status": "pending",
+    "added_at": "2026-12-28T14:41:14.811Z",
+    "rhp_pdf_path": "ipo_pdfs/abc-infratech-ipo-details/rhp_Draft_Prospectus_ABC_infratech_25122026_20261225221817-compressed.pdf"
   }
 ]
