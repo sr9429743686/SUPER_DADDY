@@ -1283,13 +1283,9 @@
     "issue_size": "",
     "filing_date": "28 Dec 2026",
     "discovered_from": "BSE Notice (SME DRHP) (28 Dec 2026)",
-    "status": "pending",
+    "status": "published",
     "auto_discovered": true,
     "queued_at": "2026-12-28T15:39:28+05:30",
-    "verification_errors": [
-      "Auto-discovered filing had incomplete data (PDFs loaded=1, 3Y financial rows=0) — skipped to avoid incomplete article."
-    ],
-    "verification_checked_at": "2026-12-28T15:40:03+05:30",
     "custom_slug_locked": true,
     "upgraded_from_slug": "abc-infratech-engineering-bse-sme-drhp-filing",
     "rhp_pdf_paths": [
@@ -1298,10 +1294,17 @@
     "rhp_pdf_path": "ipo_pdfs/abc-infratech-engineering/rhp_Draft_Prospectus_ABC_infratech_25122026_20261225221817-compressed.pdf",
     "exchange": "BSE SME",
     "filing_authority": "BSE SME",
-    "targeted_update": true,
-    "update_action": "upgrade_to_review_gmp",
-    "update_scope": "full_republish",
-    "updated_at": "2026-12-28T19:15:52.717Z"
+    "updated_at": "2026-12-28T19:15:52.717Z",
+    "published_at": "2026-12-29T00:48:31+05:30",
+    "last_score_max": 50,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/abc-infratech-engineering-ipo-drhp-filing"
   },
   {
     "company": "Chaitanya Projects Consultancy",
