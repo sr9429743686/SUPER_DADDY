@@ -1454,8 +1454,18 @@
       "ipo_pdfs/abc-infratech-ipo-details/rhp_Draft_Prospectus_ABC_infratech_25122026_20261225221817-compressed.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-28T14:41:14.811Z",
-    "rhp_pdf_path": "ipo_pdfs/abc-infratech-ipo-details/rhp_Draft_Prospectus_ABC_infratech_25122026_20261225221817-compressed.pdf"
+    "rhp_pdf_path": "ipo_pdfs/abc-infratech-ipo-details/rhp_Draft_Prospectus_ABC_infratech_25122026_20261225221817-compressed.pdf",
+    "published_at": "2026-12-28T20:14:16+05:30",
+    "last_score_max": 75,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/abc-infratech-ipo-details"
   }
 ]

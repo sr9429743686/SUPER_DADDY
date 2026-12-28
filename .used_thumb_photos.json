@@ -104,10 +104,10 @@
     "cf_ai:flux-1-schnell:722f79d5",
     "cf_ai:flux-1-schnell:2c5a9382",
     "cf_ai:flux-1-schnell:002ec3ad",
-    "cf_ai:flux-1-schnell:117432a3"
+    "cf_ai:flux-1-schnell:117432a3",
+    "cf_ai:flux-1-schnell:9e2bf752"
   ],
   "used_queries": [
-    "city business center skyscrapers aerial view",
     "corporate glass office tower sunset skyline",
     "city business center skyscrapers aerial view",
     "modern corporate bank skyscraper skyline",
@@ -146,7 +146,8 @@
     "share_news:positive:v0",
     "rbi_bank_notice:negative:v0",
     "ipo_drhp:positive:v0",
-    "ipo_drhp:positive:v0"
+    "ipo_drhp:positive:v0",
+    "ipo_drhp:positive:v1"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
@@ -161,7 +162,8 @@
     "share_news:positive:v0",
     "rbi_bank_notice:negative:v0",
     "ipo_drhp:positive:v0",
-    "ipo_drhp:positive:v0"
+    "ipo_drhp:positive:v0",
+    "ipo_drhp:positive:v1"
   ],
-  "updated_at": "2026-12-28T19:57:12+05:30"
+  "updated_at": "2026-12-28T20:13:55+05:30"
 }
