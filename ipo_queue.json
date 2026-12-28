@@ -1425,8 +1425,18 @@
       "ipo_pdfs/universal-prophylactic-ipo-drhp-filing-bse/rhp_UPL_DRHP_FINAL_.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-28T14:24:53.697Z",
-    "rhp_pdf_path": "ipo_pdfs/universal-prophylactic-ipo-drhp-filing-bse/rhp_UPL_Draft_Abridged_Prospectus.pdf"
+    "rhp_pdf_path": "ipo_pdfs/universal-prophylactic-ipo-drhp-filing-bse/rhp_UPL_Draft_Abridged_Prospectus.pdf",
+    "published_at": "2026-12-28T19:57:24+05:30",
+    "last_score_max": 75,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/universal-prophylactic-ipo-drhp-filing-bse"
   }
 ]
