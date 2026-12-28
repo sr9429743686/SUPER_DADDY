@@ -107,7 +107,6 @@
     "cf_ai:flux-1-schnell:117432a3"
   ],
   "used_queries": [
-    "city business center skyscrapers aerial view",
     "modern boardroom business meeting finance desk",
     "city business center skyscrapers aerial view",
     "corporate glass office tower sunset skyline",
@@ -146,7 +145,8 @@
     "rbi_policy:positive:v0",
     "rbi_policy:positive:v1",
     "share_news:positive:v0",
-    "rbi_bank_notice:negative:v0"
+    "rbi_bank_notice:negative:v0",
+    "ipo_drhp:positive:v0"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
@@ -159,7 +159,8 @@
     "rbi_policy:positive:v0",
     "rbi_policy:positive:v1",
     "share_news:positive:v0",
-    "rbi_bank_notice:negative:v0"
+    "rbi_bank_notice:negative:v0",
+    "ipo_drhp:positive:v0"
   ],
-  "updated_at": "2026-12-28T18:32:55+05:30"
+  "updated_at": "2026-12-28T19:43:20+05:30"
 }

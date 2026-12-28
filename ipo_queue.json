@@ -1309,13 +1309,9 @@
     "issue_size": "",
     "filing_date": "28 Dec 2026",
     "discovered_from": "BSE Notice (SME DRHP) (28 Dec 2026)",
-    "status": "pending",
+    "status": "published",
     "auto_discovered": true,
     "queued_at": "2026-12-28T15:39:28+05:30",
-    "verification_errors": [
-      "Auto-discovered filing had incomplete data (PDFs loaded=1, 3Y financial rows=0) — skipped to avoid incomplete article."
-    ],
-    "verification_checked_at": "2026-12-28T15:40:25+05:30",
     "custom_slug_locked": true,
     "exchange": "BSE SME",
     "filing_authority": "BSE SME",
@@ -1326,7 +1322,17 @@
       "ipo_pdfs/chaitanya-projects-consultancy/rhp_Draft_Abridged_Prospectus.pdf"
     ],
     "added_at": "2026-12-28T14:10:36.150Z",
-    "rhp_pdf_path": "ipo_pdfs/chaitanya-projects-consultancy/rhp_DRHP_CPCL.pdf"
+    "rhp_pdf_path": "ipo_pdfs/chaitanya-projects-consultancy/rhp_DRHP_CPCL.pdf",
+    "published_at": "2026-12-28T19:43:39+05:30",
+    "last_score_max": 75,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/chaitanya-projects-consultancy-ipo-drhp-filing"
   },
   {
     "company": "PETRA INDUSTRIES LIMITED",
