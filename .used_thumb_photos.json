@@ -100,10 +100,10 @@
     "cf_ai:flux-1-schnell:41e62249",
     "cf_ai:flux-1-schnell:6f7f3d48",
     "cf_ai:flux-1-schnell:8235a45e",
-    "cf_ai:flux-1-schnell:1865a60b"
+    "cf_ai:flux-1-schnell:1865a60b",
+    "cf_ai:flux-1-schnell:722f79d5"
   ],
   "used_queries": [
-    "modern industrial factory automation robotics manufacturing",
     "pharmaceutical laboratory microscope research",
     "stock market chart laptop screen finance",
     "warehouse retail supply chain distribution",
@@ -142,7 +142,8 @@
     "ipo_gmp:positive:v0",
     "pib_trade:positive:v1",
     "rbi_policy:negative:v0",
-    "share_news:positive:v1"
+    "share_news:positive:v1",
+    "rbi_policy:positive:v0"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
@@ -151,7 +152,8 @@
     "ipo_gmp:positive:v0",
     "pib_trade:positive:v1",
     "rbi_policy:negative:v0",
-    "share_news:positive:v1"
+    "share_news:positive:v1",
+    "rbi_policy:positive:v0"
   ],
-  "updated_at": "2026-12-27T20:55:34+05:30"
+  "updated_at": "2026-12-28T10:20:17+05:30"
 }

@@ -1,301 +1,8 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "desks": {
-    "pib_trade_policy": {
-      "writing_style": "QA_BRIEFING",
-      "trends_bundle": {
-        "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "india trade deal news today",
-            "india us trade deal news today",
-            "india us trade deal news today in hindi",
-            "union cabinet decision today",
-            "union cabinet decision today live",
-            "union cabinet meeting decision today",
-            "india's export import policy",
-            "india's export import policy pdf"
-          ],
-          "gu": [
-            "bharat america trade deal news hindi",
-            "gst tax news",
-            "gst tax news today"
-          ],
-          "hi": [
-            "कैबिनेट का फैसला आज",
-            "कैबिनेट का फैसला आज दा पर",
-            "कैबिनेट का फैसला आज बिहार",
-            "भारत की निर्यात नीति",
-            "भारत की आयात निर्यात नीति",
-            "भारत की नई आयात निर्यात नीति"
-          ],
-          "ta": [
-            "இந்தியா எங்களுக்கு வர்த்தக ஒப்பந்தம்",
-            "இந்தியா அமெரிக்கா வர்த்தக ஒப்பந்தம்",
-            "இந்தியா அமெரிக்க வர்த்தக ஒப்பந்தம்"
-          ],
-          "te": [
-            "కేంద్ర కేబినెట్ నిర్ణయాలు",
-            "కేంద్ర కేబినెట్ కీలక నిర్ణయాలు"
-          ]
-        },
-        "top_seo_keywords": [
-          "india trade deal news today",
-          "india us trade deal news today",
-          "india us trade deal news today in hindi",
-          "union cabinet decision today",
-          "union cabinet decision today live",
-          "union cabinet meeting decision today"
-        ]
-      },
-      "slug": "recommendations-57th-meeting-gst-council-macro-2026-12-27",
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/recommendations-57th-meeting-gst-council-macro-2026-12-27.jpg",
-      "published_packs": {
-        "en": {
-          "seo_title": "Recommendations of the 57th Meeting of the GST Council: Key Macro Tax Updates",
-          "meta_description": "Read the official policy recommendations and administrative updates emerging from the 57th Meeting of the GST Council announced on 27 Dec 2026.",
-          "lead": "Indirect tax administration and compliance frameworks are seeing fresh policy adjustments following the official recommendations of the 57th Meeting of the GST Council. Published via Press Information Bureau updates on 27 Dec 2026, this high-level fiscal review outlines key procedural changes for businesses across manufacturing and service sectors. Companies and tax professionals are currently mapping out how these administrative shifts will shape upcoming filing cycles and statutory workflows.",
-          "highlights": [
-            "Official policy recommendations released from the 57th Meeting of the GST Council",
-            "Published through Press Information Bureau updates on 27 Dec 2026",
-            "Aims to streamline indirect tax compliance and administrative structures",
-            "Directly influences corporate tax planning, filing procedures, and fiscal strategy"
-          ],
-          "sections": [
-            {
-              "heading": "What Did the 57th Meeting of the GST Council Actually Recommend?",
-              "body": "The 57th Meeting of the GST Council has finalized its core policy proposals to address administrative bottlenecks within India's indirect tax framework. Corporate entities and tax advisors are reviewing the official Press Information Bureau release to understand how these procedural adjustments affect quarterly compliance cycles.\n\nEvery update coming out of this high-level meeting sets the baseline for upcoming fiscal policy implementations across central and state jurisdictions."
-            },
-            {
-              "heading": "How Do These Tax Recommendations Impact Businesses and Consumers?",
-              "body": "Corporate compliance teams must evaluate how upcoming administrative changes alter routine working capital requirements and invoicing workflows. Small and medium enterprises watch these announcements closely to see if compliance simplification measures will reduce operational friction during GST filings.\n\nRetail consumers also look at council outcomes to gauge potential shifts in pricing across regulated product categories. While broad macro adjustments take time to filter down into daily transactions, early clarity helps businesses adjust pricing strategies proactively."
-            },
-            {
-              "heading": "What Should Taxpayers and Businesses Watch Next?",
-              "body": "Industry bodies are preparing detailed representations to understand the exact implementation timelines as official Press Information Bureau notifications circulate. Keeping a close eye on central and state-level notifications helps corporate legal teams ensure full statutory adherence.\n\nFollowing official circulars published by tax authorities prevents compliance missteps as new administrative measures roll out. Prudent business leaders rely on direct government notifications rather than speculation when managing their tax obligations."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "What is the primary focus of the 57th Meeting of the GST Council?",
-              "a": "The 57th Meeting of the GST Council focuses on key indirect tax administration, compliance procedures, and macro fiscal policy recommendations announced on 27 Dec 2026."
-            },
-            {
-              "q": "Where were the official recommendations of the GST Council published?",
-              "a": "The official recommendations were published directly through Press Information Bureau updates on 27 Dec 2026."
-            },
-            {
-              "q": "How do these GST Council updates affect businesses and taxpayers?",
-              "a": "These updates shape upcoming tax compliance procedures, corporate filing workflows, and administrative guidelines for businesses operating across India."
-            }
-          ],
-          "seo_keywords": [
-            "57th meeting of the gst council",
-            "gst council recommendations today",
-            "finance ministry gst tax macro update",
-            "india tax policy news today",
-            "union budget and gst updates"
-          ],
-          "thumb_headline": "57th GST Council Recommendations Out",
-          "thumb_badge": "GST COUNCIL"
-        },
-        "gu": {
-          "seo_title": "જીએસટી કાઉન્સિલની 57મી બેઠકના મોટા નિર્ણયો: ટેક્સ રેટ અને પોલિસીમાં શું બદલાયું?",
-          "meta_description": "જીએસટી કાઉન્સિલની 57મી બેઠકમાં લેવાયેલા મહત્વપૂર્ણ નિર્ણયો અને નાણાકીય નીતિના અપડેટ્સ જાણો ગુજરાતીમાં. પીએમ મોદી અને નાણા મંત્રાલયના અહેવાલ.",
-          "lead": "27 ડિસેમ્બર 2026 ના રોજ મળેલી નાણા મંત્રાલયની જીએસટી કાઉન્સિલની 57મી બેઠકમાં દેશના ટેક્સ માળખા અને કરવેરા નીતિને લઈને મહત્વપૂર્ણ ભલામણો જાહેર કરવામાં આવી છે. સામાન્ય વેપારી અને ઉદ્યોગ જગત માટે આ બેઠક સીધી અસર ધરાવે છે, કારણ કે આમાં ટેક્સ પ્રક્રિયાને વધુ સ્પષ્ટ કરવા પર ધ્યાન કેન્દ્રિત કરવામાં આવ્યું છે. પ્રેસ ઇન્ફોર્મેશન બ્યુરોના સત્તાવાર ડેટા મુજબ, આ બેઠક આર્થિક નીતિઓ અને ટેક્સ પાલનની દિશામાં આગવું પગલું છે.",
-          "highlights": [
-            "નાણા મંત્રાલય દ્વારા જીએસટી કાઉન્સિલની 57મી બેઠકના સત્તાવાર સૂચનો જાહેર",
-            "ટેક્સ સુધારાઓ અને નીતિગત નિર્ણયોથી વેપારીઓ અને ગ્રાહકોને સીધી અસર",
-            "આર્થિક નીતિઓ અને ટેક્સ પાલનને સરળ બનાવવા પર વિશેષ ભાર",
-            "પીઆઇબી (PIB) દ્વારા જારી કરાયેલ અધિકૃત માહિતી અનુસાર સમીક્ષા"
-          ],
-          "sections": [
-            {
-              "heading": "જીએસટી કાઉન્સિલની 57મી બેઠકમાં કયા મુખ્ય નિર્ણયો લેવામાં આવ્યા છે?",
-              "body": "નાણા મંત્રાલય દ્વારા આયોજિત જીએસટી કાઉન્સિલની 57મી બેઠકમાં દેશના કર માળખાને વધુ પારદર્શક બનાવવા માટે અનેક મહત્ત્વપૂર્ણ ભલામણો પર ચર્ચા કરવામાં આવી છે. આ બેઠકના એજન્ડામાં ટેક્સ સ્લેબ, પાલન પ્રક્રિયા અને વેપારીઓની માંગણીઓનો સમાવેશ થાય છે.\n\nદેશના અર્થતંત્રને વેગ આપવા અને ટેક્સ ચોરી અટકાવવા માટે મંત્રાલય દ્વારા સ્પષ્ટ દિશા-નિર્દેશો આપવામાં આવ્યા છે. સામાન્ય નાગરિકો અને ઉદ્યોગ જગત આ બેઠકના અંતિમ પરિણામો અને તેનાથી કરવેરા પર પડનારી અસરોની રાહ જોઈ રહ્યા છે."
-            },
-            {
-              "heading": "આ નાણાકીય નીતિગત ફેરફારોથી સામાન્ય વેપારીઓ અને ગ્રાહકો પર શું અસર પડશે?",
-              "body": "જીએસટી કાઉન્સિલના આ તાજેતરના નિર્ણયો સીધા જ દેશના નાના-મોટા વેપારીઓ અને સામાન્ય ગ્રાહકોના માસિક બજેટને અસર કરે છે. ટેક્સ ફાઇલિંગની પ્રક્રિયા સરળ બનવાથી બિઝનેસમેન માટે પાલનનો બોજ ઓછો થવાની અપેક્ષા રાખવામાં આવી રહી છે.\n\nગ્રાહકો માટે કેટલીક જરૂરી વસ્તુઓ અને સેવાઓ પર ટેક્સના દર બદલાવવાથી મોંઘવારી કે બચત પર તેની સીધી અસર જોવા મળી શકે છે. બજારના નિષ્ણાતો આ નિર્ણયોને લાંબા ગાળાના આર્થિક વિકાસ માટે મહત્વપૂર્ણ માની રહ્યા છે."
-            },
-            {
-              "heading": "રોકાણકારો અને બિઝનેસ જગતે હવે કઈ બાબતો પર ધ્યાન આપવું જોઈએ?",
-              "body": "ટેક્સ અને મેક્રો પોલિસીના આ નવા ફેરફારોને ધ્યાનમાં રાખીને કંપનીઓએ તેમના એકાઉન્ટિંગ અને બિલિંગ સિસ્ટમમાં જરૂરી અપડેટ્સ કરવા પડશે. સરકારી નીતિઓમાં થતા આ બદલાવ બિઝનેસની નફાકારકતા અને કેશ ફ્લો પર સીધી અસર કરતા હોય છે.\n\nકોઈપણ પ્રકારના ટેક્સ રેટ કે અનુપાલન દંડથી બચવા માટે વેપારીઓએ સત્તાવાર નોટિફિકેશનની રાહ જોવી જરૂરી છે. આગામી દિવસોમાં મંત્રાલય દ્વારા આ ભલામણોના અમલીકરણ માટે વિગતવાર પરિપત્રો પણ બહાર પાડવામાં આવશે."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "જીએસટી કાઉન્સિલની 57મી બેઠક ક્યારે અને કોના દ્વારા યોજાઈ હતી?",
-              "a": "આ બેઠક 27 ડિસેમ્બર 2026ના રોજ નાણા મંત્રાલય અંતર્ગત મળેલી હતી, જેની સત્તાવાર માહિતી પીઆઇબી દ્વારા જારી કરવામાં આવી છે."
-            },
-            {
-              "q": "આ બેઠકના નિર્ણયોથી કયા ક્ષેત્રોને સીધી અસર થશે?",
-              "a": "આ બેઠકના નિર્ણયોથી દેશનું ટેક્સ માળખું, વેપાર-ઉદ્યોગ, જીએસટી રજીસ્ટ્રેશન ધરાવતા તમામ બિઝનેસમેન અને ગ્રાહકો સીધા પ્રભાવિત થશે."
-            },
-            {
-              "q": "ટેક્સ અને મેક્રો પોલિસીના આ અપડેટ્સની સત્તાવાર માહિતી ક્યાંથી મેળવી શકાય?",
-              "a": "આ તમામ નીતિગત નિર્ણયો અને ભલામણોની વિગતો પ્રેસ ઇન્ફોર્મેશન બ્યુરો (PIB) અને નાણા મંત્રાલયના અધિકૃત પોર્ટલ પર જોઈ શકાય છે."
-            }
-          ],
-          "seo_keywords": [
-            "gst council meeting news",
-            "gst tax news",
-            "finance ministry update",
-            "gst tax news today",
-            "pib economic policy"
-          ],
-          "telegram_note": "નાણા મંત્રાલયની જીએસટી કાઉન્સિલની 57મી બેઠકમાં ટેક્સ માળખા અને નીતિઓ અંગે મહત્વપૂર્ણ ભલામણો જાહેર કરવામાં આવી છે. વેપારીઓ અને કરદાતાઓ માટે આ નિર્ણયો ખૂબ જ ઉપયોગી સાબિત થશે."
-        },
-        "hi": {
-          "seo_title": "जीएसटी काउंसिल की 57वीं बैठक की सिफारिशें और टैक्स नीति अपडेट",
-          "meta_description": "जीएसटी काउंसिल की 57वीं बैठक की सिफारिशें सामने आ चुकी हैं, जानिए टैक्स सुधार और अर्थव्यवस्था से जुड़ी खास बातें।",
-          "lead": "जीएसटी काउंसिल की 57वीं बैठक की आधिकारिक सिफारिशें जारी कर दी गई हैं, जिससे टैक्स दरों और नीतिगत बदलावों पर नजर रखने वाले आम निवेशकों और कारोबारियों के बीच चर्चा तेज हो गई है। पीआईबी के आंकड़ों के अनुसार, वित्त मंत्रालय के अंतर्गत इस अहम बैठक में कर ढांचे को लेकर कई जरूरी चर्चाएं और समीक्षाएं की गईं। हर सुबह चाय की चुस्की के साथ टैक्स नियमों में होने वाले इन बदलावों को समझना हर आम आदमी के लिए जरूरी हो जाता है, ताकि कर और महंगाई के गणित को साफ-सुथरा समझा जा सके।",
-          "highlights": [
-            "जीएसटी काउंसिल की 57वीं बैठक की सिफारिशें जारी",
-            "वित्त मंत्रालय और कर नीति से जुड़े अहम बिंदु",
-            "पीआईबी द्वारा जारी आधिकारिक अपडेट",
-            "आम नागरिक और कारोबार पर संभावित असर"
-          ],
-          "sections": [
-            {
-              "heading": "जीएसटी काउंसिल की 57वीं बैठक में क्या खास फैसले लिए गए?",
-              "body": "वित्त मंत्रालय के अंतर्गत आयोजित जीएसटी काउंसिल की 57वीं बैठक में देश के कर ढांचे को बेहतर बनाने और प्रशासनिक प्रक्रियाओं को आसान करने पर जोर दिया गया है। प्रेस इन्फॉर्मेशन ब्यूरो द्वारा दी गई जानकारी के मुताबिक इस बैठक में विभिन्न कर स्लैब और नियमों की समीक्षा की गई है।\n\nकारोबार जगत और सामान्य करदाताओं की निगाहें हमेशा इन बैठकों पर टिकी रहती हैं क्योंकि इनसे रोजमर्रा की चीजों से लेकर व्यावसायिक सेवाओं तक के दाम पर सीधा असर पड़ता है। काउंसिल के इन सुझावों से आने वाले दिनों में टैक्स रिटर्न और अनुपालन प्रक्रियाओं में स्पष्टता आने की उम्मीद है।"
-            },
-            {
-              "heading": "इस बैठक के फैसलों से आम निवेशकों और कारोबारियों को क्या मिलेगा?",
-              "body": "कर व्यवस्था में होने वाले हर छोटे-बड़े बदलाव का सीधा असर व्यापारिक लागत और आम जनता के मासिक बजट पर पड़ता है। काउंसिल की इन सिफारिशों का अध्ययन करके व्यापारी यह समझ सकते हैं कि उनके सेक्टर में अनुपालन का बोझ कम होगा या नहीं।\n\nवित्तीय मामलों के जानकारों का मानना है कि टैक्स प्रणाली जितनी सरल होगी, देश में व्यापार करना उतना ही आसान होगा। हालांकि, इन सिफारिशों के जमीनी स्तर पर लागू होने और नोटिफिकेशन आने के बाद ही अंतिम तस्वीर पूरी तरह स्पष्ट हो पाएगी।"
-            },
-            {
-              "heading": "आगे क्या देखना चाहिए और टैक्स नियमों पर कैसे नजर रखें?",
-              "body": "किसी भी नीतिगत फैसले के बाद सबसे जरूरी होता है सरकार द्वारा जारी होने वाले आधिकारिक गजट और विस्तृत दिशा-निर्देशों का इंतजार करना। निवेशकों और कारोबारियों को सलाह दी जाती है कि वे केवल सत्यापित सरकारी स्रोतों से मिलने वाली जानकारियों पर ही भरोसा करें।\n\nबाजार की अफवाहों से दूर रहकर नियमों के पालन पर ध्यान देना ही समझदारी का कदम माना जाता है। वित्त मंत्रालय के अगले कदमों से यह साफ हो जाएगा कि इन सिफारिशों को चरणबद्ध तरीके से कैसे लागू किया जाएगा।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "जीएसटी काउंसिल की 57वीं बैठक कब और कहां आयोजित हुई?",
-              "a": "जीएसटी काउंसिल की 57वीं बैठक से जुड़ी सिफारिशों की जानकारी 27 दिसंबर 2026 को पीआईबी के माध्यम से साझा की गई है।"
-            },
-            {
-              "q": "इन सिफारिशों का मुख्य उद्देश्य क्या है?",
-              "a": "इन सिफारिशों का मुख्य उद्देश्य कर ढांचे में सुधार लाना, प्रक्रियाओं को पारदर्शी बनाना और अनुपालन को आसान करना है।"
-            },
-            {
-              "q": "आम नागरिकों को इन फैसलों की जानकारी कहां से मिलेगी?",
-              "a": "आम नागरिक और करदाता वित्त मंत्रालय और प्रेस इन्फॉर्मेशन ब्यूरो की आधिकारिक वेबसाइट पर जाकर इन अपडेट्स को देख सकते हैं।"
-            }
-          ],
-          "seo_keywords": [
-            "कैबिनेट का फैसला आज",
-            "जीएसटी काउंसिल बैठक",
-            "वित्त मंत्रालय टैक्स अपडेट",
-            "भारत की कर नीति",
-            "GST Council 57th meeting"
-          ]
-        },
-        "ta": {
-          "seo_title": "GST கவுன்சில் 57வது கூட்டத்தின் முக்கிய பரிந்துரைகள் என்ன?",
-          "meta_description": "ஜிஎஸ்டி கவுன்சிலின் 57வது கூட்டத்தில் எடுக்கப்பட்ட முக்கிய முடிவுகள் மற்றும் வரி மாற்றங்கள் குறித்த முழு விவரங்களை அறிந்து கொள்ளுங்கள்.",
-          "lead": "மத்திய நிதியமைச்சகம் மற்றும் மாநிலங்களின் பிரதிநிதிகள் பங்கேற்ற ஜிஎஸ்டி கவுன்சிலின் 57வது கூட்டம் இன்று முக்கிய பரிந்துரைகளுடன் நிறைவடைந்துள்ளது. வரி விகித மாற்றங்கள் மற்றும் வர்த்தக நடைமுறைகளை எளிதாக்குவது குறித்த பல முக்கிய முடிவுகள் இந்த கூட்டத்தில் எடுக்கப்பட்டுள்ளன. சாமானிய மக்கள் மற்றும் வணிகர்களின் நீண்ட நாள் எதிர்பார்ப்புகளுக்கு ஏற்ப வரி அமைப்பில் வரவிருக்கும் மாற்றங்கள் என்ன என்பதை இந்த அறிக்கையில் விரிவாகப் பார்ப்போம்.",
-          "highlights": [
-            "ஜிஎஸ்டி கவுன்சிலின் 57வது கூட்டம் இன்று அதிகாரப்பூர்வமாக நடைபெற்றது",
-            "வரி விகிதங்கள் மற்றும் நடைமுறைச் சீர்திருத்தங்கள் குறித்த முக்கிய பரிந்துரைகள்",
-            "வணிகர்கள் மற்றும் வரி செலுத்துவோருக்கு நிவாரணம் அளிக்கும் வகையில் புதிய அறிவிப்புகள்",
-            "மத்திய நிதியமைச்சகம் வெளியிட்ட அதிகாரப்பூர்வ தகவல்களின் அடிப்படையில் விவரங்கள்"
-          ],
-          "sections": [
-            {
-              "heading": "ஜிஎஸ்டி கவுன்சில் கூட்டத்தில் என்ன முக்கிய முடிவுகள் எடுக்கப்பட்டன?",
-              "body": "மத்திய நிதியமைச்சகத்தின் கீழ் இயங்கும் ஜிஎஸ்டி கவுன்சிலின் 57வது கூட்டம் நாட்டின் பொருளாதாரப் போக்கை நிர்ணயிப்பதில் மிக முக்கிய பங்கு வகிக்கிறது. வரி முறை எளிமையாக்குவது மற்றும் பல்வேறு துறைகளின் கோரிக்கைகள் குறித்து இதில் விரிவாக விவாதிக்கப்பட்டது.\n\nவணிகர்கள் மற்றும் தொழில்துறையினர் எதிர்கொள்ளும் சவால்களைக் குறைக்கும் வகையில் பல முக்கிய பரிந்துரைகள் முன்வைக்கப்பட்டுள்ளன. வரி ஏய்ப்பு தடுப்பு நடவடிக்கைகள் மற்றும் வருவாய் தொகுப்பை பலப்படுத்துவது குறித்தும் அமைச்சரகம் தீவிரமாக ஆலோசித்துள்ளது."
-            },
-            {
-              "heading": "இந்த புதிய பரிந்துரைகளால் சாமானிய மக்களுக்கு என்ன பலன் கிடைக்கும்?",
-              "body": "தினசரி பயன்படுத்தும் பொருட்கள் மற்றும் சேவைகளின் மீதான வரி விகிதங்களில் சாமானியர்களுக்கு நிவாரணம் அளிக்கும் வகையில் சில மாற்றங்கள் பரிந்துரைக்கப்பட்டுள்ளன. விலைவாசி உயர்வைக் கட்டுப்படுத்தவும், சந்தையில் நுகர்வோர் தேவையை ஊக்குவிக்கவும் இந்த வரி சீர்திருத்தங்கள் உதவும்.\n\nசிறு மற்றும் நடுத்தர வணிக நிறுவனங்களுக்கு வரி கணக்கு தாக்கல் செய்யும் முறையை இன்னும் எளிதாக்குவதற்கான வழிகள் ஆராயப்பட்டுள்ளன. இதன் மூலம் சிறிய வியாபாரிகள் தேவையற்ற ஆவணச் சுமையிலிருந்து விடுபட முடியும்."
-            },
-            {
-              "heading": "அடுத்த கட்டமாக வணிகர்களும் வரி செலுத்துவோரும் என்ன கவனிக்க வேண்டும்?",
-              "body": "ஜிஎஸ்டி கவுன்சில் பரிந்துரைத்துள்ள புதிய மாற்றங்கள் விரைவில் அதிகாரப்பூர்வ அறிவிப்புகளாகவும் சுற்றறிக்கைகளாகவும் வெளியாகும். வணிகர்கள் தங்களின் கணக்கியல் முறைகளை புதிய விதிகளுக்கு ஏற்ப உடனுக்குடன் மாற்றிக்கொள்ள வேண்டியது அவசியமாகும்.\n\nவரி செலுத்துவோர் அரசின் அதிகாரப்பூர்வ அறிவிப்புகளைப் பின்பற்றி உரிய காலக்கெடுவிற்குள் தங்களின் வரிகளைச் செலுத்த வேண்டும். இதன் மூலம் எதிர்காலத்தில் தேவையற்ற அபராதங்களைத் தவிர்க்கலாம்."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "ஜிஎஸ்டி கவுன்சிலின் 57வது கூட்டம் எப்போது நடைபெற்றது?",
-              "a": "ஜிஎஸ்டி கவுன்சிலின் 57வது கூட்டம் டிசம்பர் 27, 2026 அன்று அதிகாரப்பூர்வமாக நடைபெற்றது."
-            },
-            {
-              "q": "இந்த கூட்டத்தில் எந்த அமைச்சகம் முக்கிய முடிவுகளை அறிவித்தது?",
-              "a": "மத்திய நிதியமைச்சகம் மற்றும் ஜிஎஸ்டி கவுன்சில் இணைந்து இந்த கூட்டத்தின் பரிந்துரைகளை வெளியிட்டுள்ளன."
-            },
-            {
-              "q": "வணிகர்கள் இந்த புதிய பரிந்துரைகளால் எப்படி பயனடைவார்கள்?",
-              "a": "வரி நடைமுறைகள் எளிமையாக்கப்படுவதன் மூலமும், இணக்கச் சுமை குறைவதன் மூலமும் வணிகர்கள் எளிதாக வர்த்தகம் செய்ய முடியும்."
-            }
-          ],
-          "seo_keywords": [
-            "ஜிஎஸ்டி கவுன்சில் கூட்டம்",
-            "மத்திய நிதியமைச்சகம்",
-            "இந்தியா வர்த்தக ஒப்பந்தம்",
-            "ஜிஎஸ்டி வரி மாற்றங்கள்",
-            "GST Council Meeting 2026"
-          ]
-        },
-        "te": {
-          "seo_title": "జీఎస్టీ కౌన్సిల్ 57వ సమావేశ సిఫార్సులు: పన్ను విధానంలో కీలక మార్పులు",
-          "meta_description": "జీఎస్టీ కౌన్సిల్ 57వ సమావేశం యొక్క తాజా సిఫార్సులు మరియు ఆర్థిక వ్యవస్థపై వాటి ప్రభావం గురించిన పూర్తి వివరాలు.",
-          "lead": "కేంద్ర ఆర్థిక మంత్రిత్వ శాఖ ఆధ్వర్యంలో జరిగిన జీఎస్టీ కౌన్సిల్ 57వ సమావేశం దేశ ఆర్థిక రంగంపై కీలక ప్రభావం చూపే పలు సిఫార్సులను ప్రకటించింది. పన్ను విధానాలు, వ్యాపార వర్గాల ఇబ్బందులు మరియు పరోక్ష పన్నుల సవరణలపై ఈ సమావేశంలో విస్తృతంగా చర్చించారు. సాధారణ ప్రజలు మరియు పన్ను చెల్లింపుదారులు ఎంతో ఆసక్తిగా ఎదురుచూస్తున్న ఈ నిర్ణయాలు దేశ ఆర్థిక దిశను మార్చడంలో కీలకపాత్ర పోషించనున్నాయి. పీఐబీ అధికారిక సమాచారం ప్రకారం ఈ సిఫార్సులు అమల్లోకి రానున్నాయి.",
-          "highlights": [
-            "జీఎస్టీ కౌన్సిల్ 57వ సమావేశం అధికారిక సిఫార్సులు విడుదల",
-            "పన్ను చెల్లింపుదారులకు మరియు వ్యాపార వర్గాలకు ఊరటనిచ్చే అంశాలు",
-            "ఆర్థిక మంత్రిత్వ శాఖ ఆధ్వర్యంలో సమీక్షించబడిన కీలక విధానాలు",
-            "వ్యాపార రంగంపై పడనున్న పరోక్ష పన్నుల ప్రభావం"
-          ],
-          "sections": [
-            {
-              "heading": "జీఎస్టీ కౌన్సిల్ 57వ సమావేశంలో తీసుకున్న ప్రధాన నిర్ణయాలు ఏమిటి?",
-              "body": "కేంద్ర ఆర్థిక మంత్రిత్వ శాఖ వెల్లడించిన వివరాల ప్రకారం, జీఎస్టీ కౌన్సిల్ 57వ సమావేశంలో పన్ను విధానాలను సరళతరం చేయడంపై ప్రధానంగా దృష్టి పెట్టారు. వివిధ రంగాలకు చెందిన వస్తువులు మరియు సేవలపై పన్ను రేట్లను హేతుబద్ధీకరించడం గురించి చర్చలు జరిగాయి.\n\nవ్యాపారస్తులు ఎదుర్కొంటున్న సాంకేతిక ఇబ్బందులను తొలగించడానికి మరియు పన్ను రిటర్నాల ప్రక్రియను సులభతరం చేయడానికి తగిన చర్యలు సిఫార్సు చేయబడ్డాయి. ఈ నిర్ణయాలు దేశంలోని సూక్ష్మ, చిన్న మరియు మధ్యతరహా పరిశ్రమలకు (MSME) ఎంతగానో ఉపయోగపడతాయని భావిస్తున్నారు."
-            },
-            {
-              "heading": "ఈ సిఫార్సులు సాధారణ ప్రజలు మరియు వ్యాపారాలపై ఎలాంటి ప్రభావం చూపుతాయి?",
-              "body": "పన్ను రేట్లలో మార్పులు మరియు సవరణలు నేరుగా మార్కెట్ ధరలపై అలాగే వినియోగదారుల కొనుగోలు శక్తిపై ప్రభావం చూపుతాయి. వ్యాపార వర్గాలు తమ పన్ను సమ్మతిని మరింత సులభంగా నిర్వహించుకోవడానికి ఈ సిఫార్సులు మార్గం సుగమం చేస్తాయి.\n\nభారతదేశ ఆర్థిక వ్యవస్థలో పరోక్ష పన్నుల విధానాన్ని మరింత పారదర్శకంగా మార్చడమే ఈ సమావేశం యొక్క ముఖ్య ఉద్దేశం. పన్ను వసూళ్లను మెరుగుపరచడంతో పాటు సమ్మతి భారాన్ని తగ్గించడంపై ప్రభుత్వం ప్రత్యేక శ్రద్ధ పెట్టడం విశేషం."
-            },
-            {
-              "heading": "ఆర్థిక రంగం మరియు పన్ను చెల్లింపుదారులు ఇకపై గమనించాల్సిన ముఖ్య విషయాలు ఏమిటి?",
-              "body": "జీఎస్టీ కౌన్సిల్ సిఫార్సుల అమలకు సంబంధించి త్వరలోనే ప్రభుత్వ విభాగాల నుంచి అధికారిక నోటిఫికేషన్లు వెలువడే అవకాశం ఉంది. పన్ను చెల్లింపుదారులు తమ వ్యాపార లావాదేవీలను ఈ కొత్త నిబంధనలకు అనుగుణంగా మార్చుకోవాల్సి ఉంటుంది.\n\nఆర్థిక నిపుణులు ఈ మార్పులను నిశితంగా పరిశీలిస్తున్న తరుణంలో, వ్యాపార సంస్థలు తమ అకౌంటింగ్ విధానాలను అప్‌డేట్ చేసుకోవడం మంచిది. భవిష్యత్ పన్ను చెల్లింపులలో ఎలాంటి ఇబ్బందులు రాకుండా ముందస్తుగా సిద్ధం కావడం అవసరం."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "జీఎస్టీ కౌన్సిల్ 57వ సమావేశం ఎდის నిర్వహించబడింది?",
-              "a": "ఈ సమావేశానికి సంబంధించిన అధికారిక సిఫార్సులు 2026 డిసెంబర్ 27న ప్రెస్ ఇన్ఫర్మేషన్ బ్యూరో ద్వారా విడుదల చేయబడ్డాయి."
-            },
-            {
-              "q": "ఈ సమావేశం యొక్క ప్రధాన ఉద్దేశం ఏమిటి?",
-              "a": "పన్ను విధానాలను సరళతరం చేయడం, వ్యాపార వర్గాల ఇబ్బందిని తగ్గించడం మరియు జీఎస్టీ సమ్మతిని సులభతరం చేయడం దీని ప్రధాన ఉద్దేశం."
-            },
-            {
-              "q": "ఈ సిఫార్సులు ఏ రంగానికి చెందినవి?",
-              "a": "ఇవి పూర్తిగా కేంద్ర ఆర్థిక మంత్రిత్వ శాఖ పరిధిలోని జీఎస్టీ, పన్ను మరియు స్థూల ఆర్థిక విధానాలకు సంబంధించిన సిఫార్సులు."
-            }
-          ],
-          "seo_keywords": [
-            "కేంద్ర కేబినెట్ నిర్ణయాలు",
-            "కేంద్ర కేబినెట్ కీలక నిర్ణయాలు",
-            "GST Council Meeting",
-            "Finance Ministry Tax Policy",
-            "GST Council Recommendations"
-          ]
-        }
-      },
-      "published_times": {
-        "en": "2026-12-27T08:28:07+05:30",
-        "gu": "2026-12-27T08:28:15+05:30",
-        "hi": "2026-12-27T08:28:18+05:30",
-        "ta": "2026-12-27T08:28:28+05:30",
-        "te": "2026-12-27T08:28:32+05:30"
-      },
-      "telegram_sent": true
-    },
-    "banking_rbi_d8517854": {
-      "writing_style": "WIRE_DISPATCH",
+    "banking_rbi_b32a76a0": {
+      "writing_style": "ANALYST_NOTEBOOK",
       "trends_bundle": {
         "google_trends_india": [],
         "keywords_by_lang": {
@@ -352,536 +59,251 @@
           "home loan interest rate indian bank 2026"
         ]
       },
-      "slug": "dhan-account-total-accounts-insurance-overdraft-2026-12-27",
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/dhan-account-total-accounts-insurance-overdraft-2026-12-27.jpg",
+      "slug": "rbi-money-operations-show-overnight-segment-2026-12-28",
+      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/rbi-money-operations-show-overnight-segment-2026-12-28.jpg",
       "published_packs": {
         "en": {
-          "seo_title": "Jan Dhan Account 2026: 59.87 Crore Total Accounts, Rs 2 Lakh Insurance & Rs 10,000 Overdraft Rules",
-          "meta_description": "Understand Jan Dhan account 2026 rules including Rs 2 lakh accident insurance, Rs 10,000 overdraft facility, and DBT mapper settings across 59.87 crore.",
-          "lead": "A total of 59.87 crore accounts are now active under the Pradhan Mantri Jan Dhan Yojana across India as of December 16, 2026, according to official government data. Out of this massive total, women account for 33.41 crore beneficiaries utilizing basic banking services. As regional financial institutions and local banks process government benefit transfers, understanding the precise eligibility rules for accident insurance coverage and overdraft facilities becomes essential for account holders. Checking your direct benefit transfer mapper status ensures government subsidies reach the correct bank branch without disruption.",
+          "seo_title": "RBI Money Market Operations Show Overnight Segment Volume at Rs 6,72,999.71 Crore",
+          "meta_description": "RBI latest data on money market operations reveals overnight segment turnover at Rs 6,72,999.71 crore with a weighted average rate of 6.02 percent.",
+          "lead": "Overnight segment volume touched Rs 6,72,999.71 crore in the Reserve Bank of India data for December 24, 2026, while the weighted average rate settled at 6.02 percent. Retail investors and bank customers tracking liquidity trends can observe how daily short-term lending moves across call money and repo windows. These central bank updates give a clear window into how commercial banks manage liquidity demands ahead of year-end reporting cycles.",
           "highlights": [
-            "Total Jan Dhan accounts reached 59.87 crore across India as of 16 December 2026",
-            "Women account holders comprise 33.41 crore of the total registered beneficiaries",
-            "Accident insurance coverage is pegged at Rs 2 lakh for eligible active accounts",
-            "Overdraft facility up to Rs 10,000 is available under specific operational criteria"
+            "Overnight segment total volume recorded at Rs 6,72,999.71 crore in RBI data",
+            "Weighted average rate for overnight segment stood at 6.02 percent with a 4.80 to 8.40 percent range",
+            "Call money volume reported at Rs 12,660.15 crore with a weighted average rate of 6.06 percent",
+            "Bank Nifty traded at 62,940.65 with a marginal gain of 0.05 percent during the morning session"
           ],
           "sections": [
             {
-              "heading": "What Are the Exact Eligibility Rules for the Rs 2 Lakh Insurance and Rs 10,000 Overdraft?",
-              "body": "Accessing the Rs 2 lakh accident insurance benefit requires meeting specific operational criteria set by regulatory guidelines. If the account was opened on or before August 28, 2018, the earlier accident insurance limit of Rs 1 lakh applies under legacy terms.\n\nAdditional conditions require the RuPay debit card to have been used at least once in the 90 days preceding any accidental incident. the account must have maintained satisfactory operations for at least six months, with the primary applicant aged between 18 and 65 years while restricted to one person per family."
+              "heading": "How Did Overnight Segment Volumes and Rates Shape Up in RBI Money Markets?",
+              "body": "The latest Reserve Bank of India update for December 24, 2026, details total overnight segment volume at Rs 6,72,999.71 crore across multiple tranches. The weighted average rate for these short-term transactions was recorded at 6.02 percent, operating within a broad range of 4.80 to 8.40 percent.\n\nCall money transactions alone accounted for Rs 12,660.15 crore of the volume, showing a weighted average rate of 6.06 percent. Such figures help regular depositors and retail observers understand how banks borrow and lend funds overnight to maintain statutory reserve requirements."
             },
             {
-              "heading": "How Does the Aadhaar DBT Mapper Affect Government Subsidy Transfers?",
-              "body": "Government subsidies and direct benefit transfers rely entirely on the Aadhaar mapper to determine which active bank account receives funds. Account holders frequently wonder whether their specific bank branch is correctly mapped to receive incoming welfare payments.\n\nVerifying your active mapping status prevents payment failures when government funds are disbursed. Checking whether funds route through your primary bank account or an alternative institution requires confirming your mapper linkage directly through authorized banking portals."
+              "heading": "What Do These Liquidity Numbers Mean for Banking Sector Sentiment?",
+              "body": "Banking indices reacted steadily during morning trades on December 28, 2026, with Bank Nifty holding at 62,940.65 and Nifty PSU Bank rising 0.43 percent to 9,202.90. Steady liquidity deployment through central bank channels ensures that retail loan pricing and deposit rates remain stable across commercial banks without sudden spikes.\n\nWhile private bank indices saw minor adjustments with Nifty Private Bank slipping 0.04 percent to 31,247.40, overall sectoral movement remained calm. Retail borrowers keeping an eye on home loan interest rates or bank FD interest rates can view these operations as indicators of normal banking system liquidity."
             },
             {
-              "heading": "What Practical Steps Should Account Holders Take to Keep Their Accounts Active?",
-              "body": "Maintaining an active status requires regular transaction monitoring and updating KYC documents with your respective banking institution. Dormant accounts or those with irregular usage risk missing out on approved overdraft facilities and government welfare disbursements.\n\nCustomers should visit their local bank branch or utilize official mobile banking services to verify operational readiness. Ensuring accurate mobile numbers and updated Aadhaar details avoids unnecessary delays in receiving financial benefits."
+              "heading": "Why Should Bank Customers Monitor Central Bank Liquidity Reports?",
+              "body": "Regular publication of money market operations by RBI provides transparency on how short-term funds flow between institutions. Borrowers and depositors do not need to alter their financial plans based on daily turnover numbers, but understanding these trends helps contextualize broader interest rate movements.\n\nKeeping track of official portal updates from the Reserve Bank of India ensures retail participants stay informed about actual money market conditions rather than relying on speculation."
             }
           ],
           "faqs": [
             {
-              "q": "How many total Jan Dhan accounts were recorded by December 2026?",
-              "a": "Official portal data records 59.87 crore total Jan Dhan accounts across India as of 16 December 2026."
+              "q": "What was the total volume in the overnight money market segment as per the RBI update?",
+              "a": "The total volume in the overnight segment reached Rs 6,72,999.71 crore with a weighted average rate of 6.02 percent."
             },
             {
-              "q": "What is the accident insurance amount for eligible Jan Dhan account holders?",
-              "a": "Eligible account holders receive Rs 2 lakh in accident insurance coverage, provided specific card usage and operational conditions are met."
+              "q": "What was the call money volume reported in the December 24, 2026 data?",
+              "a": "Call money volume stood at Rs 12,660.15 crore with a weighted average rate of 6.06 percent."
             },
             {
-              "q": "What are the age limits for claiming Jan Dhan insurance and overdraft benefits?",
-              "a": "Applicants must be between 18 and 65 years of age, with the benefit restricted to a single individual per family."
+              "q": "How did banking indices perform on the trading session following the release?",
+              "a": "Bank Nifty traded at 62,940.65 with a 0.05 percent gain, while Nifty PSU Bank rose 0.43 percent to 9,202.90."
             }
           ],
           "seo_keywords": [
-            "jan dhan account 2026",
-            "pmjdy insurance cover",
-            "jan dhan overdraft facility",
-            "gujarat gramin bank",
-            "dbt mapper status check"
+            "rbi latest news today",
+            "rbi money market operations",
+            "bank nifty live price",
+            "rbi press release december 2026",
+            "home loan interest rate indian bank",
+            "bank fd interest rates indian bank"
           ],
-          "thumb_headline": "Jan Dhan 2026 Insurance & Overdraft Rules",
-          "thumb_badge": "BANKING UPDATE"
+          "thumb_headline": "RBI Money Market Turnover at Rs 6.72 Lakh Cr",
+          "thumb_badge": "RBI & BANKING"
         },
         "gu": {
-          "seo_title": "ગુજરાત ગ્રામીણ બેંક જન ધન ખાતું 2026: ₹2 લાખ વીમો અને ₹10,000 ઓવરડ્રાફ્ટની શરતો",
-          "meta_description": "ગુજરાત ગ્રામીણ બેંક અને જન ધન ખાતાના તાજા નિયમો જાણો. 16 ડિસેમ્બર 2026 સુધી દેશભરમાં 59.87 કરોડ ખાતા ખુલી ચૂક્યા છે.",
-          "lead": "દેશભરમાં જન ધન ખાતાધારકો માટે નાણાં મંત્રાલય અને બેંકના નવા દિશા-નિર્દેશો સ્પષ્ટ થઈ ગયા છે, જેમાં 16 ડિસેમ્બર 2026 સુધીમાં કુલ 59.87 કરોડ ખાતા નોંધાયા છે. ગુજરાત ગ્રામીણ બેંક અને અન્ય સરકારી બેંકોમાં ખુલેલા આ ખાતાઓમાં મહિલાઓની ભાગીદારી 33.41 કરોડ સુધી પહોંચી ચૂકી છે. સામાન્ય નાગરિકો માટે આ યોજના અંતર્ગત મળતા ₹2 લાખ સુધીના વીમા કવચ અને ₹10,000 સુધીના ઓવરડ્રાફ્ટ માટે કઈ શરતો પૂરી કરવી પડશે તેની પૂરી માહિતી સામે આવી છે.",
+          "seo_title": "RBI મની માર્કેટ અપડેટ: ડિસેમ્બર 24ના રોજ ₹6.72 લાખ કરોડનું થયું ટ્રેડિંગ",
+          "meta_description": "રિઝર્વ બેંક ઓફ ઇન્ડિયા દ્વારા 24 ડિસેમ્બર 2026ના રોજ જાહેર કરાયેલા મની માર્કેટ ઓપરેશન્સના ડેટામાં ઓવરનાઈટ સેગમેન્ટનું વોલ્યુમ ₹6,72,999.71 કરોડ.",
+          "lead": "ડિસેમ્બર 24, 2026ના રોજ ભારતીય રિઝર્વ બેંક દ્વારા જારી કરાયેલા મની માર્કેટ ઓપરેશન્સના આંકડા મુજબ દેશની બેંકિંગ સિસ્ટમમાં ટ્રાન્ઝેક્શનનું જોરદાર કામકાજ જોવા મળ્યું છે. આ સમયગાળા દરમિયાન ઓવરનાઈટ સેગમેન્ટનું કુલ વોલ્યુમ ₹6,72,999.71 કરોડ નોંધાયું હતું, જેમાં વેઇટેડ એવરેજ રેટ 6.02 ટકા પર સ્થિર રહ્યો હતો. બજારના આ નાણાકીય આંકડા બેંકિંગ સિસ્ટમમાં રહેલી તરલતા અને રોજના વ્યવહારોની ચાલને સ્પષ્ટ રીતે દર્શાવે છે.",
           "highlights": [
-            "16 ડિસેમ્બર 2026 સુધી દેશમાં કુલ 59.87 કરોડ જન ધન ખાતા નોંધાયા છે.",
-            "કુલ ખાતાધારકોમાંથી 33.41 કરોડ મહિલાઓ સામેલ છે.",
-            "યોગ્ય ખાતાધારકોને ₹2 લાખ સુધીનો અકસ્માત વીમા લાભ મળે છે.",
-            "નિયમો અનુસાર ખાતામાં ₹10,000 સુધીના ઓવરડ્રાફ્ટની સગવડ ઉપલબ્ધ છે."
+            "ઓવરનાઈટ સેગમેન્ટનું કુલ વોલ્યુમ ₹6,72,999.71 કરોડ નોંધાયું.",
+            "ઓવરનાઈટ સેગમેન્ટનો વેઇટેડ એવરેજ રેટ 6.02 ટકા રહ્યો.",
+            "કોલ મની માર્કેટમાં વોલ્યુમ ₹12,660.15 કરોડ અને રેટ 6.06 ટકા પર રહ્યો.",
+            "વ્યાજ દરની રેન્જ 4.80 ટકાથી 8.40 ટકા વચ્ચે જોવા મળી."
           ],
           "sections": [
             {
-              "heading": "જન ધન ખાતામાં ₹2 લાખનો વીમો અને ₹10,000 ઓવરડ્રાફ્ટ મેળવવાની શરતો શું છે?",
-              "body": "સરકારી પોર્ટલ અને પીઆઈબીના રિપોર્ટ મુજબ જન ધન ખાતાધારકો માટે વીમા અને ઓવરડ્રાફ્ટ મેળવવાના સ્પષ્ટ નિયમો નક્કી કરવામાં આવ્યા છે. જો તમારું ખાતું 28 ઓગષ્ટ 2018 પહેલાં ખુલેલું હોય તો અકસ્માત વીમાની રકમ ₹1 લાખ સુધી નિયત કરવામાં આવી છે.\n\nઓવરડ્રાફ્ટ અને વીમાનો લાભ લેવા માટે અકસ્માતની તારીખથી પાછલા 90 દિવસની અંદર રૂપે કાર્ડનો ઉપયોગ થયેલો હોવો અનિવાર્ય છે. ખાતું ઓછામાં ઓછું 6 મહિના સુધી યોગ્ય રીતે ચાલુ રહેવું જોઈએ અને લાભાર્થીની ઉંમર 18 થી 65 વર્ષની વચ્ચે હોવી જરૂરી છે."
+              "heading": "મની માર્કેટમાં ઓવરનાઈટ સેગમેન્ટનું વોલ્યુમ કેટલું રહ્યું અને તેના વ્યાજ દરો શું કહે છે",
+              "body": "રિઝર્વ બેંકના ઓપરેશન ડેટા મુજબ 24 ડિસેમ્બરે ઓવરનાઈટ સેગમેન્ટમાં કુલ ₹6,72,999.71 કરોડનું મજબૂત ટ્રેડિંગ વોલ્યુમ નોંધાયું હતું. આ આખા સેગમેન્ટમાં વ્યાજ દરની રેન્જ 4.80 ટકાથી લઈને 8.40 ટકા સુધી ફેલાયેલી જોવા મળી હતી, જે ટૂંકા ગાળાના ધિરાણ ખર્ચમાં વિવિધતા દર્શાવે છે.\n\nઆ સેગમેન્ટમાં કોલ મની સેગમેન્ટે ₹12,660.15 કરોડનું વોલ્યુમ નોંધાવ્યું હતું અને તેનો વેઇટેડ એવરેજ રેટ 6.06 ટકા પર ટ્રેડ થયો હતો. કોલ મનીમાં વ્યાજ દરની રેન્જ 4.80 ટકાથી 6.20 ટકા વચ્ચે રહી હતી, જે બેંકો વચ્ચેની ટૂંકા ગાળાની તરલતાની સ્થિતિ સ્પષ્ટ કરે છે."
             },
             {
-              "heading": "બેંક ખાતામાં ડીબીટી (DBT) અને આધાર મેપર લિંક હોવું કેમ જરૂરી છે?",
-              "body": "સરકારી યોજનાઓ અને સબસિડીનું સીધું નાણું મેળવવા માટે ખાતાધારકે પોતાના આધાર કાર્ડને બેંક સાથે જોડવું અત્યંત આવશ્યક છે. આધાર નંબર કયા બેંક ખાતામાં સક્રિય છે તે મેપર દ્વારા નક્કી થાય છે જેથી સરકારી સહાય યોગ્ય જગ્યાએ પહોંચી શકે.\n\nઘણીવાર ખાતાધારકોને ખબર નથી હોતી કે તેમનું સરકારી પેન્શન કે સહાય કઈ બેંકમાં જમા થઈ રહી છે. એટલા માટે ગ્રાહકોએ પોતાની બેંક શાખામાં જઈને આધાર સીડિંગ અને ડીબીટી સ્ટેટસની ચકાસણી અવશ્ય કરાવી લેવી જોઈએ જેથી કોઈ અડચણ ન આવે."
+              "heading": "બેંકિંગ સૂચકાંકો અને માર્કેટ પર આ આંકડાઓની શી અસર જોવા મળી",
+              "body": "આર્થિક અને નાણાકીય ડેટા વચ્ચે સેન્સેક્સ અને બેંકિંગ શેરોની ચાલ પણ સ્થિર રહી છે. બેંક નિફ્ટી 62,940.65 ના સ્તરે 33.70 પોઈન્ટ અથવા 0.05 ટકાના સાધારણ વધારા સાથે કારોબાર કરી રહ્યો છે.\n\nસાથે જ નિફ્ટી પીએસયુ બેંક ઇન્ડેક્સ 9,202.90 ના સ્તરે 39.75 પોઈન્ટ એટલે કે 0.43 ટકા વધીને ટ્રેડ થઈ રહ્યો છે. જ્યારે નિફ્ટી પ્રાઇવેટ બેંક ઇન્ડેક્સ 31,247.40 ના સ્તરે સહેજ ઘટીને કારોબાર કરી રહ્યો છે."
             },
             {
-              "heading": "ખાતાધારકોએ બેંકિંગ સેવાઓનો લાભ લેતી વખતે કઈ બાબતો ધ્યાનમાં રાખવી?",
-              "body": "બેંક ખાતાની સુરક્ષા અને લેણદેણ સુચારૂ રાખવા માટે ગ્રાહકોએ સમયાંતરે પાસબુક એન્ટ્રી કરાવવી જરૂરી છે. રૂપે ડેબિટ કાર્ડનો નિયમિત ઉપયોગ કરવાથી જ મુશ્કેલ સમયમાં વીમા સુરક્ષાનો લાભ મેળવવો સરળ બને છે.\n\nકોઈપણ નાણાકીય લેણદેણ કે સરકારી સહાયની માહિતી માટે માત્ર અધિકૃત બેંક શાખા અથવા સત્તાવાર પોર્ટલ પર જ ભરોસો કરવો જોઈએ. અનધિકૃત વ્યક્તિઓ સાથે ક્યારેય પણ ખાતાની કે આધારની ગોપનીય માહિતી શેર ન કરવી."
+              "heading": "રોકાણકારો અને બેંક ગ્રાહકોએ આ નાણાકીય અપડેટમાંથી શું સમજવું જોઈએ",
+              "body": "આ ઓપરેશનલ આંકડા સીધા બેંકો અને નાણાકીય સંસ્થાઓ વચ્ચેના રોજિંદા ધિરાણ વ્યવહારો સાથે જોડાયેલા છે. સામાન્ય બેંક ગ્રાહકો માટે આ સીધી કોઈ લોન કે એફડી ના વ્યાજ દર બદલતા નથી પરંતુ બજારમાં નાણાકીય પ્રવાહ કેવો છે તેની સાચી ઝાંખી કરાવે છે.\n\nઆવનારા દિવસોમાં બેંકોની વ્યાજ દર નીતિઓ અને લિક્વિડિટી મેનેજમેન્ટ પર RBI ના આ જ આંકડાઓ આધાર રાખશે. ગ્રાહકોએ પોતાની નાણાકીય યોજના બનાવતી વખતે બજારના આ જ ગ્રાઉન્ડ રિયાલિટી ડેટા પર નજર રાખવી યોગ્ય છે."
             }
           ],
           "faqs": [
             {
-              "q": "જન ધન ખાતામાં કેટલા રૂપિયા સુધીનો ઓવરડ્રાફ્ટ મળી શકે છે?",
-              "body": "સરકારી નિયમો મુજબ યોગ્ય પાત્રતા ધરાવતા ખાતાધારકોને જન ધન ખાતા પર ₹10,000 સુધીનો ઓવરડ્રાફ્ટ મળી શકે છે."
+              "q": "24 ડિસેમ્બર 2026ના રોજ ઓવરનાઈટ સેગમેન્ટનું કુલ વોલ્યુમ કેટલું હતું?",
+              "a": "RBI ના ડેટા મુજબ 24 ડિસેમ્બર 2026ના રોજ ઓવરનાઈટ સેગમેન્ટનું કુલ વોલ્યુમ ₹6,72,999.71 કરોડ નોંધાયું હતું."
             },
             {
-              "q": "જન ધન ખાતાના અકસ્માત વીમા માટે કઈ શરત પૂરી કરવી પડે છે?",
-              "body": "અકસ્માતની તારીખથી અગાઉના 90 દિવસમાં રૂપે કાર્ડનો ઉપયોગ થયેલો હોવો જોઈએ અને ખાતું ઓછામાં ઓછું 6 મહિનાથી સક્રિય હોવું જરૂરી છે."
+              "q": "કોલ મની સેગમેન્ટમાં વેઇટેડ એવરેજ રેટ કેટલો રહ્યો?",
+              "a": "કોલ મની સેગમેન્ટમાં વેઇટેડ એવરેજ રેટ 6.06 ટકા નોંધાયો હતો અને વોલ્યુમ ₹12,660.15 કરોડ હતું."
             },
             {
-              "q": "દેશમાં અત્યાર સુધીમાં કુલ કેટલા જન ધન ખાતા ખુલી ચૂક્યા છે?",
-              "body": "સત્તાવાર આંકડાઓ મુજબ 16 ડિસેમ્બર 2026 સુધીમાં દેશભરમાં કુલ 59.87 કરોડ જન ધન ખાતા ખુલી ચૂક્યા છે."
+              "q": "બેંક નિફ્ટી આજના કારોબારમાં કયા સ્તરે છે?",
+              "a": "બેંક નિફ્ટી 62,940.65 ના સ્તરે 33.70 પોઈન્ટના સાધારણ વધારા સાથે કારોબાર કરી રહ્યો છે."
             }
           ],
           "seo_keywords": [
+            "RBI money market update",
+            "money market operations",
+            "RBI press release",
             "bank vyaj dar",
-            "હોમ લોન વ્યાજ દર",
-            "credit card news",
-            "gujarat gramin bank",
-            "jan dhan account 2026"
+            "Bank Nifty today",
+            "call money rate"
           ],
-          "telegram_note": "જન ધન ખાતાધારકો માટે ₹2 લાખ વીમા અને ₹10,000 ઓવરડ્રાફ્ટની શરતો જાહેર. 16 ડિસેમ્બર સુધી દેશમાં 59.87 કરોડ ખાતા નોંધાયા."
+          "telegram_note": "RBI ના તાજા મની માર્કેટ ડેટા મુજબ ઓવરનાઈટ વોલ્યુમ ₹6.72 લાખ કરોડને વટાવી ગયું છે. બેંક નિફ્ટી 62,940 ના સ્તરે સાધારણ વધારા સાથે ટ્રેડ કરી રહ્યો છે."
         },
         "hi": {
-          "seo_title": "प्रधानमंत्री जन धन योजना 2026: ₹2 लाख बीमा और ₹10,000 ओवरड्राफ्ट की पूरी जानकारी",
-          "meta_description": "जन धन खाता खोलने के नियम, ₹2 लाख तक का दुर्घटना बीमा और ₹10,000 तक के ओवरड्राफ्ट की पूरी पात्रता व शर्तें जानें।",
-          "lead": "देशभर में प्रधानमंत्री जन धन खातों की संख्या 16 दिसंबर 2026 तक बढ़कर 59.87 करोड़ तक पहुंच चुकी है, जिसमें 33.41 करोड़ महिला खाताधारक शामिल हैं। गुजरात ग्रामीण बैंक और अन्य बैंकिंग संस्थानों के जरिए संचालित होने वाली इस योजना के तहत खाताधारकों को ₹2 लाख तक का दुर्घटना बीमा और ₹10,000 तक का ओवरड्राफ्ट लाभ मिलता है। यह वित्तीय समावेश योजना आम नागरिकों को बैंकिंग प्रणाली से जोड़ने का सबसे बड़ा जरिया बन चुकी है।",
+          "seo_title": "आरबीआई मनी मार्केट अपडेट 24 दिसंबर 2026: ओवरनाइट सेगमेंट का वॉल्यूम ₹6,72,999 करोड़",
+          "meta_description": "आरबीआई के 24 दिसंबर 2026 के मनी मार्केट ऑपरेशंस डेटा के अनुसार ओवरनाइट सेगमेंट का वॉल्यूम ₹6,72,999 करोड़ और वेटेड एवरेज रेट 6.02 फीसदी दर्ज हुआ है।",
+          "lead": "भारतीय रिजर्व बैंक ने 24 दिसंबर 2026 के लिए मनी मार्केट ऑपरेशंस के आधिकारिक आंकड़े जारी कर दिए हैं, जिसके मुताबिक ओवरनाइट सेगमेंट का कुल कारोबार ₹6,72,999.71 करोड़ पर पहुंच गया है। इस दौरान वेटेड एवरेज इंटरेस्ट रेट 6.02 फीसदी दर्ज किया गया, जबकि ब्याज दरों का दायरा 4.80 फीसदी से 8.40 फीसदी के बीच रहा। बैंक निफ्टी 62,940.65 के स्तर पर कारोबार कर रहा है, जो बैंकिंग सेक्टर की स्थिरता को दर्शाता है।",
           "highlights": [
-            "16 दिसंबर 2026 तक देश में कुल 59.87 करोड़ जन धन खाते सक्रिय हैं।",
-            "कुल खाताधारकों में 33.41 करोड़ महिलाओं की बड़ी हिस्सेदारी है।",
-            "पात्र खाताधारकों को ₹2 लाख तक का दुर्घटना बीमा कवर मिलता है।",
-            "खाता संतोषजनक ढंग से चलने पर ₹10,000 तक का ओवरड्राफ्ट उपलब्ध है।"
+            "ओवरनाइट सेगमेंट का कुल वॉल्यूम ₹6,72,999.71 करोड़ दर्ज किया गया।",
+            "ओवरनाइट सेगमेंट का वेटेड एवरेज रेट 6.02 फीसदी पर रहा।",
+            "कॉल मनी सेगमेंट का कारोबार ₹12,660.15 करोड़ और औसत दर 6.06 फीसदी रही।",
+            "बैंक निफ्टी 62,940.65 के स्तर पर +0.33.70 अंकों की बढ़त के साथ कारोबार कर रहा है।"
           ],
           "sections": [
             {
-              "heading": "जन धन खाता खोलने के लिए किन दस्तावेजों और नियमों की जरूरत होती है?",
-              "body": "प्रधानमंत्री जन धन योजना के तहत खाता खुलवाने के लिए आवेदक की उम्र 18 से 65 वर्ष के बीच होनी चाहिए। परिवार के केवल एक ही सदस्य के नाम पर यह मूल बचत खाता संचालित किया जा सकता है, जिसमें न्यूनतम बैलेंस रखने की अनिवार्यता नहीं होती।\n\nखाता खुलवाने के लिए आधार कार्ड, पैन कार्ड या सरकार द्वारा मान्य अन्य वैध पहचान पत्र जरूरी होते हैं। बैंक शाखा में जाकर सरल फॉर्म भरकर इस खाते को आसानी से शुरू किया जा सकता है।"
+              "heading": "आरबीआई के मनी मार्केट ऑपरेशंस में ओवरनाइट सेगमेंट का कारोबार कितना रहा?",
+              "body": "भारतीय रिजर्व बैंक के ताजा आंकड़ों के अनुसार 24 दिसंबर 2026 को मनी मार्केट में कुल वॉल्यूम ₹6,72,999.71 करोड़ दर्ज किया गया। इस अवधि में ओवरनाइट सेगमेंट की ब्याज दरें 4.80 फीसदी से 8.40 फीसदी के दायरे में घूमती नजर आईं।\n\nकॉल मनी सेगमेंट में बैंकों का कामकाज ₹12,660.15 करोड़ के वॉल्यूम के साथ हुआ, जहां वेटेड एवरेज रेट 6.06 फीसदी और दर का दायरा 4.80 से 6.20 फीसदी के बीच दर्ज किया गया।"
             },
             {
-              "heading": "₹2 लाख का बीमा और ₹10,000 ओवरड्राफ्ट पाने की असली शर्तें क्या हैं?",
-              "body": "योजना के तहत मिलने वाला ₹2 लाख का दुर्घटना बीमा तभी मान्य होता है जब दुर्घटना से पहले के 90 दिनों के भीतर RuPay डेबिट कार्ड का कम से कम एक बार इस्तेमाल किया गया हो। खाता 28 अगस्त 2018 तक खुला होना चाहिए।\n\nओवरड्राफ्ट सुविधा का लाभ उठाने के लिए बैंक खाता कम से कम 6 महीने तक संतोषजनक तरीके से संचालित होना चाहिए। डीबीटी यानी सरकारी सब्सिडी का पैसा आधार मैपर के जरिए सीधे लिंक्ड बैंक खाते में ट्रांसफर किया जाता है।"
+              "heading": "बैंकिंग सेक्टर के सूचकांकों और बाजार की चाल पर इसका क्या असर है?",
+              "body": "आरबीआई के इन मौद्रिक आंकड़ों के जारी होने के बीच बेंचमार्क बैंक निफ्टी 62,940.65 के स्तर पर 0.05 फीसदी की मामूली बढ़त के साथ 62,940.65 पर ट्रेड कर रहा है। निफ्टी पीएसयू बैंक इंडेक्स 9,202.90 के स्तर पर 0.43 फीसदी की मजबूती दिखा रहा है।\n\nनिफ्टी प्राइवेट बैंक इंडेक्स में हल्की सुस्ती देखने को मिली है और यह 31,247.40 के स्तर पर 0.04 फीसदी की गिरावट के साथ कारोबार कर रहा है। बैंकिंग शेयरों में यह मिलाजुला रुझान लिक्विडिटी की स्थिति और बाजार के रोजमर्रा के कामकाज को स्पष्ट करता है।"
             },
             {
-              "heading": "खाताधारकों को बैंक से मिलने वाली सुविधाओं की जांच कैसे करनी चाहिए?",
-              "body": "ग्राहकों को यह सुनिश्चित करना बेहद जरूरी है कि उनका आधार नंबर सही बैंक खाते से जुड़ा हुआ है या नहीं। कई बार सरकारी योजनाओं का पैसा दूसरे बैंक खाते में चला जाता है, इसलिए बैंक के आधार मैपर स्टेटस की समय-समय पर जांच करते रहना चाहिए।\n\nयदि आपके खाते में पिछले कुछ महीनों से लेनदेन बंद है, तो बैंक जाकर केवाईसी अपडेट करवाएं ताकि बीमा और ओवरड्राफ्ट जैसी सुविधाओं में कोई रुकावट न आए। सही समय पर कागजी कार्रवाई पूरी रखने से आपात स्थिति में वित्तीय मदद मिलने में आसानी होती है।"
+              "heading": "आम निवेशकों और ग्राहकों को आरबीआई के इन आंकड़ों से क्या समझना चाहिए?",
+              "body": "मनी मार्केट के ये आंकड़े बैंकिंग प्रणाली में नकदी के प्रवाह और शॉर्ट-टर्म ब्याज दरों की वास्तविक स्थिति को दर्शाते हैं। रिजर्व बैंक की इन नियमित रिपोर्टों से यह साफ होता है कि बैंक ओवरनाइट और कॉल मनी मार्केट के जरिए अपनी अल्पकालिक वित्तीय जरूरतों को कैसे पूरा कर रहे हैं।\n\nआम ग्राहकों और कर्जदारों के लिए इन आंकड़ों से यह संकेत मिलता है कि बैंकिंग सिस्टम में लिक्विडिटी नियंत्रण में है। निवेशक और बाजार विश्लेषक इन आंकड़ों के आधार पर भविष्य की मौद्रिक नीति और ब्याज दरों के रुख का अनुमान लगाते हैं।"
             }
           ],
           "faqs": [
             {
-              "q": "जन धन खाते पर मिलने वाले ₹2 लाख के बीमा के लिए क्या शर्त है?",
-              "a": "दुर्घटना बीमा का लाभ पाने के लिए जरूरी है कि दुर्घटना से ठीक पहले के 90 दिनों के भीतर RuPay डेबिट कार्ड का उपयोग किया गया हो।"
+              "q": "आरबीआई के मनी मार्केट ऑपरेशंस का ताजा डेटा किस तारीख का है?",
+              "a": "यह आधिकारिक डेटा 24 दिसंबर 2026 के मनी मार्केट ऑपरेशंस से संबंधित है, जिसे आरबीआई ने जारी किया है।"
             },
             {
-              "q": "जन धन खाते में ₹10,000 का ओवरड्राफ्ट कब और कैसे मिलता है?",
-              "a": "यह सुविधा खाता 6 महीने तक ठीक से चलने और संतोषजनक लेन-देन का रिकॉर्ड होने पर पात्र ग्राहकों को दी जाती है।"
+              "q": "ओवरनाइट सेगमेंट का कुल वॉल्यूम और वेटेड एवरेज रेट कितना दर्ज हुआ है?",
+              "a": "ओवरनाइट सेगमेंट का कुल वॉल्यूम ₹6,72,999.71 करोड़ और वेटेड एवरेज रेट 6.02 फीसदी दर्ज किया गया है।"
             },
             {
-              "q": "दिसंबर 2026 तक देश में कुल कितने जन धन खाते खुल चुके हैं?",
-              "a": "पीआईबी और पीएमजेडीवाई पोर्टल के आंकड़ों के मुताबिक 16 दिसंबर 2026 तक देश में कुल 59.87 करोड़ जन धन खाते मौजूद हैं।"
+              "q": "कॉल मनी सेगमेंट में कारोबार का आंकड़ा क्या रहा है?",
+              "a": "कॉल मनी सेगमेंट में कुल वॉल्यूम ₹12,660.15 करोड़ और वेटेड एवरेज रेट 6.06 फीसदी रिकॉर्ड किया गया है।"
             }
           ],
           "seo_keywords": [
-            "जन धन खाता कैसे खोलें",
-            "प्रधानमंत्री जन धन योजना 2026",
-            "जन धन खाता बीमा ₹2 लाख",
-            "जन धन ओवरड्राफ्ट ₹10000",
-            "आरबीआई के नए नियम"
+            "आरबीआई के नए नियम",
+            "मनी मार्केट ऑपरेशंस",
+            "बैंक निफ्टी आज",
+            "आरबीआई प्रेस रिलीज",
+            "कॉल मनी रेट"
           ]
         },
         "ta": {
-          "seo_title": "ஜன தன் கணக்கு 2026: ₹2 லட்சம் காப்பீடு மற்றும் ₹10,000 ஓவர் டிராஃப்ட் பெறுவது எப்படி?",
-          "meta_description": "குஜராத் கிராமின் வங்கி மற்றும் நிதி அமைச்சகத்தின் புதிய வழிகாட்டுதல்கள் படி ஜன தன் கணக்கு வைத்துள்ளவர்கள் ₹2 லட்சம் வரை இன்சூரன்ஸ் பெறலாம்.",
-          "lead": "டிசம்பர் 16, 2026 நிலவரப்படி நாடு முழுவதும் 59.87 கோடி ஜன தன் கணக்குகள் திறக்கப்பட்டுள்ளதாக அதிகாரப்பூர்வ புள்ளிவிவரங்கள் தெரிவிக்கின்றன. இதில் 33.41 கோடி கணக்குகள் பெண்களுடையவை ஆகும். குஜராத் கிராமின் வங்கி மற்றும் மத்திய நிதி அமைச்சகத்தின் புதிய வழிகாட்டுதல்களின்படி, இந்த கணக்கு வைத்திருப்பவர்கள் எளிய முறையில் ₹2 லட்சம் வரை விபத்து காப்பீட்டு பலன் மற்றும் ₹10,000 வரை ஓவர் டிராஃப்ட் வசதியைப் பெற முடியும்.",
+          "seo_title": "ஆர்பிஐ பணச் சந்தை நிலவரம்: டிசம்பர் 24 நிலவரப்படி ரூ.6.72 லட்சம் கோடி பரிவர்த்தனை | ஆர்பிஐ புதிய விதிகள்",
+          "meta_description": "டிசம்பர் 24, 2026 நிலவரப்படி இந்திய ரிசர்வ் வங்கியின் பணச் சந்தை செயல்பாட்டு தரவுகள் வெளியாகியுள்ளன.",
+          "lead": "டிசம்பர் 24, 2026 தேதியிட்ட இந்திய ரிசர்வ் வங்கியின் (RBI) அதிகாரப்பூர்வ பணச் சந்தை செயல்பாட்டு தரவுகளின்படி, நாட்டின் ஒட்டுமொத்த ஓவர்நைட் சந்தை வர்த்தகம் ரூ.6,72,999.71 கோடியைத் தொட்டுள்ளது. இந்த வர்த்தகத்தில் வெயிட்டட் ஆவரேஜ் வட்டி விகிதம் 6.02 சதவீதமாகப் பதிவாகியுள்ளது. வங்கிகளுக்கு இடையேயான நிதிக் கையாளுதல்கள் மற்றும் சந்தை பணப்புழக்கத்தின் தற்போதைய நிலையை இந்த அதிகாரப்பூர்வ புள்ளிவிவரங்கள் மிகத் தெளிவாகக் காட்டுகின்றன.",
           "highlights": [
-            "நாடு முழுவதும் 59.87 கோடிக்கும் அதிகமான ஜன தன் கணக்குகள் செயல்பாட்டில் உள்ளன.",
-            "ஜன தன் கணக்குகளில் 33.41 கோடி கணக்குகள் பெண் பயனாளிகளுடையது.",
-            "தகுதி பெற்ற கணக்குதாரர்களுக்கு ₹2 லட்சம் வரை விபத்து காப்பீடு வழங்கப்படுகிறது.",
-            "தேவையான நிபந்தனைகளை பூர்த்தி செய்யும் வாடிக்கையாளர்களுக்கு ₹10,000 வரை ஓவர் டிராஃப்ட் உண்டு."
+            "ஓவர்நைட் சந்தை வர்த்தகம் ரூ.6,72,999.71 கோடியாகப் பதிவு",
+            "ஒட்டுமொத்த வெயிட்டட் ஆவரேஜ் வட்டி விகிதம் 6.02 சதவீதம்",
+            "கால் மணி வர்த்தகம் ரூ.12,660.15 கோடியைத் தொட்டது",
+            "வட்டி விகித வரம்பு 4.80 சதவீதம் முதல் 8.40 சதவீதம் வரை நிர்ணயம்"
           ],
           "sections": [
             {
-              "heading": "ஜன தன் கணக்கு வைத்திருப்பவர்களுக்கு ₹2 லட்சம் காப்பீடு எப்படி கிடைக்கும்?",
-              "body": "மத்திய அரசின் நிதி சேவைகள் பிரிவின் கீழ் இயங்கும் பிரதான் மந்திரி ஜன தன் யோஜனா (PMJDY) திட்டத்தின் மூலம் கணக்குதாரர்களுக்கு பல்வேறு சலுகைகள் வழங்கப்படுகின்றன. கணக்கு தொடங்கப்பட்ட நாள் மற்றும் கடந்த 90 நாட்களில் RuPay டெபிட் கார்டு பயன்படுத்தப்பட்டிருப்பது காப்பீட்டுத் தொகை கோருவதற்கு முக்கியமான நிபந்தனையாகும்.\n\nவிபத்து காப்பீடு மற்றும் ஓவர் டிராஃப்ட் வசதியைப் பெற தகுதியான வயது வரம்பு 18 முதல் 65 ஆண்டுகளுக்குள் இருக்க வேண்டும். ஒரு குடும்பத்தில் ஒரு நபருக்கு மட்டுமே இந்த ஓவர் டிராஃப்ட் மற்றும் காப்பீட்டு சலுகைகள் பொருந்தும் என்பதால் வாடிக்கையாளர்கள் இதைக் கவனத்தில் கொள்ள வேண்டும்."
+              "heading": "ஆர்பிஐ பணச் சந்தை அறிக்கையின்படி டிசம்பர் 24 அன்று மொத்த வர்த்தகம் எவ்வளவு?",
+              "body": "இந்திய ரிசர்வ் வங்கி வெளியிட்டுள்ள புதிய தரவுகளின்படி, டிசம்பர் 24, 2026 அன்று ஒரே நாள் ஓவர்நைட் சந்தை வர்த்தகம் ரூ.6,72,999.71 கோடியை எட்டியுள்ளது. இதில் பல்வேறு நிதிச் segmentos-களின் கீழ் பரிவர்த்தனைகள் நடைபெற்ற අතර, ஒட்டுமொத்த வட்டி விகிதம் 4.80% முதல் 8.40% வரையிலான எல்லைக்குள் இருந்தது.\n\nகுறிப்பாக, கால் மணி (Call Money) வர்த்தகம் மட்டும் ரூ.12,660.15 கோடியைப் பெற்றுள்ளது. இதன் வெயிட்டட் ஆவரேஜ் வட்டி விகிதம் 6.06 சதவீதமாக பதிவாகியுள்ளது, இது முந்தைய சந்தை நிலவரங்களுடன் ஒப்பிடும்போது வங்கிகளுக்கிடையேயான பணப் பரிமாற்றத் தேவையைச் சுட்டிக்காட்டுகிறது."
             },
             {
-              "heading": "₹10,000 வரை ஓவர் டிராஃப்ட் வசதி பெறுவதற்கான நிபந்தனைகள் என்ன?",
-              "body": "ஜன தன் கணக்கில் குறைந்தபட்ச இருப்புத் தொகை வைத்திருக்க வேண்டும் என்ற கட்டாயம் இல்லாவிட்டாலும், சலுகைகளைப் பெற கணக்கு தொடர்ந்து ஆறு மாதங்கள் சரியான முறையில் இயக்கப்பட்டிருக்க வேண்டும். அரசின் நேரடி பணப் பரிமாற்றம் (DBT) எந்த வங்கிக் கணக்கிற்கு வருகிறது என்பதை ஆதார் மேப்பர் மூலம் வாடிக்கையாளர்கள் முன்கூட்டியே சரிபார்த்துக் கொள்வது அவசியமாகும்.\n\nவங்கிக் கணக்குடன் ஆதார் எண் மற்றும் சரியான தொலைபேசி எண் இணைக்கப்பட்டுள்ளதை உறுதிப்படுத்த வேண்டும். கணக்கு பரிமாற்றங்கள் சரியாக நடக்கும் பட்சத்தில் வங்கி விதிகளின்படி வாடிக்கையாளர்கள் அவசர தேவைகளுக்கு ஓவர் டிராஃப்ட் தொகையைப் பெற முடியும்."
+              "heading": "வங்கிகள் மற்றும் நிதி நிறுவனங்களுக்கு இந்த பணப்புழக்க தரவுகள் எதை உணர்த்துகின்றன?",
+              "body": "வங்கித் துறை மற்றும் நிதி நிறுவனங்களைப் பொறுத்தவரை, தினசரி பணப்புழக்கத்தை நிர்வகிக்க இந்த ஓவர்நைட் சந்தை செயல்பாடுகள் மிக முக்கியமானவை. வங்கி நிபுணர்கள் இந்த புள்ளிவிவரங்களை ஆராய்ந்து குறுகிய கால வட்டி விகித மாற்றங்களைக் கணித்து வருகின்றனர்.\n\nவங்கி நிப்டி (Bank Nifty) மற்றும் இதர குறியீடுகள் இந்த சந்தை நகர்வுகளுக்கு ஏற்ப இயங்குகின்றன. பொதுத்துறை மற்றும் தனியார் வங்கிகள் தங்களுடைய அவசர நிதித் தேவைகளைப் பூர்த்தி செய்ய இந்த சந்தை முறைகளைப் பயன்படுத்துகின்றன."
             },
             {
-              "heading": "வாடிக்கையாளர்கள் தங்கள் வங்கிக் கணக்கில் என்னென்ன விவரங்களைச் சரிபார்க்க வேண்டும்?",
-              "body": "அரசின் மானியம் மற்றும் நலத்திட்ட உதவிகள் தடையின்றி கிடைக்க உங்கள் வங்கி கணக்குடன் ஆதார் எண் முறையாக இணைக்கப்பட்டுள்ளதா என்பதைச் சரிபார்க்கவும். வங்கிக் கணக்கில் கடந்த சில மாதங்களாக முறையான பரிமாற்றங்கள் நடந்து வருவதை உறுதி செய்வது அவசியமாகும்.\n\nகாப்பீடு மற்றும் ஓவர் டிராஃப்ட் தொடர்பான கூடுதல் விவரங்களை அறிய அருகில் உள்ள குஜராத் கிராமின் வங்கி கிளைகளை அணுகலாம். எந்தவொரு சந்தேகத்திற்கும் அதிகாரப்பூர்வ வங்கி போர்ட்டல்களை மட்டும் பயன்படுத்தவும்."
+              "heading": "வங்கி வாடிக்கையாளர்களும் முதலீட்டாளர்களும் இந்த சந்தை நிலவரங்களிலிருந்து என்ன தெரிந்து கொள்ள வேண்டும்?",
+              "body": "ஆர்பிஐ வெளியிடும் இதுபோன்ற தினசரி பணச் சந்தை அறிக்கைகள் நேரடியாக வங்கிகளின் கடன் வழங்கும் செலவினங்களை பாதிக்கின்றன. வாடிக்கையாளர்கள் தங்கள் வங்கிக் கணக்கு மற்றும் வட்டி விகித மாற்றங்களை உன்னிப்பாகக் கவனிப்பது அவசியமாகும்.\n\nவட்டி விகிதங்கள் மற்றும் பணப்புழக்கத்தின் நேரடி தாக்கத்தை புரிந்துகொள்ள இந்த அதிகாரப்பூர்வ தரவுகள் உதவும். முதலீட்டாளர்கள் வங்கியின் நிதிச் சுழற்சியைப் புரிந்து கொள்ள இந்த புள்ளிவிவரங்களை அடிப்படையாகப் பயன்படுத்துகின்றனர்."
             }
           ],
           "faqs": [
             {
-              "q": "ஜன தன் கணக்கு மூலம் எவ்வளவு காப்பீடு பெறலாம்?",
-              "a": "தகுதி வாய்ந்த ஜன தன் கணக்கு வைத்துள்ளவர்கள் விபத்து காப்பீடாக ₹2 லட்சம் வரை பெற முடியும்."
+              "q": "டிசம்பர் 24, 2026 நிலவரப்படி ஆர்பிஐ பணச் சந்தை வர்த்தக மதிப்பு என்ன?",
+              "a": "டிசம்பர் 24 நிலவரப்படி ஓவர்நைட் சந்தை வர்த்தகம் ரூ.6,72,999.71 கோடியாகப் பதிவாகியுள்ளது."
             },
             {
-              "q": "ஜன தன் கணக்கில் ஓவர் டிராஃப்ட் தொகை எவ்வளவு?",
-              "a": "விதிகளுக்கு உட்பட்டு தகுதியான வாடிக்கையாளர்கள் ₹10,000 வரை ஓவர் டிராஃப்ட் வசதியைப் பெறலாம்."
+              "q": "ஓவர்நைட் சந்தையின் வெயிட்டட் ஆவரேஜ் வட்டி விகிதம் எவ்வளவு?",
+              "a": "ஒட்டுமொத்த ஓவர்நைட் சந்தை வர்த்தகத்தின் வெயிட்டட் ஆவரேஜ் வட்டி விகிதம் 6.02 சதவீதமாக இருந்தது."
             },
             {
-              "q": "ஓவர் டிராஃப்ட் பெற என்ன வயது வரம்பு வேண்டும்?",
-              "a": "இந்தச் சலுகைகளைப் பெற கணக்குதாரரின் வயது 18 முதல் 65 ஆண்டுகளுக்குள் இருக்க வேண்டும்."
+              "q": "கால் மணி வர்த்தகத்தின் அளவு மற்றும் வட்டி விகிதம் என்ன?",
+              "a": "கால் மணி வர்த்தகம் ரூ.12,660.15 கோடியைப் பெற்றதுடன், அதன் வெயிட்டட் ஆவரேஜ் வட்டி விகிதம் 6.06 சதவீதமாகவும் இருந்தது."
             }
           ],
           "seo_keywords": [
-            "ஜன தன் கணக்கு",
-            "வங்கி வட்டி விகிதம்",
             "ஆர்பிஐ புதிய விதிகள்",
-            "இந்தியன் வங்கி வட்டி விகிதம்",
-            "pm கிசான் கிரெடிட் கார்டு செய்திகள்"
+            "வங்கி வட்டி விகிதம்",
+            "பணச் சந்தை செயல்பாடுகள்",
+            "ஆர்பிஐ செய்தி வெளியீடு",
+            "வங்கி வட்டி விகிதம் என்றால் என்ன"
           ]
         },
         "te": {
-          "seo_title": "ప్రధాన మంత్రి జన్ ధన్ యోజన 2026: ₹2 లక్షల బీమా, ₹10,000 ఓవర్‌డ్రాఫ్ట్ మరియు ఖాతా విధానం",
-          "meta_description": "ప్రధాన మంత్రి జన్ ధన్ ఖాతా 2026 అప్‌డేట్: దేశవ్యాప్తంగా 59.87 కోట్ల ఖాతాలు, ₹2 లక్షల ప్రమాద బీమా మరియు ₹10,000 ఓవర్‌డ్రాఫ్ట్ అర్హత నిబంధనలు తెలుసుకోండి.",
-          "lead": "దేశవ్యాప్తంగా డిసెంబర్ 16, 2026 నాటికి 59.87 కోట్ల జన్ ధన్ ఖాతాలు నమోదయ్యాయి, ఇందులో 33.41 కోట్ల మంది మహిళలు ఉన్నారు. గుజరాత్ గ్రామీణ బ్యాంక్ మరియు ప్రభుత్వ ఆర్థిక మంత్రిత్వ శాఖ మార్గదర్శకాల ప్రకారం, ఈ ఖాతాదారులకు ₹2 లక్షల వరకు ప్రమాద బీమా మరియు ₹10,000 వరకు ఓవర్‌డ్రాఫ్ట్ సదుపాయం లభిస్తుంది. అర్హత నిబంధనలు మరియు ఖాతా నిర్వహణ వివరాలను పూర్తిగా పరిశీలిద్దాం.",
+          "seo_title": "ఆర్బీఐ మనీ మార్కెట్ ఆపరేషన్స్ డిసెంబర్ 24, 2026 అప్డేట్ | బ్యాంక్ నిఫ్టీ",
+          "meta_description": "డిసెంబర్ 24, 2026 నాటి ఆర్బీఐ మనీ మార్కెట్ ఆపరేషన్స్ అధికారిక వివరాలు. ఓవర్‌నైట్ సెగ్మెంట్ వాల్యూమ్ ₹6,72,999.71 కోట్లు మరియు సగటు వడ్డీ రేటు 6.02.",
+          "lead": "డిసెంబర్ 24, 2026 నాటికి భారతీయ రిజర్వ్ బ్యాంక్ విడుదల చేసిన మనీ మార్కెట్ ఆపరేషన్స్ నివేదిక ప్రకారం, దేశంలోని ఓవర్‌నైట్ సెగ్మెంట్ ట్రేడింగ్ వాల్యూమ్ ₹6,72,999.71 కోట్లకు చేరుకుంది. ఈ విభాగంలో వెయిటెడ్ యావరేజ్ రేటు 6.02 శాతంగా ఉండగా, వడ్డీ రేట్ల శ్రేణి 4.80 శాతం నుంచి 8.40 శాతం మధ్య కదిలింది. బ్యాంకింగ్ రంగంలో ద్రవ్యలభ్యత మరియు స్వల్పకాలిక నిధుల రాకపోకలను అంచనా వేయడానికి ఈ అధికారిక గణాంకాలు అత్యంత కీలకంగా మారాయి.",
           "highlights": [
-            "డిసెంబర్ 16, 2026 నాటికి దేశంలో మొత్తం 59.87 కోట్ల జన్ ధన్ ఖాతాలు ఉన్నాయి.",
-            "మొత్తం ఖాతాదారులలో 33.41 కోట్ల మంది మహిళలు ఉన్నారు.",
-            "ఖాతాదారులకు ₹2 లక్షల వరకు ప్రమాద బీమా రక్షణ లభిస్తుంది.",
-            "నిబంధనల ప్రకారం అర్హత ఉన్నవారికి ₹10,000 వరకు ఓవర్‌డ్రాఫ్ట్ సదుపాయం అందుబాటులో ఉంది."
+            "డిసెంబర్ 24, 2026 నాటి ఆర్బీఐ మనీ మార్కెట్ ఆపరేషన్స్ అధికారిక గణాంకాలు విడుదల",
+            "ఓవర్‌నైట్ సెగ్మెంట్ (I+II+III+IV) ట్రేడింగ్ వాల్యూమ్ ₹6,72,999.71 కోట్లు నమోదు",
+            "ఓవర్‌నైట్ సెగ్మెంట్ వెయిటెడ్ యావరేజ్ వడ్డీ రేటు 6.02 శాతం వద్ద నిలిచింది",
+            "కాల్ మనీ ట్రేడింగ్ వాల్యూమ్ ₹12,660.15 కోట్లు మరియు వెయిటెడ్ రేటు 6.06 శాతం"
           ],
           "sections": [
             {
-              "heading": "జన్ ధన్ ఖాతాదారులకు ₹2 లక్షల బీమా మరియు ₹10,000 ఓవర్‌డ్రాఫ్ట్ ఎలా పొందాలి",
-              "body": "ప్రధాన మంత్రి జన్ ధన్ యోజన కింద ఖాతా తెరిచిన వారికి ప్రభుత్వం అనేక ఆర్థిక భద్రతా ప్రయోజనాలను కల్పిస్తుంది. అధికారిక మార్గదర్శకాల ప్రకారం, ప్రమాద బీమా సౌకర్యం పొందడానికి ప్రమాదానికి ముందు 90 రోజులలోపు రుపే కార్డ్ వినియోగించి ఉండాలి మరియు 6 నెలల పాటు ఖాతా సక్రమంగా నిర్వహించబడి ఉండాలి.\n\nఖాతాదారుల వయస్సు 18 నుండి 65 సంవత్సరాల మధ్య ఉండాలని నిబంధనలు స్పష్టం చేస్తున్నాయి. కుటుంబంలో ఒక వ్యక్తి మాత్రమే ఈ ఓవర్‌డ్రాఫ్ట్ మరియు బీమా ప్రయోజనాలకు అర్హులు అవుతారు."
+              "heading": "డిసెంబర్ 24 నాటి ఆర్బీఐ మనీ మార్కెట్ నివేదికలో ప్రధాన ముఖ్యాంశాలు ఏమిటి?",
+              "body": "భారతీయ రిజర్వ్ బ్యాంక్ విడుదల చేసిన తాజా గణాంకాల ప్రకారం, మనీ మార్కెట్ కార్యకలాపాలు ఊపందుకున్నాయి. ఓవర్‌నైట్ సెగ్మెంట్‌లో మొత్తం వాల్యూమ్ ₹6,72,999.71 కోట్లుగా నమోదైంది. ఈ విభాగంలో వెయిటెడ్ యావరేజ్ రేటు 6.02 శాతంగా రికార్డైంది.\n\nఇదే సమయంలో కాల్ మనీ సెగ్మెంట్‌లో ట్రేడింగ్ వాల్యూమ్ ₹12,660.15 కోట్లుగా ఉండి, వెయిటెడ్ యావరేజ్ రేటు 6.06 శాతంగా నమోదైంది. ఈ విభాగానికి సంబంధించిన వడ్డీ రేట్ల శ్రేణి 4.80 శాతం నుంచి 6.20 శాతం మధ్య కదిలింది."
             },
             {
-              "heading": "ఆధార్ మరియు బ్యాంక్ ఖాతా మ్యాపింగ్ ద్వారా ప్రభుత్వ సబ్సిడీ డబ్బు ఎక్కడ జమ అవుతుంది",
-              "body": "ప్రభుత్వ పథకాల ద్వారా వచ్చే డీబీటీ నిధులు ఏ బ్యాంక్ ఖాతాకు వెళ్తాయనేది ఆధార్ మ్యాపింగ్ ద్వారా నిర్ణయించబడుతుంది. ఖాతాదారులు తమ డబ్బు ఏ బ్యాంకుకు చేరుతుందో సరిగ్గా తనిఖీ చేసుకోవడం చాలా ముఖ్యం.\n\nఖాతా నంబర్ లేదా ఆధార్ వివరాలను ఎవరితోనూ పంచుకోవద్దని బ్యాంకులు సూచిస్తున్నాయి. సరైన బ్యాంక్ శాఖను ఎంచుకోవడం ద్వారా ప్రభుత్వ పథకాల ప్రయోజనాలను ఎటువంటి అంతరాయం లేకుండా పొందవచ్చు."
+              "heading": "స్వల్పకాలిక నిధుల మార్కెట్‌లో వడ్డీ రేట్లు మరియు వాల్యూమ్ సరళి ఎలా ఉంది?",
+              "body": "బ్యాంకింగ్ వ్యవస్థలో స్వల్పకాలిక ద్రవ్యలభ్యతను అంచనా వేయడానికి ఆర్బీఐ అందించే ఈ నివేదికలు దోహదపడతాయి. ఓవర్‌నైట్ మార్కెట్‌లో కనిష్ట వడ్డీ రేటు 4.80 శాతం కాగా, గరిష్ట రేటు 8.40 శాతంగా నమోదైంది.\n\nమార్కెట్లోని వివిధ విభాగాల మధ్య నిధుల బదిలీ మరియు డిమాండ్‌కు తగినట్లుగా ఈ రేట్లు మారుతుంటాయి. బ్యాంకులు తమ రోజువారీ అవసరాల కోసం ఈ మార్కెట్లపై ఆధారపడతాయి."
             },
             {
-              "heading": "ఖాతాదారులు ఎలాంటి జాగ్రత్తలు తీసుకోవాలి మరియు తదుపరి ఏమి పరిశీలించాలి",
-              "body": "జన్ ధన్ ఖాతాదారులు తమ రుపే కార్డ్‌ను క్రమం తప్పకుండా ఉపయోగించడం ద్వారా బీమా ప్రయోజనాలను కాపాడుకోవచ్చు. అలాగే ఖాతాలో కనీస లావాదేవీలను సరిగ్గా నిర్వహిస్తే అత్యవసర సమయాల్లో ఓవర్‌డ్రాఫ్ట్ సదుపాయాన్ని సులభంగా పొందవచ్చు.\n\nఏదైనా ఆర్థిక సహాయం లేదా పథకం వర్తించే ముందు సంబంధిత బ్యాంక్ శాఖను సంప్రదించి అధికారిక సమాచారాన్ని ధృవీకరించుకోవడం మంచిది. ఆర్థిక మంత్రిత్వ శాఖ తాజా నిబంధనల ప్రకారం ఖాతా వివరాలను ఎల్లప్పుడూ అప్‌డేట్‌గా ఉంచుకోండి."
+              "heading": "ఈ మనీ మార్కెట్ అప్‌డేట్‌లు బ్యాంకింగ్ రంగానికి ఎందుకు ముఖ్యమైనవి?",
+              "body": "ఆర్బీఐ మనీ మార్కెట్ ఆపరేషన్స్ నివేదికలు బ్యాంకింగ్ రంగంలో లిక్విడిటీ పరిస్థితిని స్పష్టంగా ప్రతిబింబిస్తాయి. బ్యాంక్ నిఫ్టీ మరియు ఇతర బ్యాంకింగ్ సూచీలు ఈ ద్రవ్య సర్దుబాట్ల ఆధారంగా తమ కదలికలను కొనసాగిస్తాయి.\n\nపెట్టుబడిదారులు మరియు ఆర్థిక విశ్లేషకులు స్వల్పకాలిక వడ్డీ రేట్ల ధోరణిని అర్థం చేసుకోవడానికి ఈ అధికారిక వివరాలను పరిశీలిస్తారు. ఆర్బీఐ పోర్టల్ ద్వారా ఈ గణాంకాలు ఎప్పటికప్పుడు అందుబాటులో ఉంటాయి."
             }
           ],
           "faqs": [
             {
-              "q": "జన్ ధన్ ఖాతాదారులకు వర్తించే ప్రమాద బీమా మొత్తం ఎంత?",
-              "a": "అర్హత నిబంధనలను సంతృప్తి పరిచే జన్ ధన్ ఖాతాదారులకు ₹2 లక్షల వరకు ప్రమాద బీమా లభిస్తుంది."
+              "q": "డిసెంబర్ 24, 2026 నాటి ఆర్బీఐ మనీ మార్కెట్ నివేదికలో ఓవర్‌నైట్ వాల్యూమ్ ఎంత?",
+              "a": "ఓవర్‌నైట్ సెగ్మెంట్ (I+II+III+IV) మొత్తం ట్రేడింగ్ వాల్యూమ్ ₹6,72,999.71 కోట్లుగా నమోదైంది."
             },
             {
-              "q": "జన్ ధన్ ఖాతా కింద ఎంత ఓవర్‌డ్రాఫ్ట్ సదుపాయం పొందవచ్చు?",
-              "a": "నియమ నిబంధనలకు లోబడి అర్హులైన ఖాతాదారులకు ₹10,000 వరకు ఓవర్‌డ్రాఫ్ట్ సదుపాయం లభిస్తుంది."
+              "q": "కాల్ మనీ సెగ్మెంట్‌లో వెయిటెడ్ యావరేజ్ రేటు ఎంతగా నమోదైంది?",
+              "a": "కాల్ మనీ సెగ్మెంట్‌లో వెయిటెడ్ యావరేజ్ రేటు 6.06 శాతంగా ఉండి, వాల్యూమ్ ₹12,660.15 కోట్లుగా ఉంది."
             },
             {
-              "q": "డిసెంబర్ 16, 2026 నాటికి దేశంలో మొత్తం ఎన్ని జన్ ధన్ ఖాతాలు నమోదయ్యాయి?",
-              "a": "అధికారిక పోర్టల్ డేటా ప్రకారం డిసెంబర్ 16, 2026 నాటికి దేశవ్యాప్తంగా 59.87 కోట్ల జన్ ధన్ ఖాతాలు ఉన్నాయి."
+              "q": "ఈ మనీ మార్కెట్ ఆపరేషన్స్ వివరాలను అధికారికంగా ఎక్కడ చూడవచ్చు?",
+              "a": "ఈ వివరాలను భారతీయ రిజర్వ్ బ్యాంక్ (RBI) అధికారిక వెబ్‌పోర్టల్ ద్వారా రిపోర్టు రూపంలో చూడవచ్చు."
             }
           ],
           "seo_keywords": [
-            "జన్ ధన్ ఖాతా 2026",
-            "జన్ ధన్ ఖాతా ఓవర్‌డ్రాఫ్ట్",
-            "ప్రమాద బీమా నిబంధనలు",
-            "ప్రభుత్వ బ్యాంకింగ్ మార్గదర్శకాలు",
-            "జన్ ధన్ ఖాతా ప్రయోజనాలు"
+            "ఆర్బీఐ కొత్త నిబంధనలు",
+            "బ్యాంక్ వడ్డీ రేట్లు",
+            "మనీ మార్కెట్ ఆపరేషన్స్",
+            "ఆర్బీఐ అప్డేట్",
+            "బ్యాంక్ నిఫ్టీ"
           ]
         }
       },
       "published_times": {
-        "en": "2026-12-27T20:53:21+05:30",
-        "gu": "2026-12-27T20:53:29+05:30",
-        "hi": "2026-12-27T20:53:33+05:30",
-        "ta": "2026-12-27T20:53:37+05:30",
-        "te": "2026-12-27T20:53:46+05:30"
-      },
-      "telegram_sent": true
-    },
-    "pib_trade_policy_c0778386": {
-      "writing_style": "ANALYST_NOTEBOOK",
-      "trends_bundle": {
-        "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "india trade deal defence news today",
-            "indian railways project news today",
-            "parliament bill passed union budget update",
-            "union cabinet decision gst news india"
-          ],
-          "gu": [
-            "ભારત ટ્રેડ ડીલ ડિફેન્સ ન્યૂઝ",
-            "રેલવે સેક્ટર ન્યૂઝ આજે",
-            "સંસદ બજેટ નિર્ણય આજે",
-            "કેબિનેટ અને GST ન્યૂઝ"
-          ],
-          "hi": [
-            "भारत ट्रेड डील डिफेंस न्यूज़ आज",
-            "रेलवे सेक्टर न्यूज़ आज",
-            "संसद और बजट फैसला आज",
-            "कैबिनेट निर्णय और जीएसटी न्यूज़"
-          ],
-          "ta": [
-            "இந்தியா வர்த்தக பாதுகாப்பு ஒப்பந்தம்",
-            "இந்திய ரயில்வே பட்ஜெட் செய்திகள்"
-          ],
-          "te": [
-            "భారత్ ట్రేడ్ డిఫెన్స్ డీల్ వార్తలు",
-            "రైల్వే పార్లమెంట్ బడ్జెట్ నిర్ణయాలు"
-          ]
-        },
-        "top_seo_keywords": [
-          "india trade deal defence news today",
-          "indian railways project news today",
-          "parliament bill passed union budget update",
-          "union cabinet decision gst news india"
-        ]
-      },
-      "slug": "jitendra-singh-pushes-bilawar-basoli-bani-2026-12-27",
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/jitendra-singh-pushes-bilawar-basoli-bani-2026-12-27.jpg",
-      "published_packs": {
-        "en": {
-          "seo_title": "Dr. Jitendra Singh Pushes Bilawar-Basoli-Bani Railway Line & DRDO Portal Update",
-          "meta_description": "New railway line proposal for Jammu & Kashmir taken up with Railway Minister Ashwini Vaishnaw alongside latest DRDO portal and automated laundry.",
-          "lead": "Official governance updates on December 27, 2026, bring fresh focus to regional infrastructure and institutional recruitment portals across the country. Dr. Jitendra Singh has formally taken up the proposed Bilawar-Basoli-Bani-Bhaderwah railway line with Railway Minister Ashwini Vaishnaw to improve connectivity in Jammu and Kashmir. Simultaneously, the Ministry of Defence has directed applicants to check official career updates directly on the DRDO portal, while Indian Railways introduces technology-driven upgrades in divisional laundries.",
-          "highlights": [
-            "Bilawar-Basoli-Bani-Bhaderwah railway line proposal raised with Railway Minister Ashwini Vaishnaw",
-            "Defence recruitment and procurement applications directed through the official drdo.gov.in portal",
-            "Indian Railways pilots technology-based stain detection systems in divisional laundries at Pune, Jaipur, and Jodhpur",
-            "Press Information Bureau releases outline key administrative and technological modernization steps"
-          ],
-          "sections": [
-            {
-              "heading": "How Will the Bilawar-Basoli-Bani Railway Line Proposal Transform Regional Connectivity?",
-              "body": "The infrastructure push in Jammu and Kashmir received fresh momentum as Dr. Jitendra Singh actively pursued the Bilawar-Basoli-Bani-Bhaderwah railway line project with Railway Minister Ashwini Vaishnaw. Local stakeholders and commuters have long awaited improved rail linkages to ease mountainous transit bottlenecks and boost economic activity in remote districts.\n\nWhile the proposal remains under active administrative discussion, translating such blueprint routes into sanctioned tracks requires extensive feasibility clearances and capital allocation. Investors tracking railway ancillaries and construction contractors watch these initial ministerial dialogues closely for future tender visibility."
-            },
-            {
-              "heading": "What Do the Latest Indian Railways Laundry Pilots Mean for Operations?",
-              "body": "Indian Railways has initiated a modern technology-based stain detection pilot project across key divisional laundries located in Pune, Jaipur, and Jodhpur. This targeted system aims to drastically enhance the quality and hygiene standards of washed linen supplied to passengers on long-distance trains.\n\nOperational efficiency and passenger comfort remain central focus areas for railway authorities as technology integration expands beyond locomotive safety into back-end housekeeping. Vendors supplying washing machinery and digital sensor components stand to benefit if these pilot frameworks scale successfully across pan-India zones."
-            },
-            {
-              "heading": "Where Can Candidates Check Official Defence Procurement and Career Updates?",
-              "body": "Aspirants and industry partners tracking defence developments are advised to utilize official channels rather than relying on unverified third-party notifications. The Ministry of Defence maintains dedicated portals like drdo.gov.in for handling official institutional announcements and recruitment procedures.\n\nMonitoring authentic government releases helps investors and job seekers avoid speculative rumors regarding defence contracts and career openings. Staying aligned with verified PIB communiques ensures clarity on all ongoing public sector modernization initiatives."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "Which railway line proposal was discussed with Railway Minister Ashwini Vaishnaw?",
-              "a": "Dr. Jitendra Singh took up the Bilawar-Basoli-Bani-Bhaderwah railway line proposal with Railway Minister Ashwini Vaishnaw."
-            },
-            {
-              "q": "Which railway divisions are testing the new stain detection pilot project?",
-              "a": "Indian Railways has initiated the technology-based stain detection pilot project in laundries located at the Pune, Jaipur, and Jodhpur divisions."
-            },
-            {
-              "q": "Where should applicants check official defence sector notifications and updates?",
-              "a": "Applicants can review official updates and notices directly through the designated government portal at drdo.gov.in."
-            }
-          ],
-          "seo_keywords": [
-            "india defence deals mod drdo procurement update",
-            "indian railways project news today",
-            "bilawar basoli bani railway line",
-            "indian railways laundry pilot",
-            "pib official updates railway minister"
-          ],
-          "thumb_headline": "Railways & DRDO Updates Dec 2026",
-          "thumb_badge": "RAIL & DEFENCE"
-        },
-        "gu": {
-          "seo_title": "ડિફેન્સ અને રેલવે અપડેટ: DRDO માં અરજી અને બસાવર-બાની રેલવે લાઇન પ્રોજેક્ટ",
-          "meta_description": "DRDO ડિફેન્સ કરિયર અપડેટ અને પુણે-જૈપુર-જોધપુર રેલવે લોન્ડ્રીમાં આધુનિક સ્ટેન ડિટેક્શન પાઇલટ પ્રોજેક્ટની સંપૂર્ણ માહિતી.",
-          "lead": "ડિફેન્સ રિસર્ચ એન્ડ ડેવલપમેન્ટ ઓર્ગેનાઇઝેશન (DRDO) દ્વારા drdo.gov.in પર કરિયરની નવી તકો માટે અરજીઓ મંગાવવામાં આવી છે. આ સાથે જ ભારતીય રેલવે દ્વારા મુસાફરોની સુવિધા માટે મહત્વપૂર્ણ પગલાં લેવામાં આવી રહ્યા છે, જેમાં રેલવે લાઇન પ્રસ્તાવ અને ટેકનોલોજી આધારિત અપડેટ્સ સામેલ છે. તાજેતરના સરકારી અપડેટ્સ મુજબ સંરક્ષણ અને પરિવહન ક્ષેત્રે મહત્વના વિકાસ થઈ રહ્યા છે જેની સીધી અસર સંબંધિત ક્ષેત્રો પર પડે છે.",
-          "highlights": [
-            "DRDO ની સત્તાવાર વેબસાઇટ drdo.gov.in પર ડિફેન્સ નોકરીઓ માટે અરજી કરવાની તક",
-            "બિલાવર-બાસોલી-બાની-ભદરવાહ રેલવે લાઇન પ્રોજેક્ટ અંગે ઉચ્ચ સ્તરીય ચર્ચા",
-            "પુણે, જૈપુર અને જોધપુર ડિવિઝનની રેલવે લોન્ડ્રીમાં પાઇલટ પ્રોજેક્ટ શરૂ",
-            "યાત્રીઓની સુવિધા અને ધોયેલા લિનનની ગુણવત્તા સુધારવા માટે ટેકનોલોજીનો ઉપયોગ"
-          ],
-          "sections": [
-            {
-              "heading": "DRDO માં જોડાવાની તક: અરજી કેવી રીતે કરવી અને શું છે વિગતો?",
-              "body": "દેશના સંરક્ષણ સંશોધન ક્ષેત્ર સાથે જોડાવા માંગતા યુવાનો માટે DRDO ની સત્તાવાર વેબસાઇટ drdo.gov.in પર વિગતો ઉપલબ્ધ છે. ઉમેદવારો તેમની લાયકાત મુજબ ઉપલબ્ધ જગ્યાઓ માટે ઓનલાઇન અરજી પ્રક્રિયા પૂર્ણ કરી શકે છે.\n\nસરકારી સંરક્ષણ ક્ષેત્રમાં કારકિર્દી બનાવવા માટે આ એક ઉત્તમ તક છે. રસ ધરાવતા ઉમેદવારોએ સમયમર્યાદા ધ્યાનમાં રાખીને સત્તાવાર પોર્ટલ પર જઈને જરૂરી વિગતો ચકાસી લેવી જોઈએ."
-            },
-            {
-              "heading": "રેલવે સેક્ટરમાં શું નવા બદલાવ આવી રહ્યા છે?",
-              "body": "ભારતીય રેલવે દ્વારા મુસાફરીનો અનુભવ સુધારવા માટે સતત નવા પ્રયાસો થઈ રહ્યા છે. ડૉ. જિતેન્દ્ર સિંહ દ્વારા બિલાવર-બાસોલી-બાની-ભદરવાહ નવી રેલવે લાઇનનો પ્રસ્તાવ રેલવે મંત્રી અશ્વિની વૈષ્ણવ સમક્ષ રજૂ કરવામાં આવ્યો છે.\n\nઆ પ્રસ્તાવ અમલમાં આવવાથી પ્રાદેશિક કનેક્ટિવિટીમાં મોટો સુધારો થશે. ક્ષેત્રના વિકાસ માટે આ રેલવે લાઇન અત્યંત મહત્વપૂર્ણ છે."
-            },
-            {
-              "heading": "લોન્ડ્રી સેવાઓમાં ટેકનોલોજીનો ઉપયોગ કેમ શરૂ કરાયો?",
-              "body": "રેલવે પ્રવાસીઓને સ્વચ્છ લિનન પૂરું પાડવા માટે ટેકનોલોજીની મદદ લેવામાં આવી રહી છે. પુણે, જૈપુર અને જોધપુર ડિવિઝનની રેલવે લોન્ડ્રીમાં સ્ટેન ડિટેક્શન પાઇલટ પ્રોજેક્ટ શરૂ કરવામાં આવ્યો છે.\n\nઆ આધુનિક પ્રણાલીથી ધોયેલા કપડાંની ગુણવત્તા ચકાસવામાં ચોકસાઈ વધશે. રેલવે વિભાગ મુસાફરોની સુવિધા માટે આ ટેકનોલોજીના ઉપયોગ પર ભાર આપી રહ્યો છે."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "DRDO ની નોકરીઓ માટે કઈ વેબસાઇટ પર અરજી કરવાની છે?",
-              "a": "ઉમેદવારોએ સત્તાવાર પોર્ટલ drdo.gov.in પર જઈને અરજી સંબંધિત વિગતો ચકાસીને અરજી કરવાની રહેશે."
-            },
-            {
-              "q": "કયા રેલવે સ્ટેશનોની લોન્ડ્રીમાં પાઇલટ પ્રોજેક્ટ શરૂ થયો છે?",
-              "a": "પુણે, જૈપુર અને જોધપુર ડિવિઝનની રેલવે લોન્ડ્રીમાં સ્ટેન ડિટેક્શન પાઇલટ પ્રોજેક્ટ શરૂ કરવામાં આવ્યો છે."
-            },
-            {
-              "q": "બિલાવર-બાસોલી-બાની-ભદરવાહ રેલવે લાઇનનો પ્રસ્તાવ કોણે રજૂ કર્યો?",
-              "a": "આ રેલવે લાઇનનો પ્રસ્તાવ ડૉ. જિતેન્દ્ર સિંહ દ્વારા રેલવે મંત્રી અશ્વિની વૈષ્ણવ સમક્ષ રજૂ કરવામાં આવ્યો છે."
-            }
-          ],
-          "seo_keywords": [
-            "ભારત ટ્રેડ ડીલ ડિફેન્સ ન્યૂઝ",
-            "રેલવે સેક્ટર ન્યૂઝ આજે",
-            "સંસદ બજેટ નિર્ણય આજે",
-            "કેબિનેટ અને GST ન્યૂઝ",
-            "DRDO કરિયર અપડેટ"
-          ],
-          "telegram_note": "DRDO માં અરજી કરવા માટે drdo.gov.in પર જાઓ. રેલવે સેક્ટરમાં લોન્ડ્રી પ્રોજેક્ટ અને નવી રેલવે લાઇન પ્રસ્તાવ પર કામ શરૂ."
-        },
-        "hi": {
-          "seo_title": "डिफेंस डील और रेलवे प्रोजेक्ट्स अपडेट: drdo.gov.in पर आवेदन और नई रेल लाइन",
-          "meta_description": "डीआरडीओ और रक्षा मंत्रालय की नई पहलों के साथ बिलावर-बसोली रेलवे लाइन और पुणे-जयपुर में एआई आधारित लॉन्ड्री पायलट प्रोजेक्ट की पूरी जानकारी।",
-          "lead": "रक्षा मंत्रालय और डीआरडीओ की तरफ से तकनीकी शोध और प्रक्रियाओं को आगे बढ़ाने के लिए drdo.gov.in पर आवेदन आमंत्रित किए गए हैं, जो देश के रक्षा क्षेत्र के लिए महत्वपूर्ण कदम है। इसके साथ ही भारतीय रेलवे ने अपने बुनियादी ढांचे और यात्री सुविधाओं को बेहतर बनाने के लिए कई नए और आधुनिक प्रोजेक्ट्स पर काम शुरू कर दिया है। 27 दिसंबर 2026 के इन ताजा आधिकारिक अपडेट्स में रेलवे नेटवर्क के विस्तार से लेकर तकनीक के इस्तेमाल तक कई बड़े फैसले शामिल हैं।",
-          "highlights": [
-            "रक्षा मंत्रालय और डीआरडीओ की तरफ से drdo.gov.in पर आवेदन प्रक्रिया शुरू कर दी गई है।",
-            "बिलावर-बसोली-बानी-भदरवाह रेलवे लाइन के प्रस्ताव को रेल मंत्री अश्विनी वैष्णव के समक्ष रखा गया है।",
-            "पुणे, जयपुर और जोधपुर डिवीजनों की लॉन्ड्री में एआई-आधारित स्टेन डिटेक्शन पायलट प्रोजेक्ट की शुरुआत हुई है।",
-            "रेलवे ने धुले हुए लिनेन की गुणवत्ता सुधारने के लिए आधुनिक तकनीक को अपनाया है।"
-          ],
-          "sections": [
-            {
-              "heading": "drdo.gov.in पर आवेदन और रक्षा मंत्रालय की ताजा प्रक्रिया से क्या जुड़े हैं मायने?",
-              "body": "रक्षा अनुसंधान और विकास संगठन यानी डीआरडीओ द्वारा आधिकारिक पोर्टल drdo.gov.in पर विभिन्न पदों और प्रक्रियाओं के लिए आवेदन प्रक्रिया खुली हुई है। देश के रक्षा क्षेत्र में तकनीकी आत्मनिर्भरता को बढ़ावा देने के उद्देश्य से यह कदम युवाओं और शोधकर्ताओं के लिए एक अवसर साबित होता है। रक्षा मंत्रालय के इन मंचों पर मिलने वाले नए अवसरों से स्वदेशी रक्षा उत्पादन और तकनीकी रिसर्च को सीधे गति मिलती है।\n\nइस प्रक्रिया के जरिए योग्य उम्मीदवार सीधे आधिकारिक वेबसाइट पर जाकर अपनी पात्रता के अनुसार आवेदन कर सकते हैं। सरकार का मुख्य जोर रक्षा क्षेत्र में रिसर्च और मैन्युफैक्चरिंग दोनों मोर्चों पर क्षमता बढ़ाने पर है, जिसके लिए पारदर्शी डिजिटल प्लेटफॉर्म तैयार किए गए हैं।"
-            },
-            {
-              "heading": "बिलावर-बसोली रेलवे लाइन प्रस्ताव और रेलवे के नए प्रोजेक्ट्स से किसे होगा फायदा?",
-              "body": "डॉ. जितेन्द्र सिंह ने बिलावर-बसोली-बानी-भदरवाह नई रेलवे लाइन के महत्वपूर्ण प्रस्ताव को रेल मंत्री अश्विनी वैष्णव के सामने उठाया है। इस रेल परियोजना के जरिए दुर्गम पहाड़ी क्षेत्रों में संपर्क बेहतर होने की उम्मीद है, जिससे स्थानीय व्यापार और पर्यटन को बड़ा बढ़ावा मिलेगा। रेल मंत्री के साथ इस उच्च स्तरीय चर्चा के बाद आने वाले दिनों में इस रूट पर सर्वे और निर्माण कार्य को लेकर तेजी आने की संभावना है।\n\nदूसरी तरफ, भारतीय रेलवे ने यात्रियों की सुविधा को ध्यान में रखते हुए पुणे, जयपुर और जोधपुर डिवीजनों की रेलवे लॉन्ड्री में एआई-आधारित स्टेन डिटेक्शन पायलट प्रोजेक्ट शुरू किया है। इस नई तकनीक से ट्रेनों में मिलने वाले चादर और लिनेन की धुलाई की गुणवत्ता स्वतः जांची जाएगी। आर्टिफिशियल इंटेलिजेंस के उपयोग से साफ-सफाई में लापरवाही की गुंजाइश खत्म होगी और यात्रियों को बेहतर सेवाएं मिलेंगी।"
-            },
-            {
-              "heading": "इन सरकारी फैसलों से आम नागरिकों और रक्षा-रेलवे सेक्टर पर क्या असर पड़ेगा?",
-              "body": "डीआरडीओ और रक्षा मंत्रालय की पहलों से देश के डिफेंस मैन्युफैक्चरिंग इकोसिस्टम को मजबूत आधार मिल रहा है। जब युवा तकनीकी और रक्षा शोध से जुड़ते हैं, तो देश की सुरक्षा प्रणालियों को घरेलू स्तर पर ही आधुनिक बनाने में मदद मिलती है।\n\nरेलवे के मोर्चे पर एआई तकनीक के इस्तेमाल और नई लाइनों के प्रस्ताव दर्शाते हैं कि सरकार बुनियादी ढांचे के आधुनिकीकरण पर पूरा ध्यान दे रही है। यात्रियों को बेहतर लिनेन मिलना और पहाड़ी इलाकों में रेल नेटवर्क का विस्तार होना सीधे तौर पर आम जनता के जीवन को सुगम बनाता है। इन सभी विकास कार्यों की आधिकारिक और विस्तृत जानकारी के लिए संबंधित मंत्रालयों की वेबसाइट्स पर नजर रखी जा सकती है।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "drdo.gov.in पर आवेदन करने के लिए आधिकारिक पोर्टल कौन सा है?",
-              "a": "डिफेंस डील और डीआरडीओ से जुड़ी जानकारियों और आवेदन के लिए आधिकारिक वेबसाइट drdo.gov.in का उपयोग किया जाता है।"
-            },
-            {
-              "q": "बिलावर-बसोली-बानी-भदरवाह रेलवे लाइन का प्रस्ताव किसके पास उठाया गया है?",
-              "a": "यह प्रस्ताव डॉ. जितेन्द्र सिंह द्वारा रेल मंत्री अश्विनी वैष्णव के समक्ष विचार के लिए रखा गया है।"
-            },
-            {
-              "q": "एआई-आधारित स्टेन डिटेक्शन पायलट प्रोजेक्ट किन रेलवे डिवीजनों में शुरू हुआ है?",
-              "a": "यह पायलट प्रोजेक्ट पुणे, जयपुर और जोधपुर डिवीजनों की रेलवे लॉन्ड्री में शुरू किया गया है।"
-            }
-          ],
-          "seo_keywords": [
-            "भारत ट्रेड डील डिफेंस न्यूज़ आज",
-            "रेलवे सेक्टर न्यूज़ आज",
-            "संसद और बजट फैसला आज",
-            "कैबिनेट निर्णय और जीएसटी न्यूज़",
-            "DRDO recruitment 2026",
-            "Indian Railways AI project"
-          ]
-        },
-        "ta": {
-          "seo_title": "இந்திய ரயில்வே மற்றும் பாதுகாப்புத் துறை அமைச்சகத்தின் புதிய அறிவிப்புகள்: முழு விவரம்",
-          "meta_description": "டிசம்பர் 27, 2026 அன்று பாதுகாப்புத் துறை அமைச்சகம் மற்றும் இந்திய ரயில்வே வெளியிட்ட முக்கிய திட்டங்கள் மற்றும் அறிவிப்புகளின் முழு விவரங்கள்.",
-          "lead": "பாதுகாப்புத் துறை அமைச்சகத்தின் drdo.gov.in இணையதளத்தில் விண்ணப்பிக்க வேண்டிய வாய்ப்புகளுடன், பிலாவார்-பசோலி-பனி-படேர்வா ரயில் பாதை திட்ட முன்மொழிவை மத்திய அமைச்சர் டாக்டர் ஜிதேந்திர சிங் ரயில்வே அமைச்சர் அஸ்வினி வைவ் அவர்களிடம் கொண்டு சென்றுள்ளார். டிசம்பர் 27, 2026 நிலவரப்படி, புனே, ஜெய்ப்பூர் மற்றும் ஜோத்பூர் கோட்டங்களில் உள்ள லாண்டரிகளில் செயற்கை நுண்ணறிவு (AI) அடிப்படையிலான கறை கண்டறியும் பைலட் திட்டம் தொடங்கப்பட்டுள்ளது.",
-          "highlights": [
-            "drdo.gov.in இணையதளத்தில் பாதுகாப்புத் துறை சார்ந்த அறிவிப்புகள் மற்றும் விண்ணப்ப வாய்ப்புகள்.",
-            "பிலாவார்-பசோலி-பனி-படேர்வா புதிய ரயில் பாதை திட்ட முன்மொழிவு பரிசீலனை.",
-            "புனே, ஜெய்ப்பூர் மற்றும் ஜோத்பூர் ரயில்வே லாண்டரிகளில் ஏஐ அடிப்படையிலான கறை கண்டறியும் திட்டம்.",
-            "இந்திய ரயில்வேயின் சேவைகளை மேம்படுத்தும் புதிய தொழில்நுட்ப முயற்சிகள்."
-          ],
-          "sections": [
-            {
-              "heading": "பாதுகாப்புத் துறை அமைச்சகத்தின் புதிய அறிவிப்புகள் மற்றும் drdo.gov.in இணையதளப் பயன்கள் என்ன?",
-              "body": "டிசம்பர் 27, 2026 நிலவரப்படி, பாதுகாப்புத் துறை அமைச்சகம் மற்றும் DRDO தொடர்பான புதிய வேலைவாய்ப்புகள் மற்றும் செயல்முறைகளுக்கு drdo.gov.in இணையதளத்தை நாட வேண்டும் என அதிகாரப்பூர்வ தகவல்கள் தெரிவிக்கின்றன. தொழில்நுட்ப மற்றும் ஆராய்ச்சித் துறைகளில் ஆர்வமுள்ள இளைஞர்கள் இந்த போர்ட்டல் மூலமாக தங்களின் விண்ணப்பங்களைச் சமர்ப்பிக்கலாம்.\n\nநாட்டில் பாதுகாப்பு ஆராய்ச்சி மற்றும் மேம்பாட்டுத் துறையை வலுப்படுத்த பல புதிய முன்னெடுப்புகள் எடுக்கப்பட்டு வருகின்றன. தகுதியானவர்கள் அந்தந்த அறிவிப்புகளின் அடிப்படையில் உரிய நடைமுறைகளைப் பின்பற்றி விண்ணப்பிக்கலாம்."
-            },
-            {
-              "heading": "ரயில்வே துறையில் புதிய திட்டங்களும் ஏஐ தொழில்நுட்பமும் எப்படிச் செயல்படுகின்றன?",
-              "body": "பிலாவார்-பசோலி-பனி-படேர்வா ரயில் பாதை திட்ட முன்மொழிவை மத்திய இணை அமைச்சர் டாக்டர் ஜிதேந்திர சிங் ரயில்வே அமைச்சர் அஸ்வினி வைவ் அவர்களிடம் தீவிரமாக முன்னெடுத்துச் சென்றுள்ளார். இந்த புதிய ரயில் பாதை அப்பகுதி மக்களின் நீண்டகால போக்குவரத்து தேவைகளைப் பூர்த்தி செய்யும் வகையில் திட்டமிடப்பட்டுள்ளது.\n\nஇதற்கிடையே, இந்திய ரயில்வே தனது சேவைகளின் தரத்தை உயர்த்த புனே, ஜெய்ப்பூர் மற்றும் ஜோத்பூர் கோட்ட லாண்டரிகளில் செயற்கை நுண்ணறிவு அடிப்படையிலான கறை கண்டறியும் பைலட் திட்டத்தைத் தொடங்கியுள்ளது. இதன் மூலம் பயணிகளுக்கு வழங்கப்படும் படுக்கை விரிப்புகள் மற்றும் துணிகளின் துாய்மைத் தரம் மேலும் மேம்படும்."
-            },
-            {
-              "heading": "இந்தத் திட்டங்களால் பொதுமக்களுக்கும் பயணிகளுக்கும் கிடைக்கும் பலன்கள் என்ன?",
-              "body": "ரயில்வே லாண்டரிகளில் ஏஐ தொழில்நுட்பத்தைப் பயன்படுத்துவது துணிகளில் உள்ள கறைகளைத் துல்லியமாகக் கண்டறிந்து துாய்மைப்படுத்தும் பணியை விரைவுபடுத்துகிறது. இது பயணிகளுக்கு சுகாதாரமான மற்றும் உயர் தரமான சேவைகளை வழங்குவதை உறுதி செய்யும்.\n\nமறுபுறம், புதிய ரயில் பாதை திட்டங்கள் நிறைவேறும் போது தொலைதூரப் பகுதிகளுக்கு இடையேயான போக்குவரத்து இணைப்பு எளிதாகும். இந்தத் திட்டங்கள் அனைத்தும் நாட்டின் உள்கட்டமைப்பு வளர்ச்சியை மேம்படுத்தும் நோக்கில் செயல்படுத்தப்பட்டு வருகின்றன."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "பாதுகாப்புத் துறை தொடர்பான அறிவிப்புகளை எங்கு பார்த்து விண்ணப்பிக்க வேண்டும்?",
-              "a": "பாதுகாப்புத் துறை அமைச்சகம் மற்றும் DRDO தொடர்பான தகவல்களுக்கு drdo.gov.in அதிகாரப்பூர்வ இணையதளத்தைப் பார்வையிடலாம்."
-            },
-            {
-              "q": "புதிய ரயில் பாதை திட்ட முன்மொழிவை யாரிடம் கொண்டு செல்லப்பட்டுள்ளது?",
-              "a": "பிலாவார்-பசோலி-பனி-படேர்வா ரயில் பாதை திட்ட முன்மொழிவை டாக்டர் ஜிதேந்திர சிங் ரயில்வே அமைச்சர் அஸ்வினி வைவ் அவர்களிடம் கொண்டு சென்றுள்ளார்."
-            },
-            {
-              "q": "ஏஐ அடிப்படையிலான கறை கண்டறியும் திட்டம் எந்தெந்த ரயில்வே கோட்டங்களில் தொடங்கப்பட்டுள்ளது?",
-              "a": "இந்த பைலட் திட்டம் புனே, ஜெய்ப்பூர் மற்றும் ஜோத்பூர் கோட்டங்களில் உள்ள ரயில்வே லாண்டரிகளில் தொடங்கப்பட்டுள்ளது."
-            }
-          ],
-          "seo_keywords": [
-            "இந்தியா வர்த்தக பாதுகாப்பு ஒப்பந்தம்",
-            "இந்திய ரயில்வே பட்ஜெட் செய்திகள்",
-            "DRDO recruitment 2026",
-            "Indian Railways AI project",
-            "Dr Jitendra Singh railway line",
-            "drdo gov in apply"
-          ]
-        },
-        "te": {
-          "seo_title": "భారత్ డిఫెన్స్ డీల్ మరియు రైల్వే కొత్త అప్‌డేట్స్: 27 డిసెంబర్ 2026",
-          "meta_description": "డీఆర్‌డీవో డిఫెన్స్ కొనుగోళ్లు మరియు రైల్వే మంత్రిత్వ శాఖ తాజా ప్రాజెక్ట్ అప్‌డేట్స్ పూర్తి వివరాలు.",
-          "lead": "డిఫెన్స్ మంత్రిత్వ శాఖ మరియు డీఆర్‌డీవో పోర్టల్ ద్వారా రక్షణ రంగ కొనుగోళ్ల కోసం దరఖాస్తు ప్రక్రియ కొనసాగుతోంది. ఇదే సమయంలో ఇండియన్ రైల్వేస్ ప్రయాణికుల సేవలను మెరుగుపరచడానికి కొత్త ఏఐ ఆధారిత పైలట్ ప్రాజెక్ట్‌లను మరియు రైల్వే లైన్ ప్రతిపాదనలను ముందుకు తెచ్చింది. కేంద్ర ప్రభుత్వ ఈ తాజా నిర్ణయాలు దేశంలోని రక్షణ మరియు రవాణా రంగాలపై చూపనున్నాయి. సామాన్య ప్రజలు మరియు పారిశ్రామిక వర్గాలు ఈ పరిణామాలను నిశితంగా పరిశీలిస్తున్నాయి.",
-          "highlights": [
-            "డీఆర్‌డీవో అధికారిక వెబ్‌సైట్ drdo.gov.in ద్వారా రక్షణ రంగ దరఖాస్తులు మరియు కొనుగోళ్లు ప్రారంభం.",
-            "పూణే, జైపూర్ మరియు జోధ్‌పూర్ డివిజన్లలో రైల్వే లాండ్రీల కోసం ఏఐ ఆధారిత స్టెయిన్ డిటెక్షన్ ప్రాజెక్ట్ ప్రారంభం.",
-            "బవర్‌-సోలి-బాని-భదేర్‌వా రైల్వే లైన్ ప్రతిపాదనను రైల్వే మంత్రి అశ్విని వైష్ణవ్‌ దృష్టికి తీసుకెళ్లిన డా. జితేంద్ర సింగ్.",
-            "ప్రభుత్వ రక్షణ మరియు రైల్వే ప్రాజెక్ట్‌ల ద్వారా మౌలిక వసతుల కల్పనకు పెద్దపీట."
-          ],
-          "sections": [
-            {
-              "heading": "డీఆర్‌డీవో పోర్టల్ ద్వారా రక్షణ రంగ కొనుగోళ్లు ఎలా కొనసాగుతున్నాయి?",
-              "body": "రక్షణ రంగంలో స్వదేశీ ఉత్పత్తిని మరియు సాంకేతికతను ప్రోత్సహించడానికి డీఆర్‌డీవో తన అధికారిక పోర్టల్ ద్వారా ప్రత్యేక దరఖాస్తులను ఆహ్వానిస్తోంది. ఆసక్తి గల పారిశ్రామిక భాగస్వాములు మరియు తయారీదారులు drdo.gov.in వెబ్‌సైట్‌ను సందర్శించి అవసరమైన వివరాలను పరిశీలించవచ్చు. ఈ విధానం దేశంలోని రక్షణ రంగానికి అవసరమైన అధునాతన పరికరాల సేకరణను మరింత పారదర్శకంగా మారుస్తుంది.\n\nప్రభుత్వం తీసుకుంటున్న ఈ చర్యల వల్ల దేశీయ రక్షణ పరిశ్రమలకు కొత్త అవకాశాలు ఏర్పడుతున్నాయి. ప్రైవేట్ మరియు ప్రభుత్వ రంగ సంస్థలు కలిసి పనిచేయడానికి రక్షణ మంత్రిత్వ శాఖ తగిన వాతావరణాన్ని కల్పిస్తోంది. దీని ద్వారా రక్షణ ఉత్పత్తుల నాణ్యత పెరగడంతో పాటు తయారీ వేగం కూడా పెరుగుతుంది."
-            },
-            {
-              "heading": "రైల్వే శాఖ ప్రవేశపెట్టిన కొత్త ఏఐ ప్రాజెక్ట్ మరియు లైన్ ప్రతిపాదన ఏమిటి?",
-              "body": "ప్రయాణికులకు అందించే బెడ్‌రోల్స్ మరియు వాష్ చేసిన లినెన్ నాణ్యతను మెరుగుపరచడానికి భారతీయ రైల్వేస్ నూతన సాంకేతికతను వాడనుంది. పూణే, జైపూర్ మరియు జోధ్‌పూర్ డివిజన్ల రైల్వే లాండ్రీలలో ఏఐ ఆధారిత స్టెయిన్ డిటెక్షన్ పైలట్ ప్రాజెక్ట్‌ను ప్రారంభించారు. ఈ కృత్రిమ మేధస్సు వ్యవస్థ బట్టలపై ఉన్న మరకలను స్వయంచాలకంగా గుర్తించి, శుభ్రపరిచే ప్రమాణాలను పెంచుతుంది.\n\nమరోవైపు, ప్రాంతీయ కనెక్టివిటీని పెంచే లక్ష్యంతో కీలకమైన బిలావర్-బసోలి-బాని-భదేర్‌వా రైల్వే లైన్ ప్రతిపాదనను కేంద్ర మంత్రి డా. జితేంద్ర సింగ్ రైల్వే మంత్రి అశ్విని వైష్ణవ్ దృష్టికి తీసుకెళ్లారు. ఈ కొత్త రైల్వే మార్గం నిర్మాణానికి సంబంధించిన సాధ్యాసాధ్యాలపై ప్రస్తుతం చర్చలు జరుగుతున్నాయి. ఈ ప్రాజెక్ట్ కార్యరూపం దాలిస్తే జమ్మూ కాశ్మీర్ ప్రాంతంలో రవాణా వ్యవస్థ మరింత బలపడుతుంది."
-            },
-            {
-              "heading": "ఈ ప్రభుత్వ నిర్ణయాల వల్ల ఏ రంగాలకు ప్రయోజనం చేకూరుతుంది?",
-              "body": "రక్షణ మరియు రైల్వే రంగాలలో అమలవుతున్న ఈ తాజా విధానాల వల్ల లాజిస్టిక్స్, టెక్నాలజీ మరియు మ్యానుఫ్యాక్చరింగ్ సెక్టార్లకు స్పష్టమైన లాభం చేకూరుతుంది. ముఖ్యంగా రైల్వే లాండ్రీలలో ఏఐ టెక్నాలజీ వాడకం ద్వారా సాంకేతిక పరిజ్ఞానం సేవారంగంలో ఎలా విస్తరిస్తుందో స్పష్టమవుతోంది. ఆటోమేషన్ మరియు నాణ్యత నియంత్రణపై ప్రభుత్వాలు పెడుతున్న దృష్టి భవిష్యత్తులో మరిన్ని ప్రాజెక్ట్‌లకు దారితీస్తుంది.\n\nపెట్టుబడిదారులు మరియు పరిశ్రమ వర్గాలు ఈ మార్పులను చాలా సానుకూలంగా చూస్తున్నాయి. ప్రభుత్వ టెండర్లు మరియు ప్రాజెక్ట్ కేటాయింపులకు సంబంధించి అధికారిక వెబ్‌సైట్లలో వచ్చే సమాచారాన్ని మాత్రమే నమ్మాలని నిపుణులు సూచిస్తున్నారు. రాబోయే రోజుల్లో రక్షణ మరియు రైల్వే బడ్జెట్ కేటాయింపులు ఈ రంగాష మనుగడను మరింత నిర్దేశిస్తాయి."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "డీఆర్‌డీవో పోర్టల్ ద్వారా రక్షణ రంగ దరఖాస్తులకు ఏ వెబ్‌సైట్‌ను సందర్శించాలి?",
-              "a": "రక్షణ రంగ కొనుగోళ్లు మరియు దరఖాస్తుల కోసం అధికారిక వెబ్‌సైట్ drdo.gov.in ను సందర్శించవచ్చు."
-            },
-            {
-              "q": "ఇండియన్ రైల్వేస్ ఏఐ ఆధారిత స్టెయిన్ డిటెక్షన్ ప్రాజెక్ట్‌ను ఎక్కడ ప్రారంభించింది?",
-              "a": "రైల్వే శాఖ ఈ పైలట్ ప్రాజెక్ట్‌ను పూణే, జైపూర్ మరియు జోధ్‌పూర్ డివిజన్ల లాండ్రీలలో ప్రారంభించింది."
-            },
-            {
-              "q": "బిలావర్-బసోలి-బాని-భదేర్‌వా రైల్వే లైన్ ప్రతిపాదనను ఎవరు చర్చకు తెచ్చారు?",
-              "a": "ఈ ప్రతిపాదనను డా. జితేంద్ర సింగ్ రైల్వే మంత్రి అశ్విని వైష్ణవ్ ముందు ప్రతిపాదించారు."
-            }
-          ],
-          "seo_keywords": [
-            "భారత్ ట్రేడ్ డిఫెన్స్ డీల్ వార్తలు",
-            "రైల్వే పార్లమెంట్ బడ్జెట్ నిర్ణయాలు",
-            "drdo.gov.in defence updates",
-            "indian railways ai project",
-            "defence ministry procurement"
-          ]
-        }
-      },
-      "published_times": {
-        "en": "2026-12-27T20:55:02+05:30",
-        "gu": "2026-12-27T20:55:16+05:30",
-        "hi": "2026-12-27T20:55:21+05:30",
-        "ta": "2026-12-27T20:55:25+05:30",
-        "te": "2026-12-27T20:55:31+05:30"
+        "en": "2026-12-28T10:19:53+05:30",
+        "gu": "2026-12-28T10:20:02+05:30",
+        "hi": "2026-12-28T10:20:06+05:30",
+        "ta": "2026-12-28T10:20:10+05:30",
+        "te": "2026-12-28T10:20:14+05:30"
       },
       "telegram_sent": true
     }
