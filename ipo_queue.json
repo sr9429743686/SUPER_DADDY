@@ -1292,8 +1292,8 @@
     "verification_checked_at": "2026-12-28T15:40:03+05:30"
   },
   {
-    "company": "CHAITANYA PROJECTS CONSULTANCY LIMITED",
-    "slug": "chaitanya-projects-consultancy-sme-drhp-filing",
+    "company": "Chaitanya Projects Consultancy",
+    "slug": "chaitanya-projects-consultancy-ipo-drhp-filing",
     "segment": "SME",
     "rhp_doc_type": "DRHP",
     "ipo_post_stage": "drhp_filing",
@@ -1309,13 +1309,24 @@
     "issue_size": "",
     "filing_date": "28 Dec 2026",
     "discovered_from": "BSE Notice (SME DRHP) (28 Dec 2026)",
-    "status": "verification_failed",
+    "status": "pending",
     "auto_discovered": true,
     "queued_at": "2026-12-28T15:39:28+05:30",
     "verification_errors": [
       "Auto-discovered filing had incomplete data (PDFs loaded=1, 3Y financial rows=0) — skipped to avoid incomplete article."
     ],
-    "verification_checked_at": "2026-12-28T15:40:25+05:30"
+    "verification_checked_at": "2026-12-28T15:40:25+05:30",
+    "custom_slug_locked": true,
+    "exchange": "BSE SME",
+    "filing_authority": "BSE SME",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/chaitanya-projects-consultancy/rhp_DRHP_CPCL.pdf",
+      "ipo_pdfs/chaitanya-projects-consultancy/rhp_Draft_Abridged_Prospectus.pdf"
+    ],
+    "added_at": "2026-12-28T14:10:36.150Z",
+    "rhp_pdf_path": "ipo_pdfs/chaitanya-projects-consultancy/rhp_DRHP_CPCL.pdf"
   },
   {
     "company": "PETRA INDUSTRIES LIMITED",
