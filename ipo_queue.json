@@ -1401,8 +1401,12 @@
       "ipo_pdfs/petra-industries-ipo-details/rhp_Petra_Industries_DRHP_20261226203951.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "verification_failed",
     "added_at": "2026-12-28T14:15:23.218Z",
-    "rhp_pdf_path": "ipo_pdfs/petra-industries-ipo-details/rhp_Petra_Industries_DRHP_20261226203951.pdf"
+    "rhp_pdf_path": "ipo_pdfs/petra-industries-ipo-details/rhp_Petra_Industries_DRHP_20261226203951.pdf",
+    "verification_errors": [
+      "Suspicious >35x revenue scale jump across periods ([('Q1 FY27', 26.7), ('FY26', 52.91), ('FY25', 0.53), ('FY24', 40.86)]) — verify Millions vs Crores unit"
+    ],
+    "verification_checked_at": "2026-12-28T19:46:55+05:30"
   }
 ]
