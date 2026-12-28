@@ -1467,5 +1467,24 @@
       "te"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/abc-infratech-ipo-details"
+  },
+  {
+    "company": "FAREYE TECHNOLOGIES",
+    "slug": "fareye-technologies-ipo-review",
+    "custom_slug_locked": true,
+    "segment": "-",
+    "exchange": "-",
+    "filing_authority": "-",
+    "rhp_doc_type": "DRHP",
+    "ipo_post_stage": "drhp_filing",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf"
+    ],
+    "rhp_urls": [],
+    "status": "pending",
+    "added_at": "2026-12-28T18:48:09.062Z",
+    "rhp_pdf_path": "ipo_pdfs/fareye-technologies/rhp_FAREYE_TECHNOLOGIES.pdf"
   }
 ]
