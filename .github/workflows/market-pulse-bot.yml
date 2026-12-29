@@ -74,14 +74,14 @@ jobs:
           AUTO_OFFICIAL_IPO_MAX_AGE_DAYS: "1"
           MAX_AUTO_IPO_POSTS_PER_RUN: "10"
           NO_DAILY_POST_LIMIT: "true"
-          NEWS_MAX_AGE_DAYS: "1"
+          NEWS_MAX_AGE_DAYS: "0"
           YESTERDAY_EVENING_START_HOUR_IST: "16"
-          BANKING_MAX_AGE_DAYS: "1"
-          PIB_MAX_AGE_DAYS: "1"
-          US_MARKET_MAX_AGE_DAYS: "1"
-          BANKING_MIN_IMPORTANCE_SCORE: "55"
-          PIB_MIN_IMPORTANCE_SCORE: "48"
-          US_MIN_IMPORTANCE_SCORE: "48"
+          BANKING_MAX_AGE_DAYS: "0"
+          PIB_MAX_AGE_DAYS: "0"
+          US_MARKET_MAX_AGE_DAYS: "0"
+          BANKING_MIN_IMPORTANCE_SCORE: "64"
+          PIB_MIN_IMPORTANCE_SCORE: "54"
+          US_MIN_IMPORTANCE_SCORE: "50"
           GEMINI_MAX_PER_DAY: "400"
           MAX_AUDIT_ROUNDS: "1"
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -101,7 +101,7 @@ jobs:
           if [ "$PULSE_MODE" = "all_desks" ]; then
             echo "=== 1/4 Checking Upcoming IPO Review ==="
             python -u market_pulse_bot.py --mode "upcoming_ipo_review" || true
-            echo "=== 2/4 Checking Banking / RBI (Today -> Yesterday Evening) ==="
+            echo "=== 2/4 Checking Banking / RBI (STRICT TODAY-ONLY Important News) ==="
             python -u market_pulse_bot.py --mode "banking_rbi" || true
             echo "=== 3/4 Checking PIB / Trade / Defence / Railways / Parliament / Budget ==="
             python -u market_pulse_bot.py --mode "pib_trade_policy" || true
