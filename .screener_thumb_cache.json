@@ -128,5 +128,15 @@
     "cmp": "",
     "pe": "",
     "ts": 1798524575.101599
+  },
+  "battery smart filed": {
+    "name": "Battery Smart Filed",
+    "about": "",
+    "sector_key": "",
+    "industry_phrase": "",
+    "mcap_cr": "",
+    "cmp": "",
+    "pe": "",
+    "ts": 1798534698.893758
   }
 }

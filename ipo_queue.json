@@ -1528,8 +1528,18 @@
       "ipo_pdfs/battery-smart-ipo-filing-drhp-in-sebi/rhp_1798523345659.PDF"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-29T08:55:54.675Z",
-    "rhp_pdf_path": "ipo_pdfs/battery-smart-ipo-filing-drhp-in-sebi/rhp_1798523345659.PDF"
+    "rhp_pdf_path": "ipo_pdfs/battery-smart-ipo-filing-drhp-in-sebi/rhp_1798523345659.PDF",
+    "published_at": "2026-12-29T14:28:36+05:30",
+    "last_score_max": 30,
+    "published_langs": [
+      "en",
+      "gu",
+      "hi",
+      "ta",
+      "te"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/battery-smart-ipo-filing-drhp-in-sebi"
   }
 ]
