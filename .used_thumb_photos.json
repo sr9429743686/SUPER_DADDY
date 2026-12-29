@@ -112,7 +112,6 @@
     "cf_ai:flux-1-schnell:8ef078c3"
   ],
   "used_queries": [
-    "hydroelectric dam power plant water",
     "tablet financial growth chart desk office",
     "warehouse logistics supply chain industrial facility",
     "modern luxury hotel building architecture",
@@ -151,7 +150,8 @@
     "ipo_drhp:positive:v1",
     "rbi_bank_notice:negative:v1",
     "share_news:positive:v0",
-    "ipo_drhp:positive:v1"
+    "ipo_drhp:positive:v1",
+    "ipo_gmp:positive:v1"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
@@ -173,7 +173,8 @@
     "ipo_drhp:positive:v1",
     "rbi_bank_notice:negative:v1",
     "share_news:positive:v0",
-    "ipo_drhp:positive:v1"
+    "ipo_drhp:positive:v1",
+    "ipo_gmp:positive:v1"
   ],
-  "updated_at": "2026-12-29T14:28:22+05:30"
+  "updated_at": "2026-12-29T14:59:59+05:30"
 }

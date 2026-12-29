@@ -138,5 +138,15 @@
     "cmp": "",
     "pe": "",
     "ts": 1798534698.893758
+  },
+  "battery smart": {
+    "name": "Battery Smart",
+    "about": "",
+    "sector_key": "",
+    "industry_phrase": "",
+    "mcap_cr": "",
+    "cmp": "",
+    "pe": "",
+    "ts": 1798536596.253921
   }
 }
