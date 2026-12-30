@@ -110,10 +110,10 @@
     "cf_ai:flux-1-schnell:b1f32baa",
     "cf_ai:flux-1-schnell:598e8925",
     "cf_ai:flux-1-schnell:8ef078c3",
-    "cf_ai:flux-1-schnell:5328707f"
+    "cf_ai:flux-1-schnell:5328707f",
+    "cf_ai:flux-1-schnell:1248b0da"
   ],
   "used_queries": [
-    "modern luxury hotel building architecture",
     "economic policy report calculator pen desk",
     "financial district glass towers business",
     "stock trading graph analytics monitor",
@@ -152,7 +152,8 @@
     "ipo_drhp:positive:v1",
     "ipo_gmp:positive:v1",
     "ipo_drhp:positive:v0",
-    "pib_trade:positive:v0"
+    "pib_trade:positive:v0",
+    "share_news:positive:v1"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
@@ -177,7 +178,8 @@
     "ipo_drhp:positive:v1",
     "ipo_gmp:positive:v1",
     "ipo_drhp:positive:v0",
-    "pib_trade:positive:v0"
+    "pib_trade:positive:v0",
+    "share_news:positive:v1"
   ],
-  "updated_at": "2026-12-29T19:14:54+05:30"
+  "updated_at": "2026-12-30T08:45:48+05:30"
 }
