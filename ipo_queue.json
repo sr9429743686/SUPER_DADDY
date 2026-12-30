@@ -1666,8 +1666,15 @@
       "ipo_pdfs/aggcon-equipments-international/rhp_Aggcon_Equipments_International_Limited_DRHP.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-30T12:43:56.911Z",
-    "rhp_pdf_path": "ipo_pdfs/aggcon-equipments-international/rhp_Aggcon_Equipments_International_Limited_DRHP.pdf"
+    "rhp_pdf_path": "ipo_pdfs/aggcon-equipments-international/rhp_Aggcon_Equipments_International_Limited_DRHP.pdf",
+    "published_at": "2026-12-30T18:16:04+05:30",
+    "last_score_max": 75,
+    "published_langs": [
+      "en",
+      "hi"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/aggcon-equipments-international-ipo-drhp-filing"
   }
 ]

@@ -114,7 +114,6 @@
     "cf_ai:flux-1-schnell:1248b0da"
   ],
   "used_queries": [
-    "modern expressway highway aerial road",
     "corporate glass office tower sunset skyline",
     "modern retail shopping mall interior architecture",
     "financial newspaper coffee laptop morning market",
@@ -153,6 +152,7 @@
     "share_news:positive:v1",
     "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v0",
+    "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v1"
   ],
   "used_scenes": [
@@ -182,7 +182,8 @@
     "share_news:positive:v1",
     "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v0",
+    "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v1"
   ],
-  "updated_at": "2026-12-30T18:11:10+05:30"
+  "updated_at": "2026-12-30T18:15:53+05:30"
 }
