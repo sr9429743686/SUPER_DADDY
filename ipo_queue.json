@@ -1588,8 +1588,15 @@
       "ipo_pdfs/moveinsync-technology-solutions-ipo-details/rhp_MOVEINSYNCDRHP.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-30T12:30:55.960Z",
-    "rhp_pdf_path": "ipo_pdfs/moveinsync-technology-solutions-ipo-details/rhp_MOVEINSYNCDRHP.pdf"
+    "rhp_pdf_path": "ipo_pdfs/moveinsync-technology-solutions-ipo-details/rhp_MOVEINSYNCDRHP.pdf",
+    "published_at": "2026-12-30T18:02:51+05:30",
+    "last_score_max": 75,
+    "published_langs": [
+      "en",
+      "hi"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/moveinsync-technology-solutions-ipo-details"
   }
 ]
