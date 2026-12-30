@@ -1614,8 +1614,15 @@
       "ipo_pdfs/euro-safety-footwear-ipo-filing/rhp_Euro_Safety_Footwear_India_Limited_DRHP.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "published",
     "added_at": "2026-12-30T12:34:35.915Z",
-    "rhp_pdf_path": "ipo_pdfs/euro-safety-footwear-ipo-filing/rhp_Euro_Safety_Footwear_India_Limited_DRHP.pdf"
+    "rhp_pdf_path": "ipo_pdfs/euro-safety-footwear-ipo-filing/rhp_Euro_Safety_Footwear_India_Limited_DRHP.pdf",
+    "published_at": "2026-12-30T18:06:00+05:30",
+    "last_score_max": 75,
+    "published_langs": [
+      "en",
+      "hi"
+    ],
+    "live_url": "https://marketmunafa.com/posts/2026/12/euro-safety-footwear-ipo-filing-drhp"
   }
 ]
