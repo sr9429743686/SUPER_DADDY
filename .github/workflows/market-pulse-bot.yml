@@ -2,6 +2,10 @@ name: Market Munafa Editorial Publishing Desk
 
 on:
   schedule:
+    - cron: '30 3 * * *'   # 09:00 AM IST
+    - cron: '30 8 * * *'   # 02:00 PM IST
+    - cron: '30 13 * * *'  # 07:00 PM IST
+    - cron: '0 17 * * *'   # 10:30 PM IST
   push:
     paths:
       - 'ipo_queue.json'
