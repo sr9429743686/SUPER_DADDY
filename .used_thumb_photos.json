@@ -111,10 +111,10 @@
     "cf_ai:flux-1-schnell:598e8925",
     "cf_ai:flux-1-schnell:8ef078c3",
     "cf_ai:flux-1-schnell:5328707f",
-    "cf_ai:flux-1-schnell:1248b0da"
+    "cf_ai:flux-1-schnell:1248b0da",
+    "cf_ai:flux-1-schnell:e4780d8e"
   ],
   "used_queries": [
-    "financial newspaper coffee laptop morning market",
     "investor smartphone stock market chart",
     "silver bullion bars precious metal",
     "corporate glass office tower sunset skyline",
@@ -153,7 +153,8 @@
     "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v1",
     "share_news:positive:v0",
-    "ipo_drhp:positive:v1"
+    "ipo_drhp:positive:v1",
+    "rbi_policy:negative:v1"
   ],
   "used_scenes": [
     "ipo_drhp:positive:v1",
@@ -185,7 +186,8 @@
     "ipo_drhp:positive:v1",
     "ipo_drhp:positive:v1",
     "share_news:positive:v0",
-    "ipo_drhp:positive:v1"
+    "ipo_drhp:positive:v1",
+    "rbi_policy:negative:v1"
   ],
-  "updated_at": "2026-12-31T10:03:07+05:30"
+  "updated_at": "2026-12-31T15:27:39+05:30"
 }
