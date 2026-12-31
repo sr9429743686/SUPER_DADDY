@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "desks": {
     "us_market_pulse": {
-      "writing_style": "ANALYST_NOTEBOOK",
+      "writing_style": "DATA_FIRST_DESK",
       "trends_bundle": {
         "google_trends_india": [],
         "keywords_by_lang": {
@@ -30,50 +30,50 @@
           "what is the current federal interest rate today"
         ]
       },
-      "slug": "us-dow-jumps-gains-nasdaq-slips-2026-12-30",
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/us-dow-jumps-gains-nasdaq-slips-2026-12-30.jpg",
+      "slug": "us-stock-dow-fed-fomc-minutes-2026-12-31",
+      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/us-stock-dow-fed-fomc-minutes-2026-12-31.jpg",
       "published_packs": {
         "en": {
-          "seo_title": "US Market Update 30 Dec 2026: Dow Jumps +1.32%, S&P 500 Gains While Nasdaq Slips",
-          "meta_description": "Wall Street closed mixed as Dow Jones surged 1.32% to 50,455 and S&P 500 added 0.60%, while Nasdaq dipped 0.32% amid shifting treasury yields.",
-          "lead": "Wall Street delivered a split session on December 30, 2026, as the Dow Jones Industrial Average rallied 656.11 points to close at 50,455.94, posting a strong 1.32% gain. The broader S&P 500 added 44.24 points or 0.60% to finish at 7,393.40, while the tech-heavy Nasdaq Composite dropped 80.95 points or 0.32% to settle at 24,936.33. Meanwhile, the US 10-Year Treasury Yield ticked up 1.06% to 5.06%, and the US Dollar Index hovered at 106.80, setting a volatile backdrop for global equity markets.",
+          "seo_title": "US Stock Market Update: S&P 500 +0.18%, Dow +0.36% & Fed FOMC Minutes Release",
+          "meta_description": "US markets closed mixed as S&P 500 gained 0.18% to 7,331.44 and Dow added 0.36% to 49,962.51 while FOMC December minutes revealed tightening financial.",
+          "lead": "Wall Street settled mixed on Tuesday with the Dow Jones Industrial Average advancing 181.28 points or 0.36% to close at 49,962.51 and the S&P 500 rising 13.37 points or 0.18% to 7,331.44, while the tech-heavy Nasdaq Composite slipped 16.16 points or 0.07% to 24,729.82. The Federal Reserve released minutes from its December 8-9 FOMC policy meeting, highlighting persistent inflation pressures and tightening financial conditions across asset classes as markets weigh potential interest rate trajectories through late 2027.",
           "highlights": [
-            "Dow Jones Industrial Average jumped 1.32% or 656.11 points to reach 50,455.94.",
-            "S&P 500 rose 0.60% or 44.24 points, closing at 7,393.40.",
-            "Nasdaq Composite declined 0.32% or 80.95 points, ending the session at 24,936.33.",
-            "US 10-Year Treasury Yield climbed 1.06% to touch 5.06% during the session.",
-            "WTI Crude Oil slipped 3.26% to $78.64 per barrel and COMEX Gold eased 1.51% to $3,563.90."
+            "S&P 500 index gained 13.37 points or 0.18% to settle at 7,331.44.",
+            "Dow Jones Industrial Average added 181.28 points or 0.36% to close at 49,962.51.",
+            "Nasdaq Composite declined 16.16 points or 0.07% to finish at 24,729.82.",
+            "US 10-Year Treasury Yield hovered at 5.06% following the FOMC minutes release.",
+            "USD/INR spot currency exchange rate traded higher at 93.67 amid a strengthening dollar index."
           ],
           "sections": [
             {
-              "heading": "How Did Major US Indices Perform in the Latest Wall Street Session?",
-              "body": "The overnight US trading session presented a clear divergence between traditional industrial stocks and technology counters. The Dow Jones Industrial Average led the benchmarks with a stellar surge of 1.32%, adding 656.11 points to settle comfortably at 50,455.94. The S&P 500 followed suit with a steady 0.60% advance, picking up 44.24 points to close at 7,393.40.\n\nIn contrast, the tech-heavy Nasdaq Composite faced selling pressure, slipping 0.32% or 80.95 points to finish at 24,936.33. Small-cap stocks also saw mild weakness, as the Russell 2000 index dropped 0.35% to close at 2,686.33. Market volatility measured by the CBOE Volatility Index eased 0.83% down to 15.55, reflecting relatively contained panic despite the sectoral divergence."
+              "heading": "How Did Wall Street Major Indices Perform in the Latest Trading Session?",
+              "body": "Trading activity across major US equity benchmarks reflected cautious positioning as investors digested macroeconomic signals at the close of the year. The S&P 500 advanced 0.18% to 7,331.44, while the Dow Jones Industrial Average outperformed peers with a 0.36% gain to reach 49,962.51.\n\nConversely, the Nasdaq Composite edged lower by 0.07% to settle at 24,729.82, pressured by shifting valuations across technology firms and digital technology infrastructure investments. The Russell 2000 small-cap index experienced a steeper pullback, dropping 31.70 points or 1.18% to close at 2,645.17.\n\nMeanwhile, market volatility measured by the CBOE Volatility Index jumped 13.50% or 2.00 points to 16.82. These index movements show ongoing sector rotation as participants reassess downside risks to corporate earnings growth."
             },
             {
-              "heading": "What Are US Treasury Yields and Commodity Prices Indicating Now?",
-              "body": "Macroeconomic indicators showed notable shifts across debt and commodity pits as year-end trading volumes progressed. The benchmark US 10-Year Treasury Yield climbed 1.06% to settle at 5.06%, keeping borrowing cost pressures in sharp focus. The US Dollar Index edged up 0.41% to stand firm at 106.80.\n\nEnergy markets faced sharper pullbacks as WTI Crude Oil fell 3.26% to $78.64 per barrel, while Brent Crude dropped 4.28% to $86.77 per barrel. Precious metals mirrored the risk-off tone in select assets, with COMEX Gold sliding 1.51% down to $3,563.90 per ounce. Meanwhile, the USD to INR spot rate moved higher to 93.57, marking a 0.77% increase in the currency pair."
+              "heading": "What Did the Federal Reserve FOMC December Minutes Reveal About Interest Rates?",
+              "body": "The Federal Open Market Committee published minutes from its December 8-9 meeting, revealing that policymakers observed persistent inflation and strong real GDP growth during the intermeeting period. Officials noted that financial conditions had continued to tighten, though overall conditions were not judged to be excessively restrictive.\n\nMarket-implied expectations suggested the federal funds rate path remained consistent with three potential 25 basis point increases in the target range through late 2027. Staff models indicated that stronger economic indicators hardened expectations for near-term monetary policy tightening and higher expected real short-term interest rates.\n\nAt longer horizons, expected real rates remained relatively unchanged while the US Dollar Index climbed 0.63% to 107.04. The minutes highlighted that valuation adjustments in technology-sector firms stemmed from an ongoing reassessment of earnings growth and capital expenditures."
             },
             {
-              "heading": "How Do Overnight Wall Street Cues Impact Indian Equity Markets?",
-              "body": "Domestic investors tracking the opening bell in Mumbai often look at overnight Wall Street movements to gauge sentiment for local sectors. The outperformance of the Dow Jones points toward strength in traditional heavyweights, banking, and manufacturing counters. However, the mild slip in the Nasdaq index could exert cautious pressure on Indian information technology shares and digital-native companies.\n\nthe upward tick in US Treasury yields to 5.06% and the stronger USD/INR exchange rate at 93.57 warrant close attention regarding foreign institutional capital flows. Higher global yields typically influence emerging market currency dynamics and foreign portfolio allocations. Tracking these macro metrics helps retail participants understand broader cross-border capital movements without chasing short-term noise."
+              "heading": "Where Are Treasury Yields, Crude Oil, and COMEX Gold Trading Today?",
+              "body": "In global commodities and debt markets, the US 10-Year Treasury yield stood at 5.06%, ticking up 0.03 percentage points or 0.56% during the session. Treasury yield movements remained closely correlated with intermeeting equity price variations and shifting monetary policy expectations.\n\nEnergy markets experienced notable downward pressure as WTI crude oil dropped 3.44% to $78.49 per barrel, while Brent crude oil fell 4.58% to $86.50 per barrel. COMEX gold prices retreated 2.13% or $76.90 to trade at $3,541.70 per ounce amid a strengthening dollar.\n\nThe USD/INR spot exchange rate moved higher by 0.90% to 93.67, reflecting broader emerging market currency adjustments against the rising US dollar."
             },
             {
-              "heading": "What Should Retail Investors Keep in Mind Amid Global Market Swings?",
-              "body": "Navigating global market updates requires distinguishing between headline noise and sustained macroeconomic trends. While daily index movements on Wall Street create immediate sentiment ripples across Asian exchanges, long-term portfolio health relies on robust asset allocation. Retail participants must evaluate their risk tolerance rather than reacting impulsively to overnight index fluctuations.\n\nKeeping track of evolving interest rate expectations, currency fluctuations, and commodity price cycles provides a clearer picture of market direction. Staying disciplined and focusing on company fundamentals remains the most practical approach during periods of global cross-currents."
+              "heading": "How Do US Federal Reserve Policy Updates and Wall Street Trends Impact Indian Markets?",
+              "body": "Movements in US benchmark indices, Treasury yields, and Federal Reserve policy signals carry substantial transmission channels for Indian financial markets, domestic equities, and macroeconomic stability. Higher US bond yields often influence foreign institutional investor capital flows across Indian frontline indices like Nifty 50 and Sensex.\n\nCurrency fluctuations in the USD/INR exchange rate impact import costs for crude oil and commodities, directly affecting domestic inflation metrics and corporate margins. Technology stocks listed on Indian exchanges frequently track Nasdaq sentiment regarding digital technology spending and global tech valuations.\n\ninvestors monitor FOMC rate trajectories and DXY movements to gauge global liquidity conditions without relying on speculative forecasts. Understanding these macroeconomic cross-currents provides essential context for navigating domestic market volatility."
             }
           ],
           "faqs": [
             {
-              "q": "What was the closing price and percentage change for the Dow Jones in the latest US session?",
-              "a": "The Dow Jones Industrial Average closed at 50,455.94, registering a gain of 1.32% or 656.11 points."
+              "q": "What were the closing figures for major US indices in the latest session?",
+              "a": "The S&P 500 closed up 0.18% at 7,331.44, the Dow Jones Industrial Average rose 0.36% to 49,962.51, and the Nasdaq Composite fell 0.07% to 24,729.82."
             },
             {
-              "q": "Where did the US 10-Year Treasury Yield and Dollar Index stand?",
-              "a": "The US 10-Year Treasury Yield stood at 5.06% after a 1.06% increase, while the US Dollar Index was recorded at 106.80."
+              "q": "What key economic factors were highlighted in the Federal Reserve FOMC December minutes?",
+              "a": "The FOMC minutes noted persistent inflation, strong real GDP growth, tightening financial conditions, and market expectations pointing toward potential rate adjustments through late 2027."
             },
             {
-              "q": "How did crude oil and gold prices move during the overnight Wall Street update?",
-              "a": "WTI Crude Oil dropped 3.26% to $78.64 per barrel, and COMEX Gold fell 1.51% to settle at $3,563.90 per ounce."
+              "q": "How are US Treasury yields and crude oil prices performing currently?",
+              "a": "The US 10-Year Treasury yield stood at 5.06%, while WTI crude traded at $78.49 per barrel and Brent crude stood at $86.50 per barrel."
             }
           ],
           "seo_keywords": [
@@ -81,675 +81,67 @@
             "what is the stock market doing today dow jones",
             "dow jones stock markets",
             "us federal reserve interest rate news today",
-            "us 10 year treasury yield today",
-            "wall street update today"
+            "what is the current fed interest rate",
+            "what is the current federal interest rate today"
           ],
-          "thumb_headline": "Dow Jumps 1.32% As Wall Street Closes Mixed",
-          "thumb_badge": "US MARKET"
+          "thumb_headline": "US Markets Mixed as Fed Minutes Signal Tightening",
+          "thumb_badge": "US MARKET UPDATE"
         },
         "hi": {
-          "seo_title": "यूएस मार्केट अपडेट: डॉव जोन्स +1.32% उछला, नैस्डैक में सुस्ती और भारत पर असर",
-          "meta_description": "वॉल स्ट्रीट पर डॉव जोन्स 50,455 पर मजबूत हुआ जबकि नैस्डैक में गिरावट रही। जानिए कच्चे तेल, डॉलर इंडेक्स और अमेरिकी बाजार के ताजा आंकड़ों का भारतीय।",
-          "lead": "वॉल स्ट्रीट पर कारोबार के दौरान डॉव जोन्स इंडस्ट्रियल एवरेज 656 अंक यानी 1.32 प्रतिशत की जोरदार तेजी के साथ 50,455.94 के स्तर पर बंद हुआ। एसएंडपी 500 इंडेक्स भी 0.60 प्रतिशत की बढ़त लेकर 7,393.40 पर पहुंच गया, जबकि टेक शेयरों के दबाव के चलते नैस्डैक कंपोजिट 0.32 प्रतिशत फिसलकर 24,936.33 पर बंद हुआ। अमेरिकी बाजार के इन मिले-जुले रुझानों और 5.06 प्रतिशत पर ट्रेड कर रहे यूएस 10-वर्षीय बॉन्ड यील्ड का सीधा असर आज भारतीय शेयर बाजार की शुरुआत पर देखने को मिल सकता है।",
+          "seo_title": "यूएस मार्केट अपडेट: एसएंडपी 500 और डॉव जोन्स में तेजी, नैस्डैक में सुस्ती और फेड मिनट्सेज़ का असर",
+          "meta_description": "31 दिसंबर 2026 को अमेरिकी शेयर बाजार में एसएंडपी 500 +0.18%, डॉव जोन्स +0.36% और नैस्डैक -0.07% पर बंद।",
+          "lead": "एसएंडपी 500 इंडेक्स 0.18% की बढ़त के साथ 7,331.44 पर और डॉव जोन्स इंडस्ट्रियल एवरेज 0.36% की मजबूती के साथ 49,962.51 पर बंद हुआ, जबकि नैस्डैक कंपोजिट में 0.07% की मामूली गिरावट दर्ज की गई। अमेरिकी फेडरल रिजर्व द्वारा जारी फेडरल ओपन मार्केट कमेटी (FOMC) के 8-9 दिसंबर की बैठकों के मिनट्स से साफ हुआ है कि वित्तीय स्थितियां लगातार तंग बनी हुई हैं। निवेशकों की नजरें अब अमेरिकी अर्थव्यवस्था की चाल, बॉन्ड यील्ड और महंगाई के आंकड़ों पर टिकी हुई हैं, जिनका असर वैश्विक बाजारों और भारतीय इक्विटी सेंटिमेंट पर भी साफ दिखाई दे रहा है।",
           "highlights": [
-            "डॉव जोन्स 656.11 अंक (+1.32%) मजबूत होकर 50,455.94 पर बंद हुआ।",
-            "नैस्डैक कंपोजिट 80.95 अंक (-0.32%) गिरकर 24,936.33 पर बंद हुआ।",
-            "डब्ल्यूटीआई क्रूड ऑयल 3.26% लुढ़ककर 78.64 डॉलर प्रति बैरल पर आ गया।",
-            "यूएस डॉलर इंडेक्स (DXY) 106.80 पर और यूएस 10-वर्षीय बॉन्ड यील्ड 5.06% दर्ज हुई।"
+            "एसएंडपी 500 +0.18% बढ़कर 7,331.44 अंक पर बंद हुआ",
+            "डॉव जोन्स इंडस्ट्रियल एवरेज 0.36% की तेजी के साथ 49,962.51 पर पहुंचा",
+            "नैस्डैक कंपोजिट 0.07% गिरकर 24,729.82 अंक पर बंद हुआ",
+            "यूएस 10-वर्षीय बॉन्ड यील्ड 5.06% और डॉलर इंडेक्स (DXY) 107.04 पर दर्ज",
+            "COMEX गोल्ड 3,541.70 डॉलर प्रति औंस और क्रूड ऑयल की कीमतों में उतार-चढ़ाव जारी"
           ],
           "sections": [
             {
-              "heading": "वॉल स्ट्रीट पर डॉव जोन्स की इस रिकॉर्ड तेजी के पीछे क्या मुख्य वजह रही?",
-              "body": "अमेरिकी शेयर बाजार में सोमवार के सत्र के दौरान ट्रेजरी यील्ड और सेक्टरवार रुझानों में बड़ा उतार-चढ़ाव देखने को मिला। डॉव जोन्स इंडस्ट्रियल एवरेज 656.11 अंकों की भारी छलांग लगाकर 50,455.94 के मनोवैज्ञानिक स्तर के पार बंद हुआ, जो औद्योगिक और वित्तीय शेयरों में आई लिवाली को दर्शाता है।\n\nदूसरी तरफ, एसएंडपी 500 इंडेक्स 44.24 अंक या 0.60 प्रतिशत की बढ़त के साथ 7,393.40 पर बंद हुआ। हालांकि टेक शेयरों में सुस्ती के कारण नैस्डैक कंपोजिट 80.95 अंक यानी 0.32 प्रतिशत टूटकर 24,936.33 के स्तर पर सिमट गया। छोटी कंपनियों के शेयरों का सूचकांक रसेल 2000 भी 0.35 प्रतिशत की हल्की कमजोरी के साथ 2,686.33 पर बंद हुआ।\n\nबाजार का डर मापने वाला सीबीओई वोलटिलिटी इंडेक्स (VIX) 0.83 प्रतिशत घटकर 15.55 पर आ गया, जो निवेशकों में सामान्य सतर्कता का संकेत देता है। अमेरिकी बाजार के इन आंकड़ों से साफ है कि निवेशकों ने चुनिंदा दिग्गज शेयरों में पैसा लगाया जबकि तकनीकी शेयरों से मुनाफावसूली की गई।"
+              "heading": "वॉल स्ट्रीट पर मंगलवार के सत्र में प्रमुख सूचकांकों का हाल कैसा रहा?",
+              "body": "वॉल स्ट्रीट पर मंगलवार के कारोबार में मिला-जुला रुख देखने को मिला जहां एसएंडपी 500 13.37 अंक या 0.18% की तेजी के साथ 7,331.44 के स्तर पर बंद हुआ। इसके साथ ही डॉव जोन्स इंडस्ट्रियल एवरेज 181.28 अंक या 0.36% मजबूत होकर 49,962.51 के स्तर पर बंद हुआ। हालांकि टेक शेयरों की अधिकता वाला नैस्डैक कंपोजिट 16.16 अंक या 0.07% टूटकर 24,729.82 के स्तर पर बंद हुआ। रसेल 2000 इंडेक्स भी 1.18% की कमजोरी के साथ 2,645.17 पर बंद हुआ, जो बाजार में छोटे शेयरों पर दबाव को दर्शाता है।\n\nबाजार में वोलैटिलिटी इंडेक्स (VIX) 2.00 अंक यानी 13.50% उछलकर 16.82 के स्तर पर पहुंच गया, जो निवेशकों के बीच सतर्कता का संकेत है। पिछले कुछ हफ्तों में डिजिटल तकनीक (digital) इन्फ्रास्ट्रक्चर निवेश की रफ्तार और टेक कंपनियों की आय वृद्धि को लेकर बाजार में नए सिरे से आकलन किया जा रहा है। इन वैश्विक रुझानों का सीधा असर भारतीय बाजार की ओपनिंग और आईटी सेक्टर के शेयरों पर भी महसूस किया जा रहा है।"
             },
             {
-              "heading": "कच्चे तेल और डॉलर इंडेक्स में आए बदलाव का मैक्रो इकोनॉमी पर क्या असर है?",
-              "body": "वैश्विक जिंस बाजार में कच्चे तेल की कीमतों में बड़ी गिरावट दर्ज की गई है, जिससे भारत जैसे आयातक देशों को राहत मिल सकती है। डब्ल्यूटीआई क्रूड ऑयल 2.65 डॉलर यानी 3.26 प्रतिशत लुढ़ककर 78.64 डॉलर प्रति बैरल पर ट्रेड कर रहा है।\n\nब्रेंट क्रूड ऑयल भी 3.88 डॉलर यानी 4.28 प्रतिशत की तेज गिरावट के साथ 86.77 डॉलर प्रति बैरल के भाव पर आ गया। इसके साथ ही सुरक्षित निवेश माने जाने वाले कॉमएक्स गोल्ड में भी मुनाफावसूली दिखी और यह 54.70 डॉलर यानी 1.51 प्रतिशत गिरकर 3,563.90 डॉलर प्रति औंस पर बंद हुआ।\n\nविदेशी मुद्रा बाजार में यूएस डॉलर इंडेक्स (DXY) 0.43 अंक की बढ़त के साथ 106.80 के स्तर पर टिका हुआ है। अमेरिकी डॉलर की मजबूती और बॉन्ड यील्ड में तेजी के बीच रुपया भी दबाव में नजर आया और अमेरिकी डॉलर के मुकाबले एक्सचेंज रेट 93.57 के आसपास ट्रेड कर रहा है।"
+              "heading": "फेडरल रिजर्व के FOMC मिनट्स में अमेरिकी मौद्रिक नीति को लेकर क्या संकेत मिले हैं?",
+              "body": "यूएस फेडरल रिजर्व द्वारा जारी 8-9 दिसंबर 2026 की FOMC बैठकों के मिनट्स के अनुसार, वित्तीय स्थितियों में कसावट का दौर जारी है लेकिन स्थितियां बहुत ज्यादा चुनौतीपूर्ण नहीं आंकी गई हैं। नीति निर्माताओं ने चर्चा की कि मजबूत जीडीपी वृद्धि और लगातार बनी हुई महंगाई के संकेतों के कारण कम अवधि की ब्याज दरों और वास्तविक ब्याज दरों को लेकर उम्मीदें सख्त हुई हैं।\n\nफेड के अधिकारियों ने नोट किया कि साल 2027 के उत्तरार्ध तक फेडरल फंड रेट में तीन बार 25-25 आधार अंकों की बढ़ोतरी की संभावना बाजार के अनुमानों में शामिल है। हालांकि बाजार के जानकारों और फेड के सर्वे के बीच नीतिगत दरों के रास्ते को लेकर थोड़ा अंतर बना हुआ है, जिसमें टर्म प्रीमियम की भी बड़ी भूमिका है। अमेरिका में ब्याज दरों के ऊंचे स्तर पर बने रहने की इस संभावना से वैश्विक बॉन्ड बाजारों में हलचल तेज हो गई है।"
             },
             {
-              "heading": "अमेरिकी बॉन्ड यील्ड और करेंसी उतार-चढ़ाव का भारतीय बाजार पर क्या प्रभाव पड़ेगा?",
-              "body": "यूएस 10-वर्षीय ट्रेजरी यील्ड 1.06 प्रतिशत की बढ़त के साथ 5.06 प्रतिशत पर बनी हुई है, जो वैश्विक स्तर पर उधार की ऊंची लागत का संकेत देती है। जब अमेरिकी बॉन्ड यील्ड 5 प्रतिशत के ऊपर टिकी होती है, तो विदेशी संस्थागत निवेशक (FII) उभरते बाजारों जैसे भारत से पूंजी निकालकर सुरक्षित अमेरिकी एसेट्स में निवेश करना पसंद करते हैं।\n\nडॉलर के मुकाबले भारतीय रुपये का 93.57 के स्तर पर होना आयातित महंगाई और विदेशी फंड फ्लो पर असर डाल सकता है। हालांकि कच्चे तेल की कीमतों में आई भारी नरमी (WTI 78.64 डॉलर) भारत के चालू खाते के घाटे (CAD) और ऑयल मार्केटिंग कंपनियों के लिए एक सकारात्मक खबर है।\n\nभारतीय शेयर बाजार में आज के शुरुआती कारोबार में ऑटो, मेटल और एनर्जी शेयरों पर क्रूड की नरमी का असर दिख सकता है। आईटी शेयरों की चाल अमेरिकी नैस्डैक की मामूली कमजोरी और टेक सेक्टर के ग्लोबल सेंटिमेंट से तय होगी।"
+              "heading": "अमेरिकी बॉन्ड यील्ड, डॉलर इंडेक्स और कमोडिटी मार्केट में क्या आंकड़े दर्ज किए गए?",
+              "body": "मैक्रो इकोनॉमिक मोर्चे पर यूएस 10-वर्षीय ट्रेजरी यील्ड 0.03% की मामूली बढ़त के साथ 5.06% पर ट्रेड करती नजर आई। डॉलर इंडेक्स (DXY) 0.67 अंक या 0.63% मजबूत होकर 107.04 के स्तर पर पहुंच गया, जिससे ग्लोबल करेंसी मार्केट में डॉलर की ताकत बढ़ी है। इसके मुकाबले रुपया भी दबाव में देखा गया और USD/INR स्पॉट रेट 93.67 के आसपास ट्रेड कर रहा है।\n\nकमोडिटी बाजार मेंWTI क्रूड ऑयल 2.80 डॉलर यानी 3.44% गिरकर 78.49 डॉलर प्रति बैरल पर आ गया, जबकि ब्रेंट क्रूड ऑयल 86.50 डॉलर प्रति बैरल के आसपास कारोबार कर रहा है। COMEX गोल्ड में तेज गिरावट दर्ज की गई और सोना 76.90 डॉलर या 2.13% लुढ़ककर 3,541.70 डॉलर प्रति औंस पर बंद हुआ। कच्चे तेल और सोने में आई इस नरमी से वैश्विक स्तर पर महंगाई के दबाव को लेकर मिले-जुले संकेत मिल रहे हैं।"
             },
             {
-              "heading": "घरेलू निवेशकों को आज के अमेरिकी बाजार के संकेतों से क्या सीख लेनी चाहिए?",
-              "body": "अमेरिकी बाजारों के मिले-जुले रुझान यह बताते हैं कि ग्लोबल मार्केट्स में इस समय सेक्टर रोटेशन तेजी से हो रहा है। निवेशकों को किसी एक ही थीम या सेक्टर में अंधाधुंध पैसा लगाने के बजाय मजबूत fundamentals वाली कंपनियों पर फोकस करना चाहिए।\n\nकच्चे तेल में आई गिरावट से पेंट, एविएशन और ऑयल कंज्यूमिंग कंपनियों को राहत मिल सकती है, लेकिन करेंसी मार्केट के उतार-चढ़ाव पर नजर रखना जरूरी है। बाजार में उतार-चढ़ाव के इस दौर में अपनी पोर्टफोलियो रणनीति को संतुलित रखना ही समझदारी होगी।"
+              "heading": "इन अमेरिकी आर्थिक आंकड़ों और फेड नीतियों का भारतीय बाजारों पर क्या असर पड़ेगा?",
+              "body": "अमेरिका से आ रहे इन ताजा आंकड़ों और फेडरल रिजर्व के रुख का सीधा असर भारत के वित्तीय बाजारों, फॉरेक्स रिजर्व और आईटी-फार्मा शेयरों पर पड़ता है। अमेरिकी बॉन्ड यील्ड के 5% से ऊपर बने रहने और डॉलर इंडेक्स के मजबूत होने से विदेशी संस्थागत निवेशकों (FIIs) की रणनीति पर असर हो सकता है।\n\nघरेलू स्तर पर निवेशकों को अमेरिकी टेक सेक्टर के उतार-चढ़ाव और क्रूड ऑयल की कीमतों पर बारीक नजर रखनी चाहिए क्योंकि यह भारत के आयात बिल को सीधे प्रभावित करते हैं। हालांकि ये आंकड़े वैश्विक रुझान समझने के लिए जरूरी हैं, लेकिन निवेशकों को किसी भी फैसले से पहले अपने वित्तीय सलाहकार से राय जरूर लेनी चाहिए।"
             }
           ],
           "faqs": [
             {
-              "q": "डॉव जोन्स और नैस्डैक में आज क्या अंतर देखने को मिला?",
-              "a": "डॉव जोन्स 1.32 प्रतिशत की जोरदार तेजी के साथ 50,455.94 पर बंद हुआ, जबकि टेक शेयरों में बिकवाली के चलते नैस्डैक 0.32 प्रतिशत गिरकर 24,936.33 पर बंद हुआ।"
+              "q": "31 दिसंबर 2026 को अमेरिकी शेयर बाजार के प्रमुख सूचकांक किस स्थिति में बंद हुए?",
+              "a": "एसएंडपी 500 0.18% बढ़कर 7,331.44 पर, डॉव जोन्स 0.36% चढ़कर 49,962.51 पर और नैस्डैक 0.07% गिरकर 24,729.82 पर बंद हुआ।"
             },
             {
-              "q": "कच्चे तेल और सोने की कीमतों में कितना बदलाव आया है?",
-              "a": "डब्ल्यूटीआई क्रूड ऑयल 3.26% गिरकर 78.64 डॉलर प्रति बैरल और ब्रेंट क्रूड 4.28% लुढ़ककर 86.77 डॉलर प्रति बैरल पर आ गया है। वहीं कॉमएक्स गोल्ड 1.51% घटकर 3,563.90 डॉलर प्रति औंस पर बंद हुआ।"
+              "q": "फेडरल रिजर्व के FOMC मिनट्स में ब्याज दरों को लेकर क्या अनुमान जताया गया है?",
+              "a": "मिनट्स के अनुसार मजबूत जीडीपी और जिद्दी महंगाई के चलते बाजार में साल 2027 के अंत तक फेडरल फंड रेट में 25-25 आधार अंकों की तीन और वृद्धियों का अनुमान लगाया जा रहा है।"
             },
             {
-              "q": "अमेरिकी बाजार के इन आंकड़ों का भारतीय अर्थव्यवस्था पर क्या असर होगा?",
-              "a": "कच्चे तेल के दाम घटने से भारत के आयात बिल पर राहत मिलेगी, लेकिन 5.06% पर बनी यूएस बॉन्ड यील्ड और मजबूत डॉलर इंडेक्स के कारण विदेशी निवेशकों के रुख पर नजर रखनी होगी।"
+              "q": "अमेरिकी बॉन्ड यील्ड और डॉलर इंडेक्स का मौजूदा स्तर क्या है?",
+              "a": "यूएस 10-वर्षीय ट्रेजरी यील्ड 5.06% पर और अमेरिकी डॉलर इंडेक्स (DXY) 107.04 के स्तर पर दर्ज किया गया है।"
             }
           ],
           "seo_keywords": [
-            "us stock market",
-            "nasdaq dow jones update",
-            "dow jones today",
+            "us stock market nasdaq dow jones",
+            "sp 500 today",
+            "fomc minutes 2026",
             "us 10 year treasury yield",
-            "crude oil price today"
+            "dollar index dxy"
           ]
         }
       },
       "published_times": {
-        "en": "2026-12-30T08:45:39+05:30",
-        "hi": "2026-12-30T08:45:45+05:30"
-      },
-      "telegram_sent": true
-    },
-    "upcoming_ipo_review|moveinsync-technology-solutions-ipo-details": {
-      "writing_style": "COMPACT_BULLETIN",
-      "trends_bundle": {
-        "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "upcoming ipo india 2026",
-            "new ipo 2026 india",
-            "upcoming invit ipo india 2026",
-            "upcoming mainboard ipo dates",
-            "upcoming mainboard ipo dates 2026",
-            "next mainboard ipo date"
-          ],
-          "gu": [],
-          "hi": [
-            "upcoming ipo india 2026",
-            "upcoming invit ipo india 2026",
-            "upcoming ipo list in india 2026"
-          ],
-          "ta": [],
-          "te": []
-        },
-        "top_seo_keywords": [
-          "upcoming ipo india 2026",
-          "new ipo 2026 india",
-          "upcoming invit ipo india 2026",
-          "upcoming mainboard ipo dates",
-          "upcoming mainboard ipo dates 2026",
-          "next mainboard ipo date"
-        ]
-      },
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/moveinsync-technology-solutions-ipo-details.jpg",
-      "slug": "moveinsync-technology-solutions-ipo-details",
-      "published_packs": {
-        "en": {
-          "seo_title": "MoveInSync Technology Solutions Files DRHP With SEBI: Inside Its Business & ₹582.40 Cr Revenue",
-          "meta_description": "MoveInSync Technology Solutions has filed its DRHP with SEBI for a ₹320 crore fresh issue and OFS, reporting ₹582.40 crore in H1 FY27 revenue.",
-          "lead": "Employee commute and workplace-management platform MoveInSync Technology Solutions has officially submitted its draft red herring prospectus with SEBI to raise funds through an initial public offering. The proposed public issue comprises a fresh issuance of equity shares aggregating up to ₹320.00 crores alongside an offer for sale of up to 2,85,71,428 shares by existing selling shareholders. Operating revenue reached ₹582.40 crore for the six months ended September 30, 2026, backed by growing corporate demand for digital-led transportation and workplace software solutions.",
-          "highlights": [
-            "DRHP filed with SEBI for a public issue combining ₹320 crore fresh capital and an OFS.",
-            "Operating revenue reached ₹582.40 crore with a net profit of ₹30.98 crore in H1 FY27.",
-            "Total borrowings stood at ₹158.97 crore against net worth of ₹210.61 crore as of September 2026.",
-            "Promoted by Deepesh Agarwal and Akash Maheshwari, backed by institutional tech infrastructure."
-          ],
-          "sections": [
-            {
-              "heading": "What Does MoveInSync Technology Solutions Actually Do and Who Runs It?",
-              "body": "MoveInSync Technology Solutions operates an all-in-one corporate commute and workplace management platform serving major enterprise clients. Founded in 2009 by Deepesh Agarwal and Akash Maheshwari, the company builds digital-led fixed-route shuttles, flexi rideshare solutions, and comprehensive office parking management software.\n\nIts workplace technology suite also handles meeting room bookings, desk scheduling, and visitor workflows for corporate offices. Promoters Deepesh Agarwal serves as Chief Executive Officer while Akash Maheshwari heads technology as Chief Technical Officer."
-            },
-            {
-              "heading": "Did Profit Keep Up With Revenue Growth Over the Last 3 Years?",
-              "body": "Operating revenue expanded from ₹434.68 crore in FY24 to ₹778.63 crore in FY26, before posting ₹582.40 crore in the first half of FY27 alone. Net profitability turned positive in recent years, moving from ₹0.12 crore in FY24 to ₹22.43 crore in FY26 and reaching ₹30.98 crore by September 2026.\n\nTotal borrowings increased to ₹158.97 crore as of September 30, 2026, compared to ₹100.38 crore at the end of FY26. Net worth stood at ₹210.61 crore against total assets of ₹612.06 crore, maintaining a moderate debt-to-equity ratio of 0.76."
-            },
-            {
-              "heading": "Where Will the IPO Money From the Fresh Issue Actually Go?",
-              "body": "The public issue is structured as an equal mix of a fresh issue aggregating up to ₹320.00 crores and an offer for sale of up to 2,85,71,428 shares. The company may also evaluate a pre-IPO placement of specified securities worth up to ₹64.00 crores prior to filing its Red Herring Prospectus.\n\nNet proceeds from the fresh issue will be deployed toward funding proposed business growth objects, scaling core platform capabilities, and expanding tech infrastructure. Selling shareholders participating in the offer for sale will offload part of their holdings."
-            },
-            {
-              "heading": "Which Real Risks and Balance Sheet Pressures Sit Behind These Numbers?",
-              "body": "The company carries significant trade receivables amounting to ₹242.38 crore alongside rising short-term borrowings of ₹158.97 crore as of September 2026. Operating cash flows have fluctuated across periods, recording negative cash flow of ₹17.83 crore in FY26 before recovering to ₹4.25 crore in H1 FY27.\n\nBusiness operations also remain exposed to contingent liabilities, legal proceedings, and intense competition in the enterprise software and employee transportation sector. Client concentration and technology scalability risks require continuous capital expenditure to maintain growth."
-            },
-            {
-              "heading": "What Happens Next Before the IPO Opens for Public Bidding?",
-              "body": "The company has currently completed only its preliminary DRHP filing stage with SEBI and is awaiting regulatory review and observations. Official price bands, lot sizes, and exact open and close dates will be announced later in the final Red Herring Prospectus.\n\nInvestors tracking the filing should review upcoming regulatory updates and official announcements regarding price discovery and timeline schedules before making investment decisions."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "What is the total issue size of the MoveInSync Technology Solutions IPO?",
-              "a": "The IPO comprises a fresh issue aggregating up to ₹320.00 crores and an offer for sale of up to 2,85,71,428 equity shares."
-            },
-            {
-              "q": "What was the financial performance of the company in H1 FY27?",
-              "a": "For the six months ended September 30, 2026, operating revenue stood at ₹582.40 crore with a net profit of ₹30.98 crore."
-            },
-            {
-              "q": "Who are the promoters of MoveInSync Technology Solutions?",
-              "a": "The company is promoted by Deepesh Agarwal and Akash Maheshwari, who also serve as executive directors."
-            },
-            {
-              "q": "Are the IPO dates and price band currently announced?",
-              "a": "No, because the company has only filed its draft red herring prospectus with SEBI, price bands and dates will be finalized in the RHP."
-            }
-          ],
-          "seo_keywords": [
-            "moveinsync technology solutions ipo",
-            "moveinsync drhp sebi",
-            "upcoming mainboard ipo 2026",
-            "moveinsync ipo details",
-            "upcoming ipo india 2026"
-          ],
-          "thumb_headline": "MoveInSync Files DRHP for ₹320 Cr Issue",
-          "thumb_badge": "IPO DRHP"
-        },
-        "hi": {
-          "seo_title": "मूवइनसिंक टेक्नोलॉजी सॉल्यूशंस ने सेबी के पास दाखिल किया DRHP: जानिए बिजनेस और ₹582.40 करोड़ के रेवेन्यू की पूरी",
-          "meta_description": "मूवइनसिंक टेक्नोलॉजी सॉल्यूशंस ने ₹320 करोड़ के फ्रेश इश्यू और OFS के साथ SEBI के पास DRHP दाखिल किया। FY26 में कंपनी का रेवेन्यू ₹778.63 करोड़ रहा।",
-          "lead": "FY26 में ₹778.63 करोड़ की कमाई और ₹22.43 करोड़ का शुद्ध मुनाफा दर्ज करने वाली मूवइनसिंक टेक्नोलॉजी सॉल्यूशंस लिमिटेड ने सेबी के पास अपना ड्राफ्ट रेड प्रोस्पेक्टस यानी DRHP दाखिल कर दिया है। बेंगलुरु स्थित यह कंपनी कॉरपोरेट कम्यूट और वर्कप्लेस मैनेजमेंट प्लेटफॉर्म के तौर पर काम करती है। इस आईपीओ में ₹320 करोड़ तक का फ्रेश इश्यू और 2,85,71,428 इक्विटी शेयरों तक की ऑफर फॉर सेल यानी OFS बिक्री शामिल है। निवेशकों और बाजार की नजर अब इस डिजिटल तकनीक-संचालित ट्रांसपोर्ट और वर्कप्लेस सॉफ्टवेयर कंपनी के बिजनेस मॉडल और वित्तीय सेहत पर टिकी है।",
-          "highlights": [
-            "मूवइनसिंक टेक्नोलॉजी सॉल्यूशंस ने SEBI के समक्ष DRHP फाइल किया है।",
-            "आईपीओ में ₹320 करोड़ का फ्रेश इश्यू और 2,85,71,428 शेयरों का OFS है।",
-            "संचालन से राजस्व FY26 में बढ़कर ₹778.63 करोड़ पर पहुंच गया है।",
-            "सितंबर 2026 को समाप्त छमाही में कंपनी ने ₹30.98 करोड़ का शुद्ध मुनाफा कमाया है।"
-          ],
-          "sections": [
-            {
-              "heading": "कंपनी असल में क्या कारोबार करती है और इसके प्रमोटर कौन हैं?",
-              "body": "मूवइनसिंक टेक्नोलॉजी सॉल्यूशंस लिमिटेड की शुरुआत साल 2009 में हुई थी और इसका रजिस्टर्ड ऑफिस बेंगलुरु, कर्नाटक में स्थित है। कंपनी मुख्य रूप से डिजिटल तकनीक-संचालित फिक्स्ड रूट शटल, फ्लेक्सी राइडशेयर और पार्किंग मैनेजमेंट जैसे ऑल-इन-वन कम्यूट प्लेटफॉर्म की सेवाएं देती है। इसके वर्कप्लेस मैनेजमेंट सॉफ्टवेयर ION प्लेटफॉर्म के जरिए मीटिंग रूम बुकिंग, डेस्क बुकिंग, विजिटर मैनेजमेंट और कैटरिंग से जुड़े काम मैनेज किए जाते हैं।\n\nदीपेश अग्रवाल और आकाश Maheshwari इस कंपनी के मुख्य प्रमोटर हैं जो इसके संचालन की कमान संभालते हैं। दीपेश अग्रवाल कंपनी के चीफ एक्जीक्यूटिव ऑफिसर और आकाश Maheshwari चीफ टेक्निकल ऑफिसर के रूप में जिम्मेदारी निभा रहे हैं। गूगल जैसी बड़ी ग्लोबल कंपनियों को सर्विस देने के बाद यह कंपनी अब अमेरिकी बाजार समेत कई कॉरपोरेट क्लाइंट्स के लिए फिक्स्ड-शटल और वर्कप्लेस सॉल्यूशन दे रही है।"
-            },
-            {
-              "heading": "पिछले 3 साल में कंपनी की कमाई, मुनाफा और कर्ज की तस्वीर कैसी रही है?",
-              "body": "वित्तीय मोर्चे पर कंपनी के आंकड़े मजबूत टॉप-लाइन ग्रोथ की गवाही देते हैं लेकिन कर्ज का स्तर भी साथ-साथ बढ़ा है। ऑपरेशंस से मिलने वाला रेवेन्यू FY24 के ₹434.68 करोड़ से बढ़कर FY26 में ₹778.63 करोड़ हो गया और सितंबर 2026 को समाप्त छमाही में यह ₹582.40 करोड़ दर्ज किया गया। शुद्ध मुनाफे की बात करें तो FY24 के ₹0.12 करोड़ के मुकाबले FY26 में यह ₹22.43 करोड़ और H1 FY27 में बढ़कर ₹30.98 करोड़ पर पहुंच गया।\n\nहालांकि कुल उधारी यानी बोरिंग FY26 के अंत में ₹100.38 करोड़ थी जो सितंबर 2026 तक बढ़कर ₹158.97 करोड़ हो गई है। H1 FY27 के अनुसार कंपनी की कुल संपत्ति ₹612.06 करोड़ और कुल नेट वर्थ ₹210.61 करोड़ है। ऑपरेटिंग कैश फ्लो के आंकड़े मिले-जुले रहे हैं जहां FY26 में नेगेटिव कैश फ्लो के बाद H1 FY27 में यह ₹4.25 करोड़ पर सकारात्मक हुआ है।"
-            },
-            {
-              "heading": "आईपीओ से जुटाए जाने वाले पैसों का इस्तेमाल कंपनी कहां करेगी?",
-              "body": "इस आईपीओ के जरिए कंपनी ₹320.00 करोड़ तक का फ्रेश इश्यू जारी कर रही है और साथ ही मौजूदा शेयरधारकों द्वारा 2,85,71,428 इक्विटी शेयरों की बिक्री ऑफर फॉर सेल यानी OFS के जरिए की जाएगी। कंपनी आरक्षित दस्तावेजों के अनुसार आईपीओ लाने से पहले प्री-आईपीओ प्लेसमेंट के जरिए ₹64.00 करोड़ तक जुटाने पर भी विचार कर सकती है।\n\nइश्यू से मिलने वाली फ्रेश पूंजी का उपयोग कंपनी के प्रस्तावित कारोबारी उद्देश्यों को पूरा करने में किया जाएगा। इस फंड से डिजिटल तकनीक-संचालित कम्यूट और वर्कप्लेस मैनेजमेंट प्लेटफॉर्म की तकनीकी क्षमताओं को और मजबूत करने तथा नए बाजारों में कामकाज फैलाने में मदद मिलेगी।"
-            },
-            {
-              "heading": "इस बिजनेस में कौन सी ताकतें और किन जोखिमों पर नजर रखनी चाहिए?",
-              "body": "कंपनी की सबसे बड़ी ताकत इसका तेजी से बढ़ता हुआ रेवेन्यू बेस और डिजिटल तकनीक-बेस्ड वर्कप्लेस सॉफ्टवेयर में मजबूत पकड़ है। वित्त वर्ष 2024 से 2026 के बीच टॉप-लाइन में लगातार शानदार बढ़ोतरी देखने को मिली है और कॉरपोरेट सेक्टर में कर्मचारियों के आने-जाने के ट्रांसपोर्ट सोलूशन्स की मांग लगातार बनी हुई है।\n\nदूसरी तरफ, निवेशकों को कंपनी के बढ़ते कर्ज और कानूनी मामलों से जुड़े संभावित जोखिमों को नजरअंदाज नहीं करना चाहिए। सितंबर 2026 तक ₹158.97 करोड़ का कुल कर्ज और ट्रेड रिसीवेबल्स का ऊंचे स्तर पर होना वर्किंग कैपिटल पर दबाव बना सकता है। रेगुलेटरी अनुपालन और कॉन्टिनेंट लायबिलिटीज का भविष्य के नकदी प्रवाह पर असर पड़ सकता है।"
-            },
-            {
-              "heading": "अब इस आईपीओ प्रक्रिया में आगे क्या होने वाला है?",
-              "body": "कंपनी ने फिलहाल भारतीय प्रतिभूति और विनिमय बोर्ड यानी सेबी के पास अपना ड्राफ्ट रेड हेरिंग प्रोस्पेक्टस दाखिल कर दिया है। इसका मतलब यह है कि अभी केवल शुरुआती कागजी कार्रवाई पूरी हुई है और इश्यू का फाइनल प्राइस बैंड, लॉट साइज तथा खुलने-बंद होने की तारीखों का ऐलान होना बाकी है।\n\nजैसे-जैसे रेगुलेटरी मंजूरी मिलेगी, वैसे ही फाइनल आरHP और आधिकारिक तिथियों की घोषणा की जाएगी। निवेशकों को सलाह दी जाती है कि वे किसी भी निवेश फैसले से पहले कंपनी के आधिकारिक वित्तीय दस्तावेजों और बिजनेस फंडामेंटल्स का पूरा अध्ययन जरूर कर लें।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "मूवइनसिंक टेक्नोलॉजी सॉल्यूशंस ने सेबी के पास कौन सा दस्तावेज दाखिल किया है?",
-              "a": "कंपनी ने हाल ही में अपने आगामी आईपीओ के लिए सेबी के समक्ष ड्राफ्ट रेड हेरिंग प्रोस्पेक्टस यानी DRHP दाखिल किया है।"
-            },
-            {
-              "q": "इस आईपीओ का कुल इश्यू स्ट्रक्चर क्या है?",
-              "a": "इस आईपीओ में ₹320.00 करोड़ तक का फ्रेश इश्यू और 2,85,71,428 इक्विटी शेयरों तक का ऑफर फॉर सेल यानी OFS शामिल है।"
-            },
-            {
-              "q": "FY26 में कंपनी का रेवेन्यू और शुद्ध मुनाफा कितना रहा था?",
-              "a": "FY26 के दौरान कंपनी का परिचालन राजस्व ₹778.63 करोड़ और शुद्ध मुनाफा ₹22.43 करोड़ दर्ज किया गया था।"
-            }
-          ],
-          "seo_keywords": [
-            "upcoming ipo india 2026",
-            "moveinsync technology solutions ipo",
-            "sebi drhp filing 2026",
-            "upcoming ipo list in india 2026",
-            "ipowatch ipo news"
-          ]
-        }
-      },
-      "published_times": {
-        "en": "2026-12-30T18:02:31+05:30",
-        "hi": "2026-12-30T18:02:37+05:30"
-      },
-      "telegram_sent": true
-    },
-    "upcoming_ipo_review|euro-safety-footwear-ipo-filing-drhp": {
-      "writing_style": "COMPACT_BULLETIN",
-      "trends_bundle": {
-        "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "upcoming ipo india 2026",
-            "new ipo 2026 india",
-            "upcoming invit ipo india 2026",
-            "upcoming mainboard ipo dates",
-            "upcoming mainboard ipo dates 2026",
-            "next mainboard ipo date"
-          ],
-          "gu": [],
-          "hi": [
-            "upcoming ipo india 2026",
-            "upcoming invit ipo india 2026",
-            "upcoming ipo list in india 2026"
-          ],
-          "ta": [],
-          "te": []
-        },
-        "top_seo_keywords": [
-          "upcoming ipo india 2026",
-          "new ipo 2026 india",
-          "upcoming invit ipo india 2026",
-          "upcoming mainboard ipo dates",
-          "upcoming mainboard ipo dates 2026",
-          "next mainboard ipo date"
-        ]
-      },
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/euro-safety-footwear-ipo-filing-drhp.jpg",
-      "slug": "euro-safety-footwear-ipo-filing-drhp",
-      "published_packs": {
-        "en": {
-          "seo_title": "Euro Safety Footwear Files DRHP With SEBI: Inside Its Business & ₹248.21 Cr Revenue",
-          "meta_description": "Euro Safety Footwear has filed its DRHP with SEBI for an IPO comprising up to 14,400,000 equity shares.",
-          "lead": "Revenue touched ₹248.21 crore in FY26 with ₹19.91 crore in net profit as Euro Safety Footwear submitted its draft red herring prospectus with SEBI for a public offering. The proposed issue consists of a fresh issue of up to 1,28,00,000 equity shares alongside an offer for sale of up to 16,00,000 shares by selling shareholders, making a total of up to 1,44,00,000 equity shares. Investors watching upcoming mainboard IPO dates will note that price bands and launch schedules remain awaited as regulatory review proceeds.",
-          "highlights": [
-            "Revenue from operations expanded to ₹248.21 crore in FY26 compared to ₹178.69 crore in FY25.",
-            "Net profit (PAT) increased significantly to ₹19.91 crore for FY26.",
-            "Total gross borrowings stood at ₹139.05 crore as of March 31, 2026.",
-            "Issue structure comprises a fresh issue of 1.28 crore shares and an OFS of 16 lakh shares."
-          ],
-          "sections": [
-            {
-              "heading": "What Does the Company Actually Make and Who Runs It?",
-              "body": "Euro Safety Footwear (India) Limited was incorporated back in December 2004 under the Companies Act to manufacture high-performance industrial safety footwear. The company designs and supplies safety shoes and specialized gear to both domestic and international markets under the Euro Safety Group.\n\nPromoters Kulbir Singh, Dalbir Kaur, Deepak Budhiraja, and Stella Budhiraja steer the management team and day-to-day operations. Recent business developments include entering a non-binding letter of intent with a major Austrian customer to supply specialized safety sneakers."
-            },
-            {
-              "heading": "How Strong Are Its 3-Year Earnings, Profit and Debt?",
-              "body": "Total income reached ₹251.92 crore in FY26, climbing from ₹184.19 crore in FY25 and ₹137.19 crore in FY24. Net profit followed a strong upward trajectory, rising from ₹5.38 crore in FY24 to ₹10.60 crore in FY25 and hitting ₹19.91 crore by the end of FY26.\n\nTotal borrowings stood at ₹139.05 crore as of March 31, 2026, against a net worth of ₹104.10 crore, resulting in a debt-to-equity ratio of 1.30. Operating cash flow turned positive at ₹238.05 crore for FY26 after a negative print in the previous fiscal year."
-            },
-            {
-              "heading": "Where Will the IPO Money Actually Go?",
-              "body": "The public issue is structured as a 100 percent book-built offering consisting of a fresh issue and an offer for sale. The fresh issue component includes up to 1,28,00,000 equity shares aimed at bringing capital directly into the business.\n\nPromoter selling shareholders are offering up to 16,00,000 equity shares through the offer for sale portion. Specific deployment plans for the fresh issue proceeds toward debt repayment, working capital, and expansion will be detailed in the final RHP."
-            },
-            {
-              "heading": "Which Real Risks Sit Behind These Numbers?",
-              "body": "High leverage remains a central balance sheet item, with total borrowings exceeding net worth as of March 31, 2026. The company also faces client concentration and reliance on key international buyers for a substantial share of export orders.\n\nExpanding into newer product categories like safety sneakers and gumboots brings execution and operational risks. Working capital requirements can fluctuate heavily depending on inventory buildup and trade receivables."
-            },
-            {
-              "heading": "What Happens Next Before the IPO Opens?",
-              "body": "The company has filed its draft red herring prospectus with SEBI for regulatory scrutiny and review. Price bands, lot sizes, and official opening dates are not part of the DRHP stage and will be announced later in the final prospectus.\n\nInvestors tracking upcoming mainboard IPO dates should monitor regulatory observations and subsequent RHP filings for final pricing details."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "What is the total issue size of the Euro Safety Footwear IPO?",
-              "a": "The proposed IPO comprises up to 1,44,00,000 equity shares, split into a fresh issue of up to 1,28,00,000 shares and an offer for sale of up to 16,00,000 shares."
-            },
-            {
-              "q": "What was the net profit of the company in FY26?",
-              "a": "The company reported a restated net profit (PAT) of ₹19.91 crore for the financial year ended March 31, 2026."
-            },
-            {
-              "q": "Are the IPO price band and opening dates announced yet?",
-              "a": "No, because the company has only filed its DRHP with SEBI, the price band, lot size, and opening dates are yet to be announced."
-            }
-          ],
-          "seo_keywords": [
-            "upcoming ipo india 2026",
-            "new ipo 2026 india",
-            "euro safety footwear ipo",
-            "euro safety footwear drhp",
-            "upcoming mainboard ipo dates"
-          ],
-          "thumb_headline": "Euro Safety DRHP Filed",
-          "thumb_badge": "IPO DRHP"
-        },
-        "hi": {
-          "seo_title": "यूरो सेफ्टी फुटवियर ने सेबी के पास दाखिल किया DRHP: जानिए बिजनेस, ₹248 करोड़ का रेवेन्यू और बैलेंस शीट की पूरी",
-          "meta_description": "यूरो सेफ्टी फुटवियर (Euro Safety Footwear) ने सेबी और एक्सचेंज के पास आईपीओ के लिए DRHP दाखिल कर दिया है।",
-          "lead": "औद्योगिक सुरक्षा जूते बनाने वाली कंपनी यूरो सेफ्टी फुटवियर (Euro Safety Footwear) ने आईपीओ लाने की दिशा में बड़ा कदम उठाते हुए सेबी और एक्सचेंज के पास अपना ड्राफ्ट रेड हियरिंग प्रॉस्पेक्टस (DRHP) दाखिल कर दिया है। वित्त वर्ष 2026 में कंपनी का परिचालन राजस्व बढ़कर ₹248.21 करोड़ पहुंच गया, जबकि इसी अवधि में शुद्ध मुनाफा (PAT) ₹19.91 करोड़ दर्ज किया गया। इस नए आईपीओ में पूरी तरह बुक-बिल्ट इश्यू के जरिए नए शेयर जारी करने और प्रमोटर्स द्वारा ऑफर फॉर सेल (OFS) लाने की योजना है।",
-          "highlights": [
-            "FY26 में कंपनी का परिचालन राजस्व ₹248.21 करोड़ रहा, जो पिछले साल के मुकाबले काफी मजबूत है।",
-            "वित्त वर्ष 2026 के लिए शुद्ध मुनाफा (PAT) बढ़कर ₹19.91 करोड़ पर पहुंच गया।",
-            "आईपीओ संरचना में नए शेयर और प्रमोटर्स द्वारा ऑफर फॉर सेल (OFS) दोनों शामिल हैं।",
-            "कंपनी पर FY26 के अंत तक कुल कर्ज ₹139.05 करोड़ का है।"
-          ],
-          "sections": [
-            {
-              "heading": "कंपनी असल में क्या कारोबार करती है और इसके प्रमोटर्स कौन हैं?",
-              "body": "यूरो सेफ्टी फुटवियर (India) Limited की शुरुआत 23 दिसंबर 2004 को एक प्राइवेट लिमिटेड कंपनी के रूप में हुई थी। यह कंपनी मुख्य रूप से प्रीमियम इंडस्ट्रियल सेफ्टी शूज और सुरक्षा जूते डिजाइन, निर्माण और आपूर्ति करने का काम करती है।\n\nकंपनी के प्रमोटर्स में कुलबीर सिंह, दलबीर कौर, दीपक बुद्धिराजा और स्टेला बुद्धिराजा शामिल हैं। हाल ही में कंपनी ने ऑस्ट्रिया के एक बड़े ग्राहक के साथ सेफ्टी स्नीकर्स के लिए एक नॉन-बाइंडिंग लेटर ऑफIntent (LoI) पर भी हस्ताक्षर किए हैं।"
-            },
-            {
-              "heading": "पिछले 3 साल में कंपनी की कमाई, मुनाफा और कर्ज की स्थिति कैसी रही?",
-              "body": "वित्त वर्ष 2026 में कंपनी की कुल आय ₹251.92 करोड़ रही, जबकि परिचालन से राजस्व ₹248.21 करोड़ और शुद्ध मुनाफा ₹19.91 करोड़ दर्ज किया गया। इसके मुकाबले FY25 में कुल आय ₹184.19 करोड़ और शुद्ध मुनाफा ₹10.60 करोड़ था, जो मजबूत बढ़ोतरी को दिखाता है।\n\nकंपनी की कुल संपत्ति FY26 के अंत तक ₹298.28 करोड़ और कुल शुद्ध नेट वर्थ ₹104.10 करोड़ रही। हालांकि इस दौरान कंपनी पर कुल सकल कर्ज ₹139.05 करोड़ का बना हुआ है, जिस पर निवेशकों को नजर रखनी चाहिए।"
-            },
-            {
-              "heading": "आईपीओ से जुटाए जाने वाले पैसों का इस्तेमाल कंपनी कहां करेगी?",
-              "body": "यह आईपीओ एक 100 प्रतिशत बुक बिल्ट इश्यू है, जिसमें कुल 1,44,00,000 इक्विटी शेयरों की पेशकश की जा रही है। इसमें 1,28,00,000 नए शेयर (Fresh Issue) और प्रमोटर शेयरधारकों द्वारा 16,00,000 शेयरों का ऑफर फॉर सेल (OFS) शामिल है।\n\nकंपनी नए इश्यू से मिलने वाली राशि का उपयोग अपने व्यावसायिक विस्तार, विशेष सुरक्षा फुटवियर उत्पादन को बढ़ाने और अन्य कॉर्पोरेट उद्देश्यों के लिए करेगी। इससे अंतरराष्ट्रीय बाजारों में अपनी पकड़ मजबूत करने में मदद मिलेगी।"
-            },
-            {
-              "heading": "इस निवेश से पहले कौन सी खूबियां और बड़े जोखिम देखने जरूरी हैं?",
-              "body": "कंपनी की सबसे बड़ी ताकत इसका लगातार बढ़ता राजस्व है, जो FY24 के ₹134.42 करोड़ से बढ़कर FY26 में ₹248.21 करोड़ हो गया है। ऑपरेटिंग EBITDA सुधरकर ₹39.74 करोड़ पर पहुंच गया है और मुनाफा भी तेजी से बढ़ा है।\n\nदूसरी तरफ, कंपनी के सामने ग्राहक और अंतरराष्ट्रीय खरीदारों पर अधिक निर्भरता का जोखिम है। ₹139 करोड़ से अधिक का कर्ज और नए उत्पादों जैसे गंबूट्स या सेफ्टी स्नीकर्स में विस्तार की चुनौतियां भी बैलेंस शीट पर असर डाल सकती हैं।"
-            },
-            {
-              "heading": "आईपीओ खुलने से पहले अब आगे की प्रक्रिया क्या होगी?",
-              "body": "चूंकि कंपनी ने अभी केवल सेबी और एक्सचेंज के पास DRHP दाखिल किया है, इसलिए प्राइस बैंड, लॉट साइज और आईपीओ खुलने की तारीखों की घोषणा अभी बाकी है। ये सारी जानकारियां फाइनल आरएचपी (RHP) आने के बाद ही स्पष्ट होंगी।\n\nनिवेशकों को सलाह दी जाती है कि वे किसी भी निवेश फैसले से पहले कंपनी के आधिकारिक वित्तीय दस्तावेजों और बिजनेस मॉडल का गहराई से अध्ययन जरूर करें।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "यूरो सेफ्टी फुटवियर ने सेबी के पास कौन सा दस्तावेज दाखिल किया है?",
-              "a": "कंपनी ने आईपीओ लाने के लिए सेबी और एक्सचेंज के पास ड्राफ्ट रेड हियरिंग प्रॉस्पेक्टस (DRHP) दाखिल किया है।"
-            },
-            {
-              "q": "वित्त वर्ष 2026 में कंपनी का शुद्ध मुनाफा (PAT) कितना रहा है?",
-              "a": "वित्त वर्ष 2026 के दौरान कंपनी का शुद्ध मुनाफा ₹19.91 करोड़ दर्ज किया गया है।"
-            },
-            {
-              "q": "क्या इस आईपीओ का प्राइस बैंड और तारीखें घोषित हो चुकी हैं?",
-              "a": "नहीं, वर्तमान में यह DRHP फाइलिंग स्टेज पर है और फाइनल आरएचपी आने के बाद ही प्राइस बैंड और तारीखों का ऐलान होगा।"
-            }
-          ],
-          "seo_keywords": [
-            "upcoming ipo india 2026",
-            "euro safety footwear ipo",
-            "sebi drhp filing 2026",
-            "upcoming ipo list in india 2026",
-            "euro safety group ipo"
-          ]
-        }
-      },
-      "published_times": {
-        "en": "2026-12-30T18:05:42+05:30",
-        "hi": "2026-12-30T18:05:47+05:30"
-      },
-      "telegram_sent": true
-    },
-    "upcoming_ipo_review|pan-gulf-technologies-drhp-financials-overview": {
-      "writing_style": "WIRE_DISPATCH",
-      "trends_bundle": {
-        "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "upcoming ipo india 2026",
-            "new ipo 2026 india",
-            "upcoming invit ipo india 2026",
-            "upcoming mainboard ipo dates",
-            "upcoming mainboard ipo dates 2026",
-            "next mainboard ipo date"
-          ],
-          "gu": [],
-          "hi": [
-            "upcoming ipo india 2026",
-            "upcoming invit ipo india 2026",
-            "upcoming ipo list in india 2026"
-          ],
-          "ta": [],
-          "te": []
-        },
-        "top_seo_keywords": [
-          "upcoming ipo india 2026",
-          "new ipo 2026 india",
-          "upcoming invit ipo india 2026",
-          "upcoming mainboard ipo dates",
-          "upcoming mainboard ipo dates 2026",
-          "next mainboard ipo date"
-        ]
-      },
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/pan-gulf-technologies-drhp-financials-overview.jpg",
-      "slug": "pan-gulf-technologies-drhp-financials-overview",
-      "published_packs": {
-        "en": {
-          "seo_title": "Pan Gulf Technologies Files DRHP With SEBI: Inside Its Business & ₹175.97 Cr Revenue",
-          "meta_description": "Pan Gulf Technologies submitted its DRHP to SEBI, reporting ₹175.97 crore revenue in FY26 and steady return on equity.",
-          "lead": "Revenue touched ₹175.97 crore in FY26 with ₹14.92 crore in net profit as Pan Gulf Technologies officially approached SEBI and exchanges with its draft red herring prospectus. Established in 1999, the integrated engineering services provider has filed its DRHP to launch a public issue comprising an offer for sale and fresh equity components. Investors tracking upcoming mainboard IPO dates are now evaluating the company's structural steel detailing business model, three-year financial track record, and operational cash flows.",
-          "highlights": [
-            "FY26 total income reached ₹175.97 crore compared to ₹140.60 crore in FY25.",
-            "Net profit (PAT) stood at ₹14.92 crore for FY26, backed by steady engineering execution.",
-            "Return on Equity (ROE) remained strong, exceeding 30% across recent financial years.",
-            "IPO structure includes an Offer for Sale of up to 7,500,000 equity shares by selling shareholders."
-          ],
-          "sections": [
-            {
-              "heading": "What Does Pan Gulf Technologies Actually Do and Who Runs It?",
-              "body": "Pan Gulf Technologies operates as an integrated engineering services provider delivering specialized solutions across the construction and industrial sectors since 1999. The company offers structural steel detailing services, BIM modelling, rebar, precast, MEP BIM, and plant engineering solutions to international clients. Delivery capabilities span North America, Europe, the Middle East, and Asia-Pacific markets from operational hubs.\n\nPromoted by Prashant Moreshwar Mokashi, Mohammed Saja, and Faisal Alhamdan, the enterprise transitioned into a public limited company to prepare for its capital market debut. Core technical execution is managed by experienced professionals handling complex detailing requirements and engineering compliance under board oversight."
-            },
-            {
-              "heading": "Did Profit Keep Up With Revenue Over the Last 3 Years?",
-              "body": "Total income scaled steadily from ₹111.32 crore in FY24 to ₹140.60 crore in FY25 and further to ₹175.97 crore in FY26, showing consistent top-line momentum. For the period ended June 30, 2026, total income was reported at ₹51.07 crore with a net profit of ₹5.15 crore. Annual net profit followed a similar upward trajectory, moving from ₹11.54 crore in FY24 to ₹13.71 crore in FY25 and ₹14.92 crore in FY26.\n\nReturn on Equity stayed healthy at 36.68 percent in FY24, 35.81 percent in FY25, and 32.66 percent in FY26, indicating efficient capital deployment. Operating cash flows remained positive across reported periods, reaching ₹126.75 crore in FY26 while debt-to-equity ratios stayed at conservative levels near 0.21."
-            },
-            {
-              "heading": "Where Will the IPO Money Actually Go?",
-              "body": "The proposed initial public offering features an Offer for Sale of up to 7,500,000 equity shares by existing promoters and selling shareholders alongside a fresh issue component. Selling shareholders will offload part of their holdings while the fresh issue proceeds are intended to support corporate growth objectives. The entire offering is structured as a book-built issue under regulatory guidelines.\n\nDetailed allocation toward specific capital expenditure, working capital requirements, or general corporate purposes will be finalized in subsequent filing stages. Investors await the final prospectus for precise breakdowns of fund utilization and exact share reservation quotas."
-            },
-            {
-              "heading": "Which Real Risks Sit Behind These Financial Numbers?",
-              "body": "Key operational risks involve the inability to trace bank statements for certain historical share allotments made during FY 1999-2000, 2001-02, 2002-03, and 2007-08, which could attract regulatory scrutiny. The company also depends heavily on international clients across North America and Europe, exposing revenues to foreign exchange fluctuations and overseas economic cycles. Trade receivables require disciplined working capital management as global project timelines expand.\n\nDespite maintaining stable operating cash flows and strong return ratios, customer concentration in specific engineering segments warrants careful monitoring by prospective investors. Competitive pressures within global BIM modelling and structural detailing sectors can also influence future margin expansion."
-            },
-            {
-              "heading": "What Happens Next Before the IPO Opens?",
-              "body": "The filing is currently at the draft red herring prospectus stage with SEBI and relevant stock exchanges for regulatory review and observations. Price band, lot size, issue dates, and exact valuation multiples remain to be announced in the final prospectus.\n\nInstitutional demand, market sentiment, and final pricing details will determine investor participation once the public issue officially opens for bidding in coming months."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "When did Pan Gulf Technologies file its DRHP?",
-              "a": "The company submitted its draft red herring prospectus to SEBI and exchanges in December 2026 for an initial public offering."
-            },
-            {
-              "q": "What was the financial performance of Pan Gulf Technologies in FY26?",
-              "a": "For FY26, the company reported total income of ₹175.97 crore and a net profit of ₹14.92 crore."
-            },
-            {
-              "q": "What is the structure of the Pan Gulf Technologies IPO?",
-              "a": "The public issue comprises a fresh issue component and an offer for sale of up to 7,500,000 equity shares by selling shareholders."
-            }
-          ],
-          "seo_keywords": [
-            "upcoming ipo india 2026",
-            "pan gulf technologies drhp",
-            "pan gulf technologies ipo",
-            "upcoming mainboard ipo dates",
-            "new ipo 2026 india"
-          ],
-          "thumb_headline": "FY26 Revenue ₹175 Cr & DRHP Filed",
-          "thumb_badge": "IPO DRHP"
-        },
-        "hi": {
-          "seo_title": "पैन गल्फ टेक्नोलॉजीज ने सेबी और एक्सचेंज के पास दाखिल किया DRHP, जानिए बिजनेस और बैलेंस शीट के आंकड़े",
-          "meta_description": "पैन गल्फ टेक्नोलॉजीज ने आईपीओ के लिए सेबी के पास डीआरएचपी दाखिल किया है। जानिए कंपनी का कारोबार, वित्त वर्ष 2026 की आय और बैलेंस शीट की पूरी रिपोर्ट।",
-          "lead": "इंटीग्रेटेड इंजीनियरिंग सर्विसेज देने वाली कंपनी पैन गल्फ टेक्नोलॉजीज लिमिटेड ने अपने शुरुआती आईपीओ के लिए सेबी और एक्सचेंज के पास ड्राफ्ट रेड ह्युइंग प्रॉस्पेक्टस यानी डीआरएचपी दाखिल कर दिया है। वित्त वर्ष 2026 में कंपनी की कुल आय बढ़कर ₹175.97 करोड़ पर पहुंच गई, जबकि इसी अवधि में शुद्ध मुनाफा ₹14.92 करोड़ दर्ज किया गया। कंपनी लंबे समय से स्ट्रक्चरल स्टील डिटेलिंग और बीआईएम मॉडलिंग के क्षेत्र में कारोबार कर रही है और अब सार्वजनिक बाजार में उतरने की तैयारी में है।",
-          "highlights": [
-            "वित्त वर्ष 2026 में कंपनी की कुल आय ₹175.97 करोड़ दर्ज की गई।",
-            "वित्त वर्ष 2026 के दौरान शुद्ध मुनाफा ₹14.92 करोड़ रहा।",
-            "कंपनी का रिटर्न ऑन इक्विटी (ROE) 28.33% से अधिक मजबूत स्तर पर है।",
-            "यह आईपीओ फ्रेश इश्यू और ऑफर फॉर सेल (OFS) दोनों का मिलाजुला स्वरूप होगा।"
-          ],
-          "sections": [
-            {
-              "heading": "कंपनी असल में क्या कारोबार करती है और इसके प्रमोटर कौन हैं?",
-              "body": "पैन गल्फ टेक्नोलॉजीज लिमिटेड की शुरुआत साल 1999 में हुई थी और यह मुख्य रूप से इंजीनियरिंग तथा डिजिटल इंजीनियरिंग सॉल्यूशंस मुहैया कराती है। कंपनी वास्तुकला, इंजीनियरिंग, निर्माण और औद्योगिक क्षेत्रों के लिए स्ट्रक्चरल स्टील डिटेलिंग, बीआईएम मॉडलिंग, रीबार, प्रीकास्ट और प्लांट इंजीनियरिंग जैसी सेवाएं देती है।\n\nकंपनी के मुख्य प्रमोटर प्रशांत मोरेश्वर मोकासी, मोहम्मद सजा और फैसल अलहमदान हैं जो इसके रणनीतिक विकास का नेतृत्व करते हैं। वैश्विक स्तर पर उत्तरी अमेरिका, यूरोप और मध्य पूर्व के ग्राहकों को सेवाएं देने वाली इस कंपनी का मुख्यालय भारत में स्थित है।"
-            },
-            {
-              "heading": "पिछले 3 साल में कंपनी की कमाई, मुनाफा और कर्ज की स्थिति कैसी रही है?",
-              "body": "कंपनी के वित्तीय प्रदर्शन पर नजर डालें तो वित्त वर्ष 2024 में कुल आय ₹111.32 करोड़ थी जो वित्त वर्ष 2025 में बढ़कर ₹140.60 करोड़ हो गई। इसके बाद वित्त वर्ष 2026 में यह आंकड़ा और बढ़कर ₹175.97 करोड़ तक पहुंच गया जिससे स्थिर विस्तार का पता चलता है।\n\nइसी अवधि के दौरान शुद्ध मुनाफा वित्त वर्ष 2024 के ₹11.54 करोड़ से बढ़कर वित्त वर्ष 2026 में ₹14.92 करोड़ पर पहुंच गया। कंपनी का कर्ज सीमित है और वित्त वर्ष 2026 के अंत तक डेट-टू-इक्विटी अनुपात 0.21 पर था, जो वित्तीय अनुशासन को दर्शाता है।"
-            },
-            {
-              "heading": "IPO से मिलने वाले फंड का इस्तेमाल कंपनी कहां करेगी?",
-              "body": "इस आईपीओ के तहत कंपनी फ्रेश शेयरों के साथ-साथ मौजूदा शेयरधारकों के जरिए ऑफर फॉर सेल यानी ओएफएस लेकर आ रही है। कुल 75,00,000 इक्विटी शेयरों की बिक्री इस ऑफर का हिस्सा होगी जिनका अंकित मूल्य ₹10 प्रति शेयर है।\n\nप्राप्त होने वाले फंड का इस्तेमाल कंपनी अपने कारोबारी विस्तार, तकनीकी ढांचे को बेहतर बनाने और सामान्य कॉरपोरेट उद्देश्यों के लिए करेगी। इससे कंपनी को वैश्विक स्तर पर अपने इंजीनियरिंग डिलीवरी नेटवर्क को और मजबूत करने में मदद मिलेगी।"
-            },
-            {
-              "heading": "इस निवेश से जुड़े मुख्य कारोबारी जोखिम और ताकत क्या हैं?",
-              "body": "कंपनी की सबसे बड़ी ताकत उसकी मजबूत ग्राहक रिटेंशन दर और लगातार बढ़ता हुआ ऑपरेशनल कैश फ्लो है, जो वित्त वर्ष 2026 में ₹126.75 करोड़ दर्ज किया गया था। इसके साथ ही, कंपनी का आरओई भी स्वस्थ स्तर पर बना हुआ है।\n\nदूसरी ओर, शुरुआती वर्षों में कुछ ऐतिहासिक शेयर आवंटन के बैंक रिकॉर्ड का न मिलना और अंतरराष्ट्रीय ग्राहकों पर अत्यधिक निर्भरता कुछ ऐसे जोखिम हैं जिन पर निवेशकों को विचार करना चाहिए। विदेशी मुद्रा दरों में उतार-चढ़ाव भी कंपनी के मुनाफे को प्रभावित कर सकता है।"
-            },
-            {
-              "heading": "अब इस आईपीओ प्रक्रिया में आगे क्या होने वाला है?",
-              "body": "फिलहाल कंपनी ने नियामक मंजूरी के लिए सेबी और एक्सचेंज के पास अपना डीआरएचपी दस्तावेज दाखिल कर दिया है। अभी इस शुरुआती चरण में प्राइस बैंड, लॉट साइज और खुलने तथा बंद होने की तारीखों का ऐलान नहीं किया गया है।\n\nअंतिम आरएचपी आने के बाद ही शेयर के दाम और निश्चित तारीखों की जानकारी सामने आएगी। निवेशकों को किसी भी फैसले से पहले कंपनी के आधिकारिक वित्तीय दस्तावेजों और डीआरएचपी का पूरा अध्ययन कर लेना चाहिए।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "पैन गल्फ टेक्नोलॉजीज ने हाल ही में कौन सा दस्तावेज दाखिल किया है?",
-              "a": "कंपनी ने अपने आगामी आईपीओ के लिए सेबी और एक्सचेंज के पास ड्राफ्ट रेड ह्युइंग प्रॉस्पेक्टस यानी डीआरएचपी दाखिल किया है।"
-            },
-            {
-              "q": "वित्त वर्ष 2026 में कंपनी की कुल आय और शुद्ध मुनाफा कितना रहा?",
-              "a": "वित्त वर्ष 2026 के दौरान कंपनी की कुल आय ₹175.97 करोड़ और शुद्ध मुनाफा ₹14.92 करोड़ दर्ज किया गया।"
-            },
-            {
-              "q": "क्या इस आईपीओ के लिए अभी प्राइस बैंड और तारीखों की घोषणा हुई है?",
-              "a": "नहीं, अभी यह केवल डीआरएचपी फाइलिंग का चरण है और अंतिम आरएचपी आने के बाद ही प्राइस बैंड तथा तारीखों की घोषणा की जाएगी।"
-            }
-          ],
-          "seo_keywords": [
-            "upcoming ipo india 2026",
-            "pan gulf technologies ipo",
-            "drhp filing sebi",
-            "upcoming ipo list in india 2026",
-            "ipopost stage drhp"
-          ]
-        }
-      },
-      "published_times": {
-        "en": "2026-12-30T18:11:01+05:30",
-        "hi": "2026-12-30T18:11:06+05:30"
-      },
-      "telegram_sent": true
-    },
-    "upcoming_ipo_review|aggcon-equipments-international-ipo-drhp-filing": {
-      "writing_style": "ANALYST_NOTEBOOK",
-      "trends_bundle": {
-        "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "upcoming ipo india 2026",
-            "new ipo 2026 india",
-            "upcoming invit ipo india 2026",
-            "upcoming mainboard ipo dates",
-            "upcoming mainboard ipo dates 2026",
-            "next mainboard ipo date"
-          ],
-          "gu": [],
-          "hi": [
-            "upcoming ipo india 2026",
-            "upcoming invit ipo india 2026",
-            "upcoming ipo list in india 2026"
-          ],
-          "ta": [],
-          "te": []
-        },
-        "top_seo_keywords": [
-          "upcoming ipo india 2026",
-          "new ipo 2026 india",
-          "upcoming invit ipo india 2026",
-          "upcoming mainboard ipo dates",
-          "upcoming mainboard ipo dates 2026",
-          "next mainboard ipo date"
-        ]
-      },
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/aggcon-equipments-international-ipo-drhp-filing.jpg",
-      "slug": "aggcon-equipments-international-ipo-drhp-filing",
-      "published_packs": {
-        "en": {
-          "seo_title": "Aggcon Equipments International Files DRHP With SEBI: Inside Its Business & ₹181.60 Cr Total Income",
-          "meta_description": "Aggcon Equipments International has filed its DRHP with SEBI for an IPO comprising a ₹266.95 Cr fresh issue and 7.1M shares OFS.",
-          "lead": "Aggcon Equipments International Limited has formally filed its draft red herring prospectus with SEBI for an initial public offering, eyeing funds to scale its construction equipment rental operations. The proposed public issue includes a fresh equity issuance of up to ₹266.95 crore alongside an offer for sale of 7,100,000 equity shares by promoter selling shareholders. Operating out of Faridabad, Haryana since 2003, the company supplies heavy machinery like excavators, cranes, and loaders to institutional and corporate clients.",
-          "highlights": [
-            "Total income reached ₹181.60 crore in FY26, up from ₹165.10 crore in FY25.",
-            "Net profit after tax stood at ₹33.75 crore for FY26, maintaining steady profitability.",
-            "Fresh issue component targets up to ₹266.95 crore alongside a 7,100,000 share OFS.",
-            "Gross block of plant and equipment stood at ₹5,491.88 million as of June 30, 2026."
-          ],
-          "sections": [
-            {
-              "heading": "What Does Aggcon Equipments Actually Do and Who Runs It?",
-              "body": "Aggcon Equipments International operates as a specialized rental partner supplying construction and infrastructure equipment on hire. Its core business model centers on procuring and leasing heavy machinery such as excavators, loaders, cranes, compactors, and graders to institutional clients.\n\nOriginally incorporated as a private limited company in March 2003 in Faridabad, Haryana, the firm converted into a public limited entity in January 2005. Jitender Aggarwal and Renu Aggarwal steer the company as its promoters, guiding its long-term expansion across infrastructure equipment leasing."
-            },
-            {
-              "heading": "How Strong Are Its 3-Year Earnings, Profit and Debt Numbers?",
-              "body": "Total income expanded steadily over recent fiscal years, moving from ₹138.39 crore in FY24 to ₹165.10 crore in FY25 and reaching ₹181.60 crore by FY26. For the three-month period ended June 30, 2026, total income stood at ₹50.55 crore with a net profit of ₹9.59 crore.\n\nNet profit after tax moved from ₹22.40 crore in FY24 to ₹32.20 crore in FY25 and ₹33.75 crore in FY26. Total borrowings stood at ₹357.73 crore as of June 30, 2026, against a net worth of ₹184.75 crore, while operating cash flows remained positive at ₹88.11 crore in FY26."
-            },
-            {
-              "heading": "Where Will the IPO Money Actually Go?",
-              "body": "The public offering is structured as a balanced combination of a fresh issue aggregating up to ₹2,669.47 million and an offer for sale of up to 7,100,000 equity shares. Promoter selling shareholders offload a portion of their holdings through the OFS route.\n\nThe company intends to deploy the fresh issue proceeds primarily toward funding capital expenditure requirements for machinery fleet expansion and general corporate purposes."
-            },
-            {
-              "heading": "Which Real Risks Sit Behind These Financial Numbers?",
-              "body": "The balance sheet carries elevated borrowings, with total debt standing at ₹357.73 crore against a net worth of ₹184.75 crore as of June 30, 2026. Trade receivables also remain high, registering a receivable period of 183 days in fiscal 2026.\n\nThe business is exposed to supply chain dependencies on key equipment manufacturers, potential pricing pressures from clients, and ongoing legal proceedings involving the company and certain promoters."
-            },
-            {
-              "heading": "What Happens Next Before the IPO Opens for Bidding?",
-              "body": "The company has completed its initial filing stage by submitting the draft red herring prospectus to SEBI for regulatory review. Final approvals, official price bands, lot sizes, and bidding dates will be determined and published later in the final RHP.\n\nInvestors tracking the filing must wait for subsequent regulatory updates before bidding details become available."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "What is the total issue size proposed in the Aggcon Equipments DRHP?",
-              "a": "The IPO comprises a fresh issue aggregating up to ₹266.95 crore and an offer for sale of up to 7,100,000 equity shares."
-            },
-            {
-              "q": "What was the financial performance of Aggcon Equipments in FY26?",
-              "a": "The company recorded a total income of ₹181.60 crore and a net profit after tax of ₹33.75 crore for FY26."
-            },
-            {
-              "q": "Who are the promoters of Aggcon Equipments International?",
-              "a": "The promoters of the company are Jitender Aggarwal and Renu Aggarwal."
-            }
-          ],
-          "seo_keywords": [
-            "upcoming ipo india 2026",
-            "aggcon equipments international ipo",
-            "aggcon equipments drhp filing",
-            "new ipo 2026 india",
-            "upcoming mainboard ipo dates",
-            "sebi ipo filings 2026"
-          ],
-          "thumb_headline": "Aggcon Equipments FY26 Income ₹181 Cr",
-          "thumb_badge": "IPO DRHP"
-        },
-        "hi": {
-          "seo_title": "एग्कॉन इक्विपमेंट्स इंटरनेशनल ने सेबी और एक्सचेंज के पास दाखिल किया DRHP, जानिए बिजनेस और बैलेंस शीट के आंकड़े",
-          "meta_description": "एग्कॉन इक्विपमेंट्स इंटरनेशनल लिमिटेड ने सेबी के पास DRHP दाखिल किया है। जानिए कंपनी का बिजनेस, FY26 का ₹181.60 करोड़ का कुल टर्नओवर और कर्ज के आंकड़े।",
-          "lead": "कंस्ट्रक्शन और इंफ्रास्ट्रक्चर उपकरण किराए पर देने वाली प्रमुख कंपनी एग्कॉन इक्विपमेंट्स इंटरनेशनल लिमिटेड ने सेबी और एक्सचेंज के पास अपना ड्राफ्ट रेड हियरिंग प्रॉस्पेक्टस यानी DRHP दाखिल कर दिया है। फरीदाबाद स्थित इस कंपनी ने FY26 में ₹181.60 करोड़ का कुल टर्नओवर और ₹33.75 करोड़ का शुद्ध मुनाफा दर्ज किया है। इस आईपीओ के जरिए कंपनी फ्रेश इश्यू और प्रमोटर्स की ओर से ऑफर फॉर सेल यानी OFS लेकर आ रही है। बाजार में इस शुरुआती दस्तावेज के आने के बाद निवेशकों के बीच कंपनी की वित्तीय सेहत और कर्ज के स्तर पर चर्चा तेज हो गई है।",
-          "highlights": [
-            "एग्कॉन इक्विपमेंट्स ने सेबी और एक्सचेंज के पास आईपीओ के लिए DRHP दाखिल किया",
-            "FY26 में कुल आय ₹181.60 करोड़ और शुद्ध मुनाफा ₹33.75 करोड़ दर्ज हुआ",
-            "आईपीओ में ₹2,66.95 करोड़ तक का फ्रेश इश्यू और 71 लाख शेयरों का OFS शामिल",
-            "जून 2026 तक कंपनी पर कुल कर्ज और उधारी ₹357.73 करोड़ रही"
-          ],
-          "sections": [
-            {
-              "heading": "कंपनी असल में क्या कारोबार करती है और इसके प्रमोटर कौन हैं?",
-              "body": "एग्कॉन इक्विपमेंट्स इंटरनेशनल लिमिटेड मुख्य तौर पर निर्माण और बुनियादी ढांचा से जुड़े उपकरणों को किराए पर या लीज पर उपलब्ध कराने का काम करती है। कंपनी की शुरुआत मार्च 2003 में फरीदाबाद, हरियाणा में हुई थी और साल 2005 में इसे पब्लिक लिमिटेड कंपनी में बदल दिया गया था।\n\nयह कंपनी एक्सकेवेटर, लोडर, क्रेन, कंपैक्टर और ग्रेडर जैसे भारी उपकरण कॉर्पोरेट और संस्थागत ग्राहकों को किराए पर देती है। कंपनी के प्रमोटर जितेन्द्र अग्रवाल और रेणु अग्रवाल हैं, जो लंबे समय से इस व्यवसाय का संचालन कर रहे हैं।"
-            },
-            {
-              "heading": "पिछले 3 साल में कंपनी की कमाई, मुनाफा और कर्ज की तस्वीर क्या है?",
-              "body": "कंपनी ने वित्त वर्ष 2024 में ₹138.39 करोड़ की कुल आय हासिल की थी, जो FY25 में बढ़कर ₹165.10 करोड़ और FY26 में ₹181.60 करोड़ पर पहुंच गई। चालू वित्त वर्ष की पहली तिमाही यानी Q1 FY27 में कंपनी ने ₹50.55 करोड़ की कुल आय और ₹9.59 करोड़ का शुद्ध मुनाफा कमाया है।\n\nमुनाफे के मोर्चे पर कंपनी का प्रदर्शन स्थिर रहा है और FY26 में नेट प्रॉफिट ₹33.75 करोड़ दर्ज किया गया। हालांकि, जून 2026 तक कंपनी पर कुल उधारी और कर्ज ₹357.73 करोड़ का है, जिसके मुकाबले कुल नेटवर्थ ₹184.75 करोड़ है।"
-            },
-            {
-              "heading": "IPO से जुटाए जाने वाले पैसों का कंपनी कहां और कैसे इस्तेमाल करेगी?",
-              "body": "इस प्रस्तावित आईपीओ में ₹2,66.95 करोड़ तक का फ्रेश इश्यू और 71 लाख इक्विटी शेयरों का ऑफर फॉर सेल यानी OFS रखा गया है। OFS के तहत प्रमोटर अपनी हिस्सेदारी बेचेंगे जिससे मिलने वाला पैसा सीधे प्रमोटर्स के पास जाएगा।\n\nवहीं, फ्रेश इश्यू से मिलने वाली पूंजी का उपयोग कंपनी मुख्य रूप से अपने पूंजीगत खर्च यानी कैपिटल एक्सपेंडिचर और नए उपकरण खरीदने में करेगी। इस राशि का एक हिस्सा सामान्य कॉर्पोरेट उद्देश्यों को पूरा करने के लिए भी इस्तेमाल किया जाएगा।"
-            },
-            {
-              "heading": "इस निवेश से जुड़े कौन से बड़े जोखिम और मजबूत पहलू हैं?",
-              "body": "कंपनी की सबसे बड़ी ताकत कंस्ट्रक्शन इक्विपमेंट रेंटल मार्केट में दो दशकों से ज्यादा का पुराना अनुभव और पॉजिटिव ऑपरेटिंग कैश फ्लो है। FY26 में कंपनी का ऑपरेटिंग कैश फ्लो ₹88.11 करोड़ रहा है जो मजबूत नकदी प्रवाह को दिखाता है।\n\nदूसरी तरफ, बैलेंस शीट पर उच्च कर्ज का बोझ और ट्रेड रिसीवेबल यानी बकाया भुगतान का लंबा चक्र कंपनी के लिए मुख्य जोखिम हैं। ग्राहकों और प्रमुख उपकरण आपूर्तिकर्ताओं पर अधिक निर्भरता भी मुनाफे के मार्जिन को प्रभावित कर सकती है।"
-            },
-            {
-              "heading": "इस DRHP फाइलिंग के बाद आईपीओ प्रक्रिया में आगे क्या होगा?",
-              "body": "यह कंपनी अभी शुरुआती DRHP फाइलिंग के चरण में है, जिसे सेबी और एक्सचेंज के पास मंजूरी के लिए सौंपा गया है। इसके बाद नियामक समीक्षा और टिप्पणियों के आधार पर ड्राफ्ट में जरूरी बदलाव किए जाएंगे।\n\nप्राइस बैंड, शेयरों का लॉट साइज और आईपीओ खुलने की आधिकारिक तारीखों की घोषणा इसके बाद आने वाले फाइनल आरएचपी में की जाएगी।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "एग्कॉन इक्विपमेंट्स इंटरनेशनल लिमिटेड ने अपना DRHP किसके पास दाखिल किया है?",
-              "a": "कंपनी ने अपने आईपीओ के लिए ड्राफ्ट रेड हियरिंग प्रॉस्पेक्टस यानी DRHP सेबी और एक्सचेंज के पास दाखिल किया है।"
-            },
-            {
-              "q": "FY26 में कंपनी का कुल टर्नओवर और शुद्ध मुनाफा कितना रहा?",
-              "a": "वित्त वर्ष 2026 में कंपनी ने ₹181.60 करोड़ की कुल आय और ₹33.75 करोड़ का शुद्ध मुनाफा दर्ज किया है।"
-            },
-            {
-              "q": "इस आईपीओ का आकार और संरचना क्या है?",
-              "a": "इस आईपीओ में ₹2,66.95 करोड़ तक का फ्रेश इश्यू और प्रमोटर्स द्वारा 71 लाख इक्विटी शेयरों का ऑफर फॉर सेल शामिल है।"
-            }
-          ],
-          "seo_keywords": [
-            "upcoming ipo india 2026",
-            "aggcon equipments international ipo",
-            "sebi drhp filing 2026",
-            "upcoming ipo list in india 2026",
-            "aggcon equipments revenue profit"
-          ]
-        }
-      },
-      "published_times": {
-        "en": "2026-12-30T18:15:46+05:30",
-        "hi": "2026-12-30T18:15:51+05:30"
+        "en": "2026-12-31T08:12:00+05:30",
+        "hi": "2026-12-31T08:12:06+05:30"
       },
       "telegram_sent": true
     }
