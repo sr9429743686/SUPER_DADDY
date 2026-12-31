@@ -1,15 +1,17 @@
-name: Market Munafa Editorial Desk (IPO + Banking + PIB + US Market)
+name: Market Munafa Editorial Publishing Desk
 
 on:
+  schedule:
   push:
     paths:
-      - "ipo_queue.json"
+      - 'ipo_queue.json'
+      - 'ipo_pdfs/**'
   workflow_dispatch:
     inputs:
-      mode:
-        description: "Select Desk Mode (Manual Run — No Schedule, No Daily Limit)"
+      desk_mode:
+        description: 'Which desk to run?'
         required: true
-        default: "all_desks"
+        default: 'all_desks'
         type: choice
         options:
           - all_desks
@@ -17,20 +19,18 @@ on:
           - banking_rbi
           - pib_trade_policy
           - us_market_pulse
-          - clean_sitemap
-          - resume_incomplete
 
 permissions:
   contents: write
 
 concurrency:
-  group: market-munafa-editorial-run
+  group: market-pulse-editorial-desk
   cancel-in-progress: false
 
 jobs:
-  run-editorial-desk:
+  publish_editorial_desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
 
     steps:
       - name: Checkout Repository
@@ -41,96 +41,93 @@ jobs:
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
+          cache: 'pip'
 
-      - name: Install Dependencies
+      - name: Install Tesseract OCR & Poppler (Free Local PDF OCR)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr poppler-utils
+
+      - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install requests curl_cffi pillow pypdf google-genai openai
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install -q requests curl_cffi pypdf pillow google-genai google-generativeai openai
 
       - name: Resolve Manual Desk Mode
         id: resolve_mode
-        shell: bash
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            echo "mode=upcoming_ipo_review" >> "$GITHUB_OUTPUT"
+            echo "PULSE_MODE=upcoming_ipo_review" >> $GITHUB_ENV
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "PULSE_MODE=${{ github.event.inputs.desk_mode }}" >> $GITHUB_ENV
           else
-            echo "mode=${{ github.event.inputs.mode || 'all_desks' }}" >> "$GITHUB_OUTPUT"
+            echo "PULSE_MODE=all_desks" >> $GITHUB_ENV
           fi
 
       - name: Run Editorial Publishing Desk
         env:
-          PULSE_MODE: ${{ steps.resolve_mode.outputs.mode }}
-          WEB_GH_TOKEN: ${{ secrets.WEB_GH_TOKEN }}
-          WEB_REPO: "sr9429743686/marketmunafa-web"
-          WEB_BRANCH: "main"
-          SITE_BASE_URL: "https://marketmunafa.com"
+          # Website & Publishing
+          SITE_BASE_URL: ${{ secrets.SITE_BASE_URL || 'https://marketmunafa.com' }}
+          POST_TO_WEBSITE: "true"
+          PUBLISH_LANGS: "en,hi"
+          SEND_TO_TELEGRAM: "true"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEB_PUBLISH_TOKEN: ${{ secrets.WEB_PUBLISH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WEB_REPO_TOKEN: ${{ secrets.WEB_REPO_TOKEN }}
+
+          # AI Keys
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
-          GEMINI_MODEL: "gemini-3.5-flash-lite"
-          GEMINI_FALLBACK_MODEL: "gemini-3.5-flash-lite"
-          GEMINI_SAFETY_MODEL: "gemini-3.5-flash-lite"
-          ENABLE_PAID_GOOGLE_SEARCH: "false"
-          STRICT_MANUAL_IPO_ONLY: "true"
-          AUTO_OFFICIAL_IPO_DISCOVERY: "false"
-          AUTO_OFFICIAL_IPO_MAX_AGE_DAYS: "1"
-          MAX_AUTO_IPO_POSTS_PER_RUN: "10"
-          NO_DAILY_POST_LIMIT: "true"
-          NEWS_MAX_AGE_DAYS: "0"
-          YESTERDAY_EVENING_START_HOUR_IST: "16"
-          BANKING_MAX_AGE_DAYS: "0"
-          PIB_MAX_AGE_DAYS: "0"
-          US_MARKET_MAX_AGE_DAYS: "0"
-          BANKING_MIN_IMPORTANCE_SCORE: "64"
-          PIB_MIN_IMPORTANCE_SCORE: "54"
-          US_MIN_IMPORTANCE_SCORE: "50"
-          GEMINI_MAX_PER_DAY: "400"
-          MAX_AUDIT_ROUNDS: "1"
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_WORKER_URL: "https://marketmunafa.sr9429743686.workers.dev"
+
+          # Cloudflare Workers (IPO Verifier + Official News Proxy)
+          CF_WORKER_URL: ${{ secrets.CF_WORKER_URL || 'https://marketmunafa.sr9429743686.workers.dev' }}
           IPO_VERIFY_TOKEN: ${{ secrets.IPO_VERIFY_TOKEN }}
-          CF_AI_MODEL: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-          ENABLE_CLOUDFLARE_IPO_VERIFIER: "true"
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PUBLISH_LANGS: "en,hi"
+          OFFICIAL_NEWS_PROXY_URL: ${{ secrets.OFFICIAL_NEWS_PROXY_URL || 'https://marketmunafa-news.sr9429743686.workers.dev' }}
+          NEWS_PROXY_TOKEN: ${{ secrets.NEWS_PROXY_TOKEN }}
+
+          # BIG-NEWS-ONLY & GSC-Safe Anti-Spam Caps
+          STRICT_MANUAL_IPO_ONLY: "true"
+          NEWS_MAX_AGE_DAYS: "0"
+          MAX_CONSOLIDATED_DESK_POSTS_PER_DAY: "1"
+          MAX_STANDALONE_BREAKING_PER_DESK_PER_DAY: "0"
+          MAX_STANDALONE_BREAKING_TOTAL_PER_DAY: "0"
+          BANKING_MIN_IMPORTANCE_SCORE: "68"
+          PIB_MIN_IMPORTANCE_SCORE: "56"
+          US_MIN_IMPORTANCE_SCORE: "52"
+          US_BIG_MOVE_MIN_PCT: "1.0"
         run: |
           if [ "$PULSE_MODE" = "all_desks" ]; then
             echo "=== 1/4 Checking Upcoming IPO Review ==="
-            python -u market_pulse_bot.py --mode "upcoming_ipo_review" || true
+            python market_pulse_bot.py --mode upcoming_ipo_review
             echo "=== 2/4 Checking Banking / RBI (STRICT TODAY-ONLY Important News) ==="
-            python -u market_pulse_bot.py --mode "banking_rbi" || true
+            python market_pulse_bot.py --mode banking_rbi
             echo "=== 3/4 Checking PIB / Trade / Defence / Railways / Parliament / Budget ==="
-            python -u market_pulse_bot.py --mode "pib_trade_policy" || true
+            python market_pulse_bot.py --mode pib_trade_policy
             echo "=== 4/4 Checking US Market & Fed Official Pulse ==="
-            python -u market_pulse_bot.py --mode "us_market_pulse" || true
-          elif [ "$PULSE_MODE" = "clean_sitemap" ]; then
-            python -u web_publisher.py --clean-sitemap
+            python market_pulse_bot.py --mode us_market_pulse
           else
-            python -u market_pulse_bot.py --mode "$PULSE_MODE"
+            echo "=== Running Single Desk: $PULSE_MODE ==="
+            python market_pulse_bot.py --mode "$PULSE_MODE"
           fi
 
       - name: Save Editorial Queue & History
         if: always()
         run: |
           git config --local user.name "Market Munafa Editorial"
-          git config --local user.email "editor@marketmunafa.com"
-          for f in ipo_queue.json market_pulse_seen.sqlite3 .market_pulse_state.json .gemini_quota_state.json .used_thumb_photos.json .screener_thumb_cache.json; do
-            if [ -f "$f" ]; then
-              git add "$f"
-            fi
-          done
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update editorial queue & history [skip ci]"
-            git pull --rebase -X theirs origin main || { git rebase --abort 2>/dev/null || true; }
-            git push origin HEAD:main || true
-          else
+          git config --local user.email "editorial@marketmunafa.com"
+          git add -A ipo_queue.json market_pulse_seen.sqlite3 .market_pulse_state.json .gemini_quota_state.json 2>/dev/null || true
+          if git diff --cached --quiet; then
             echo "ℹ️ No state changes to commit."
+          else
+            git commit -m "chore: update editorial desk state & queue [skip ci]"
+            git pull --rebase origin main || true
+            git push
           fi
