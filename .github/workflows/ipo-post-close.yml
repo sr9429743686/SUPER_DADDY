@@ -1,0 +1,71 @@
+name: IPO Post-Close Strategy Bot
+
+on:
+  schedule:
+    # 5:30 PM IST (12:00 UTC) & 7:30 PM IST (14:00 UTC) Mon-Fri — IPO બંધ થયા બાદ
+    - cron: "0 12 * * 1-5"
+    - cron: "0 14 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      company:
+        description: "Optional: Specific IPO company name (e.g. Supreet Chemicals)"
+        required: false
+        default: ""
+      lookback_days:
+        description: "Lookback days from today (0 = today only, 7 = last 7 days)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+jobs:
+  run-ipo-post-close:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout bot repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests google-genai pillow
+
+      - name: Run IPO Post-Close Fundamental Strategy Bot
+        env:
+          WEB_GH_TOKEN: ${{ secrets.WEB_GH_TOKEN }}
+          WEB_REPO: sr9429743686/marketmunafa-web
+          WEB_BRANCH: main
+          SITE_BASE_URL: https://marketmunafa.com
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          CF_THUMB_WORKER_URL: https://mm-thumb-ai.sr9429743686.workers.dev
+          CF_THUMB_SECRET: ${{ secrets.CF_THUMB_SECRET }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PUBLISH_LANGS: en,hi
+        run: |
+          EXTRA_ARGS=""
+          if [ -n "${{ github.event.inputs.company }}" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --company \"${{ github.event.inputs.company }}\" --force-time"
+          fi
+          if [ -n "${{ github.event.inputs.lookback_days }}" ] && [ "${{ github.event.inputs.lookback_days }}" != "0" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --lookback-days ${{ github.event.inputs.lookback_days }} --force-time"
+          fi
+          eval python ipo_post_close_bot.py $EXTRA_ARGS
+
+      - name: Save SQLite Seen DB State
+        run: |
+          git config user.name "marketmunafa-bot"
+          git config user.email "bot@marketmunafa.com"
+          git add ipo_post_close_seen.sqlite3 2>/dev/null || true
+          git diff --cached --quiet && echo "No DB change." || (git commit -m "chore: update ipo_post_close_seen db" && git push)
