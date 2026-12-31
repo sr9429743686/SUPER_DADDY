@@ -1717,8 +1717,12 @@
       "ipo_pdfs/chartered-speed-ipo-drhp-submitted-sebi/rhp_CSPDRHP.pdf"
     ],
     "rhp_urls": [],
-    "status": "pending",
+    "status": "verification_failed",
     "added_at": "2026-12-31T18:04:37.348Z",
-    "rhp_pdf_path": "ipo_pdfs/chartered-speed-ipo-drhp-submitted-sebi/rhp_CSPDRHP.pdf"
+    "rhp_pdf_path": "ipo_pdfs/chartered-speed-ipo-drhp-submitted-sebi/rhp_CSPDRHP.pdf",
+    "verification_errors": [
+      "Suspicious >35x revenue scale jump across periods ([('Q1 FY27', 59793.16), ('FY26', 0.63)]) — verify Millions vs Crores unit"
+    ],
+    "verification_checked_at": "2026-12-31T23:41:03+05:30"
   }
 ]
