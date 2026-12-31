@@ -1676,5 +1676,23 @@
       "hi"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/aggcon-equipments-international-ipo-drhp-filing"
+  },
+  {
+    "company": "Premier Industrial Corporation",
+    "slug": "premier-industrial-corporation-ipo-filing-drhp-in-bse",
+    "custom_slug_locked": true,
+    "segment": "-",
+    "exchange": "-",
+    "filing_authority": "-",
+    "rhp_doc_type": "DRHP",
+    "ipo_post_stage": "drhp_filing",
+    "pdf_paths": [
+      "ipo_pdfs/premier-industrial-corporation-ipo-filing-drhp-in-bse/PICLFilingversionDRHP.pdf"
+    ],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [],
+    "rhp_urls": [],
+    "status": "pending",
+    "added_at": "2026-12-31T04:31:00.154Z"
   }
 ]
