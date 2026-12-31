@@ -1701,5 +1701,24 @@
       "hi"
     ],
     "live_url": "https://marketmunafa.com/posts/2026/12/premier-industrial-corporation-ipo-filing-drhp-in-bse"
+  },
+  {
+    "company": "Chartered Speed",
+    "slug": "chartered-speed-ipo-drhp-submitted-sebi",
+    "custom_slug_locked": true,
+    "segment": "-",
+    "exchange": "-",
+    "filing_authority": "-",
+    "rhp_doc_type": "DRHP",
+    "ipo_post_stage": "drhp_filing",
+    "pdf_paths": [],
+    "pdf_urls": [],
+    "rhp_pdf_paths": [
+      "ipo_pdfs/chartered-speed-ipo-drhp-submitted-sebi/rhp_CSPDRHP.pdf"
+    ],
+    "rhp_urls": [],
+    "status": "pending",
+    "added_at": "2026-12-31T18:04:37.348Z",
+    "rhp_pdf_path": "ipo_pdfs/chartered-speed-ipo-drhp-submitted-sebi/rhp_CSPDRHP.pdf"
   }
 ]
