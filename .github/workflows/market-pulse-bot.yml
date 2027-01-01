@@ -67,7 +67,7 @@ jobs:
 
       - name: Run Editorial Publishing Desk
         env:
-          # Website & Publishing (PAT Secret for marketmunafa-web)
+          # Website & Publishing (Uses PAT Secret for marketmunafa-web — prevents 403 Forbidden!)
           SITE_BASE_URL: ${{ secrets.SITE_BASE_URL || 'https://marketmunafa.com' }}
           POST_TO_WEBSITE: "true"
           PUBLISH_LANGS: "en,hi"
@@ -87,7 +87,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
 
-          # Cloudflare AI Thumbnails + Workers
+          # Cloudflare AI Thumbnails + Workers (IPO Verifier + Official News Proxy)
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -97,7 +97,7 @@ jobs:
           OFFICIAL_NEWS_PROXY_URL: ${{ secrets.OFFICIAL_NEWS_PROXY_URL || 'https://marketmunafa-news.sr9429743686.workers.dev' }}
           NEWS_PROXY_TOKEN: ${{ secrets.NEWS_PROXY_TOKEN }}
 
-          # UNIFIED DAILY POST (market-news-today) + UNLIMITED MEGA BREAKING STANDALONE
+          # UNIFIED DAILY POST (market-news-today) + UNLIMITED MEGA BREAKING STANDALONE POSTS
           STRICT_MANUAL_IPO_ONLY: "true"
           NEWS_MAX_AGE_DAYS: "1"
           MAX_CONSOLIDATED_DESK_POSTS_PER_DAY: "1"
@@ -112,7 +112,7 @@ jobs:
           if [ "$PULSE_MODE" = "all_desks" ]; then
             echo "=== 1/2 Checking Manual Upcoming IPO Review Queue ==="
             python market_pulse_bot.py --mode upcoming_ipo_review
-            echo "=== 2/2 Running Unified Market News Today (RBI + PIB + US Market) + Unlimited Mega Breaking Posts ==="
+            echo "=== 2/2 Running Market News Today (Unified RBI + PIB + US Market) + Unlimited Mega Breaking Posts ==="
             python market_pulse_bot.py --mode market_news_today
           else
             echo "=== Running Single Desk: $PULSE_MODE ==="
