@@ -2226,8 +2226,6 @@ class WebPublisher:
             files_map = {post_path: page_html.encode("utf-8")}
             if thumb_rel_path and thumb_raw_bytes:
                 files_map[thumb_rel_path] = thumb_raw_bytes
-            if sm_rel_m and sm_bytes_m:
-                files_map[sm_rel_m] = sm_bytes_m
             if sm_rel_1 and sm_bytes_1:
                 files_map[sm_rel_1] = sm_bytes_1
             files_map.update(self._build_paginated_index_files(post_index_entry))
@@ -2406,6 +2404,8 @@ class WebPublisher:
             files_map = {}
             if thumb_rel_path and thumb_raw_bytes:
                 files_map[thumb_rel_path] = thumb_raw_bytes
+            if sm_rel_m and sm_bytes_m:
+                files_map[sm_rel_m] = sm_bytes_m
             for lc in active_langs:
                 _, page_html = built_pages[lc]
                 files_map[file_paths[lc]] = page_html.encode("utf-8")
