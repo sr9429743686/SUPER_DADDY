@@ -332,105 +332,132 @@
       "thumb_url": "https://marketmunafa.com/assets/thumbs/2027/01/market-news-today-01-jan-2027.jpg",
       "published_packs": {
         "en": {
-          "seo_title": "Market News Today (01 Jan 2027): RBI Holds Floating Rate Savings Bond Coupon at 8.05%",
-          "meta_description": "Market News Today for 01 Jan 2027 covers the RBI decision keeping the FRSB 2020 coupon rate steady at 8.05 percent for January to June 2027.",
-          "lead": "The Reserve Bank of India has kicked off the new year by keeping returns steady for retail savers holding government-backed securities. Financial markets and retail investors tracking fixed-income yields received clear visibility as the central bank locked coupon rates for the first half of 2027. This update directly impacts savers depending on sovereign instruments for predictable periodic interest payouts.",
+          "seo_title": "Market News Today (01 Jan 2027): RBI Holds FRSB Rate at 8.05% and Rolls Out Digital Reforms",
+          "meta_description": "Catch today's verified market briefings for January 01, 2027. RBI keeps FRSB coupon rate unchanged at 8.05% and unveils four major digital banking.",
+          "lead": "Yields and digital banking take center stage on the first morning of the year as the Reserve Bank of India holds floating bond coupon rates steady while launching four major technology portals. Investors and depositors examine what these steady interest payouts and streamlined reporting channels mean for everyday finances.",
           "highlights": [
-            "RBI keeps FRSB 2020 coupon rate unchanged at 8.05 percent",
-            "Applicable period runs from January 01, 2027, to June 30, 2027",
-            "Next interest payout scheduled for July 01, 2027"
+            "FRSB 2020 coupon rate fixed at 8.05 percent till June 30, 2027",
+            "Unified LBS Portal replaces 36 separate state reporting systems",
+            "UDGAM 2.0 expands centralized search facility for unclaimed bank deposits"
           ],
           "news_cards": [
             {
               "id": 1,
               "entity": "RBI",
               "impact": "Positive",
-              "short_update": "FRSB 2020 coupon rate held steady at 8.05%",
-              "headline": "RBI Keeps Floating Rate Savings Bond Coupon Unchanged at 8.05% for H1 2027",
-              "summary_p1": "The Reserve Bank of India announced that the coupon rate on Floating Rate Savings Bonds, 2020 (Taxable) or FRSB 2020 (T) will remain at 8.05 percent for the period spanning January 01, 2027, to June 30, 2027. This rate is calculated as a 7.70 percent base spread plus a 0.35 percent fixed markup. The interest will be paid out to eligible bondholders on July 01, 2027, matching the previous half-year payout structure.",
-              "summary_p2": "For retail investors and conservative savers, this decision locks in a stable 8.05 percent return for the next six months without any negative downward revisions. Since floating rate bonds automatically adjust payouts based on prevailing National Savings Certificate benchmarks, this steady rate offers dependable income protection against immediate interest rate volatility in the broader banking system.",
+              "short_update": "FRSB 2020 coupon rate fixed at 8.05 percent.",
+              "headline": "RBI Keeps Floating Rate Savings Bond Coupon Unchanged at 8.05 Percent",
+              "summary_p1": "The Reserve Bank of India announced that the coupon rate on the Floating Rate Savings Bond, 2020 (Taxable) will remain unchanged at 8.05 percent for the period spanning January 01, 2027, to June 30, 2027. This rate is derived from the prevailing NSC spread of 7.70 percent plus an additional 0.35 percent.",
+              "summary_p2": "The interest payout will be disbursed on July 01, 2027, offering stable income security to retail investors holding these government-backed taxable bonds. Depositors relying on fixed-income instruments find reassurance in this steady payout amid evolving macroeconomic conditions.",
               "category": "RBI Official Directive & Policy",
               "source": "RBI (Reserve Bank of India) Official",
               "date": "01 Jan 2027",
               "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781"
+            },
+            {
+              "id": 2,
+              "entity": "RBI",
+              "impact": "Positive",
+              "short_update": "RBI launches four new digital banking and reporting portals.",
+              "headline": "Reserve Bank Unveils Unified LBS Portal and UDGAM 2.0 for Digital Banking",
+              "summary_p1": "The Reserve Bank of India rolled out four major digital initiatives to streamline regulatory reporting and improve financial inclusion across the country. These include the Unified LBS Portal to consolidate bank-wide reporting, UDGAM 2.0 for unclaimed deposits across 40 banks, the PRAVAAH Reports Module, and a modernized RBI website.",
+              "summary_p2": "The unified reporting structure eliminates dozens of separate state portals, drastically reducing paperwork and compliance overhead for commercial lenders. Meanwhile, account holders gain easier access to track dormant funds through expanded digital search tools.",
+              "category": "RBI Official Directive & Policy",
+              "source": "Reserve Bank of India (Official)",
+              "date": "01 Jan 2027",
+              "official_url": "https://media.rbi.org.in/press-releases/2027-01/pr-1838-reserve-bank-of-india-launches-four-key-digital-initiatives.pdf"
             }
           ],
           "faqs": [
             {
-              "q": "What is the coupon rate for FRSB 2020 for the first half of 2027?",
-              "a": "The coupon rate remains unchanged at 8.05 percent, comprising a 7.70 percent base rate plus a 0.35 percent spread."
+              "q": "What is the coupon rate for FRSB 2020 bonds for the first half of 2027?",
+              "a": "The coupon rate stands at 8.05 percent, comprising a 7.70 percent base rate plus a 0.35 percent spread, payable on July 01, 2027."
             },
             {
-              "q": "When will the next interest payout be credited to bondholders?",
-              "a": "The interest for the period between January 01, 2027, and June 30, 2027, is scheduled for payment on July 01, 2027."
+              "q": "How does the new Unified LBS Portal change bank compliance?",
+              "a": "It consolidates bank-wide reporting under the Lead Bank Scheme, successfully replacing 36 separate SLBC and UTLBC portals to reduce paperwork."
             },
             {
-              "q": "How does this decision affect retail investors holding these bonds?",
-              "a": "It ensures uninterrupted and predictable income yields for retail savers, protecting them from unexpected rate cuts over the next six months."
+              "q": "What does UDGAM 2.0 offer to bank customers?",
+              "a": "It provides a centralized search facility to track unclaimed deposits across 40 participating banks with progressive coverage planned for others."
             }
           ],
           "seo_keywords": [
-            "Market News Today",
-            "RBI FRSB 2020 coupon rate",
-            "Floating Rate Savings Bond 2027",
-            "RBI interest rate January 2027",
-            "Government bond yields India"
+            "RBI FRSB rate 2027",
+            "Floating Rate Savings Bond 8.05 percent",
+            "Unified LBS Portal RBI",
+            "UDGAM 2.0 unclaimed deposits",
+            "Market News Today January 2027"
           ],
-          "thumb_headline": "RBI Holds FRSB Bond Rate at 8.05%",
+          "thumb_headline": "RBI Holds Bond Rate at 8.05% & Launches Digital Portals",
           "thumb_badge": "MARKET NEWS TODAY",
           "sections": []
         },
         "hi": {
-          "seo_title": "मार्केट न्यूज़ टुडे (01 Jan 2027): RBI ने फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दर का किया ऐलान",
-          "meta_description": "जानिए 01 Jan 2027 के मार्केट न्यूज़ टुडे में RBI के फ्लोटिंग रेट सेविंग्स बॉन्ड ब्याज दरों और Utkarsh 2029 रणनीति से जुड़ी खास बातें।",
-          "lead": "साल 2027 के पहले ही दिन रिजर्व बैंक ऑफ इंडिया यानी RBI ने निवेशकों के लिए अहम फैसला लिया है। फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दरें तय कर दी गई हैं, जिससे छोटे निवेशकों और सरकारी बॉन्ड धारकों को सीधा फायदा मिलेगा।",
+          "seo_title": "भारतीय रिजर्व बैंक ने आज नए साल की शुरुआत में निवेशकों और बैंकिंग सेक्टर के लिए दो बड़े अपडेट जारी किए",
+          "meta_description": "मार्केट न्यूज़ टुडे 01 जनवरी 2027: भारतीय रिजर्व बैंक ने FRSB 2020 बॉन्ड पर 8.05% कूपन रेट बरकरार रखने के साथ चार बड़े डिजिटल इनिशिएटिव लॉन्च किए।",
+          "lead": "भारतीय रिजर्व बैंक ने आज नए साल की शुरुआत में निवेशकों और बैंकिंग सेक्टर के लिए दो बड़े अपडेट जारी किए हैं। एक तरफ जहां फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दर को 8.05% पर स्थिर रखा गया है, वहीं दूसरी तरफ वित्तीय समावेशन और पारदर्शिता बढ़ाने के लिए चार नए डिजिटल प्लेटफॉर्म भी लॉन्च किए गए हैं।",
           "highlights": [
-            "RBI ने फ्लोटिंग रेट सेविंग्स बॉन्ड 2020 की ब्याज दर 8.05% पर बरकरार रखी",
-            "यह नई दर 01 जनवरी 2027 से 30 जून 2027 तक लागू रहेगी",
-            "बॉन्ड पर ब्याज का भुगतान 01 जुलाई 2027 को किया जाएगा"
+            "FRSB 2020 (T) बॉन्ड पर 1 जनवरी 2027 से 30 जून 2027 तक 8.05% ब्याज मिलेगा",
+            "RBI ने यूनिफाइड LBS पोर्टल और उद्गम 2.0 समेत चार डिजिटल पहल लॉन्च की",
+            "नया RBI पोर्टल और प्रवाह रिपोर्ट्स मॉड्यूल से विनियामक अनुपालन का बोझ घटेगा"
           ],
           "news_cards": [
             {
               "id": 1,
               "entity": "RBI",
               "impact": "Positive",
-              "short_update": "RBI ने फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दर 8.05% तय की",
-              "headline": "RBI का बड़ा फैसला: फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दर 8.05% पर स्थिर",
-              "summary_p1": "रिजर्व बैंक ऑफ इंडिया ने 01 जनवरी 2027 से 30 जून 2027 तक की अवधि के लिए टैक्सेबल फ्लोटिंग रेट सेविंग्स बॉन्ड 2020 यानी FRSB 2020 पर कूपन रेट की घोषणा कर दी है। इसके तहत बॉन्ड पर ब्याज दर 8.05 प्रतिशत तय की गई है, जिसमें 7.70 प्रतिशत बेस रेट और 0.35 प्रतिशत मार्क-अप शामिल है।",
-              "summary_p2": "यह ब्याज दर पिछले छह महीने के बराबर ही रखी गई है, जिसमें कोई बदलाव नहीं किया गया है। इस बॉन्ड पर निवेशकों को मिलने वाला ब्याज 01 जुलाई 2027 को देय होगा, जिससे सुरक्षित निवेश करने वाले मध्यम वर्ग के लोगों को स्थिर रिटर्न मिलता रहेगा।",
+              "short_update": "फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दर 8.05% पर यथावत",
+              "headline": "फ्लोटिंग रेट सेविंग्स बॉन्ड पर 1 जनवरी से 30 जून तक ब्याज दर 8.05% तय",
+              "summary_p1": "भारतीय रिजर्व बैंक ने फ्लोटिंग रेट सेविंग्स बॉन्ड 2020 (टेक्सेबल) के लिए नई ब्याज दर का ऐलान कर दिया है। आगामी छमाही यानी 1 जनवरी 2027 से 30 जून 2027 तक की अवधि के लिए कूपन दर 8.05 प्रतिशत पर स्थिर रखी गई है। इसमें 7.70 प्रतिशत बेस रेट और 0.35 प्रतिशत का मार्क-अप शामिल है।",
+              "summary_p2": "यह ब्याज दर पूरी तरह से पिछले अर्धवर्ष के समान ही है और इस पर मिलने वाला ब्याज भुगतान 1 जुलाई 2027 को किया जाएगा। इस फैसले से बॉन्ड धारकों को पिछली अवधि की तरह ही नियमित और अनुमानित रिटर्न मिलता रहेगा, जिससे खुदरा निवेशकों को राहत मिली है।",
               "category": "RBI Official Directive & Policy",
               "source": "RBI (Reserve Bank of India) Official",
               "date": "01 Jan 2027",
               "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781"
+            },
+            {
+              "id": 2,
+              "entity": "RBI",
+              "impact": "Positive",
+              "short_update": "RBI गवर्नर ने चार प्रमुख डिजिटल पहल की शुरुआत की",
+              "headline": "वित्तीय सेवाओं को पारदर्शी बनाने के लिए RBI ने लॉन्च किए चार नए डिजिटल प्लेटफॉर्म",
+              "summary_p1": "रिजर्व बैंक गवर्नर ने आज बैंकिंग प्रणाली और विनियामक प्रक्रियाओं को अधिक सुगम बनाने के लिए चार प्रमुख डिजिटल पहलों का शुभारंभ किया। इनमें 36 अलग पोर्टलों की जगह लेने वाला यूनिफाइड LBS पोर्टल और 40 बैंकों के लावारिस डिपॉजिट खोजने वाला उद्गम 2.0 शामिल है।",
+              "summary_p2": "प्रवाह रिपोर्ट्स मॉड्यूल और नई आधिकारिक वेबसाइट को भी लाइव किया गया है, जिससे कागजी कार्रवाई कम होगी और अनुपालन लागत घटेगी। इन पहलों से बैंकों और आम जनता दोनों के लिए वित्तीय सूचनाओं तक पहुंच आसान बनेगी और पारदर्शिता में सुधार होगा।",
+              "category": "RBI Official Directive & Policy",
+              "source": "Reserve Bank of India (Official)",
+              "date": "01 Jan 2027",
+              "official_url": "https://media.rbi.org.in/press-releases/2027-01/pr-1838-reserve-bank-of-india-launches-four-key-digital-initiatives.pdf"
             }
           ],
           "faqs": [
             {
-              "q": "फ्लोटिंग रेट सेविंग्स बॉन्ड 2020 पर नई ब्याज दर कितनी तय की गई है?",
-              "a": "RBI के मुताबिक 01 जनवरी 2027 से 30 जून 2027 तक के लिए कूपन रेट 8.05% तय किया गया है।"
+              "q": "फ्लोटिंग रेट सेविंग्स बॉन्ड पर 1 जनवरी 2027 से मिलने वाली ब्याज दर क्या है?",
+              "a": "इस अवधि के लिए कूपन दर 8.05 प्रतिशत तय की गई है, जिसमें 7.70 प्रतिशत बेस रेट और 0.35 प्रतिशत मार्क-अप शामिल है।"
             },
             {
-              "q": "इस बॉन्ड पर निवेशकों को ब्याज का भुगतान कब मिलेगा?",
-              "a": "इस अवधि का ब्याज निवेशकों को आगामी 01 जुलाई 2027 को भुगतान किया जाएगा।"
+              "q": "RBI द्वारा लॉन्च किए गए उद्गम 2.0 प्लेटफॉर्म का क्या उपयोग है?",
+              "a": "उद्गम 2.0 के जरिए अब एक ही केंद्रीयकृत सर्च प्लेटफॉर्म पर 40 बैंकों में पड़े लावारिस या अन क्लेम डिपॉजिट की आसानी से खोज की जा सकती है।"
             },
             {
-              "q": "क्या इस बार ब्याज दरों में कोई बदलाव किया गया है?",
-              "a": "नहीं, पिछले छमाही की तुलना में इस बार ब्याज दरों में कोई बदलाव नहीं किया गया है और दरें स्थिर रखी गई हैं।"
+              "q": "यूनिफाइड LBS पोर्टल बैंकिंग सेक्टर के लिए कैसे मददगार साबित होगा?",
+              "a": "यह नया पोर्टल लीड बैंक योजना के तहत समेकित बैंक-व्यापी रिपोर्टिंग की सुविधा देता है और पहले से चल रहे 36 अलग-अलग SLBC पोर्टलों की जगह लेगा।"
             }
           ],
           "seo_keywords": [
-            "RBI",
-            "मार्केट न्यूज़",
-            "फ्लोटिंग रेट सेविंग्स बॉन्ड",
-            "ब्याज दर 2027",
-            "RBI FRSB 2020"
+            "RBI news today",
+            "FRSB 2020 interest rate",
+            "RBI digital initiatives 2027",
+            "Udgam 2.0 portal",
+            "Unified LBS portal",
+            "Market News Today Hindi"
           ],
           "sections": []
         }
       },
       "published_times": {
-        "en": "2027-01-01T20:55:52+05:30",
-        "hi": "2027-01-01T20:55:54+05:30"
+        "en": "2027-01-01T21:47:35+05:30",
+        "hi": "2027-01-01T21:47:38+05:30"
       },
       "digest_items": [
         {
@@ -444,6 +471,20 @@
           "date": "01 Jan 2027",
           "impact_hint": "Positive",
           "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781",
+          "_origin_mode": "banking_rbi",
+          "score": 66
+        },
+        {
+          "id": 2,
+          "entity": "RBI",
+          "category": "RBI Official Directive & Policy",
+          "title": "Reserve Bank of India Launches Four Key Digital Initiatives",
+          "summary": "January 01, 2027 Reserve Bank of India Launches Four Key Digital Initiatives Governor, Reserve Bank of India today launched four key initiatives aimed at making financial information more accessible, regulatory reporting processes more efficient and financial services more inclusive. The launch event was attended by th",
+          "detail_excerpt": "January 01, 2027 Reserve Bank of India Launches Four Key Digital Initiatives Governor, Reserve Bank of India today launched four key initiatives aimed at making financial information more accessible, regulatory reporting processes more efficient and financial services more inclusive. The launch event was attended by the Deputy Governors, Executive Directors and Heads of Central Office Departments and Regional Offices of RBI and their teams. Chairmen / MDs&CEOs of various banks, State Level Bankers’ Committee (SLBC) Convenors and Lead Bank Managers (LDMs) attended the event virtually. The initiatives include the Unified LBS Portal, which will facilitate consolidated bank-wide reporting under the Lead Bank Scheme, replacing 36 separate SLBC/UTLBC portals; UDGAM 2.0, which provides a centralised search facility for unclaimed deposits of 40 banks, with a roadmap for covering all banks progressively; and the PRAVAAH Reports Module, which extends online submission facilities to periodic and event-based regulatory statements, reports and intimations, reducing paperwork and compliance costs. The new RBI website is part of the Reserve Bank’s continued efforts to modernize its technology, make information more accessible, promote transparency and strengthen public communication. Together, these initiatives strengthen the Reserve Bank’s commitment to connecting and serving our citizens better and bringing financial services closer to governments, regulated entities and financial institutions. (Brij Raj) Press Release: 2026-2027/1838 Chief General Manager �ेस �काशनी PRESS RELEASE भ ारत",
+          "source": "Reserve Bank of India (Official)",
+          "date": "01 Jan 2027",
+          "impact_hint": "Positive",
+          "official_url": "https://media.rbi.org.in/press-releases/2027-01/pr-1838-reserve-bank-of-india-launches-four-key-digital-initiatives.pdf",
           "_origin_mode": "banking_rbi",
           "score": 66
         }
