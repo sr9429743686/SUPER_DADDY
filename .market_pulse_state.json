@@ -306,9 +306,7 @@
     "market_news_today": {
       "writing_style": "WIRE_DISPATCH",
       "trends_bundle": {
-        "google_trends_india": [
-          "rbi banknote security feature upgrades"
-        ],
+        "google_trends_india": [],
         "keywords_by_lang": {
           "en": [
             "market news today india",
@@ -325,7 +323,6 @@
           "te": []
         },
         "top_seo_keywords": [
-          "rbi banknote security feature upgrades",
           "market news today india",
           "market news today india in hindi",
           "top market news today india"
@@ -335,113 +332,122 @@
       "thumb_url": "https://marketmunafa.com/assets/thumbs/2027/01/market-news-today-01-jan-2027.jpg",
       "published_packs": {
         "en": {
-          "seo_title": "Market News Today (01 Jan 2027): Bank of India Global Business Surpasses ₹19.28 Lakh Crore",
-          "meta_description": "Bank of India reported provisional global business of ₹19,28,464 crore for Q3 FY27, rising 18.48% year-on-year with domestic advances up 16.49%.",
-          "lead": "Global business touched ₹19,28,464 crore as of December 31, 2026, marking an 18.48% year-on-year expansion for Bank of India. Total global deposits climbed to ₹10,52,380 crore, while gross advances reached ₹8,76,084 crore in provisional Q3 figures. Domestic business scaled up firmly, led by steady momentum in retail, agriculture, and MSME credit portfolios. Bank leadership filed these provisional numbers with BSE and NSE ahead of statutory central auditor review.",
+          "seo_title": "Market News Today (01 Jan 2027): RBI Holds Floating Rate Savings Bond Coupon at 8.05%",
+          "meta_description": "Market News Today for 01 Jan 2027 covers the RBI decision keeping the FRSB 2020 coupon rate steady at 8.05 percent for January to June 2027.",
+          "lead": "The Reserve Bank of India has kicked off the new year by keeping returns steady for retail savers holding government-backed securities. Financial markets and retail investors tracking fixed-income yields received clear visibility as the central bank locked coupon rates for the first half of 2027. This update directly impacts savers depending on sovereign instruments for predictable periodic interest payouts.",
           "highlights": [
-            "Global business grew 18.48% year-on-year to ₹19,28,464 crore by end of December 2026.",
-            "Global deposits advanced 18.61% annually to reach ₹10,52,380 crore.",
-            "Gross global advances expanded 18.34% to stand at ₹8,76,084 crore.",
-            "Domestic RAM advances rose 17.37% year-on-year to total ₹4,31,299 crore."
+            "RBI keeps FRSB 2020 coupon rate unchanged at 8.05 percent",
+            "Applicable period runs from January 01, 2027, to June 30, 2027",
+            "Next interest payout scheduled for July 01, 2027"
           ],
-          "sections": [
+          "news_cards": [
             {
-              "heading": "How Did Bank of India Perform Across Global Business and Deposits in Q3 FY27?",
-              "body": "Global business crossed ₹19.28 lakh crore by the close of December 2026, reflecting broad-based deposit mobilization and credit acceleration. Total deposits grew by 18.61% to hit ₹10,52,380 crore compared to ₹8,87,288 crore recorded in the corresponding quarter last year. Domestic deposits alone expanded by 19.25% to reach ₹9,12,871 crore, signaling strong retail liquidity inflows.\n\nGross global advances increased 18.34% year-on-year to reach ₹8,76,084 crore against ₹7,40,314 crore a year ago. Domestic gross advances grew at a steady 16.49% clip to total ₹7,32,795 crore. These provisional numbers remain subject to final review by the bank's statutory central auditors."
-            },
-            {
-              "heading": "What Drove Domestic RAM Advances Growth During the Quarter?",
-              "body": "Retail, agriculture, and MSME segments expanded to ₹4,31,299 crore in domestic RAM advances, registering a 17.37% year-on-year increase. This core lending segment stood at ₹3,67,463 crore in the December 2025 quarter before rising to ₹4,12,670 crore at the end of September 2026.\n\nSequential growth across domestic RAM credit lines highlights consistent credit demand from individual borrowers and small business owners. The state-owned lender submitted these provisional performance metrics to stock exchanges under regulatory disclosure guidelines."
-            },
-            {
-              "heading": "How Do These Provisional Figures Compare With Previous Quarters?",
-              "body": "Global business expanded from ₹18,92,601 crore in September 2026 to ₹19,28,464 crore by December 2026. Global deposits moved up sequentially from ₹10,37,530 crore to ₹10,52,380 crore over the same three-month period.\n\nGross global advances registered a sequential increase from ₹8,55,071 crore in September 2026 to ₹8,76,084 crore in December 2026. Domestic advances similarly ticked up from ₹7,03,911 crore to ₹7,32,795 crore during the third quarter."
-            },
-            {
-              "heading": "What Do These Numbers Mean for Bank Customers and Market Watchers?",
-              "body": "Steady credit expansion across retail and corporate books points to healthy loan demand heading into the final quarter of the financial year. Deposit mobilization kept pace with credit growth, supporting asset-liability balance across domestic operations.\n\nInvestors and investors are tracking these provisional metrics ahead of the final financial results announcement. Official disclosures were signed off by company secretary Usha Ramsinghani from the Mumbai head office."
+              "id": 1,
+              "entity": "RBI",
+              "impact": "Positive",
+              "short_update": "FRSB 2020 coupon rate held steady at 8.05%",
+              "headline": "RBI Keeps Floating Rate Savings Bond Coupon Unchanged at 8.05% for H1 2027",
+              "summary_p1": "The Reserve Bank of India announced that the coupon rate on Floating Rate Savings Bonds, 2020 (Taxable) or FRSB 2020 (T) will remain at 8.05 percent for the period spanning January 01, 2027, to June 30, 2027. This rate is calculated as a 7.70 percent base spread plus a 0.35 percent fixed markup. The interest will be paid out to eligible bondholders on July 01, 2027, matching the previous half-year payout structure.",
+              "summary_p2": "For retail investors and conservative savers, this decision locks in a stable 8.05 percent return for the next six months without any negative downward revisions. Since floating rate bonds automatically adjust payouts based on prevailing National Savings Certificate benchmarks, this steady rate offers dependable income protection against immediate interest rate volatility in the broader banking system.",
+              "category": "RBI Official Directive & Policy",
+              "source": "RBI (Reserve Bank of India) Official",
+              "date": "01 Jan 2027",
+              "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781"
             }
           ],
           "faqs": [
             {
-              "q": "What was Bank of India's total global business as of December 31, 2026?",
-              "a": "Provisional global business stood at ₹19,28,464 crore, marking an 18.48% year-on-year growth."
+              "q": "What is the coupon rate for FRSB 2020 for the first half of 2027?",
+              "a": "The coupon rate remains unchanged at 8.05 percent, comprising a 7.70 percent base rate plus a 0.35 percent spread."
             },
             {
-              "q": "How much were the total global deposits recorded by the bank?",
-              "a": "Global deposits reached ₹10,52,380 crore, representing an 18.61% increase compared to the previous year."
+              "q": "When will the next interest payout be credited to bondholders?",
+              "a": "The interest for the period between January 01, 2027, and June 30, 2027, is scheduled for payment on July 01, 2027."
             },
             {
-              "q": "What was the total volume of domestic RAM advances?",
-              "a": "Domestic RAM advances grew 17.37% year-on-year to total ₹4,31,299 crore at the end of December 2026."
+              "q": "How does this decision affect retail investors holding these bonds?",
+              "a": "It ensures uninterrupted and predictable income yields for retail savers, protecting them from unexpected rate cuts over the next six months."
             }
           ],
           "seo_keywords": [
-            "Bank of India Q3 results 2027",
-            "Bank of India global business deposits",
-            "Bank of India gross advances",
-            "RAM advances growth",
-            "market news today india"
+            "Market News Today",
+            "RBI FRSB 2020 coupon rate",
+            "Floating Rate Savings Bond 2027",
+            "RBI interest rate January 2027",
+            "Government bond yields India"
           ],
-          "thumb_headline": "BOI Q3 Global Business Hits ₹19.28 Lakh Cr",
-          "thumb_badge": "RBI & BANKING"
+          "thumb_headline": "RBI Holds FRSB Bond Rate at 8.05%",
+          "thumb_badge": "MARKET NEWS TODAY",
+          "sections": []
         },
         "hi": {
-          "seo_title": "मार्केट न्यूज़ टुडे (01 Jan 2027): बैंक ऑफ इंडिया के Q3 नतीजे और बैंकिंग अपडेट्स",
-          "meta_description": "बैंक ऑफ इंडिया का ग्लोबल बिजनेस 31 दिसंबर 2026 तक 18.48 प्रतिशत बढ़कर ₹19,28,464 करोड़ पर पहुंचा।",
-          "lead": "दिसंबर 2026 के अंत तक बैंक ऑफ इंडिया का कुल ग्लोबल बिजनेस 18.48 प्रतिशत की सालाना बढ़त के साथ ₹19,28,464 करोड़ पर पहुंच गया है। बैंक द्वारा शेयर बाजार को भेजे गए प्रोविजनल नतीजों के मुताबिक, इस अवधि में ग्लोबल डिपॉजिट ₹10,52,380 करोड़ और ग्रॉस एडवांसेज ₹8,76,084 करोड़ दर्ज किए गए हैं। आज के इस कारोबारी सत्र में बैंकिंग शेयरों में सुस्ती के बीच बैंक ऑफ इंडिया के इन तिमाही आंकड़ों ने बाजार का ध्यान अपनी ओर खींचा है।",
+          "seo_title": "मार्केट न्यूज़ टुडे (01 Jan 2027): RBI ने फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दर का किया ऐलान",
+          "meta_description": "जानिए 01 Jan 2027 के मार्केट न्यूज़ टुडे में RBI के फ्लोटिंग रेट सेविंग्स बॉन्ड ब्याज दरों और Utkarsh 2029 रणनीति से जुड़ी खास बातें।",
+          "lead": "साल 2027 के पहले ही दिन रिजर्व बैंक ऑफ इंडिया यानी RBI ने निवेशकों के लिए अहम फैसला लिया है। फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दरें तय कर दी गई हैं, जिससे छोटे निवेशकों और सरकारी बॉन्ड धारकों को सीधा फायदा मिलेगा।",
           "highlights": [
-            "बैंक ऑफ इंडिया का ग्लोबल बिजनेस ₹19,28,464 करोड़ पर पहुंचा, जिसमें 18.48 प्रतिशत की सालाना वृद्धि दर्ज की गई है।",
-            "दिसंबर 2026 तक कुल ग्लोबल डिपॉजिट ₹10,52,380 करोड़ और घरेलू डिपॉजिट ₹9,12,871 करोड़ रहे।",
-            "ग्लोबल ग्रॉस एडवांसेज 18.34 प्रतिशत बढ़कर ₹8,76,084 करोड़ हो गए हैं, जबकि घरेलू एडवांसेज ₹7,32,795 करोड़ दर्ज किए गए।",
-            "आरएएम (RAM) एडवांसेज में 17.37 प्रतिशत की तेजी आई और यह ₹4,31,299 करोड़ पर पहुंच गए।"
+            "RBI ने फ्लोटिंग रेट सेविंग्स बॉन्ड 2020 की ब्याज दर 8.05% पर बरकरार रखी",
+            "यह नई दर 01 जनवरी 2027 से 30 जून 2027 तक लागू रहेगी",
+            "बॉन्ड पर ब्याज का भुगतान 01 जुलाई 2027 को किया जाएगा"
           ],
-          "sections": [
+          "news_cards": [
             {
-              "heading": "बैंक ऑफ इंडिया का ग्लोबल बिजनेस और डिपॉजिट कितना बढ़ा?",
-              "body": "बैंक ऑफ इंडिया ने 31 दिसंबर 2026 तक के अपने प्रोविजनल वित्तीय नतीजे जारी कर दिए हैं, जिसके तहत बैंक का कुल ग्लोबल बिजनेस बढ़कर ₹19,28,464 करोड़ हो गया है। एक साल पहले इसी अवधि में यह आंकड़ा ₹16,27,602 करोड़ था, जो मजबूत कारोबार विस्तार को दर्शाता है।\n\nइस अवधि के दौरान बैंक की कुल ग्लोबल डिपॉजिट्स 18.61 प्रतिशत की छलांग के साथ ₹10,52,380 करोड़ पर पहुंच गईं। घरेलू मोर्चे पर भी बैंक ने शानदार प्रदर्शन करते हुए डिपॉजिट्स को 19.25 प्रतिशत बढ़ाकर ₹9,12,871 करोड़ तक पहुंचाया है।"
-            },
-            {
-              "heading": "क्रेडिट ग्रोथ और एडवांसेस के मोर्चे पर बैंक की क्या स्थिति है?",
-              "body": "कर्ज वितरण यानी ग्रॉस एडवांसेज के मामले में बैंक ऑफ इंडिया ने मजबूत रफ्तार बनाए रखी है और ग्लोबल ग्रॉस एडवांसेज 18.34 प्रतिशत बढ़कर ₹8,76,084 करोड़ हो गए हैं। पिछले साल इसी तारीख पर यह आंकड़ा ₹7,40,314 करोड़ दर्ज किया गया था।\n\nघरेलू ग्रॉस एडवांसेज भी 16.49 प्रतिशत की बढ़ोतरी के साथ ₹7,32,795 करोड़ पर पहुंच गए हैं। बैंक की यह क्रेडिट ग्रोथ मुख्य तौर पर रिटेल, एग्रीकल्चर और एमएसएमई सेक्टर से आई है।"
-            },
-            {
-              "heading": "RAM एडवांसेज में कितनी तेजी दर्ज की गई है?",
-              "body": "खुदकुदरा, कृषि और सूक्ष्म-लघु उद्योगों यानी RAM एडवांसेज ने बैंक के पोर्टफोलियो में अहम भूमिका निभाई है। 31 दिसंबर 2026 तक घरेलू RAM एडवांसेज 17.37 प्रतिशत की वृद्धि के साथ ₹4,31,299 करोड़ दर्ज किए गए।\n\nइन आंकड़ों की समीक्षा अभी बैंक के सेंट्रल स्टैच्युरी ऑडिटर्स द्वारा की जानी बाकी है, जिसके बाद अंतिम और पूर्ण वित्तीय नतीजे सामने आएंगे। हालांकि, प्रोविजनल रिपोर्ट से साफ है कि बैंक का ऋण और जमा पोर्टफोलियो लगातार संतुलित गति से आगे बढ़ रहा है।"
-            },
-            {
-              "heading": "आज बैंकिंग शेयरों और बाजार के रुख का क्या असर रहा?",
-              "body": "आज के कारोबारी सत्र में बैंकिंग शेयरों में मिलाजुला रुझान देखने को मिला, जहां बैंक निफ्टी और पीएसयू बैंक इंडेक्स में गिरावट दर्ज की गई। इसके बावजूद बैंक ऑफ इंडिया के ये आंकड़े तिमाही प्रदर्शन के लिहाज से निवेशकों के बीच चर्चा का विषय बने हुए हैं।\n\nऑडिट प्रक्रिया पूरी होने के बाद आने वाले दिनों में बैंक के फाइनल वित्तीय नतीजे और मुनाफे के आंकड़े सार्वजनिक किए जाएंगे। सामान्य निवेशकों और खाताधारकों के लिए यह आंकड़े बैंक की व्यावसायिक सेहत और कर्ज बांटने की क्षमता को समझने का एक मुख्य जरिया हैं।"
+              "id": 1,
+              "entity": "RBI",
+              "impact": "Positive",
+              "short_update": "RBI ने फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दर 8.05% तय की",
+              "headline": "RBI का बड़ा फैसला: फ्लोटिंग रेट सेविंग्स बॉन्ड पर ब्याज दर 8.05% पर स्थिर",
+              "summary_p1": "रिजर्व बैंक ऑफ इंडिया ने 01 जनवरी 2027 से 30 जून 2027 तक की अवधि के लिए टैक्सेबल फ्लोटिंग रेट सेविंग्स बॉन्ड 2020 यानी FRSB 2020 पर कूपन रेट की घोषणा कर दी है। इसके तहत बॉन्ड पर ब्याज दर 8.05 प्रतिशत तय की गई है, जिसमें 7.70 प्रतिशत बेस रेट और 0.35 प्रतिशत मार्क-अप शामिल है।",
+              "summary_p2": "यह ब्याज दर पिछले छह महीने के बराबर ही रखी गई है, जिसमें कोई बदलाव नहीं किया गया है। इस बॉन्ड पर निवेशकों को मिलने वाला ब्याज 01 जुलाई 2027 को देय होगा, जिससे सुरक्षित निवेश करने वाले मध्यम वर्ग के लोगों को स्थिर रिटर्न मिलता रहेगा।",
+              "category": "RBI Official Directive & Policy",
+              "source": "RBI (Reserve Bank of India) Official",
+              "date": "01 Jan 2027",
+              "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781"
             }
           ],
           "faqs": [
             {
-              "q": "31 दिसंबर 2026 तक बैंक ऑफ इंडिया का कुल ग्लोबल बिजनेस कितना रहा?",
-              "a": "बैंक ऑफ इंडिया का कुल ग्लोबल बिजनेस 31 दिसंबर 2026 तक 18.48 प्रतिशत की वार्षिक वृद्धि के साथ ₹19,28,464 करोड़ दर्ज किया गया है।"
+              "q": "फ्लोटिंग रेट सेविंग्स बॉन्ड 2020 पर नई ब्याज दर कितनी तय की गई है?",
+              "a": "RBI के मुताबिक 01 जनवरी 2027 से 30 जून 2027 तक के लिए कूपन रेट 8.05% तय किया गया है।"
             },
             {
-              "q": "बैंक के घरेलू डिपॉजिट और ग्रॉस एडवांसेज में कितनी बढ़ोतरी हुई है?",
-              "a": "घरेलू डिपॉजिट 19.25 प्रतिशत बढ़कर ₹9,12,871 करोड़ और घरेलू ग्रॉस एडवांसेज 16.49 प्रतिशत बढ़कर ₹7,32,795 करोड़ हो गए हैं।"
+              "q": "इस बॉन्ड पर निवेशकों को ब्याज का भुगतान कब मिलेगा?",
+              "a": "इस अवधि का ब्याज निवेशकों को आगामी 01 जुलाई 2027 को भुगतान किया जाएगा।"
             },
             {
-              "q": "क्या ये नतीजे पूरी तरह से ऑडिटेड हैं?",
-              "a": "नहीं, ये आंकड़े प्रोविजनल हैं और बैंक के सेंट्रल स्टैच्युरी ऑडिटर्स द्वारा समीक्षा किए जाने के अधीन हैं।"
+              "q": "क्या इस बार ब्याज दरों में कोई बदलाव किया गया है?",
+              "a": "नहीं, पिछले छमाही की तुलना में इस बार ब्याज दरों में कोई बदलाव नहीं किया गया है और दरें स्थिर रखी गई हैं।"
             }
           ],
           "seo_keywords": [
-            "market news today india",
-            "market news today india in hindi",
-            "bank of india q3 results 2027",
-            "bank of india provisional results",
-            "rbi banking updates today",
-            "bank of india deposits advances"
-          ]
+            "RBI",
+            "मार्केट न्यूज़",
+            "फ्लोटिंग रेट सेविंग्स बॉन्ड",
+            "ब्याज दर 2027",
+            "RBI FRSB 2020"
+          ],
+          "sections": []
         }
       },
       "published_times": {
-        "en": "2027-01-01T18:25:49+05:30",
-        "hi": "2027-01-01T18:25:53+05:30"
+        "en": "2027-01-01T20:55:52+05:30",
+        "hi": "2027-01-01T20:55:54+05:30"
       },
+      "digest_items": [
+        {
+          "id": 1,
+          "entity": "RBI",
+          "category": "RBI Official Directive & Policy",
+          "title": "January 01, 2027, Rate of Interest on Floating Rate Savings Bond, 2020 ( Taxable ) , – FRSB 2020 ( T ) for the Period January 01, 2027 , – June 30, 2027",
+          "summary": "Speeches & Media Interactions Mobile Aided Note Identifier Digital Lending Apps Deployed Draft Notifications/Guidelines State Statistics and Finances PDF (206 KB) , opens in a new tab 2. Accordingly, the coupon rate on FRSB 2020 (T) for the period January 01, 2027, to June 30, 2027, and payable on July 01, 2027, remain",
+          "detail_excerpt": "Speeches & Media Interactions Mobile Aided Note Identifier Digital Lending Apps Deployed Draft Notifications/Guidelines State Statistics and Finances PDF (206 KB) , opens in a new tab 2. Accordingly, the coupon rate on FRSB 2020 (T) for the period January 01, 2027, to June 30, 2027, and payable on July 01, 2027, remains at 8.05% (7.70%+0.35%), unchanged from the previous half-year. Ajit Prasad Deputy General Manager (Communications) | [PDF DETAILS]: Foreword “The future depends on what we do in the present.” Mahatma Gandhi Utkarsh, meaning \"excellence\" in Sanskrit, embodies the very essence and ethos of the Reserve Bank of India (RBI, Bank). Excellence, of course, is not a destination but a continuous journey. Utkarsh has been the guiding light of RBI since July 2019, be it while navigating the turbulence of the pandemic under Utkarsh 2022 or reimagining the financial sector for a post-pandemic world under Utkarsh 2.0. Utkarsh 2029 is the strategy framework of RBI for the years 2026 to 2029 and has been designed to transform the institutional purpose into actionable excellence. Grounded in the Bank’s enduring values with a clear vision statement, Utkarsh 2029 is strengthened by six strategy pillars encapsulating forty-nine overarching, purposeful and impactful deliverables, formulated to align with the various functions of the Bank. In an era marked by rapid technological advancements, evolving geopolitical dynamics, and emerging climate-related imperatives, Utkarsh 2029 focuses on areas, inter-alia, simplifying regulations, adopting a customer-centric approach, deepening f",
+          "source": "RBI (Reserve Bank of India) Official",
+          "date": "01 Jan 2027",
+          "impact_hint": "Positive",
+          "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781",
+          "_origin_mode": "banking_rbi",
+          "score": 66
+        }
+      ],
       "telegram_sent": true
     },
     "banking_rbi_sa_b189ac5c": {
