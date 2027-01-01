@@ -1,159 +1,10 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "desks": {
-    "us_market_pulse": {
+    "upcoming_ipo_review|chartered-speed-ipo-drhp-submitted-sebi": {
       "writing_style": "DATA_FIRST_DESK",
       "trends_bundle": {
         "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "us stock market nasdaq dow jones",
-            "what is the stock market doing today dow jones",
-            "dow jones stock markets",
-            "us federal reserve interest rate news today",
-            "what is the current fed interest rate",
-            "what is the current federal interest rate today"
-          ],
-          "gu": [],
-          "hi": [
-            "us stock market nasdaq dow jones"
-          ],
-          "ta": [],
-          "te": []
-        },
-        "top_seo_keywords": [
-          "us stock market nasdaq dow jones",
-          "what is the stock market doing today dow jones",
-          "dow jones stock markets",
-          "us federal reserve interest rate news today",
-          "what is the current fed interest rate",
-          "what is the current federal interest rate today"
-        ]
-      },
-      "slug": "us-stock-dow-fed-fomc-minutes-2026-12-31",
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/us-stock-dow-fed-fomc-minutes-2026-12-31.jpg",
-      "published_packs": {
-        "en": {
-          "seo_title": "US Stock Market Update: S&P 500 +0.18%, Dow +0.36% & Fed FOMC Minutes Release",
-          "meta_description": "US markets closed mixed as S&P 500 gained 0.18% to 7,331.44 and Dow added 0.36% to 49,962.51 while FOMC December minutes revealed tightening financial.",
-          "lead": "Wall Street settled mixed on Tuesday with the Dow Jones Industrial Average advancing 181.28 points or 0.36% to close at 49,962.51 and the S&P 500 rising 13.37 points or 0.18% to 7,331.44, while the tech-heavy Nasdaq Composite slipped 16.16 points or 0.07% to 24,729.82. The Federal Reserve released minutes from its December 8-9 FOMC policy meeting, highlighting persistent inflation pressures and tightening financial conditions across asset classes as markets weigh potential interest rate trajectories through late 2027.",
-          "highlights": [
-            "S&P 500 index gained 13.37 points or 0.18% to settle at 7,331.44.",
-            "Dow Jones Industrial Average added 181.28 points or 0.36% to close at 49,962.51.",
-            "Nasdaq Composite declined 16.16 points or 0.07% to finish at 24,729.82.",
-            "US 10-Year Treasury Yield hovered at 5.06% following the FOMC minutes release.",
-            "USD/INR spot currency exchange rate traded higher at 93.67 amid a strengthening dollar index."
-          ],
-          "sections": [
-            {
-              "heading": "How Did Wall Street Major Indices Perform in the Latest Trading Session?",
-              "body": "Trading activity across major US equity benchmarks reflected cautious positioning as investors digested macroeconomic signals at the close of the year. The S&P 500 advanced 0.18% to 7,331.44, while the Dow Jones Industrial Average outperformed peers with a 0.36% gain to reach 49,962.51.\n\nConversely, the Nasdaq Composite edged lower by 0.07% to settle at 24,729.82, pressured by shifting valuations across technology firms and digital technology infrastructure investments. The Russell 2000 small-cap index experienced a steeper pullback, dropping 31.70 points or 1.18% to close at 2,645.17.\n\nMeanwhile, market volatility measured by the CBOE Volatility Index jumped 13.50% or 2.00 points to 16.82. These index movements show ongoing sector rotation as participants reassess downside risks to corporate earnings growth."
-            },
-            {
-              "heading": "What Did the Federal Reserve FOMC December Minutes Reveal About Interest Rates?",
-              "body": "The Federal Open Market Committee published minutes from its December 8-9 meeting, revealing that policymakers observed persistent inflation and strong real GDP growth during the intermeeting period. Officials noted that financial conditions had continued to tighten, though overall conditions were not judged to be excessively restrictive.\n\nMarket-implied expectations suggested the federal funds rate path remained consistent with three potential 25 basis point increases in the target range through late 2027. Staff models indicated that stronger economic indicators hardened expectations for near-term monetary policy tightening and higher expected real short-term interest rates.\n\nAt longer horizons, expected real rates remained relatively unchanged while the US Dollar Index climbed 0.63% to 107.04. The minutes highlighted that valuation adjustments in technology-sector firms stemmed from an ongoing reassessment of earnings growth and capital expenditures."
-            },
-            {
-              "heading": "Where Are Treasury Yields, Crude Oil, and COMEX Gold Trading Today?",
-              "body": "In global commodities and debt markets, the US 10-Year Treasury yield stood at 5.06%, ticking up 0.03 percentage points or 0.56% during the session. Treasury yield movements remained closely correlated with intermeeting equity price variations and shifting monetary policy expectations.\n\nEnergy markets experienced notable downward pressure as WTI crude oil dropped 3.44% to $78.49 per barrel, while Brent crude oil fell 4.58% to $86.50 per barrel. COMEX gold prices retreated 2.13% or $76.90 to trade at $3,541.70 per ounce amid a strengthening dollar.\n\nThe USD/INR spot exchange rate moved higher by 0.90% to 93.67, reflecting broader emerging market currency adjustments against the rising US dollar."
-            },
-            {
-              "heading": "How Do US Federal Reserve Policy Updates and Wall Street Trends Impact Indian Markets?",
-              "body": "Movements in US benchmark indices, Treasury yields, and Federal Reserve policy signals carry substantial transmission channels for Indian financial markets, domestic equities, and macroeconomic stability. Higher US bond yields often influence foreign institutional investor capital flows across Indian frontline indices like Nifty 50 and Sensex.\n\nCurrency fluctuations in the USD/INR exchange rate impact import costs for crude oil and commodities, directly affecting domestic inflation metrics and corporate margins. Technology stocks listed on Indian exchanges frequently track Nasdaq sentiment regarding digital technology spending and global tech valuations.\n\ninvestors monitor FOMC rate trajectories and DXY movements to gauge global liquidity conditions without relying on speculative forecasts. Understanding these macroeconomic cross-currents provides essential context for navigating domestic market volatility."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "What were the closing figures for major US indices in the latest session?",
-              "a": "The S&P 500 closed up 0.18% at 7,331.44, the Dow Jones Industrial Average rose 0.36% to 49,962.51, and the Nasdaq Composite fell 0.07% to 24,729.82."
-            },
-            {
-              "q": "What key economic factors were highlighted in the Federal Reserve FOMC December minutes?",
-              "a": "The FOMC minutes noted persistent inflation, strong real GDP growth, tightening financial conditions, and market expectations pointing toward potential rate adjustments through late 2027."
-            },
-            {
-              "q": "How are US Treasury yields and crude oil prices performing currently?",
-              "a": "The US 10-Year Treasury yield stood at 5.06%, while WTI crude traded at $78.49 per barrel and Brent crude stood at $86.50 per barrel."
-            }
-          ],
-          "seo_keywords": [
-            "us stock market nasdaq dow jones",
-            "what is the stock market doing today dow jones",
-            "dow jones stock markets",
-            "us federal reserve interest rate news today",
-            "what is the current fed interest rate",
-            "what is the current federal interest rate today"
-          ],
-          "thumb_headline": "US Markets Mixed as Fed Minutes Signal Tightening",
-          "thumb_badge": "US MARKET UPDATE"
-        },
-        "hi": {
-          "seo_title": "यूएस मार्केट अपडेट: एसएंडपी 500 और डॉव जोन्स में तेजी, नैस्डैक में सुस्ती और फेड मिनट्सेज़ का असर",
-          "meta_description": "31 दिसंबर 2026 को अमेरिकी शेयर बाजार में एसएंडपी 500 +0.18%, डॉव जोन्स +0.36% और नैस्डैक -0.07% पर बंद।",
-          "lead": "एसएंडपी 500 इंडेक्स 0.18% की बढ़त के साथ 7,331.44 पर और डॉव जोन्स इंडस्ट्रियल एवरेज 0.36% की मजबूती के साथ 49,962.51 पर बंद हुआ, जबकि नैस्डैक कंपोजिट में 0.07% की मामूली गिरावट दर्ज की गई। अमेरिकी फेडरल रिजर्व द्वारा जारी फेडरल ओपन मार्केट कमेटी (FOMC) के 8-9 दिसंबर की बैठकों के मिनट्स से साफ हुआ है कि वित्तीय स्थितियां लगातार तंग बनी हुई हैं। निवेशकों की नजरें अब अमेरिकी अर्थव्यवस्था की चाल, बॉन्ड यील्ड और महंगाई के आंकड़ों पर टिकी हुई हैं, जिनका असर वैश्विक बाजारों और भारतीय इक्विटी सेंटिमेंट पर भी साफ दिखाई दे रहा है।",
-          "highlights": [
-            "एसएंडपी 500 +0.18% बढ़कर 7,331.44 अंक पर बंद हुआ",
-            "डॉव जोन्स इंडस्ट्रियल एवरेज 0.36% की तेजी के साथ 49,962.51 पर पहुंचा",
-            "नैस्डैक कंपोजिट 0.07% गिरकर 24,729.82 अंक पर बंद हुआ",
-            "यूएस 10-वर्षीय बॉन्ड यील्ड 5.06% और डॉलर इंडेक्स (DXY) 107.04 पर दर्ज",
-            "COMEX गोल्ड 3,541.70 डॉलर प्रति औंस और क्रूड ऑयल की कीमतों में उतार-चढ़ाव जारी"
-          ],
-          "sections": [
-            {
-              "heading": "वॉल स्ट्रीट पर मंगलवार के सत्र में प्रमुख सूचकांकों का हाल कैसा रहा?",
-              "body": "वॉल स्ट्रीट पर मंगलवार के कारोबार में मिला-जुला रुख देखने को मिला जहां एसएंडपी 500 13.37 अंक या 0.18% की तेजी के साथ 7,331.44 के स्तर पर बंद हुआ। इसके साथ ही डॉव जोन्स इंडस्ट्रियल एवरेज 181.28 अंक या 0.36% मजबूत होकर 49,962.51 के स्तर पर बंद हुआ। हालांकि टेक शेयरों की अधिकता वाला नैस्डैक कंपोजिट 16.16 अंक या 0.07% टूटकर 24,729.82 के स्तर पर बंद हुआ। रसेल 2000 इंडेक्स भी 1.18% की कमजोरी के साथ 2,645.17 पर बंद हुआ, जो बाजार में छोटे शेयरों पर दबाव को दर्शाता है।\n\nबाजार में वोलैटिलिटी इंडेक्स (VIX) 2.00 अंक यानी 13.50% उछलकर 16.82 के स्तर पर पहुंच गया, जो निवेशकों के बीच सतर्कता का संकेत है। पिछले कुछ हफ्तों में डिजिटल तकनीक (digital) इन्फ्रास्ट्रक्चर निवेश की रफ्तार और टेक कंपनियों की आय वृद्धि को लेकर बाजार में नए सिरे से आकलन किया जा रहा है। इन वैश्विक रुझानों का सीधा असर भारतीय बाजार की ओपनिंग और आईटी सेक्टर के शेयरों पर भी महसूस किया जा रहा है।"
-            },
-            {
-              "heading": "फेडरल रिजर्व के FOMC मिनट्स में अमेरिकी मौद्रिक नीति को लेकर क्या संकेत मिले हैं?",
-              "body": "यूएस फेडरल रिजर्व द्वारा जारी 8-9 दिसंबर 2026 की FOMC बैठकों के मिनट्स के अनुसार, वित्तीय स्थितियों में कसावट का दौर जारी है लेकिन स्थितियां बहुत ज्यादा चुनौतीपूर्ण नहीं आंकी गई हैं। नीति निर्माताओं ने चर्चा की कि मजबूत जीडीपी वृद्धि और लगातार बनी हुई महंगाई के संकेतों के कारण कम अवधि की ब्याज दरों और वास्तविक ब्याज दरों को लेकर उम्मीदें सख्त हुई हैं।\n\nफेड के अधिकारियों ने नोट किया कि साल 2027 के उत्तरार्ध तक फेडरल फंड रेट में तीन बार 25-25 आधार अंकों की बढ़ोतरी की संभावना बाजार के अनुमानों में शामिल है। हालांकि बाजार के जानकारों और फेड के सर्वे के बीच नीतिगत दरों के रास्ते को लेकर थोड़ा अंतर बना हुआ है, जिसमें टर्म प्रीमियम की भी बड़ी भूमिका है। अमेरिका में ब्याज दरों के ऊंचे स्तर पर बने रहने की इस संभावना से वैश्विक बॉन्ड बाजारों में हलचल तेज हो गई है।"
-            },
-            {
-              "heading": "अमेरिकी बॉन्ड यील्ड, डॉलर इंडेक्स और कमोडिटी मार्केट में क्या आंकड़े दर्ज किए गए?",
-              "body": "मैक्रो इकोनॉमिक मोर्चे पर यूएस 10-वर्षीय ट्रेजरी यील्ड 0.03% की मामूली बढ़त के साथ 5.06% पर ट्रेड करती नजर आई। डॉलर इंडेक्स (DXY) 0.67 अंक या 0.63% मजबूत होकर 107.04 के स्तर पर पहुंच गया, जिससे ग्लोबल करेंसी मार्केट में डॉलर की ताकत बढ़ी है। इसके मुकाबले रुपया भी दबाव में देखा गया और USD/INR स्पॉट रेट 93.67 के आसपास ट्रेड कर रहा है।\n\nकमोडिटी बाजार मेंWTI क्रूड ऑयल 2.80 डॉलर यानी 3.44% गिरकर 78.49 डॉलर प्रति बैरल पर आ गया, जबकि ब्रेंट क्रूड ऑयल 86.50 डॉलर प्रति बैरल के आसपास कारोबार कर रहा है। COMEX गोल्ड में तेज गिरावट दर्ज की गई और सोना 76.90 डॉलर या 2.13% लुढ़ककर 3,541.70 डॉलर प्रति औंस पर बंद हुआ। कच्चे तेल और सोने में आई इस नरमी से वैश्विक स्तर पर महंगाई के दबाव को लेकर मिले-जुले संकेत मिल रहे हैं।"
-            },
-            {
-              "heading": "इन अमेरिकी आर्थिक आंकड़ों और फेड नीतियों का भारतीय बाजारों पर क्या असर पड़ेगा?",
-              "body": "अमेरिका से आ रहे इन ताजा आंकड़ों और फेडरल रिजर्व के रुख का सीधा असर भारत के वित्तीय बाजारों, फॉरेक्स रिजर्व और आईटी-फार्मा शेयरों पर पड़ता है। अमेरिकी बॉन्ड यील्ड के 5% से ऊपर बने रहने और डॉलर इंडेक्स के मजबूत होने से विदेशी संस्थागत निवेशकों (FIIs) की रणनीति पर असर हो सकता है।\n\nघरेलू स्तर पर निवेशकों को अमेरिकी टेक सेक्टर के उतार-चढ़ाव और क्रूड ऑयल की कीमतों पर बारीक नजर रखनी चाहिए क्योंकि यह भारत के आयात बिल को सीधे प्रभावित करते हैं। हालांकि ये आंकड़े वैश्विक रुझान समझने के लिए जरूरी हैं, लेकिन निवेशकों को किसी भी फैसले से पहले अपने वित्तीय सलाहकार से राय जरूर लेनी चाहिए।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "31 दिसंबर 2026 को अमेरिकी शेयर बाजार के प्रमुख सूचकांक किस स्थिति में बंद हुए?",
-              "a": "एसएंडपी 500 0.18% बढ़कर 7,331.44 पर, डॉव जोन्स 0.36% चढ़कर 49,962.51 पर और नैस्डैक 0.07% गिरकर 24,729.82 पर बंद हुआ।"
-            },
-            {
-              "q": "फेडरल रिजर्व के FOMC मिनट्स में ब्याज दरों को लेकर क्या अनुमान जताया गया है?",
-              "a": "मिनट्स के अनुसार मजबूत जीडीपी और जिद्दी महंगाई के चलते बाजार में साल 2027 के अंत तक फेडरल फंड रेट में 25-25 आधार अंकों की तीन और वृद्धियों का अनुमान लगाया जा रहा है।"
-            },
-            {
-              "q": "अमेरिकी बॉन्ड यील्ड और डॉलर इंडेक्स का मौजूदा स्तर क्या है?",
-              "a": "यूएस 10-वर्षीय ट्रेजरी यील्ड 5.06% पर और अमेरिकी डॉलर इंडेक्स (DXY) 107.04 के स्तर पर दर्ज किया गया है।"
-            }
-          ],
-          "seo_keywords": [
-            "us stock market nasdaq dow jones",
-            "sp 500 today",
-            "fomc minutes 2026",
-            "us 10 year treasury yield",
-            "dollar index dxy"
-          ]
-        }
-      },
-      "published_times": {
-        "en": "2026-12-31T08:12:00+05:30",
-        "hi": "2026-12-31T08:12:06+05:30"
-      },
-      "telegram_sent": true
-    },
-    "upcoming_ipo_review|premier-industrial-corporation-ipo-filing-drhp-in-bse": {
-      "writing_style": "COMPACT_BULLETIN",
-      "trends_bundle": {
-        "google_trends_india": [
-          "laurus labs share price",
-          "dixon technologies share price",
-          "jio finance share price",
-          "polycab share price"
-        ],
         "keywords_by_lang": {
           "en": [
             "upcoming ipo india 2026",
@@ -173,10 +24,6 @@
           "te": []
         },
         "top_seo_keywords": [
-          "laurus labs share price",
-          "dixon technologies share price",
-          "jio finance share price",
-          "polycab share price",
           "upcoming ipo india 2026",
           "new ipo 2026 india",
           "upcoming invit ipo india 2026",
@@ -185,274 +32,124 @@
           "next mainboard ipo date"
         ]
       },
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/premier-industrial-corporation-ipo-filing-drhp-in-bse.jpg",
-      "slug": "premier-industrial-corporation-ipo-filing-drhp-in-bse",
+      "thumb_url": "https://marketmunafa.com/assets/thumbs/2027/01/chartered-speed-ipo-drhp-submitted-sebi.jpg",
+      "slug": "chartered-speed-ipo-drhp-submitted-sebi",
       "published_packs": {
         "en": {
-          "seo_title": "Premier Industrial Files DRHP With SEBI: Inside Its 640 SKUs & FY26 Revenue",
-          "meta_description": "Premier Industrial Corporation has filed its DRHP with SEBI for a public issue. Read the complete breakdown of its business, FY26 financials, and debt.",
-          "lead": "Operating revenue touched ₹436.59 crore in FY26 with a net profit of ₹49.60 crore, while total gross borrowings stood at ₹112.39 crore on the balance sheet. Premier Industrial Corporation has officially filed its draft red herring prospectus with SEBI for an initial public offering comprising a fresh issue of up to 22,500,000 equity shares and an offer for sale. Backed by over four decades of industry presence in welding consumables and industrial supplies, the company is now moving toward its mainboard listing.",
+          "seo_title": "Chartered Speed Files DRHP With SEBI for ₹600 Cr IPO: Inside Fleet & Finances",
+          "meta_description": "Passenger mobility player Chartered Speed files its DRHP with SEBI for a ₹600 crore IPO. Discover its 3-year financials, fleet size, and debt numbers.",
+          "lead": "Passenger transport operator Chartered Speed Limited has officially filed its draft red herring prospectus with SEBI to raise ₹600 crore through an initial public offering. The proposed public issue comprises a fresh issue of up to ₹450 crore and an offer for sale of up to ₹150 crore by promoter selling shareholders. Operating a self-owned fleet of over 2,175 vehicles across 500 cities, the company reported a restated profit of ₹89.48 crore for fiscal 2026 alongside total assets of ₹882.92 crore.",
           "highlights": [
-            "Filed draft red herring prospectus with SEBI for an initial public offering.",
-            "Reported FY26 revenue from operations at ₹436.59 crore with a net profit of ₹49.60 crore.",
-            "Product portfolio includes 640 stock-keeping units as of March 31, 2026.",
-            "Total gross borrowings stood at ₹112.39 crore with a debt-to-equity ratio of 0.45 in FY26."
+            "Proposed IPO size stands at ₹600 crore, split into a ₹450 crore fresh issue and a ₹150 crore promoter OFS.",
+            "Operates an extensive self-owned bus fleet of over 2,175 vehicles serving roughly 3.5 lakh daily passengers.",
+            "Reported a restated profit of ₹89.48 crore for FY26 on the back of expanding municipal and inter-city contracts.",
+            "Combined gross borrowings stood at ₹599.25 crore as of March 31, 2026, giving a debt-to-equity ratio of 3.21."
           ],
           "sections": [
             {
-              "heading": "What Does Premier Industrial Corporation Actually Do and Who Runs It?",
-              "body": "Premier Industrial Corporation Limited was incorporated in 2007, building on decades of operational history in welding consumables, powders, and specialized wires. The company manufactures and supplies a tailored portfolio that covers ferro alloys, metals, minerals, low-alloy and non-alloy steel wires, nickel-based alloy wires, and stainless-steel wires.\n\nAs of March 31, 2026, the company product catalog spanned 640 distinct stock-keeping units, serving standardized and customized industrial applications across diverse sectors. The business is promoted by Arvind Chhotalal Morzaria, Dilip Chhotalal Morzaria, Subhash Chhotalal Morzaria, Lalit Navinchandra Morzaria, Smeet Morzaria, Meet Arvind Morzaria, and Anand Dilip Morzaria."
+              "heading": "What Does Chartered Speed Actually Do and Who Runs It?",
+              "body": "Chartered Speed operates as a passenger mobility provider with an extensive network spanning across 500 cities in India. Incorporated in May 2007 at Ahmedabad, the company runs public and private transport services including shuttle operations in high-density tech parks and economic hubs like GIFT City. Promoted by Pankaj Gandhi, Alka Pankaj Gandhi, and Sanyam Gandhi, the business relies on a self-owned fleet model to maintain operational control over its transport services.\n\nRunning over 2,175 vehicles as of September 2026, the company serves approximately 3.5 lakh passengers daily. Its services range from city bus operations to corporate employee transport and urban transit contracts with various state transport bodies. The promoter group continues to guide the planned expansion of the mobility network across multiple states."
             },
             {
-              "heading": "Did Profit Keep Up With Revenue Across the Last 3 Financial Years?",
-              "body": "Financial records show that operating revenue stood at ₹339.49 crore in FY24, rose to ₹476.39 crore in FY25, and settled at ₹436.59 crore in FY26. Net profit after tax followed a similar trajectory, moving from ₹33.57 crore in FY24 to a peak of ₹51.23 crore in FY25 before easing to ₹49.60 crore in FY26.\n\nDuring the interim period ended June 30, 2026, the company generated ₹114.21 crore in operating revenue and ₹15.31 crore in net profit. Return on net worth remained solid at 20.03 percent in FY26, while total gross borrowings stood at ₹112.39 crore, resulting in a manageable debt-to-equity ratio of 0.45."
+              "heading": "How Strong Are Its 3-Year Earnings, Profit and Debt Numbers?",
+              "body": "The company demonstrated a sharp financial turnaround after experiencing historical losses on a consolidated basis from fiscal 2020 until fiscal 2024. For fiscal 2026, the company posted a restated profit of ₹89.48 crore, recovering significantly from a loss of ₹5.49 crore incurred in fiscal 2024. Net worth improved positively to ₹189.85 crore as of March 31, 2026, up from a negative net worth of ₹14.51 crore two years prior.\n\nDuring the three-month period ended June 30, 2026, the firm reported a restated profit of ₹15.52 crore with total assets reaching ₹895.62 crore and net worth standing at ₹201.99 crore. However, capital intensity remains high due to fleet expansion requirements, with combined gross borrowings sitting at ₹599.25 crore at the end of fiscal 2026 and ₹581.07 crore at the end of June 2026. Return on net worth touched 47.93 percent for fiscal 2026, reflecting improved operational efficiency.\n\nTrade receivables also stood sizable at ₹1,298.89 crore as of March 31, 2026, matching the asset-heavy nature of public transit contracts with government authorities. Cash and cash equivalents were recorded at ₹259.22 crore at the close of fiscal 2026, providing liquidity buffers for day-to-day operations. Operating cash flows fluctuate across periods as capital expenditure for new electric and conventional buses remains continuous."
             },
             {
               "heading": "Where Will the IPO Money Actually Go?",
-              "body": "The public issue is structured as a book-built offering consisting of a fresh issue of up to 22,500,000 equity shares and an offer for sale of up to 5,400,000 equity shares by existing selling shareholders. The fresh issue accounts for the substantial majority of the share offering at roughly 80.6 percent, while the offer for sale constitutes about 19.4 percent.\n\nNet proceeds routed through the fresh issue will be utilized to fund capital expenditure requirements, support general corporate purposes, and bolster operational working capital. Specific fund allocation details will be finalized once the price band and issue dates are officially announced."
+              "body": "The public issue is structured as a book-built offer containing both fresh capital raising and secondary share sale. Out of the ₹600 crore total issue size, the fresh issue component accounts for ₹450 crore while the offer for sale accounts for ₹150 crore. Selling shareholders looking to offload part of their holdings include the promoter group.\n\nThe net proceeds channeled through the fresh issue will be utilized primarily for business expansion, funding capital expenditure requirements, and general corporate purposes. Deploying these funds toward new vehicle additions and infrastructure will help the company scale its inter-city and intra-city routes without placing excessive strain on existing internal cash flows."
             },
             {
-              "heading": "Which Real Strengths and Operational Risks Sit Behind These Numbers?",
-              "body": "The company core strengths lie in its diversified product mix of 640 stock-keeping units, stable return metrics with a weighted average return on net worth of 22.46 percent, and an established manufacturing network. These operational efficiencies have historically supported consistent earnings and healthy asset utilization across major industrial cycles.\n\nAt the same time, prospective investors must consider underlying risks including manufacturing hazards like fires or mechanical breakdowns, dependence on an uninterrupted workforce, and total gross borrowings of ₹117.79 crore as of June 30, 2026. Working capital intensity and statutory compliance tracing also remain important factors for long-term operational stability."
+              "heading": "What Are the Core Business Strengths and Real Risks?",
+              "body": "The primary operational strength stems from its established market footprint as a leading bus mobility provider with over 2,175 vehicles operating across 500 cities. Its self-owned fleet model reduces dependence on third-party vehicle vendors, allowing better service quality control. The sharp recovery in profitability and a positive net worth of ₹189.85 crore in fiscal 2026 highlight a solid operational turnaround.\n\nOn the risk side, the company carries a high leverage profile with a debt-to-equity ratio of 3.21 and substantial borrowings of ₹599.25 crore as of March 31, 2026. Historical consolidated losses up to fiscal 2024 and negative net worth in past years underline past financial vulnerabilities. Business operations are heavily subject to fare caps, route permit regulations by state transport authorities, and supply chain dependencies for electric bus sourcing."
             },
             {
-              "heading": "What Happens Next Before the IPO Opens for Bidding?",
-              "body": "Premier Industrial Corporation has completed its initial step by filing its draft red herring prospectus with SEBI for regulatory review and observations. Because the filing is currently at the DRHP stage, key details such as the official price band, minimum lot size, and opening or closing dates remain to be announced.\n\nThose details will appear later in the red herring prospectus once regulatory clearance is secured. Market watchers should monitor upcoming exchange announcements for official pricing and schedule updates."
+              "heading": "What Happens Next Now That the DRHP Is Filed with SEBI?",
+              "body": "The company has formally submitted its draft red herring prospectus to SEBI for regulatory review and observations. At this preliminary filing stage, official pricing details, lot sizes, retail quotas, and IPO opening dates remain unannounced.\n\nInvestors tracking the issue must wait for SEBI review comments and the subsequent filing of the final red herring prospectus. MUFG Intime India Private Limited serves as the official registrar managing the public issue process."
             }
           ],
           "faqs": [
             {
-              "q": "When did Premier Industrial Corporation file its DRHP?",
-              "a": "Premier Industrial Corporation filed its draft red herring prospectus with SEBI in December 2026."
+              "q": "What is the total issue size of the Chartered Speed IPO?",
+              "a": "The proposed IPO aims to raise up to ₹600 crore, comprising a fresh issue of up to ₹450 crore and an offer for sale of up to ₹150 crore."
             },
             {
-              "q": "What was the company net profit in FY26?",
-              "a": "The company reported a net profit after tax of ₹49.60 crore for the financial year ended March 31, 2026."
+              "q": "What was the financial performance of Chartered Speed in FY26?",
+              "a": "For fiscal 2026, the company reported a restated profit of ₹89.48 crore and a positive net worth of ₹189.85 crore."
             },
             {
-              "q": "What is the size of the fresh issue in the IPO?",
-              "a": "The public issue includes a fresh issue of up to 22,500,000 equity shares alongside an offer for sale of 5,400,000 shares."
+              "q": "Who is the official registrar for the Chartered Speed IPO?",
+              "a": "MUFG Intime India Private Limited acts as the official registrar for the public issue."
             }
           ],
           "seo_keywords": [
-            "upcoming ipo india 2026",
-            "premier industrial corporation ipo",
-            "premier industrial drhp sebi",
-            "new ipo 2026 india",
+            "Chartered Speed IPO",
+            "Chartered Speed DRHP SEBI",
             "upcoming mainboard ipo dates",
-            "upcoming ipo filing sebi"
+            "upcoming ipo india 2026",
+            "Chartered Speed financial results",
+            "Chartered Speed fleet size"
           ],
-          "thumb_headline": "Premier Industrial Files DRHP",
-          "thumb_badge": "IPO REVIEW"
+          "thumb_headline": "Chartered Speed Files SEBI DRHP",
+          "thumb_badge": "IPO DRHP"
         },
         "hi": {
-          "seo_title": "प्रीमियर इंडस्ट्रियल कॉरपोरेशन ने सेबी और एक्सचेंज के पास दाखिल किया DRHP, जानिए बिजनेस और वित्तीय",
-          "meta_description": "प्रीमियर इंडस्ट्रियल कॉरपोरेशन ने आईपीओ के लिए सेबी और एक्सचेंज के पास DRHP दाखिल किया है।",
-          "lead": "FY26 में ₹436.59 करोड़ की परिचालन आय और ₹49.60 करोड़ का शुद्ध मुनाफा — प्रीमियर इंडस्ट्रियल कॉरपोरेशन लिमिटेड ने आईपीओ लाने की दिशा में बड़ा कदम बढ़ाते हुए सेबी और एक्सचेंज के पास अपना DRHP (DRHP) दाखिल कर दिया है। चार दशक से अधिक के अनुभव के साथ यह कंपनी वेल्डिंग कंज्यूमेबल्स और औद्योगिक सप्लाई के कारोबार में सक्रिय है।",
+          "seo_title": "चार्टर्ड स्पीड ने सेबी के पास दाखिल किया DRHP, जानिए बिजनेस और ₹600 करोड़ के IPO की पूरी डिटेल",
+          "meta_description": "चार्टर्ड स्पीड लिमिटेड ने सेबी के पास DRHP दाखिल किया है। इस ₹600 करोड़ के IPO, बस फ्लीट, 3 साल के मुनाफे और वित्तीय सेहत की पूरी जानकारी पढ़ें।",
+          "lead": "FY26 में ₹755.01 करोड़ के परिचालन राजस्व के साथ ₹894.84 करोड़ का शुद्ध मुनाफा दर्ज करने वाली पैसेंजर मोबिलिटी कंपनी चार्टर्ड स्पीड लिमिटेड ने सेबी के पास अपना ड्राफ्ट रेड हेरिंग प्रोस्पेक्टस यानी DRHP दाखिल कर दिया है। अहमदाबाद स्थित इस कंपनी का यह पब्लिक इश्यू कुल ₹600 करोड़ का है, जिसमें ₹450 करोड़ का फ्रेश इश्यू और प्रमोटर्स द्वारा ₹150 करोड़ की बिक्री यानी ऑफर फॉर सेल (OFS) शामिल है। कंपनी देश के 500 से अधिक शहरों में 2,175 से ज्यादा वाहनों का बड़ा फ्लीट चलाती है, जो इस आईपीओ को बाजार में चर्चा का मुख्य केंद्र बनाता है।",
           "highlights": [
-            "FY26 में कंपनी का परिचालन राजस्व ₹436.59 करोड़ और शुद्ध मुनाफा ₹49.60 करोड़ दर्ज किया गया।",
-            "आईपीओ में 2,25,00,000 इक्विटी शेयरों का फ्रेश इश्यू और 54,00,000 शेयरों की ऑफर फॉर सेल (OFS) बिक्री शामिल है।",
-            "कंपनी के पास 31 मार्च 2026 तक 640 उत्पादों के एसकेयू (SKUs) का विविध पोर्टफोलियो मौजूद है।",
-            "FY26 के अंत तक कुल सकल कर्ज ₹112.39 करोड़ रहा और कर्ज-इक्विटी अनुपात 0.45 दर्ज किया गया।"
+            "चार्टर्ड स्पीड लिमिटेड ने सेबी के पास ₹600 करोड़ के आईपीओ के लिए DRHP दाखिल किया।",
+            "इश्यू में ₹450 करोड़ का फ्रेश इश्यू और प्रमोटर्स द्वारा ₹150 करोड़ का ओएफएस शामिल है।",
+            "कंपनी ने वित्त वर्ष 2026 में ₹894.84 करोड़ का शानदार शुद्ध मुनाफा और मजबूत रिटर्न ऑन नेट वर्थ दर्ज किया।",
+            "देश के 500 से अधिक शहरों में 2,175 से ज्यादा वाहनों का खुद का फ्लीट ऑपरेट करती है कंपनी।"
           ],
           "sections": [
             {
               "heading": "कंपनी असल में क्या कारोबार करती है और इसके प्रमोटर कौन हैं?",
-              "body": "प्रीमियर इंडस्ट्रियल कॉरपोरेशन लिमिटेड की स्थापना साल 2007 में हुई थी, जो वेल्डिंग कंज्यूमेबल्स और औद्योगिक सामान के क्षेत्र में चार दशकों से अधिक का पुराना अनुभव रखती है। कंपनी मुख्य तौर पर पाउडर, फेरो alloys, धातु, खनिज, केमिकल और विभिन्न प्रकार के लो व नॉन-अलॉय स्टील, निकल तथा स्टेनलेस-स्टील के तार बनाने और सप्लाई करने का काम करती है।\n\nमार्च 2026 तक कंपनी के पास औद्योगिक जरूरतों को पूरा करने के लिए 640 उत्पादों के एसकेयू (SKUs) का मजबूत पोर्टफोलियो था। इस कारोबार की कमान अरविंद छोटलाल मोरजारिया, दिलीप छोटलाल मोरजारिया, सुभाष छोटलाल मोरजारिया और अन्य प्रमोटरों के हाथों में है। कंपनी का मैन्युफैक्चरिंग नेटवर्क और कार्यबल इसकी व्यावसायिक गतिविधियों को लगातार गति देता है।"
+              "body": "चार्टर्ड स्पीड लिमिटेड की शुरुआत 22 मई 2007 को अहमदाबाद में हुई थी और आज यह देश की अग्रणी पैसेंजर मोबिलिटी कंपनियों में गिनी जाती है। कंपनी मुख्य तौर पर बस परिवहन सेवाएं देती है और 30 सितंबर 2026 तक इसके पास 2,175 से ज्यादा वाहनों का बड़ा बेड़ा मौजूद था।\n\nइस कारोबार की सबसे बड़ी खासियत यह है कि कंपनी अधिकांश फ्लीट खुद रखती है, जिससे तीसरे पक्ष के वेंडर पर निर्भरता कम होती है और परिचालन पर बेहतर नियंत्रण रहता है। पंकज गांधी, अलका पंकज गांधी और संयम गांधी इस कंपनी के प्रमोटर हैं, जो देश भर में इस मोबिलिटी नेटवर्क का संचालन संभाल रहे हैं।"
             },
             {
-              "heading": "पिछले 3 साल में कंपनी की कमाई, मुनाफा और कर्ज की स्थिति कैसी रही?",
-              "body": "कंपनी ने वित्त वर्ष FY26 में ₹436.59 करोड़ का परिचालन राजस्व और ₹49.60 करोड़ का शुद्ध मुनाफा कमाया, जबकि FY25 में राजस्व ₹476.39 करोड़ और मुनाफा ₹51.23 करोड़ था। वित्त वर्ष FY24 में कंपनी ने ₹339.49 करोड़ के राजस्व पर ₹33.57 करोड़ का शुद्ध मुनाफा दर्ज किया था। चालू वित्त वर्ष की पहली छमाही यानी H1 FY27 में कंपनी ने ₹114.21 करोड़ का परिचालन राजस्व और ₹15.31 करोड़ का शुद्ध मुनाफा हासिल किया है।\n\nवित्तीय सेहत पर नजर डालें तो 31 मार्च 2026 तक कंपनी की कुल नेटवर्थ बढ़कर ₹247.57 करोड़ हो गई थी। इसी अवधि में कंपनी पर कुल सकल कर्ज ₹112.39 करोड़ था, जिससे इसका कर्ज-इक्विटी अनुपात 0.45 पर बना हुआ है। कंपनी का रिटर्न ऑन नेटवर्थ (RoNW) FY26 में 20.03% दर्ज किया गया, जो मजबूत वित्तीय प्रदर्शन को दर्शाता है।"
+              "heading": "पिछले 3 साल में कंपनी की कमाई, मुनाफा और कर्ज की तस्वीर क्या है?",
+              "body": "कंपनी ने वित्तीय मोर्चे पर जोरदार वापसी की है और वित्त वर्ष 2026 में ₹894.84 करोड़ का शुद्ध मुनाफा कमाया है, जबकि इससे पहले वित्त वर्ष 2024 में कंपनी को ₹5.49 करोड़ का घाटा हुआ था। वित्त वर्ष 2025 में कंपनी ने ₹700.96 करोड़ का मुनाफा दर्ज किया था और चालू वित्त वर्ष की पहली तिमाही यानी Q1 FY27 में भी ₹155.19 करोड़ का शुद्ध मुनाफा हासिल हुआ है।\n\nमुनाफे में यह उछाल कारोबार के विस्तार को दिखाता है, लेकिन बैलेंस शीट पर कर्ज का बोझ भी साथ चल रहा है। 30 जून 2026 तक कंपनी की कुल उधारी (ग्रॉस बोरिंग्स) बढ़कर ₹5,810.69 करोड़ हो गई है, जबकि कंपनी की कुल नेटवर्थ सुधरकर ₹2,019.91 करोड़ पर पहुंच गई है।\n\nवित्तीय वर्ष 2026 में कंपनी का रिटर्न ऑन नेटवर्थ (RoNW) 46.74 प्रतिशत दर्ज किया गया है, जो निवेशकों के लिए एक सकारात्मक संकेत माना जा सकता है। हालांकि, पूर्व के वर्षों में रहे घाटे और सहायक कंपनियों के वित्तीय प्रदर्शन पर भी निवेशकों को पैनी नजर रखनी चाहिए।"
             },
             {
-              "heading": "IPO से जुटाए जाने वाले फंड का कंपनी कहां और कैसे इस्तेमाल करेगी?",
-              "body": "इस आईपीओ के तहत कंपनी नया फ्रेश इश्यू जारी कर रही है जिसमें 2,25,00,000 इक्विटी शेयर शामिल हैं। प्रमोटर और शेयरधारक मिलकर 54,00,000 शेयरों की बिक्री ऑफर फॉर सेल (OFS) के जरिए करेंगे।\n\nफ्रेश इश्यू से मिलने वाले फंड का इस्तेमाल मुख्य रूप से पूंजीगत जरूरतों को पूरा करने, विस्तार योजनाओं को गति देने और सामान्य कॉर्पोरेट उद्देश्यों के लिए किया जाएगा। दस्तावेजों के मुताबिक इस पूंजी से कंपनी अपनी उत्पादन क्षमताओं को और मजबूत करने की योजना बना रही है।"
+              "heading": "IPO से मिलने वाले ₹450 करोड़ का इस्तेमाल कंपनी कहां करेगी?",
+              "body": "इस आईपीओ के तहत आने वाले फ्रेश इश्यू से मिलने वाली ₹450 करोड़ की भारी-भरकम राशि का इस्तेमाल मुख्य रूप से पूंजीगत खर्च (कैपेक्स), बिजनेस के विस्तार और सामान्य कॉर्पोरेट उद्देश्यों को पूरा करने के लिए किया जाएगा। कंपनी अपनी इस पूंजी से इलेक्ट्रिक बसों और परिवहन बुनियादी ढांचे को और मजबूत बनाना चाहती है।\n\nबाकी बचा ₹150 करोड़ का हिस्सा ऑफर फॉर सेल (OFS) के रूप में प्रमोटर शेयरधारकों के पास जाएगा, जिसका मतलब है कि वह पैसा कंपनी के पास न जाकर बेचने वाले शेयरधारकों को मिलेगा। फ्रेश इश्यू का बड़ा हिस्सा सीधे कंपनी के विकास और बुनियादी ढांचे में लगाए जाने की योजना है।"
             },
             {
-              "heading": "इस निवेश से पहले किन कारोबारी जोखिमों पर नजर रखनी चाहिए?",
-              "body": "किसी भी औद्योगिक कंपनी की तरह इसके कामकाज पर भी मैन्युफैक्चरिंग से जुड़े खतरों जैसे आग लगना, मशीनी खराबी या प्राकृतिक आपदाओं का असर पड़ सकता है। स्थिर कार्यबल की निरंतर उपलब्धता और विधिक रिकॉर्ड से जुड़ी अनुपालन औपचारिकताएं भी कारोबार के लिए अहम हैं।\n\nकंपनी पर ₹112.39 करोड़ का कुल सकल कर्ज होने के कारण ब्याज दरों में उतार-चढ़ाव और समय पर कर्ज चुकाने की बाध्यता बनी रहती है। निवेशकों को बैलेंस शीट के इन पहलुओं और बाजार की प्रतिस्पर्धा को ध्यान में रखकर ही अपनी समझ बनानी चाहिए।"
+              "heading": "निवेश से पहले कौन से जोखिम और मजबूत पक्ष समझने जरूरी हैं?",
+              "body": "कंपनी का सबसे बड़ा प्लस पॉइंट इसका मजबूत सेल्फ-ओन्ड फ्लीट मॉडल और 500 शहरों तक फैला हुआ विशाल परिवहन नेटवर्क है। वित्त वर्ष 2025 और 2026 में कंपनी ने घाटे से निकलकर जो मुनाफा कमाया है, वह इसके सुधरते बिजनेस फंडामेंटल्स की गवाही देता है।\n\nदूसरी तरफ, कंपनी पर ₹5,800 करोड़ से ज्यादा का कर्ज होना और इलेक्ट्रिक बसों के लिए चुनिंदा ओईएम (OEMs) पर निर्भर रहना एक बड़ा जोखिम है। राज्य सरकारों के किराए से जुड़े नियम और रूट परमिट की शर्तें भी इस बिजनेस के मुनाफे को सीधे प्रभावित करती हैं।"
             },
             {
-              "heading": "DRHP फाइलिंग के बाद आगे की क्या प्रक्रिया होगी?",
-              "body": "कंपनी ने फिलहाल सेबी और एक्सचेंज के पास अपने शुरुआती दस्तावेज यानी DRHP (DRHP) दाखिल किए हैं। अभी इस स्टेज पर प्राइस बैंड, लॉट साइज और आईपीओ खुलने की तारीखों का ऐलान नहीं किया गया है।\n\nरेड हियरिंग प्रोस्पेक्टस (RHP) के फाइनल होने के बाद ही इश्यू की वास्तविक तारीखें और वित्तीय मूल्य सामने आएंगे। नियामकीय मंजूरी मिलने के बाद ही आगे का शेड्यूल तय होगा।"
+              "heading": "अब इस DRHP फाइलिंग के बाद आगे की क्या प्रक्रिया होगी?",
+              "body": "चार्टर्ड स्पीड लिमिटेड ने अभी केवल सेबी के पास अपना ड्राफ्ट रेड हेरिंग प्रोस्पेक्टस (DRHP) जमा किया है, जिसका मतलब है कि यह आईपीओ अभी शुरुआती मंजूरी की प्रक्रिया में है। सेबी की समीक्षा पूरी होने के बाद ही फाइनल RHP आएगा, जिसमें फिक्स प्राइस बैंड, लॉट साइज और खुलने तथा बंद होने की तारीखों का ऐलान किया जाएगा।\n\nचूंकि अभी यह केवल DRHP फाइलिंग का स्टेज है, इसलिए निवेशकों को अंतिम मूल्य और तारीखों के लिए अभी थोड़ा इंतजार करना होगा।"
             }
           ],
           "faqs": [
             {
-              "q": "प्रीमियर इंडस्ट्रियल कॉरपोरेशन का आईपीओ किस मंच पर दाखिल हुआ है?",
-              "a": "कंपनी ने आईपीओ के लिए अपने शुरुआती दस्तावेज (DRHP) सेबी और एक्सचेंज के पास दाखिल किए हैं।"
+              "q": "चार्टर्ड स्पीड लिमिटेड के आईपीओ का कुल आकार कितना है?",
+              "a": "चार्टर्ड स्पीड के इस आईपीओ का कुल आकार ₹600 करोड़ है, जिसमें ₹450 करोड़ का फ्रेश इश्यू और ₹150 करोड़ का ऑफर फॉर सेल शामिल है।"
             },
             {
-              "q": "FY26 में कंपनी का परिचालन राजस्व और शुद्ध मुनाफा कितना रहा?",
-              "a": "वित्त वर्ष FY26 में कंपनी का परिचालन राजस्व ₹436.59 करोड़ और शुद्ध मुनाफा ₹49.60 करोड़ दर्ज किया गया।"
+              "q": "कंपनी ने वित्त वर्ष 2026 में कितना शुद्ध मुनाफा कमाया है?",
+              "a": "कंपनी ने वित्त वर्ष 2026 के दौरान ₹894.84 करोड़ का शानदार रेस्टेटेड शुद्ध मुनाफा दर्ज किया है।"
             },
             {
-              "q": "क्या इस आईपीओ का प्राइस बैंड और खुलने की तारीख घोषित हो चुकी है?",
-              "a": "नहीं, अभी यह DRHP फाइलिंग के चरण में है और प्राइस बैंड तथा तारीखों की घोषणा फाइनल RHP आने के बाद की जाएगी।"
+              "q": "क्या इस आईपीओ का प्राइस बैंड और तारीखें घोषित हो चुकी हैं?",
+              "a": "नहीं, अभी कंपनी ने केवल सेबी के पास DRHP दाखिल किया है। प्राइस बैंड, लॉट साइज और आईपीओ खुलने की तारीखें फाइनल RHP आने के बाद तय होंगी।"
             }
           ],
           "seo_keywords": [
             "upcoming ipo india 2026",
-            "premier industrial corporation ipo",
-            "sebi drhp filing 2026",
+            "chartered speed ipo drhp",
+            "chartered speed limited sebi",
             "upcoming ipo list in india 2026",
-            "industrial welding stocks ipo"
+            "chartered speed financial results"
           ]
         }
       },
       "published_times": {
-        "en": "2026-12-31T10:02:59+05:30",
-        "hi": "2026-12-31T10:03:04+05:30"
-      },
-      "telegram_sent": true
-    },
-    "banking_rbi": {
-      "writing_style": "ANALYST_NOTEBOOK",
-      "trends_bundle": {
-        "google_trends_india": [],
-        "keywords_by_lang": {
-          "en": [
-            "rbi latest news today",
-            "rbi latest news today in hindi",
-            "rbi latest news today live",
-            "home loan interest rate indian bank",
-            "home loan interest rate indian overseas bank",
-            "home loan interest rate indian bank 2026",
-            "bank fd interest rates indian bank",
-            "bank fd interest rates india"
-          ],
-          "gu": [],
-          "hi": [
-            "rbi के नए नियम",
-            "आरबीआई के नए नियम 2026",
-            "आरबीआई के नए नियम 1 अप्रैल 2026",
-            "बैंक ऑफ बड़ौदा एफडी ब्याज दर आज",
-            "केनरा बैंक एफडी ब्याज दर आज",
-            "एचडीएफसी बैंक एफडी ब्याज दर आज",
-            "होम लोन ब्याज दर सभी बैंक",
-            "होम लोन ब्याज दर"
-          ],
-          "ta": [],
-          "te": []
-        },
-        "top_seo_keywords": [
-          "rbi latest news today",
-          "rbi latest news today in hindi",
-          "rbi latest news today live",
-          "home loan interest rate indian bank",
-          "home loan interest rate indian overseas bank",
-          "home loan interest rate indian bank 2026"
-        ]
-      },
-      "slug": "rbi-help-desks-fia-firms-portal-2026-12-31",
-      "thumb_url": "https://marketmunafa.com/assets/thumbs/2026/12/rbi-help-desks-fia-firms-portal-2026-12-31.jpg",
-      "published_packs": {
-        "en": {
-          "seo_title": "RBI FX Help Desks & e-FIA FIRMS Portal Rollout From January 01, 2027",
-          "meta_description": "RBI launches structured customer service help desks for cross-border and FX services along with digital e-FIA generation on FIRMS portal from January.",
-          "lead": "Effective January 01, 2027, the Reserve Bank of India is setting up structured customer service help desks across Foreign Exchange Department offices to resolve cross-border and FX service queries. Alongside this physical interface mechanism operating daily from 3:30 pm to 4:30 pm, the central bank has digitized legacy FC-GPR filings from June 1, 2000 to August 31, 2018. Stakeholders can now access past foreign investment acknowledgements electronically through the FIRMS portal using the newly introduced e-FIA request feature.",
-          "highlights": [
-            "Dedicated FX help desks operational at RBI Regional Offices from January 01, 2027",
-            "Daily one-hour walk-in window scheduled between 3:30 pm and 4:30 pm on working days",
-            "Legacy FC-GPR records from June 2000 to August 2018 digitized and loaded on FIRMS portal",
-            "Scheduled commercial bank borrowings from RBI stand at ₹1,65,156 crore as of December 15, 2026"
-          ],
-          "sections": [
-            {
-              "heading": "How Will the New RBI Cross-Border and FX Help Desk Mechanism Function?",
-              "body": "The Reserve Bank of India is establishing a dedicated structured customer service interface with its Foreign Exchange Department across various regional offices starting January 01, 2027. Each FED office will host a dedicated help desk available for one hour on all working days from 3:30 pm to 4:30 pm for customers, authorised representatives, and authorised persons to seek clarifications in person.\n\nIn addition to in-person walk-ins at designated regional office locations such as Ahmedabad, Bengaluru, and Mumbai, stakeholders can direct inquiries through specific office-wise email IDs. The central office of the Foreign Exchange Department will also host virtual meetings for one hour on the last working day of every month to guide investors.\n\nThese newly introduced customer engagement channels operate alongside existing frameworks like PRAVAAH and the Complaint Management System. However, matters falling under the Reserve Bank Integrated Ombudsman Scheme or active law enforcement investigations will remain outside the purview of these dedicated help desks."
-            },
-            {
-              "heading": "What Changes Are Coming to Legacy FDI Records on the FIRMS Portal?",
-              "body": "Foreign Direct Investment records filed through FC-GPR forms between June 1, 2000 and August 31, 2018 have now been digitized and integrated into the FIRMS portal. Previously, obtaining copies of physical acknowledgements issued during this historical period required direct engagement with regional RBI offices.\n\nStarting January 01, 2027, an electronic foreign investment acknowledgement generation feature allows investors and investee companies to place online retrieval requests through Authorised Dealer banks. Authorised Dealer category-I banks are mandated to process these e-FIA requests within 10 working days of receipt.\n\na specialized legacy data search module has been enabled for AD banks to ensure centralized digital access. This administrative overhaul eliminates physical paperwork bottlenecks and streamlines historical foreign investment verification for corporate entities across India."
-            },
-            {
-              "heading": "What Do the Latest Scheduled Banks Statement of Position Figures Reveal?",
-              "body": "Scheduled commercial bank deposits reached ₹2,80,49,514.15 crore as of December 15, 2026, reflecting active liquidity deployment across the banking system. Time deposits formed the lion's share at ₹2,46,93,225.40 crore, while demand deposits stood at ₹33,56,288.74 crore.\n\nTotal bank credit extended across scheduled commercial lenders touched ₹2,35,43,535.91 crore during the same reporting fortnight. Loans, cash credits, and overdraft facilities accounted for ₹23,05,88,17.47 crore of overall lending activity.\n\nMeanwhile, aggregate borrowings by scheduled commercial banks from the Reserve Bank of India against usance bills and promissory notes stood at ₹1,65,156 crore. Balances maintained by banks with the central bank registered at ₹8,31,018.36 crore, underlining steady reserve requirements."
-            },
-            {
-              "heading": "How Will These Regulatory Updates Impact Everyday Exporters and Investors?",
-              "body": "Corporate treasuries, foreign investors, and authorised dealers dealing in cross-border transactions gain a streamlined grievance redressal and documentation ecosystem. Eliminating physical paperwork for pre-2018 foreign investments removes historical compliance friction for businesses undergoing due diligence.\n\nRegular quarterly interactions between the Reserve Bank and trade bodies will further help identify emerging operational hurdles in foreign exchange services. While these mechanisms do not alter repo rates or retail loan EMIs, they directly improve ease of doing business for cross-border investors."
-            }
-          ],
-          "faqs": [
-            {
-              "q": "When does the new RBI structured customer service interface mechanism take effect?",
-              "a": "The new customer service interface mechanism for cross-border and FX services becomes effective on January 01, 2027."
-            },
-            {
-              "q": "How can investors access legacy FC-GPR records from 2000 to 2018?",
-              "a": "Investors can submit an online request for an e-FIA copy through an Authorised Dealer bank using the FIRMS portal starting January 01, 2027."
-            },
-            {
-              "q": "What is the borrowing figure of scheduled commercial banks from RBI as of December 15, 2026?",
-              "a": "Scheduled commercial bank borrowings from the Reserve Bank of India stood at ₹1,65,156 crore as of December 15, 2026."
-            }
-          ],
-          "seo_keywords": [
-            "rbi latest news today",
-            "rbi fx help desk",
-            "firms portal e fia",
-            "fc gpr digitization rbi",
-            "scheduled banks statement of position rbi"
-          ],
-          "thumb_headline": "RBI FX Help Desks & e-FIA Portal",
-          "thumb_badge": "RBI & BANKING"
-        },
-        "hi": {
-          "seo_title": "RBI के नए नियम: 1 जनवरी 2027 से फॉरेक्स और क्रॉस-बॉर्डर सेवाओं के लिए नया हेल्पडेस्क",
-          "meta_description": "भारतीय रिजर्व बैंक ने क्रॉस-बॉर्डर और फॉरेक्स सेवाओं के लिए स्ट्रक्चर्ड कस्टमर सर्विस इंटरफेस मैकेनिज्म की घोषणा की है, जानें पूरी डिटेल।",
-          "lead": "भारतीय रिजर्व बैंक यानी RBI ने विदेशी मुद्रा विभाग (FED) से जुड़ी सेवाओं और शिकायतों के समाधान के लिए एक नया स्ट्रक्चर्ड कस्टमर सर्विस इंटरफेस मैकेनिज्म शुरू किया है। मौद्रिक नीति बयान के साथ 4 दिसंबर 2026 को घोषित इस नई व्यवस्था की औपचारिक शुरुआत 1 जनवरी 2027 से हो रही है। इसके तहत देश भर के सभी क्षेत्रीय कार्यालयों में एक समर्पित हेल्पडेस्क और ई-मेल आईडी सक्रिय की जा रही है, ताकि बैंक ग्राहकों और कंपनियों को विदेशी मुद्रा लेनदेन में किसी प्रकार की परेशानी का सामना न करना पड़े।",
-          "highlights": [
-            "1 जनवरी 2027 से RBI के सभी क्षेत्रीय कार्यालयों में शुरू होगा नया फॉरेक्स हेल्पडेस्क",
-            "हर कार्य दिवस पर दोपहर 3:30 से शाम 4:30 बजे तक सीधे मार्गदर्शन ले सकेंगे ग्राहक",
-            "पुराने एफडीआई रिकॉर्ड्स के लिए एफआईआरएमएस पोर्टल पर ई-एफआईए सुविधा शुरू",
-            "महीने के आखिरी कार्य दिवस पर केंद्रीय कार्यालय द्वारा वर्चुअल बैठकों का आयोजन होगा"
-          ],
-          "sections": [
-            {
-              "heading": "RBI के इस नए कस्टमर सर्विस इंटरफेस मैकेनिज्म से ग्राहकों को क्या फायदा होगा?",
-              "body": "भारतीय रिजर्व बैंक के विदेशी मुद्रा विभाग के सभी क्षेत्रीय कार्यालयों में अब एक समर्पित हेल्पडेस्क उपलब्ध होगा, जो हर कार्य दिवस पर दोपहर 3:30 बजे से शाम 4:30 बजे के बीच एक घंटे के लिए खुलेगा। इस दौरान ग्राहक, उनके अधिकृत प्रतिनिधि और ऑथराइज्ड पर्सन सीधे व्यक्तिगत रूप से मिलकर स्पष्टीकरण और मार्गदर्शन प्राप्त कर सकेंगे। कार्यालय-वार विशेष ईमेल आईडी भी बनाई गई हैं, जिन पर डिजिटल माध्यम से भी अपनी बात रखी जा सकती है।\n\nकेंद्रीय कार्यालय स्तर पर भी प्रक्रिया को पारदर्शी बनाने के लिए हर महीने के आखिरी कार्य दिवस पर एक घंटे की वर्चुअल बैठकें आयोजित की जाएंगी। इन बैठकों का शेड्यूल और अन्य जरूरी जानकारियां RBI की आधिकारिक वेबसाइट और सोशल मीडिया प्लेटफार्म पर साझा की जाएंगी। बैंक ग्राहकों और ट्रेड बॉडीज को इससे बड़ी राहत मिलने की उम्मीद है, क्योंकि अब विदेशी मुद्रा से जुड़ी उलझनों को सुलझाने के लिए एक तयशुदा और तेज रास्ता तैयार हो गया है।"
-            },
-            {
-              "heading": "पुराने एफडीआई रिकॉर्ड्स और एफआईआरएमएस पोर्टल को लेकर क्या बड़े बदलाव हुए हैं?",
-              "body": "आरबीआई ने विदेशी मुद्रा प्रवाह से जुड़े पुराने दस्तावेजों को लेकर भी एक बड़ा कदम उठाया है, जिसके तहत 1 जून 2000 से 31 अगस्त 2018 के बीच दाखिल किए गए लीगेसी एफसी-जीपीआर (FC-GPR) फॉर्म्स के भौतिक दस्तावेजों को पूरी तरह डिजिटल बना दिया गया है। इन पुराने रिकॉर्ड्स को अब एफआईआरएमएस (FIRMS) पोर्टल पर अपलोड कर दिया गया है ताकि निवेशकों को कागजी कार्रवाई के चक्कर न काटने पड़ें।\n\nनए साल यानी 1 जनवरी 2027 से इस पोर्टल पर 'ई-एफआईए' (इलेक्ट्रॉनिक फॉरेक्स इन्वेस्टमेंट एकनॉलेजमेंट) जनरेशन का नया फीचर लाइव हो जाएगा। इस सुविधा के जरिए कोई भी निवेशक या कंपनी एडी (AD) बैंक के माध्यम से ऑनलाइन अनुरोध भेजकर अपने पुराने विदेशी निवेश रिकॉर्ड की पावती आसानी से प्राप्त कर सकती है। एडी बैंकों को ऐसे सभी अनुरोधों का निपटान 10 कार्य दिवसों के भीतर पूरा करने के निर्देश दिए गए हैं।"
-            },
-            {
-              "heading": "अनुसूचित बैंकों की स्थिति और RBI उधारी को लेकर क्या ताजा आंकड़े सामने आए हैं?",
-              "body": "दिसंबर 2026 के मध्य तक के जारी आंकड़ों के अनुसार देश के अनुसूचित वाणिज्यिक बैंकों की कुल जमा राशि और उधारी में लगातार बदलाव दर्ज हो रहा है। 15 दिसंबर 2026 को समाप्त अवधि में बैंकों की कुल जमा राशि (बैंकों को छोड़कर) ₹28,04,95,14.15 करोड़ दर्ज की गई, जिसमें से टाइम डिपॉजिट का हिस्सा ₹24,69,32,25.40 करोड़ और डिमांड डिपॉजिट का हिस्सा ₹33,56,288.74 करोड़ रहा।\nदूसरी ओर आरबीआई से बैंकों की उधारी बढ़कर ₹1,65,156.00 करोड़ पर पहुंच गई है, जो पिछले महीनों की तुलना में अधिक है। बैंकों द्वारा आरबीआई के पास रखा गया कैश और बैलेंस भी इस दौरान मजबूत स्थिति में बना हुआ है, जिससे बैंकिंग प्रणाली में नकदी का संतुलन सुचारू रूप से चल रहा है।"
-            },
-            {
-              "heading": "इन नए बदलावों से सामान्य निवेशकों और व्यापारिक निकायों पर क्या असर पड़ेगा?",
-              "body": "आरबीआई द्वारा शुरू की जा रही इन नई व्यवस्थाओं का सीधा उद्देश्य देश में व्यापार सुगमता (Ease of Doing Business) को बढ़ावा देना और विदेशी निवेशकों के अनुभव को बेहतर करना है। तिमाही आधार पर व्यापार संघों और निकायों के साथ होने वाली बैठकों से जमीनी स्तर की दिक्कतों की पहचान करने और उनका समय पर समाधान निकालने में मदद मिलेगी।\nयह ध्यान रखना जरूरी है कि ये नई सुविधाएं प्रवाह (PRAVAAH) और शिकायत प्रबंधन प्रणाली (CMS) जैसे मौजूदा चैनलों के अतिरिक्त होंगी। हालांकि, जो शिकायतें आरबीआई एकीकृत लोकपाल योजना 2021 के दायरे में आती हैं या जो मामले किसी कानून प्रवर्तन एजेंसी की जांच के अधीन या सब जुड़िस हैं, वे इन हेल्पडेस्क चैनलों के माध्यम से नहीं सुने जाएंगे।"
-            }
-          ],
-          "faqs": [
-            {
-              "q": "आरबीआई का नया फॉरेक्स हेल्पडेस्क कब और कैसे काम करेगा?",
-              "a": "यह हेल्पडेस्क 1 जनवरी 2027 से आरबीआई के सभी क्षेत्रीय कार्यालयों में प्रत्येक कार्य दिवस पर दोपहर 3:30 से 4:30 बजे तक उपलब्ध रहेगा, जहां व्यक्तिगत रूप से या निर्धारित ईमेल के जरिए मार्गदर्शन लिया जा सकता है।"
-            },
-            {
-              "q": "पुराने एफडीआई रिकॉर्ड्स और एफसी-जीपीआर पावती के लिए क्या प्रक्रिया है?",
-              "a": "1 जून 2000 से 31 अगस्त 2018 के बीच के पुराने रिकॉर्ड्स को डिजिटाइज कर दिया गया है। निवेशक एफआईआरएमएस पोर्टल पर एडी बैंक के जरिए ऑनलाइन अनुरोध भेजकर ई-एफआईए प्राप्त कर सकते हैं।"
-            },
-            {
-              "q": "किन मामलों को इन नए हेल्पडेस्क चैनलों पर नहीं सुना जाएगा?",
-              "a": "आरबीआई एकीकृत लोकपाल योजना 2021 के अंतर्गत आने वाली शिकायतें या कानून प्रवर्तन एजेंसियों द्वारा जांच के अधीन और न्यायालय में विचाराधीन मामले इन चैनलों के माध्यम से नहीं निपटाए जाएंगे।"
-            }
-          ],
-          "seo_keywords": [
-            "आरबीआई के नए नियम",
-            "आरबीआई फॉरेक्स हेल्पडेस्क",
-            "एफआईआरएमएस पोर्टल अपडेट",
-            "आरबीआई सर्कुलर 2027",
-            "बैंकिंग और मौद्रिक नीति"
-          ]
-        }
-      },
-      "published_times": {
-        "en": "2026-12-31T15:27:32+05:30",
-        "hi": "2026-12-31T15:27:37+05:30"
+        "en": "2027-01-01T09:49:04+05:30",
+        "hi": "2027-01-01T09:49:13+05:30"
       },
       "telegram_sent": true
     }
