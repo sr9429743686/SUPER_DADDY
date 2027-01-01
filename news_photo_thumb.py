@@ -61,7 +61,7 @@ SCREENER_CACHE_FILE = os.getenv("SCREENER_THUMB_CACHE_FILE", ".screener_thumb_ca
 MAX_REMEMBERED_PHOTOS = 250
 THUMB_W, THUMB_H = 1280, 720
 THUMB_OUTPUT_FORMAT = (os.getenv("THUMB_OUTPUT_FORMAT", "jpeg") or "jpeg").strip().lower()
-THUMB_MAX_KB = max(35, min(220, int(os.getenv("THUMB_MAX_KB", "85"))))
+THUMB_MAX_KB = max(35, min(220, int(os.getenv("THUMB_MAX_KB", "65"))))
 SITE_BRAND = os.getenv("THUMB_BRAND_TEXT", "marketmunafa.com").strip() or "marketmunafa.com"
 
 # Cloudflare Workers AI Configuration
