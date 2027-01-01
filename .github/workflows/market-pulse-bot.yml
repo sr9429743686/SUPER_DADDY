@@ -1,11 +1,6 @@
 name: Market Munafa Editorial Publishing Desk
 
 on:
-  schedule:
-    - cron: '30 3 * * *'   # 09:00 AM IST
-    - cron: '30 8 * * *'   # 02:00 PM IST
-    - cron: '30 13 * * *'  # 07:00 PM IST
-    - cron: '0 17 * * *'   # 10:30 PM IST
   push:
     paths:
       - 'ipo_queue.json'
@@ -46,7 +41,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          
 
       - name: Install Tesseract OCR & Poppler (Free Local PDF OCR)
         run: |
@@ -72,16 +66,17 @@ jobs:
 
       - name: Run Editorial Publishing Desk
         env:
-          # Website & Publishing
+          # Website & Publishing (Uses PAT Secret for marketmunafa-web — prevents 403 Forbidden!)
           SITE_BASE_URL: ${{ secrets.SITE_BASE_URL || 'https://marketmunafa.com' }}
           POST_TO_WEBSITE: "true"
           PUBLISH_LANGS: "en,hi"
           SEND_TO_TELEGRAM: "true"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          WEB_PUBLISH_TOKEN: ${{ secrets.WEB_PUBLISH_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          WEB_REPO_TOKEN: ${{ secrets.WEB_REPO_TOKEN }}
+          WEB_REPO_TOKEN: ${{ secrets.WEB_REPO_TOKEN || secrets.WEB_PUBLISH_TOKEN || secrets.GH_PAT }}
+          WEB_PUBLISH_TOKEN: ${{ secrets.WEB_PUBLISH_TOKEN || secrets.WEB_REPO_TOKEN || secrets.GH_PAT }}
+          GH_PAT: ${{ secrets.GH_PAT || secrets.WEB_REPO_TOKEN || secrets.WEB_PUBLISH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.WEB_REPO_TOKEN || secrets.WEB_PUBLISH_TOKEN || secrets.GH_PAT || secrets.GITHUB_TOKEN }}
 
           # AI Keys
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
