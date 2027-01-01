@@ -14,6 +14,7 @@ on:
         type: choice
         options:
           - all_desks
+          - market_news_today
           - upcoming_ipo_review
           - banking_rbi
           - pib_trade_policy
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   publish_editorial_desk:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
 
     steps:
       - name: Checkout Repository
@@ -66,7 +67,7 @@ jobs:
 
       - name: Run Editorial Publishing Desk
         env:
-          # Website & Publishing (Uses PAT Secret for marketmunafa-web — prevents 403 Forbidden!)
+          # Website & Publishing (PAT Secret for marketmunafa-web)
           SITE_BASE_URL: ${{ secrets.SITE_BASE_URL || 'https://marketmunafa.com' }}
           POST_TO_WEBSITE: "true"
           PUBLISH_LANGS: "en,hi"
@@ -86,7 +87,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
 
-          # Cloudflare AI Thumbnails + Workers (IPO Verifier + Official News Proxy)
+          # Cloudflare AI Thumbnails + Workers
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -96,26 +97,23 @@ jobs:
           OFFICIAL_NEWS_PROXY_URL: ${{ secrets.OFFICIAL_NEWS_PROXY_URL || 'https://marketmunafa-news.sr9429743686.workers.dev' }}
           NEWS_PROXY_TOKEN: ${{ secrets.NEWS_PROXY_TOKEN }}
 
-          # BIG-NEWS-ONLY & GSC-Safe Anti-Spam Caps
+          # UNIFIED DAILY POST (market-news-today) + UNLIMITED MEGA BREAKING STANDALONE
           STRICT_MANUAL_IPO_ONLY: "true"
-          NEWS_MAX_AGE_DAYS: "0"
+          NEWS_MAX_AGE_DAYS: "1"
           MAX_CONSOLIDATED_DESK_POSTS_PER_DAY: "1"
-          MAX_STANDALONE_BREAKING_PER_DESK_PER_DAY: "0"
-          MAX_STANDALONE_BREAKING_TOTAL_PER_DAY: "0"
-          BANKING_MIN_IMPORTANCE_SCORE: "68"
-          PIB_MIN_IMPORTANCE_SCORE: "56"
+          UNLIMITED_STANDALONE_BREAKING: "true"
+          MAX_STANDALONE_BREAKING_PER_DESK_PER_DAY: "999"
+          MAX_STANDALONE_BREAKING_TOTAL_PER_DAY: "999"
+          BANKING_MIN_IMPORTANCE_SCORE: "55"
+          PIB_MIN_IMPORTANCE_SCORE: "54"
           US_MIN_IMPORTANCE_SCORE: "52"
           US_BIG_MOVE_MIN_PCT: "1.0"
         run: |
           if [ "$PULSE_MODE" = "all_desks" ]; then
-            echo "=== 1/4 Checking Upcoming IPO Review ==="
+            echo "=== 1/2 Checking Manual Upcoming IPO Review Queue ==="
             python market_pulse_bot.py --mode upcoming_ipo_review
-            echo "=== 2/4 Checking Banking / RBI (STRICT TODAY-ONLY Important News) ==="
-            python market_pulse_bot.py --mode banking_rbi
-            echo "=== 3/4 Checking PIB / Trade / Defence / Railways / Parliament / Budget ==="
-            python market_pulse_bot.py --mode pib_trade_policy
-            echo "=== 4/4 Checking US Market & Fed Official Pulse ==="
-            python market_pulse_bot.py --mode us_market_pulse
+            echo "=== 2/2 Running Unified Market News Today (RBI + PIB + US Market) + Unlimited Mega Breaking Posts ==="
+            python market_pulse_bot.py --mode market_news_today
           else
             echo "=== Running Single Desk: $PULSE_MODE ==="
             python market_pulse_bot.py --mode "$PULSE_MODE"
