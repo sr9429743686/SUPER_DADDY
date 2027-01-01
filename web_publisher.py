@@ -2,7 +2,12 @@ import base64
 import datetime
 import hashlib
 import html
+import io
 import json
+try:
+    from PIL import Image as _PILImage
+except ImportError:
+    _PILImage = None
 import os
 import re
 import time
@@ -1413,6 +1418,8 @@ class WebPublisher:
         normalized = dict(raw_item)
         normalized["thumb"] = thumb_val
         normalized["thumbnail"] = thumb_val
+        if raw_item.get("thumb_sm"):
+            normalized["thumb_sm"] = str(raw_item.get("thumb_sm") or "").strip()
         normalized["excerpt"] = desc_val
         normalized["description"] = desc_val
         return normalized
@@ -1604,6 +1611,10 @@ class WebPublisher:
             lead_thumb = str(lead.get("thumb") or lead.get("thumbnail") or "").strip()
             if lead_thumb.startswith("/"):
                 lead_thumb = f"{self.site_base_url}{lead_thumb}"
+            lead_thumb_sm = str(lead.get("thumb_sm") or "").strip()
+            if lead_thumb_sm.startswith("/"):
+                lead_thumb_sm = f"{self.site_base_url}{lead_thumb_sm}"
+            hero_primary = lead_thumb_sm or lead_thumb
             lead_date = str(lead.get("date") or (str(lead.get("iso_date") or "")[:10])).strip()
             raw_labels = lead.get("labels") if isinstance(lead.get("labels"), list) and lead.get("labels") else [lead.get("category") or "MARKET NEWS"]
             lead_cat = str(raw_labels[0] or "MARKET NEWS").strip()
@@ -1613,19 +1624,34 @@ class WebPublisher:
             esc_t = html.escape(lead_title, quote=True)
             esc_ex = html.escape(lead_excerpt, quote=True)
             esc_th = html.escape(lead_thumb, quote=True)
+            esc_th_sm = html.escape(hero_primary, quote=True)
             esc_dt = html.escape(lead_date, quote=True)
             esc_cat = html.escape(lead_cat, quote=True)
 
-            preload_snip = (
-                f'<link rel="preload" as="image" href="{esc_th}" fetchpriority="high" />'
-                if lead_thumb.startswith("http") else ""
-            )
-            img_snip = (
-                f'<a class="lead-photo" href="{esc_u}" aria-label="{esc_t}">'
-                f'<img width="1280" height="720" fetchpriority="high" loading="eager" decoding="async" src="{esc_th}" alt="{esc_t}" />'
-                f'</a>'
-                if lead_thumb.startswith("http") else '<div class="lead-photo" aria-hidden="true"></div>'
-            )
+            has_resp_sm = bool(lead_thumb_sm and lead_thumb and lead_thumb_sm != lead_thumb)
+            if has_resp_sm:
+                preload_snip = (
+                    f'<link rel="preload" as="image" href="{esc_th_sm}" '
+                    f'imagesrcset="{esc_th_sm} 640w, {esc_th} 1280w" '
+                    f'imagesizes="(max-width: 760px) 94vw, 620px" fetchpriority="high" />'
+                )
+                img_snip = (
+                    f'<a class="lead-photo" href="{esc_u}" aria-label="{esc_t}">'
+                    f'<img width="1280" height="720" fetchpriority="high" loading="eager" decoding="async" '
+                    f'src="{esc_th_sm}" srcset="{esc_th_sm} 640w, {esc_th} 1280w" '
+                    f'sizes="(max-width: 760px) 94vw, 620px" alt="{esc_t}" /></a>'
+                )
+            else:
+                preload_snip = (
+                    f'<link rel="preload" as="image" href="{esc_th}" fetchpriority="high" />'
+                    if lead_thumb.startswith("http") else ""
+                )
+                img_snip = (
+                    f'<a class="lead-photo" href="{esc_u}" aria-label="{esc_t}">'
+                    f'<img width="1280" height="720" fetchpriority="high" loading="eager" decoding="async" src="{esc_th}" alt="{esc_t}" />'
+                    f'</a>'
+                    if lead_thumb.startswith("http") else '<div class="lead-photo" aria-hidden="true"></div>'
+                )
             hero_snip = (
                 f'\n          <div data-ssr-url="{esc_u}">'
                 f'{img_snip}'
@@ -2015,6 +2041,81 @@ class WebPublisher:
             self._put_file("news-sitemap.xml", xml_bytes, f"Update Google News sitemap: {title[:55]}")
         self._run_with_conflict_retry(_do_update)
 
+    @staticmethod
+    def _encode_responsive_webp(raw_img_bytes: bytes, target_w: int = 640, target_h: int = 360, max_kb: int = 24) -> bytes | None:
+        """Converts any JPEG/PNG/WebP image into a crisp mobile/card WebP (default 640x360 <= 24 KB)."""
+        if not raw_img_bytes or _PILImage is None:
+            return None
+        try:
+            im = _PILImage.open(io.BytesIO(raw_img_bytes))
+            if im.mode not in ("RGB", "RGBA"):
+                im = im.convert("RGB")
+            elif im.mode == "RGBA" and target_w > 128:
+                bg = _PILImage.new("RGB", im.size, (15, 23, 42))
+                bg.paste(im, mask=im.split()[3])
+                im = bg
+            if im.width > target_w or im.height > target_h:
+                im.thumbnail((target_w, target_h), _PILImage.Resampling.LANCZOS)
+            max_b = max(6, int(max_kb)) * 1024
+            best = b""
+            for q in (74, 68, 62, 56, 50):
+                buf = io.BytesIO()
+                im.save(buf, format="WEBP", quality=q, method=6)
+                best = buf.getvalue()
+                if len(best) <= max_b:
+                    break
+            return best or None
+        except Exception:
+            return None
+
+    @staticmethod
+    def _optimize_full_thumb_bytes(raw_img_bytes: bytes, ext: str = "jpg", max_kb: int = 72) -> tuple[bytes, str]:
+        """Shrinks oversized PNGs or heavy JPEGs (>85 KB) into crisp 1280x720 progressive JPEG <= 72 KB."""
+        if not raw_img_bytes or _PILImage is None:
+            return raw_img_bytes, ext
+        ext_l = (ext or "jpg").lstrip(".").lower()
+        if ext_l == "webp" and len(raw_img_bytes) <= max_kb * 1024:
+            return raw_img_bytes, ext_l
+        if ext_l in ("jpg", "jpeg") and len(raw_img_bytes) <= (max_kb + 12) * 1024:
+            return raw_img_bytes, "jpg"
+        try:
+            im = _PILImage.open(io.BytesIO(raw_img_bytes))
+            if im.mode != "RGB":
+                if im.mode == "RGBA":
+                    bg = _PILImage.new("RGB", im.size, (15, 23, 42))
+                    bg.paste(im, mask=im.split()[3])
+                    im = bg
+                else:
+                    im = im.convert("RGB")
+            if im.width > 1280 or im.height > 720:
+                im.thumbnail((1280, 720), _PILImage.Resampling.LANCZOS)
+            max_b = max(35, int(max_kb)) * 1024
+            best = raw_img_bytes
+            for q in (74, 68, 64, 58):
+                buf = io.BytesIO()
+                im.save(buf, format="JPEG", quality=q, subsampling="4:2:0", optimize=True, progressive=True)
+                best = buf.getvalue()
+                if len(best) <= max_b:
+                    break
+            return best, "jpg"
+        except Exception:
+            return raw_img_bytes, ext_l or "jpg"
+
+    @staticmethod
+    def _build_cloudflare_headers_bytes() -> bytes:
+        return (
+            "/assets/*\n"
+            "  Cache-Control: public, max-age=31536000, immutable\n\n"
+            "/logo.png\n"
+            "  Cache-Control: public, max-age=2592000\n\n"
+            "/favicon.ico\n"
+            "  Cache-Control: public, max-age=2592000\n\n"
+            "/posts/*.json\n"
+            "  Cache-Control: public, max-age=300, stale-while-revalidate=600\n\n"
+            "/posts.json\n"
+            "  Cache-Control: public, max-age=300, stale-while-revalidate=600\n"
+        ).encode("utf-8")
+
     def _prepare_thumb_asset(
         self,
         now: datetime.datetime,
@@ -2026,13 +2127,18 @@ class WebPublisher:
     ) -> tuple[str, str | None, bytes | None]:
         img_data = thumb_bytes
         ext = thumb_ext
+        self._last_thumb_sm = ("", None, None)
         if not img_data and local_thumb_path and os.path.exists(local_thumb_path):
             with open(local_thumb_path, "rb") as f:
                 img_data = f.read()
             ext = os.path.splitext(local_thumb_path)[1].lstrip(".") or "jpg"
         if img_data:
-            ext = ext.lstrip(".").lower() or "jpg"
+            img_data, ext = self._optimize_full_thumb_bytes(img_data, ext=ext, max_kb=72)
             rel_path = f"assets/thumbs/{now.year}/{now.month:02d}/{slug}.{ext}"
+            sm_bytes = self._encode_responsive_webp(img_data, target_w=640, target_h=360, max_kb=24)
+            if sm_bytes:
+                sm_rel = f"assets/thumbs/{now.year}/{now.month:02d}/{slug}-m.webp"
+                self._last_thumb_sm = (urljoin(self.site_base_url + "/", sm_rel), sm_rel, sm_bytes)
             return urljoin(self.site_base_url + "/", rel_path), rel_path, img_data
         return (thumb_url or f"{self.site_base_url}/logo.png"), None, None
 
@@ -2110,6 +2216,9 @@ class WebPublisher:
             "date": now.strftime("%d %b %Y"),
             "iso_date": iso_str,
         }
+        sm_url_1, sm_rel_1, sm_bytes_1 = getattr(self, "_last_thumb_sm", ("", None, None))
+        if sm_url_1:
+            post_index_entry["thumb_sm"] = sm_url_1
         if writing_style:
             post_index_entry["writing_style"] = writing_style
 
@@ -2117,6 +2226,10 @@ class WebPublisher:
             files_map = {post_path: page_html.encode("utf-8")}
             if thumb_rel_path and thumb_raw_bytes:
                 files_map[thumb_rel_path] = thumb_raw_bytes
+            if sm_rel_m and sm_bytes_m:
+                files_map[sm_rel_m] = sm_bytes_m
+            if sm_rel_1 and sm_bytes_1:
+                files_map[sm_rel_1] = sm_bytes_1
             files_map.update(self._build_paginated_index_files(post_index_entry))
             files_map["sitemap.xml"] = self._build_updated_sitemap_bytes([post_url], lastmod=now.strftime("%Y-%m-%d"))
             files_map["news-sitemap.xml"] = self._build_updated_news_sitemap_bytes(
@@ -2268,6 +2381,9 @@ class WebPublisher:
             "iso_date": iso_str,
             "langs": langs_index_meta,
         }
+        sm_url_m, sm_rel_m, sm_bytes_m = getattr(self, "_last_thumb_sm", ("", None, None))
+        if sm_url_m:
+            post_index_entry["thumb_sm"] = sm_url_m
         if detected_style:
             post_index_entry["writing_style"] = detected_style
 
@@ -2429,22 +2545,83 @@ def cleanup_existing_sitemaps() -> dict:
 
 
 def sync_homepage_ssr() -> dict:
-    """One-shot sync of index.html Hero LCP & Breaking News SSR blocks from the latest posts/index.json."""
+    """
+    One-shot PageSpeed 95+ booster:
+      1) Generates tiny 640x360 WebP (`-m.webp`, ~15 KB each) for the top 20 homepage posts missing `thumb_sm`.
+      2) Generates crisp 64x64 WebP (`assets/logo-64.webp`, ~2 KB) from `logo.png`.
+      3) Writes Cloudflare Pages `_headers` (1-year immutable cache for `/assets/*` & `/logo.png`).
+      4) Syncs `index.html` Hero LCP responsive WebP preload + SSR Hero + Breaking News in 1 atomic commit.
+    """
     pub = _get_publisher()
     now = datetime.datetime.now(IST_TZ)
+    opt_count = 0
 
     def _do_sync():
+        nonlocal opt_count
         posts = pub._read_json_list(PRIMARY_INDEX_PATH) or pub._read_json_list(BACKUP_INDEX_PATH)
         if not posts:
             raise RuntimeError("posts/index.json is empty; cannot sync homepage SSR.")
+
+        files_map: dict[str, bytes] = {}
+        index_changed = False
+        base_prefix = pub.site_base_url.rstrip("/") + "/"
+
+        if _PILImage is not None:
+            for p_item in posts[:20]:
+                if not isinstance(p_item, dict) or p_item.get("thumb_sm"):
+                    continue
+                t_url = str(p_item.get("thumb") or p_item.get("thumbnail") or "").strip()
+                if not t_url:
+                    continue
+                if t_url.startswith("/"):
+                    t_url = urljoin(base_prefix, t_url.lstrip("/"))
+                if not t_url.startswith(base_prefix) or t_url.lower().endswith("-m.webp"):
+                    continue
+                rel_src = t_url[len(base_prefix):].split("?")[0].lstrip("/")
+                if not rel_src.startswith("assets/"):
+                    continue
+                try:
+                    resp_img = requests.get(t_url, timeout=12)
+                    if resp_img.status_code != 200 or not resp_img.content:
+                        continue
+                    sm_b = pub._encode_responsive_webp(resp_img.content, target_w=640, target_h=360, max_kb=24)
+                    if sm_b:
+                        stem = os.path.splitext(rel_src)[0]
+                        sm_rel = f"{stem}-m.webp"
+                        files_map[sm_rel] = sm_b
+                        p_item["thumb_sm"] = urljoin(base_prefix, sm_rel)
+                        index_changed = True
+                        opt_count += 1
+                except Exception:
+                    continue
+
+            try:
+                r_lg = requests.get(f"{pub.site_base_url}/logo.png", timeout=10)
+                if r_lg.status_code == 200 and r_lg.content:
+                    lg_b = pub._encode_responsive_webp(r_lg.content, target_w=64, target_h=64, max_kb=6)
+                    if lg_b:
+                        files_map["assets/logo-64.webp"] = lg_b
+            except Exception:
+                pass
+
+        files_map["_headers"] = pub._build_cloudflare_headers_bytes()
+
+        if index_changed:
+            p_bytes = json.dumps(posts, ensure_ascii=False, indent=2).encode("utf-8")
+            files_map[PRIMARY_INDEX_PATH] = p_bytes
+            files_map[BACKUP_INDEX_PATH] = p_bytes
+
         home_bytes = pub._build_updated_home_index_bytes(posts)
-        if not home_bytes:
+        if home_bytes:
+            files_map["index.html"] = home_bytes
+
+        if not files_map:
             return False
-        pub._commit_files_atomic({"index.html": home_bytes}, "perf(home): sync SSR hero LCP & breaking news")
+        pub._commit_files_atomic(files_map, f"perf(home): sync SSR hero WebP + optimize {opt_count} thumbs + cache headers")
         return True
 
     updated = pub._run_with_conflict_retry(_do_sync)
-    return {"ok": True, "updated": bool(updated), "synced_at": now.isoformat(timespec="seconds")}
+    return {"ok": True, "updated": bool(updated), "thumbs_optimized_webp": opt_count, "synced_at": now.isoformat(timespec="seconds")}
 
 
 if __name__ == "__main__":
