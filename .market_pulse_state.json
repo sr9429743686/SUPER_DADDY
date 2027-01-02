@@ -341,105 +341,159 @@
       "thumb_url": "https://marketmunafa.com/assets/thumbs/2027/01/market-news-today-02-jan-2027.jpg",
       "published_packs": {
         "en": {
-          "seo_title": "Market News Today (02 Jan 2027): RBI Penalizes Karnataka Bank ₹66 Lakh Over KYC and Compensation",
-          "meta_description": "Read today's verified market news update for January 2, 2027. RBI levies a ₹66 lakh monetary penalty on Karnataka Bank for non-compliance with KYC.",
-          "lead": "The Reserve Bank of India has initiated regulatory action at the start of the year, slapping Karnataka Bank with a ₹66 lakh monetary penalty. This ruling highlights ongoing supervisory scrutiny over compliance failures concerning executive compensation frameworks and customer identification protocols.",
+          "seo_title": "Market News Today (02 Jan 2027): RBI Imposes Penalty, Holds Savings Bond Rates Steady & Launches",
+          "meta_description": "Catch today's verified RBI updates including a ₹66 lakh penalty on Karnataka Bank, 8.05% interest on floating rate savings bonds, and four new digital.",
+          "lead": "Reserve Bank of India starts the year with strict regulatory enforcement, steady small savings returns, and major digital upgrades across the financial sector. Banking stakeholders face fresh compliance checks while retail savers retain existing coupon payouts on floating rate taxable bonds.",
           "highlights": [
-            "RBI penalizes Karnataka Bank with ₹66 lakh penalty",
-            "Non-compliance linked to KYC and executive compensation directions",
-            "Regulatory order issued on December 30, 2026 and communicated on January 1, 2027"
+            "Karnataka Bank penalized ₹66 lakh by RBI for compliance lapses",
+            "FRSB 2020 interest rate kept unchanged at 8.05% through June 2027",
+            "RBI launches Unified LBS Portal, UDGAM 2.0 and PRAVAAH Reports Module"
           ],
           "news_cards": [
             {
               "id": 1,
               "entity": "RBI",
               "impact": "Negative",
-              "short_update": "RBI imposes ₹66 lakh penalty on Karnataka Bank",
-              "headline": "RBI Levies ₹66 Lakh Penalty on Karnataka Bank for KYC and Compensation Lapses",
-              "summary_p1": "The Reserve Bank of India has imposed a monetary penalty of ₹66,00,000 on Karnataka Bank through an order dated December 30, 2026. The central bank communicated this penalty to the lender on January 1, 2027, citing non-compliance with specific regulatory directions.",
-              "summary_p2": "The punitive action stems from lapses in adhering to RBI guidelines on the compensation of whole-time directors, chief executive officers, material risk takers, and control function staff, alongside shortcomings in Know Your Customer protocols. Investors and depositors will monitor how swiftly the bank tightens its internal compliance frameworks.",
+              "short_update": "RBI imposes ₹66 lakh penalty on Karnataka Bank.",
+              "headline": "RBI Fines Karnataka Bank ₹66 Lakh Over KYC and Compensation Norms",
+              "summary_p1": "Reserve Bank of India imposed a monetary penalty of ₹66,00,000 on Karnataka Bank Ltd through an order dated December 30, 2026. This regulatory action resulted from non-compliance with specific central bank directions concerning the compensation of whole-time directors, chief executive officers, material risk takers, and control function staff, alongside Know Your Customer guidelines.",
+              "summary_p2": "The penalty emphasizes strict enforcement of governance and operational transparency standards across commercial lenders. Bank customers experience no direct disruption, but institutional shareholders take note of tightening supervisory oversight regarding executive pay structures and verification protocols.",
               "category": "RBI Notice / Directive / Penalty",
               "source": "BSE Official Bank Filing",
               "date": "02 Jan 2027",
               "official_url": ""
+            },
+            {
+              "id": 2,
+              "entity": "RBI",
+              "impact": "Positive",
+              "short_update": "Floating rate savings bond interest maintained at 8.05%.",
+              "headline": "Floating Rate Savings Bond Coupon Rate Kept at 8.05% for H1 2027",
+              "summary_p1": "Reserve Bank of India announced that the coupon rate on the Floating Rate Savings Bond 2020 Taxable remains unchanged at 8.05% for the period spanning January 01, 2027, to June 30, 2027. This rate comprises a base rate of 7.70% plus a fixed spread of 0.35%, with payouts scheduled for July 01, 2027.",
+              "summary_p2": "Retail investors holding these sovereign taxable bonds continue earning predictable half-yearly returns without immediate downward adjustments. The stable payout offers reliable income security amid fluctuating broader debt market yields and macroeconomic shifts.",
+              "category": "RBI Official Directive & Policy",
+              "source": "Reserve Bank of India (Official)",
+              "date": "01 Jan 2027",
+              "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781"
+            },
+            {
+              "id": 3,
+              "entity": "RBI",
+              "impact": "Positive",
+              "short_update": "Four key digital initiatives launched by Reserve Bank.",
+              "headline": "RBI Launches Unified LBS Portal, UDGAM 2.0 and PRAVAAH Reports",
+              "summary_p1": "Reserve Bank of India launched four major digital initiatives to streamline financial information access, regulatory reporting, and inclusion. The rollout features the Unified LBS Portal replacing 36 separate state-level portals, UDGAM 2.0 expanding unclaimed deposit searches across 40 banks, and the PRAVAAH Reports Module for online regulatory submissions.",
+              "summary_p2": "These technological upgrades reduce paperwork overheads and compliance costs for participating financial institutions while improving transparency for citizens. Borrowers and depositors benefit from consolidated tracking mechanisms and modernized administrative interfaces across banking networks.",
+              "category": "RBI Official Directive & Policy",
+              "source": "Reserve Bank of India (Official)",
+              "date": "01 Jan 2027",
+              "official_url": "https://media.rbi.org.in/press-releases/2027-01/pr-1838-reserve-bank-of-india-launches-four-key-digital-initiatives.pdf"
             }
           ],
           "faqs": [
             {
-              "q": "Why did the RBI impose a penalty on Karnataka Bank?",
-              "a": "The central bank levied a ₹66 lakh penalty due to non-compliance with official directions governing KYC procedures and executive compensation frameworks."
+              "q": "Why did RBI penalize Karnataka Bank?",
+              "a": "RBI imposed a ₹66 lakh fine for non-compliance with directions regarding KYC norms and executive compensation frameworks."
             },
             {
-              "q": "When was this penalty communicated to the bank?",
-              "a": "The RBI issued the order on December 30, 2026, and officially communicated the penalty to Karnataka Bank on January 1, 2027."
+              "q": "What is the interest rate on FRSB 2020 taxable bonds for early 2027?",
+              "a": "The coupon rate stays fixed at 8.05% for the period between January 01, 2027, and June 30, 2027."
             },
             {
-              "q": "What sections of the banking act were invoked for this penalty?",
-              "a": "The penalty was imposed using powers conferred under Section 47 A(1)(c) of the relevant banking statutes."
+              "q": "What new digital platforms did RBI introduce?",
+              "a": "RBI launched the Unified LBS Portal, UDGAM 2.0 for unclaimed deposits, the PRAVAAH Reports Module, and a revamped website."
             }
           ],
           "seo_keywords": [
-            "Karnataka Bank RBI penalty",
-            "Market News Today January 2 2027",
-            "RBI KYC penalty Karnataka Bank",
-            "banking sector news India",
-            "RBI regulatory action 2027"
+            "RBI news today",
+            "Karnataka Bank penalty",
+            "FRSB 2020 interest rate",
+            "UDGAM 2.0 portal",
+            "Unified LBS Portal",
+            "Market News Today 2027"
           ],
-          "thumb_headline": "RBI Penalizes Karnataka Bank",
+          "thumb_headline": "RBI Penalizes Bank & Holds Bond Rates",
           "thumb_badge": "MARKET NEWS TODAY",
           "sections": []
         },
         "hi": {
-          "seo_title": "मार्केट न्यूज़ टुडे (02 Jan 2027): कर्नाटक बैंक पर आरबीआई का बड़ा जुर्माना और आज के मुख्य वित्तीय अपडेट",
-          "meta_description": "जानिए 02 जनवरी 2027 की मार्केट न्यूज टुडे ब्रीफिंग। रिजर्व बैंक ने नियमों के पालन में ढिलाई पर कर्नाटक बैंक पर 66 लाख रुपये का जुर्माना लगाया।",
-          "lead": "भारतीय रिजर्व बैंक ने नियमों के पालन में कमी को लेकर कर्नाटक बैंक पर ₹66,00,000 का मौद्रिक जुर्माना लगाया है। बैंक अधिकारियों के वेतन ढांचे और केवाईसी नियमों से जुड़े निर्देशों का पूरी तरह पालन न करने पर यह कार्रवाई की गई है। बाजार में बैंकिंग और वित्तीय क्षेत्र से जुड़ी आज की यह सबसे बड़ी विनियामक अपडेट है।",
+          "seo_title": "मार्केट न्यूज़ टुडे (02 Jan 2027): कर्नाटक बैंक पर आरबीआई जुर्माना और एफआरएसबी ब्याज दर",
+          "meta_description": "आज की मार्केट न्यूज में जानें कर्नाटक बैंक पर लगा ₹66 लाख का आरबीआई जुर्माना, एफआरएसबी ब्याज दर और आरबीआई की चार डिजिटल पहल की पूरी जानकारी।",
+          "lead": "कर्नाटक बैंक पर रिजर्व बैंक द्वारा नियमों के उल्लंघन को लेकर ₹66 लाख का मौद्रिक जुर्माना लगाया गया है, जबकि फ्लोटिंग रेट सेविंग बॉन्ड पर ब्याज दर को 8.05 प्रतिशत पर यथावत रखा गया है। रिजर्व बैंक ने आज वित्तीय पहुंच और पारदर्शिता को बढ़ावा देने के उद्देश्य से चार नई डिजिटल पहल भी शुरू की हैं।",
           "highlights": [
-            "कर्नाटक बैंक पर रिजर्व बैंक द्वारा ₹66 लाख का जुर्माना लगाया गया",
-            "केवाईसी और अधिकारियों के वेतन से जुड़े नियमों का उल्लंघन बना वजह",
-            "02 जनवरी 2027 को बीएसई और एनएसई को दी गई आधिकारिक विनियामक जानकारी"
+            "कर्नाटक बैंक पर नियमों के पालन में कमी के चलते ₹66 लाख का जुर्माना",
+            "फ्लोटिंग रेट सेविंग बॉन्ड 2020 की ब्याज दर 01 जनवरी से 30 जून 2027 तक 8.05% पर स्थिर",
+            "आरबीआई ने पारदर्शिता और आसान रिपोर्टिंग के लिए चार प्रमुख डिजिटल पहल की लॉन्चिंग की"
           ],
           "news_cards": [
             {
               "id": 1,
               "entity": "RBI",
-              "impact": "Negative",
-              "short_update": "कर्नाटक बैंक पर नियमों के उल्लंघन पर ₹66 लाख जुर्माना",
-              "headline": "कर्नाटक बैंक पर नियमों की अनदेखी भारी पड़ी, आरबीआई ने लगाया ₹66 लाख का जुर्माना",
-              "summary_p1": "भारतीय रिजर्व बैंक ने 30 दिसंबर 2026 के अपने आदेश के तहत कर्नाटक बैंक पर ₹66,00,000 का मौद्रिक जुर्माना लगाया है। बैंक को इस आदेश की जानकारी 01 जनवरी 2027 को शाम 04:44 बजे मिली थी। यह कार्रवाई बैंक द्वारा होल टाइम डायरेक्टरों के वेतन और केवाईसी से जुड़े निर्देशों का पालन न करने पर की गई है।",
-              "summary_p2": "यह जुर्माना आरबीआई अधिनियम की धारा 47 ए के तहत लगाया गया है, जो बैंकिंग प्रणाली में नियमों के कड़े पालन की जरूरत को रेखांकित करता है। हालांकि इससे बैंक के रोजाना के कामकाज पर कोई सीधा असर नहीं पड़ेगा, लेकिन निवेशकों और ग्राहकों के बीच आंतरिक अनुपालन का मुद्दा अहम बन गया है।",
+              "impact": "Neutral",
+              "short_update": "कर्नाटक बैंक पर नियमों के उल्लंघन के लिए ₹66 लाख का जुर्माना",
+              "headline": "कर्नाटक बैंक लिमिटेड पर आरबीआई ने लगाया ₹66 लाख का मौद्रिक जुर्माना",
+              "summary_p1": "भारतीय रिजर्व बैंक ने 30 दिसंबर 2026 के अपने आदेश के तहत कर्नाटक बैंक लिमिटेड पर ₹66,00,,000 का मौद्रिक जुर्माना लगाया है। यह कार्रवाई मुख्य कार्यकारी अधिकारियों के पारिश्रमिक, जोखिम लेने वाले कर्मचारियों और केवाईसी से जुड़े दिशा-निर्देशों के अनुपालन में कमी पाए जाने पर की गई है।",
+              "summary_p2": "बैंक को यह आदेश 01 जनवरी 2027 को शाम 4:44 बजे प्राप्त हुआ। विनियामक निर्देशों के अनुपालन में यह ढील बैंक के आंतरिक नियंत्रण और प्रशासनिक प्रक्रियाओं पर सवाल उठाती है, जिस पर शेयरधारकों को नजर रखनी चाहिए।",
               "category": "RBI Notice / Directive / Penalty",
               "source": "BSE Official Bank Filing",
               "date": "02 Jan 2027",
               "official_url": ""
+            },
+            {
+              "id": 2,
+              "entity": "RBI",
+              "impact": "Positive",
+              "short_update": "एफआरएसबी 2020 बॉन्ड की ब्याज दर 8.05% पर यथावत",
+              "headline": "फ्लोटिंग रेट सेविंग बॉन्ड पर मिलने वाली ब्याज दर में कोई बदलाव नहीं किया गया",
+              "summary_p1": "रिजर्व बैंक ने 01 जनवरी 2027 से 30 जून 2027 तक की अवधि के लिए फ्लोटिंग रेट सेविंग बॉन्ड 2020 (कर योग्य) पर कूपन दर 8.05 प्रतिशत पर बरकरार रखी है। इस अवधि का ब्याज 01 जुलाई 2027 को निवेशकों को देय होगा, जो पिछले अर्धवर्ष के समान ही है।",
+              "summary_p2": "यह दर 7.70 प्रतिशत आधार दर और 0.35 प्रतिशत के मार्क-अप को जोड़कर तय की गई है। निश्चित आय चाहने वाले छोटे निवेशकों और बचतकर्ताओं के लिए यह दर मौजूदा दौर में स्थिर रिटर्न का विकल्प बनी हुई है।",
+              "category": "RBI Official Directive & Policy",
+              "source": "Reserve Bank of India (Official)",
+              "date": "01 Jan 2027",
+              "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781"
+            },
+            {
+              "id": 3,
+              "entity": "RBI",
+              "impact": "Positive",
+              "short_update": "आरबीआई ने लॉन्च की चार नई डिजिटल पहल और पोर्टल",
+              "headline": "वित्तीय सेवाओं को आसान बनाने के लिए आरबीआई ने शुरू किए चार नए डिजिटल प्रोजेक्ट",
+              "summary_p1": "भारतीय रिजर्व बैंक के गवर्नर ने आज चार प्रमुख डिजिटल पहलों की शुरुआत की है, जिनका उद्देश्य वित्तीय जानकारी को अधिक सुलभ बनाना है। इन पहलों में एकीकृत एलबीएस पोर्टल, 40 बैंकों के लावारिस जमा के लिए उद्गम 2.0, और प्रवाह रिपोर्ट्स मॉड्यूल शामिल हैं।",
+              "summary_p2": "नया एकीकृत पोर्टल 36 अलग-अलग पोर्टलों की जगह लेगा और रिपोर्टिंग को अधिक कुशल बनाएगा। नई आरबीआई वेबसाइट से तकनीक का आधुनिकीकरण होगा और आम जनता के लिए विनियामक पारदर्शिता में सुधार होगा।",
+              "category": "RBI Official Directive & Policy",
+              "source": "Reserve Bank of India (Official)",
+              "date": "01 Jan 2027",
+              "official_url": "https://media.rbi.org.in/press-releases/2027-01/pr-1838-reserve-bank-of-india-launches-four-key-digital-initiatives.pdf"
             }
           ],
           "faqs": [
             {
-              "q": "आरबीआई ने कर्नाटक बैंक पर कितने का जुर्माना लगाया है?",
-              "a": "भारतीय रिजर्व बैंक ने नियमों के पालन में कमी के चलते कर्नाटक बैंक पर ₹66,00,000 का मौद्रिक जुर्माना लगाया है।"
+              "q": "कर्नाटक बैंक पर किस कारण से जुर्माना लगाया गया है?",
+              "a": "आरबीआई ने मुख्य कार्यकारी अधिकारियों के पारिश्रमिक और केवाईसी से जुड़े दिशा-निर्देशों का पालन न करने पर कर्नाटक बैंक पर ₹66 लाख का जुर्माना लगाया है।"
             },
             {
-              "q": "कर्नाटक बैंक पर यह कार्रवाई किस कारण से की गई है?",
-              "a": "यह जुर्माना मुख्य रूप से केवाईसी नियमों और शीर्ष अधिकारियों व रिस्क टेकर्स के वेतन से जुड़े आरबीआई निर्देशों का पूरी तरह पालन न करने के कारण लगाया गया है।"
+              "q": "एफआरएसबी 2020 बॉन्ड पर वर्तमान ब्याज दर क्या है?",
+              "a": "01 जनवरी 2027 से 30 जून 2027 तक की अवधि के लिए इन बॉन्डों पर ब्याज दर 8.05 प्रतिशत पर यथावत रखी गई है।"
             },
             {
-              "q": "बैंक को इस जुर्माने की आधिकारिक सूचना कब मिली थी?",
-              "a": "कर्नाटक बैंक को आरबीआई के इस आदेश की आधिकारिक जानकारी 01 जनवरी 2027 को शाम 04:44 बजे प्राप्त हुई थी, जिसकी सूचना एक्सचेंजों को दी गई।"
+              "q": "आरबीआई द्वारा शुरू किए गए उद्गम 2.0 का क्या उपयोग है?",
+              "a": "उद्गम 2.0 कुल 40 बैंकों में पड़े लावारिस जमा को खोजने के लिए एक केंद्रीकृत खोज सुविधा प्रदान करता है, जिसका दायरा धीरे-धीरे सभी बैंकों तक बढ़ाया जाएगा।"
             }
           ],
           "seo_keywords": [
-            "मार्केट न्यूज टुडे",
+            "मार्केट न्यूज़ टुडे",
             "कर्नाटक बैंक जुर्माना",
-            "आरबीआई एक्शन",
-            "केवाईसी नियम",
-            "बैंकिंग अपडेट 2027"
+            "आरबीआई ताजा खबर",
+            "एफआरएसबी ब्याज दर",
+            "आरबीआई डिजिटल पहल",
+            "शेयर बाजार समाचार"
           ],
           "sections": []
         }
       },
       "published_times": {
-        "en": "2027-01-02T12:33:07+05:30",
-        "hi": "2027-01-02T12:33:10+05:30"
+        "en": "2027-01-02T18:33:13+05:30",
+        "hi": "2027-01-02T18:33:17+05:30"
       },
       "digest_items": [
         {
@@ -455,6 +509,34 @@
           "official_url": "",
           "_origin_mode": "banking_rbi",
           "score": 76
+        },
+        {
+          "id": 2,
+          "entity": "RBI",
+          "category": "RBI Official Directive & Policy",
+          "title": "Rate of Interest on Floating Rate Savings Bond, 2020 (Taxable) – FRSB 2020(T) for the Period January 01, 2027 – June 30, 2027 | Reserve Bank of India",
+          "summary": "Speeches & Media Interactions Mobile Aided Note Identifier Digital Lending Apps Deployed Draft Notifications/Guidelines State Statistics and Finances PDF (206 KB) , opens in a new tab 2. Accordingly, the coupon rate on FRSB 2020 (T) for the period January 01, 2027, to June 30, 2027, and payable on July 01, 2027, remain",
+          "detail_excerpt": "Speeches & Media Interactions Mobile Aided Note Identifier Digital Lending Apps Deployed Draft Notifications/Guidelines State Statistics and Finances PDF (206 KB) , opens in a new tab 2. Accordingly, the coupon rate on FRSB 2020 (T) for the period January 01, 2027, to June 30, 2027, and payable on July 01, 2027, remains at 8.05% (7.70%+0.35%), unchanged from the previous half-year. Ajit Prasad Deputy General Manager (Communications) | [PDF DETAILS]: Foreword “The future depends on what we do in the present.” Mahatma Gandhi Utkarsh, meaning \"excellence\" in Sanskrit, embodies the very essence and ethos of the Reserve Bank of India (RBI, Bank). Excellence, of course, is not a destination but a continuous journey. Utkarsh has been the guiding light of RBI since July 2019, be it while navigating the turbulence of the pandemic under Utkarsh 2022 or reimagining the financial sector for a post-pandemic world under Utkarsh 2.0. Utkarsh 2029 is the strategy framework of RBI for the years 2026 to 2029 and has been designed to transform the institutional purpose into actionable excellence. Grounded in the Bank’s enduring values with a clear vision statement, Utkarsh 2029 is strengthened by six strategy pillars encapsulating forty-nine overarching, purposeful and impactful deliverables, formulated to align with the various functions of the Bank. In an era marked by rapid technological advancements, evolving geopolitical dynamics, and emerging climate-related imperatives, Utkarsh 2029 focuses on areas, inter-alia, simplifying regulations, adopting a customer-centric approach, deepening f",
+          "source": "Reserve Bank of India (Official)",
+          "date": "01 Jan 2027",
+          "impact_hint": "Positive",
+          "official_url": "https://www.rbi.org.in/press-releases/rate-interest-floating-rate-savings-bond-2020-taxable-frsb-2020t-period-january-01-2027-june-30-2027-645781",
+          "_origin_mode": "banking_rbi",
+          "score": 66
+        },
+        {
+          "id": 3,
+          "entity": "RBI",
+          "category": "RBI Official Directive & Policy",
+          "title": "Reserve Bank of India Launches Four Key Digital Initiatives",
+          "summary": "January 01, 2027 Reserve Bank of India Launches Four Key Digital Initiatives Governor, Reserve Bank of India today launched four key initiatives aimed at making financial information more accessible, regulatory reporting processes more efficient and financial services more inclusive. The launch event was attended by th",
+          "detail_excerpt": "January 01, 2027 Reserve Bank of India Launches Four Key Digital Initiatives Governor, Reserve Bank of India today launched four key initiatives aimed at making financial information more accessible, regulatory reporting processes more efficient and financial services more inclusive. The launch event was attended by the Deputy Governors, Executive Directors and Heads of Central Office Departments and Regional Offices of RBI and their teams. Chairmen / MDs&CEOs of various banks, State Level Bankers’ Committee (SLBC) Convenors and Lead Bank Managers (LDMs) attended the event virtually. The initiatives include the Unified LBS Portal, which will facilitate consolidated bank-wide reporting under the Lead Bank Scheme, replacing 36 separate SLBC/UTLBC portals; UDGAM 2.0, which provides a centralised search facility for unclaimed deposits of 40 banks, with a roadmap for covering all banks progressively; and the PRAVAAH Reports Module, which extends online submission facilities to periodic and event-based regulatory statements, reports and intimations, reducing paperwork and compliance costs. The new RBI website is part of the Reserve Bank’s continued efforts to modernize its technology, make information more accessible, promote transparency and strengthen public communication. Together, these initiatives strengthen the Reserve Bank’s commitment to connecting and serving our citizens better and bringing financial services closer to governments, regulated entities and financial institutions. (Brij Raj) Press Release: 2026-2027/1838 Chief General Manager �ेस �काशनी PRESS RELEASE भ ारत",
+          "source": "Reserve Bank of India (Official)",
+          "date": "01 Jan 2027",
+          "impact_hint": "Positive",
+          "official_url": "https://media.rbi.org.in/press-releases/2027-01/pr-1838-reserve-bank-of-india-launches-four-key-digital-initiatives.pdf",
+          "_origin_mode": "banking_rbi",
+          "score": 66
         }
       ],
       "telegram_sent": true
